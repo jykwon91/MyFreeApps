@@ -22,9 +22,9 @@ import { useCanWrite } from "@/shared/hooks/useOrgRole";
 import { useRemovePropertySplitMutation, useSetPropertySplitMutation } from "@mybookkeeper/api-client/store/transactionsApi";
 
 const HOUSES = [
-  { id: "p1", name: "6732 Peerless" },
-  { id: "p2", name: "6734 Peerless" },
-  { id: "p3", name: "6738 Peerless" },
+  { id: "p1", name: "100 Example" },
+  { id: "p2", name: "102 Example" },
+  { id: "p3", name: "106 Example" },
 ] as Property[];
 
 const EVEN: TransactionPropertySplit[] = [
@@ -81,8 +81,8 @@ describe("TransactionPropertySplitSection", () => {
     for (const house of HOUSES) fireEvent.click(screen.getByRole("checkbox", { name: `Include ${house.name}` }));
     fireEvent.click(screen.getByRole("button", { name: "Split evenly" }));
 
-    expect(screen.getByRole("textbox", { name: "Amount for 6732 Peerless" })).toHaveValue("33.34");
-    expect(screen.getByRole("textbox", { name: "Amount for 6738 Peerless" })).toHaveValue("33.33");
+    expect(screen.getByRole("textbox", { name: "Amount for 100 Example" })).toHaveValue("33.34");
+    expect(screen.getByRole("textbox", { name: "Amount for 106 Example" })).toHaveValue("33.33");
     expect(screen.getByRole("status")).toHaveTextContent("$100.00 of $100.00 assigned");
 
     fireEvent.click(save);
@@ -105,13 +105,13 @@ describe("TransactionPropertySplitSection", () => {
   it("won't save uneven shares until they add up", () => {
     renderSection(txn());
     fireEvent.click(screen.getByRole("button", { name: "Split across properties" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Amount for 6732 Peerless" }), { target: { value: "70" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Amount for 6734 Peerless" }), { target: { value: "20" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Amount for 100 Example" }), { target: { value: "70" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Amount for 102 Example" }), { target: { value: "20" } });
 
     expect(screen.getByRole("status")).toHaveTextContent("$10.00 left to assign");
     expect(screen.getByRole("button", { name: "Save split" })).toBeDisabled();
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Amount for 6734 Peerless" }), { target: { value: "30" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Amount for 102 Example" }), { target: { value: "30" } });
     expect(screen.getByRole("button", { name: "Save split" })).toBeEnabled();
   });
 
@@ -119,7 +119,7 @@ describe("TransactionPropertySplitSection", () => {
     const onSplitsChange = renderSection(txn({ property_splits: EVEN }), EVEN);
 
     expect(screen.getByText("Split across 3 properties")).toBeInTheDocument();
-    expect(screen.getByText("6732 Peerless")).toBeInTheDocument();
+    expect(screen.getByText("100 Example")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove split" }));
 
     await waitFor(() => expect(removeTrigger).toHaveBeenCalledWith("txn-1"));
@@ -154,8 +154,8 @@ describe("TransactionPropertySplitSection", () => {
 
 describe("SplitWaysBadge", () => {
   it("names the shares for screen readers", () => {
-    render(<SplitWaysBadge ways={3} detail="6732 Peerless $33.34" />);
+    render(<SplitWaysBadge ways={3} detail="100 Example $33.34" />);
     expect(screen.getByTestId("split-ways-badge")).toHaveTextContent("Split 3 ways");
-    expect(screen.getByLabelText("Split 3 ways: 6732 Peerless $33.34")).toBeInTheDocument();
+    expect(screen.getByLabelText("Split 3 ways: 100 Example $33.34")).toBeInTheDocument();
   });
 });

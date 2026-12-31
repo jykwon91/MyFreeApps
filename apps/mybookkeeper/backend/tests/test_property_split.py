@@ -49,7 +49,7 @@ async def org(db: AsyncSession, owner: User) -> Organization:
 async def houses(db: AsyncSession, org: Organization, owner: User) -> list[Property]:
     props = [
         Property(id=uuid.uuid4(), organization_id=org.id, user_id=owner.id, name=name, address=name)
-        for name in ("6732 Peerless", "6734 Peerless", "6738 Peerless")
+        for name in ("100 Example", "102 Example", "106 Example")
     ]
     db.add_all(props)
     await db.commit()
@@ -109,7 +109,7 @@ class TestDashboardSummary:
         rows = await summary_repo.txn_sum_by_property_and_category(db, org.id)
 
         assert _by_property(rows) == {a.id: Decimal("83.34"), b.id: Decimal("33.33"), c.id: Decimal("33.33")}
-        assert {row.property_name for row in rows} == {"6732 Peerless", "6734 Peerless", "6738 Peerless"}
+        assert {row.property_name for row in rows} == {"100 Example", "102 Example", "106 Example"}
 
     @pytest.mark.asyncio
     async def test_total_across_properties_is_unchanged(self, db, org, owner, houses) -> None:
@@ -311,8 +311,8 @@ class TestExportLabel:
         txn = await transaction_repo.get_by_id(db, split.id, org.id)
 
         label = transaction_property_label(txn, names)
-        assert label.startswith("6732 Peerless $33.34; ")
-        assert "6734 Peerless $33.33" in label and "6738 Peerless $33.33" in label
+        assert label.startswith("100 Example $33.34; ")
+        assert "102 Example $33.33" in label and "106 Example $33.33" in label
 
     def test_ordinary_row_is_its_property_name(self) -> None:
         pid = uuid.uuid4()

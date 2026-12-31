@@ -58,8 +58,8 @@ const UNCLASSIFIED_REASON =
 const PROPERTIES = [
   {
     id: PROPERTY_ID,
-    name: "E2E Peerless",
-    address: "1 Peerless St",
+    name: "E2E Example",
+    address: "1 Example St",
     classification: "investment",
     type: "long_term",
     is_active: true,
@@ -69,7 +69,7 @@ const PROPERTIES = [
   {
     id: BLOCKED_PROPERTY_ID,
     name: "E2E Unclassified",
-    address: "2 Peerless St",
+    address: "2 Example St",
     classification: "unclassified",
     type: null,
     is_active: true,
@@ -94,7 +94,7 @@ const MORTGAGE_LIST = {
       user_id: "00000000-0000-0000-0000-000000000001",
       organization_id: ORG_ID,
       property_id: PROPERTY_ID,
-      property_name: "E2E Peerless",
+      property_name: "E2E Example",
       source_document_id: null,
       lender: "E2E Credit Union",
       account_number: null,
@@ -133,7 +133,7 @@ async function stubMortgagesList(page: Page): Promise<void> {
 const CHECKED_OUTLOOK = {
   mortgage_id: MORTGAGE_ID,
   property_id: PROPERTY_ID,
-  property_name: "E2E Peerless",
+  property_name: "E2E Example",
   lender: "E2E Credit Union",
   rate_type: "fixed",
   current_rate_pct: "8.250",
@@ -233,7 +233,7 @@ test.describe("Check for better rates", () => {
     // The answer comes first, in the operator's own unit. Without it the
     // section is a table of rates the reader has to interpret themselves.
     const verdict = page.getByTestId("mortgage-rate-watch-verdict");
-    await expect(verdict).toContainText("E2E Peerless");
+    await expect(verdict).toContainText("E2E Example");
     await expect(verdict).toContainText("$177 – $281");
     await expect(page.getByTestId("mortgage-rate-watch-verdict-detail")).toContainText(
       "8.250% against a comparable 7.07% – 7.52%",

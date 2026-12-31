@@ -50,7 +50,7 @@ function makePolicy(
   return {
     id: "policy-a",
     property_id: "property-1",
-    property_name: "6734 Peerless St",
+    property_name: "102 Example St",
     policy_name: "Dwelling HO-3",
     carrier: "State Farm",
     effective_date: "2026-03-01",

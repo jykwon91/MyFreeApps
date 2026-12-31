@@ -82,7 +82,7 @@ def _detail(**overrides) -> UtilityPlanResponse:
         "user_id": USER_ID,
         "organization_id": ORG_ID,
         "property_id": PROPERTY_ID,
-        "property_name": "6732 Peerless St",
+        "property_name": "100 Example St",
         "service_type": SERVICE_TYPE_ELECTRICITY,
         "provider_name": "Constellation",
         "rate_type": RATE_TYPE_FIXED,
@@ -101,7 +101,7 @@ def _summary(**overrides) -> UtilityPlanSummary:
     fields = {
         "id": PLAN_ID,
         "property_id": PROPERTY_ID,
-        "property_name": "6732 Peerless St",
+        "property_name": "100 Example St",
         "service_type": SERVICE_TYPE_ELECTRICITY,
         "provider_name": "Constellation",
         "rate_type": RATE_TYPE_FIXED,

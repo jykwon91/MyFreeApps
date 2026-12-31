@@ -85,7 +85,7 @@ export function draftShares(rows: readonly PropertySplitDraftRow[], decimalSepar
     .map((row) => ({ property_id: row.property_id, amount: centsToFixedMoneyText(moneyTextToCents(row.amount, decimalSeparator) ?? 0, ".") }));
 }
 
-/** "6732 Peerless $33.34, 6734 Peerless $33.33": each share, largest first as the server sends them. */
+/** "100 Example $33.34, 102 Example $33.33": each share, largest first as the server sends them. */
 export function splitDetail(splits: readonly TransactionPropertySplit[], propertyNames: ReadonlyMap<string, string>): string {
   return splits
     .map((split) => {

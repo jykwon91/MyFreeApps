@@ -33,8 +33,8 @@ vi.mock("@platform/ui", async (importOriginal) => ({
 
 const PROPERTY: Property = {
   id: "property-1",
-  name: "6734 Peerless",
-  address: "6734 Peerless St",
+  name: "102 Example",
+  address: "102 Example St",
   classification: "unclassified",
   type: null,
   is_active: true,

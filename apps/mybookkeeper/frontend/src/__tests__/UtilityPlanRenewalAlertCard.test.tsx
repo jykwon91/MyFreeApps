@@ -51,7 +51,7 @@ function makePlan(overrides: Partial<UtilityPlanSummary> = {}): UtilityPlanSumma
   return {
     id: "plan-a",
     property_id: "prop-1",
-    property_name: "6738 Peerless St",
+    property_name: "106 Example St",
     service_type: "electricity",
     provider_name: "Constellation",
     plan_name: "FIXED Electricity Plan",

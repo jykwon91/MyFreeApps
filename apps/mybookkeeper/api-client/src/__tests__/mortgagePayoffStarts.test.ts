@@ -13,7 +13,7 @@ const BASE: Mortgage = {
   user_id: "user-1",
   organization_id: "org-1",
   property_id: "property-1",
-  property_name: "Peerless",
+  property_name: "Example",
   source_document_id: null,
   lender: null,
   account_number: null,

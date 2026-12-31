@@ -65,8 +65,8 @@ function offer(overrides: Partial<UtilityOffer> = {}): UtilityOffer {
 function group(overrides: Partial<UtilityOfferGroup> = {}): UtilityOfferGroup {
   return {
     property_id: "11111111-1111-1111-1111-111111111111",
-    property_name: "6734 Peerless",
-    zip_code: "77021",
+    property_name: "102 Example",
+    zip_code: "00000",
     current_provider_name: "Constellation",
     current_price_cents_per_kwh_at_1000: "15.66",
     switch_cost_cents: 15000,

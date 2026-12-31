@@ -32,7 +32,7 @@ vi.mock("@mybookkeeper/api-client/store/utilityPlansApi", () => ({
 
 vi.mock("@mybookkeeper/api-client/store/propertiesApi", () => ({
   useGetPropertiesQuery: vi.fn(() => ({
-    data: [{ id: "prop-1", name: "6734 Peerless St" }],
+    data: [{ id: "prop-1", name: "102 Example St" }],
   })),
 }));
 

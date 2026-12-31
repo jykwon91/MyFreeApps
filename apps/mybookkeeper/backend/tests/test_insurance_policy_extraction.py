@@ -36,7 +36,7 @@ def _upload_ctx() -> RequestContext:
 class TestBuildDraftReadsWhatIsThere:
     def test_a_full_dec_page_reading_round_trips(self) -> None:
         draft = _draft(
-            policy_name="Landlord Protection — 6734 Peerless St",
+            policy_name="Landlord Protection — 102 Example St",
             carrier="Texas Mutual",
             policy_number="TXM-4471902",
             effective_date="2026-03-01",
@@ -192,7 +192,7 @@ class TestBuildDraftWarnings:
 
 
 class TestBuildDraftKeepsFeesApartFromThePremium:
-    """The real 6732 Peerless renewal: $2,591.00 premium, $394.17 of paperwork.
+    """A renewal with $2,591.00 premium, $394.17 of paperwork.
 
     Read as one number these become $2,985.17 of "premium", which is then
     measured against a county average premium and reports a fairly priced

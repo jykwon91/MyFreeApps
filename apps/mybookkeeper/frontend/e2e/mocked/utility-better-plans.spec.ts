@@ -75,8 +75,8 @@ const OFFERS_RESPONSE = {
   groups: [
     {
       property_id: PROPERTY_ID,
-      property_name: "E2E Peerless",
-      zip_code: "77021",
+      property_name: "E2E Example",
+      zip_code: "00000",
       current_provider_name: "Constellation",
       current_price_cents_per_kwh_at_1000: "15.6600",
       switch_cost_cents: 15000,

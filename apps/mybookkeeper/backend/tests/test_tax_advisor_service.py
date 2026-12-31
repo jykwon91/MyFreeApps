@@ -433,8 +433,8 @@ class TestGenerateAdviceIntegration:
         assert [s.title for s in result.suggestions] == ["Unable to analyze tax data"]
 
 
-_STREET = "6738 Test Peerless"
-_FULL_ADDRESS = "Unit 2, 6738 Test Peerless, Testville, TX 78701"
+_STREET = "106 Test Example"
+_FULL_ADDRESS = "Unit 2, 106 Test Example, Testville, TX 78701"
 
 
 async def _generate_and_capture(

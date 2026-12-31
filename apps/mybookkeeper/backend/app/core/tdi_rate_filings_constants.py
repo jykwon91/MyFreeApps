@@ -138,7 +138,7 @@ NON_PURCHASABLE_CARRIERS: tuple[str, ...] = (
 # A surplus-lines (non-admitted) carrier is exempt from Texas rate filing:
 # TDI does not regulate what it charges, so no amount of correct spelling will
 # find a filing for one. Much of the Texas landlord market is written this way
-# — the 2026 Peerless renewal is on Lloyd's syndicate paper — and reporting
+# — the 2026 Example renewal is on Lloyd's syndicate paper — and reporting
 # that as "either they have not filed or the name does not match" sends the
 # operator to fix a spelling that was never wrong.
 #

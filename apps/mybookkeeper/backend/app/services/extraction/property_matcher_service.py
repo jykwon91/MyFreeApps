@@ -52,7 +52,7 @@ def _normalize(s: str) -> str:
 
 
 def _split_combined_address(raw: str) -> list[str]:
-    """Split combined addresses like '6732/6734 Peerless St' or 'addr1 | addr2'.
+    """Split combined addresses like '100/102 Example St' or 'addr1 | addr2'.
 
     Returns individual address strings. If no split is needed, returns [raw].
     """
@@ -60,7 +60,7 @@ def _split_combined_address(raw: str) -> list[str]:
     if " | " in raw:
         return [part.strip() for part in raw.split(" | ") if part.strip()]
 
-    # Slash-separated street numbers: "6732/6734 Peerless St"
+    # Slash-separated street numbers: "100/102 Example St"
     # Detect pattern: digits/digits followed by the rest of the address
     m = re.match(r"^(\d+)\s*/\s*(\d+)\s+(.+)$", raw.strip())
     if m:
@@ -78,8 +78,8 @@ def _extract_street_number(normalized: str) -> str | None:
 def _token_overlap_ratio(tokens_a: list[str], tokens_b: list[str]) -> float:
     """Compute the ratio of shared tokens to the smaller set size.
 
-    This is asymmetric-friendly: if one address has "6732 peerless st houston tx"
-    and the other has "6732 peerless houston tx", the overlap is 4/4 = 1.0
+    This is asymmetric-friendly: if one address has "100 example st houston tx"
+    and the other has "100 example houston tx", the overlap is 4/4 = 1.0
     because all tokens in the shorter address appear in the longer one.
     """
     if not tokens_a or not tokens_b:

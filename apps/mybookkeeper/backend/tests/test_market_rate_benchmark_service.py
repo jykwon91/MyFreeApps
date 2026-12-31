@@ -104,7 +104,7 @@ async def _make_benchmark(
         service_type=service_type,
         rate_cents_per_kwh=rate_cents_per_kwh,
         monthly_cents=monthly_cents,
-        source="Power to Choose, 77021, 12-month fixed, 4★+",
+        source="Power to Choose, 00000, 12-month fixed, 4★+",
         observed_on=observed_on,
         notes=None,
     )
@@ -113,7 +113,7 @@ async def _make_benchmark(
 class TestGetRateComparison:
     async def test_flags_a_plan_priced_above_the_market(self, db: AsyncSession) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "100 Example St")
         await _make_plan(
             db,
             org_id=org_id,
@@ -131,7 +131,7 @@ class TestGetRateComparison:
 
         assert result.total_above_market == 1
         row = result.above_market[0]
-        assert row.plan.property_name == "6732 Peerless St"
+        assert row.plan.property_name == "100 Example St"
         assert row.gap_pct == Decimal("35.7")
         assert result.has_stale_benchmark is False
 
@@ -140,7 +140,7 @@ class TestGetRateComparison:
     ) -> None:
         """At-or-below is the quiet case — nothing for the operator to do."""
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "100 Example St")
         await _make_plan(
             db,
             org_id=org_id,
@@ -162,7 +162,7 @@ class TestGetRateComparison:
     async def test_superseded_plans_are_not_measured(self, db: AsyncSession) -> None:
         """An old plan's price is history; flagging it would be noise."""
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "100 Example St")
         await _make_plan(
             db,
             org_id=org_id,
@@ -195,7 +195,7 @@ class TestGetRateComparison:
     ) -> None:
         """Silence would read as an all-clear the app has not earned."""
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "100 Example St")
         await _make_plan(
             db,
             org_id=org_id,
@@ -217,7 +217,7 @@ class TestGetRateComparison:
         self, db: AsyncSession,
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "100 Example St")
         await _make_plan(
             db,
             org_id=org_id,
@@ -251,7 +251,7 @@ class TestGetRateComparison:
     ) -> None:
         """An electricity rate must never be measured against an internet one."""
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "100 Example St")
         await _make_plan(
             db,
             org_id=org_id,
@@ -284,8 +284,8 @@ class TestGetRateComparison:
 
     async def test_widest_gap_sorts_first(self, db: AsyncSession) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        cheap = await _make_property(db, org_id, user_id, "6732 Peerless St")
-        dear = await _make_property(db, org_id, user_id, "6734 Peerless St")
+        cheap = await _make_property(db, org_id, user_id, "100 Example St")
+        dear = await _make_property(db, org_id, user_id, "102 Example St")
         await _make_plan(
             db,
             org_id=org_id,
@@ -310,15 +310,15 @@ class TestGetRateComparison:
             )
 
         assert [r.plan.property_name for r in result.above_market] == [
-            "6734 Peerless St",
-            "6732 Peerless St",
+            "102 Example St",
+            "100 Example St",
         ]
 
     async def test_stale_benchmark_is_reported_on_the_payload(
         self, db: AsyncSession,
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "100 Example St")
         await _make_plan(
             db,
             org_id=org_id,

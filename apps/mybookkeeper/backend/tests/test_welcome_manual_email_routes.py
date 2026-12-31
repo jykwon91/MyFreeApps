@@ -72,13 +72,13 @@ class TestSubjectLine:
 
     def test_names_the_room_when_given_one(self) -> None:
         assert welcome_manual_email_service.build_subject(
-            manual_title="6732 Peerless St", room_name="Front bedroom",
-        ) == "Your welcome guide — 6732 Peerless St (Front bedroom)"
+            manual_title="100 Example St", room_name="Front bedroom",
+        ) == "Your welcome guide — 100 Example St (Front bedroom)"
 
     def test_falls_back_to_the_manual_title(self) -> None:
         assert welcome_manual_email_service.build_subject(
-            manual_title="6732 Peerless St",
-        ) == "Your welcome guide — 6732 Peerless St"
+            manual_title="100 Example St",
+        ) == "Your welcome guide — 100 Example St"
 
     def test_room_only(self) -> None:
         assert welcome_manual_email_service.build_subject(

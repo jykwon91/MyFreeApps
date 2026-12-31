@@ -9,7 +9,7 @@ import { createProperty, deleteProperty } from "./fixtures/seed-data";
  * rate and balance in the list → correct the balance when the next statement
  * arrives → remove the loan when it is paid off.
  *
- * The loan seeded here is 6734 Peerless as its TDECU statement reads — 7.125%
+ * The loan seeded here is an escrowed fixed loan — 7.125%
  * on $336,137.35 with the payment split out — because the payment split is what
  * the comparison derives the remaining term from when no payoff date is known,
  * and a round-number fixture would never exercise it.
@@ -80,7 +80,7 @@ test.describe("Mortgage capture", () => {
     try {
       const property = await createProperty(api, {
         name: propertyName,
-        address: `${runId} Peerless St, Houston, TX 77021`,
+        address: `${runId} Example St, Houston, TX 00000`,
       });
       propertyId = property.id as string;
 
@@ -98,7 +98,7 @@ test.describe("Mortgage capture", () => {
       await page.getByTestId("mortgage-monthly-principal-input").fill("301.56");
       await page.getByTestId("mortgage-monthly-interest-input").fill("1995.82");
       await page.getByTestId("mortgage-monthly-escrow-input").fill("870.81");
-      await page.getByTestId("mortgage-account-number-input").fill("E2E-240224944");
+      await page.getByTestId("mortgage-account-number-input").fill("E2E-000200001");
       await page.getByTestId("mortgage-save-button").click();
 
       await expect(page.getByTestId("add-mortgage-dialog")).toBeHidden({
@@ -204,7 +204,7 @@ test.describe("Mortgage capture", () => {
     authedPage: page,
     api,
   }) => {
-    // 6732 Peerless prints "Interest Rate Until February, 2035". That date is
+    // A statement can print "Interest Rate Until February, 2035". That date is
     // the whole reason the loan cannot be compared against a fixed-rate survey,
     // so it has to survive capture and be visible without opening the dialog.
     const runId = Date.now();

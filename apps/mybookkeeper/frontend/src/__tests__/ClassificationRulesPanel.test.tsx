@@ -222,9 +222,9 @@ describe("ClassificationRulesPanel list states", () => {
 
 describe("ClassificationRulesPanel payee rules", () => {
   const HOUSES = [
-    { id: "p-6732", name: "6732 Peerless" },
-    { id: "p-6734", name: "6734 Peerless" },
-    { id: "p-6738", name: "6738 Peerless" },
+    { id: "p-100", name: "100 Example" },
+    { id: "p-102", name: "102 Example" },
+    { id: "p-106", name: "106 Example" },
   ];
   const payeeRule: ClassificationRule = {
     ...rule,
@@ -245,7 +245,7 @@ describe("ClassificationRulesPanel payee rules", () => {
   it("shows a payee rule's scope and the properties it splits across", () => {
     render(<ClassificationRulesPanel onClose={vi.fn()} />);
     expect(screen.getByText("| Rental")).toBeInTheDocument();
-    expect(screen.getByText("| Split evenly: 6732 Peerless, 6734 Peerless, 6738 Peerless")).toBeInTheDocument();
+    expect(screen.getByText("| Split evenly: 100 Example, 102 Example, 106 Example")).toBeInTheDocument();
   });
 
   it("offers Apply to past on payee rules only", () => {

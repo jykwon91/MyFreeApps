@@ -46,7 +46,7 @@ const mockSourceDocumentsData: SourceDocumentsResponse = {
     {
       expected_type: "1098",
       expected_from: null,
-      reason: "Mortgage interest transactions exist for 6738 Peerless",
+      reason: "Mortgage interest transactions exist for 106 Example",
       status: "missing",
       document_id: null,
     },
@@ -148,7 +148,7 @@ describe("SourceDocumentsSection", () => {
   it("renders checklist reasons", () => {
     renderComponent();
     expect(screen.getByText("Reservations found on Airbnb platform")).toBeInTheDocument();
-    expect(screen.getByText("Mortgage interest transactions exist for 6738 Peerless")).toBeInTheDocument();
+    expect(screen.getByText("Mortgage interest transactions exist for 106 Example")).toBeInTheDocument();
   });
 
   it("shows empty state when no documents", () => {

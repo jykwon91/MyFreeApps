@@ -41,7 +41,7 @@ function draft(overrides: Partial<UtilityPlanDraft> = {}): UtilityPlanDraft {
 const TYPED: UtilityPlanFormValues = {
   ...EMPTY_UTILITY_PLAN_FORM,
   providerName: "Constellation",
-  accountNumber: "204430810",
+  accountNumber: "000100003",
 };
 
 describe("applyDraftToForm on a decimal-comma phone", () => {
@@ -85,7 +85,7 @@ describe("applyDraftToForm", () => {
     // is silent on the account number, and silence is not an instruction.
     const values = applyDraftToForm(TYPED, draft({ provider_name: "Reliant" }), ".");
 
-    expect(values.accountNumber).toBe("204430810");
+    expect(values.accountNumber).toBe("000100003");
     expect(values.providerName).toBe("Reliant");
   });
 

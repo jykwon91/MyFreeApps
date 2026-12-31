@@ -1,7 +1,7 @@
 """Unit tests for the pure offer-scoring helpers.
 
 No network — the fixtures are the literal shapes the Power to Choose feed
-returned for ZIP 77021, so a change in the parsing rules is measured against
+returned for ZIP 00000, so a change in the parsing rules is measured against
 real data rather than invented data.
 """
 from __future__ import annotations
@@ -181,14 +181,14 @@ class TestCleanSpecialTerms:
 
 class TestDeriveZipCode:
     def test_reads_the_trailing_zip(self) -> None:
-        assert derive_zip_code("6734 Peerless St, Houston, TX 77021") == "77021"
+        assert derive_zip_code("102 Example St, Houston, TX 00000") == "00000"
 
     def test_accepts_zip_plus_four(self) -> None:
-        assert derive_zip_code("6734 Peerless St, Houston, TX 77021-1234") == "77021"
+        assert derive_zip_code("102 Example St, Houston, TX 00000-1234") == "00000"
 
     def test_a_house_number_is_not_a_zip(self) -> None:
-        """Anchoring to the end is what stops "67341 Main St" matching."""
-        assert derive_zip_code("67341 Main St, Houston, TX") is None
+        """Anchoring to the end is what stops "10234 Main St" matching."""
+        assert derive_zip_code("10234 Main St, Houston, TX") is None
 
     def test_missing_address_is_none(self) -> None:
         assert derive_zip_code(None) is None

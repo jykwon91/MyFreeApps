@@ -9,7 +9,7 @@ from app.core.us_address_constants import ADDRESS_ABBREVIATIONS, STATE_ABBREVIAT
 _SEGMENT_SPLIT = re.compile(r"[,;\n]")
 _STATE = "|".join(["[A-Z]{2}", *(f"(?i:{re.escape(name)})" for name in STATE_ABBREVIATIONS)])
 _ZIP = r"\d{5}(?:-\d{4})?"
-# "... TX 77021" or "... Texas 77021-1234" at the end of a one-line address.
+# "... TX 00000" or "... Texas 00000-1234" at the end of a one-line address.
 _TRAILING_STATE_ZIP = re.compile(rf"\b({_STATE})\s+({_ZIP})\s*$")
 # A whole comma segment that is a state, optionally with a ZIP: "TX 78701", "Texas".
 _STATE_ZIP_SEGMENT = re.compile(rf"^(?:{_STATE})(?:\s+{_ZIP})?$")

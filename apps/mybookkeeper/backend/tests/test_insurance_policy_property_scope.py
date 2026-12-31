@@ -37,7 +37,7 @@ def _make_fake_uow(session: AsyncSession):
 
 
 async def _make_property(
-    db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID, name: str = "6734 Peerless St",
+    db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID, name: str = "102 Example St",
 ) -> Property:
     prop = Property(
         id=uuid.uuid4(), organization_id=org_id, user_id=user_id, name=name,
@@ -117,7 +117,7 @@ class TestPropertyIsolation:
 class TestPropertyNameOnReads:
     async def test_create_returns_the_property_name(self, db: AsyncSession) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, name="6738 Peerless St")
+        prop = await _make_property(db, org_id, user_id, name="106 Example St")
 
         with patch(_UOW_TARGET, _make_fake_uow(db)):
             detail = await insurance_policy_service.create_policy(
@@ -127,14 +127,14 @@ class TestPropertyNameOnReads:
                 **_create_kwargs(),
             )
 
-        assert detail.property_name == "6738 Peerless St"
+        assert detail.property_name == "106 Example St"
 
     async def test_list_names_the_property_on_every_row(
         self, db: AsyncSession,
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        one = await _make_property(db, org_id, user_id, name="6732 Peerless St")
-        two = await _make_property(db, org_id, user_id, name="6738 Peerless St")
+        one = await _make_property(db, org_id, user_id, name="100 Example St")
+        two = await _make_property(db, org_id, user_id, name="106 Example St")
 
         with patch(_UOW_TARGET, _make_fake_uow(db)):
             for prop in (one, two):
@@ -149,15 +149,15 @@ class TestPropertyNameOnReads:
             )
 
         assert {item.property_name for item in listed.items} == {
-            "6732 Peerless St", "6738 Peerless St",
+            "100 Example St", "106 Example St",
         }
 
     async def test_list_filters_to_a_single_property(
         self, db: AsyncSession,
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        wanted = await _make_property(db, org_id, user_id, name="6732 Peerless St")
-        other = await _make_property(db, org_id, user_id, name="6738 Peerless St")
+        wanted = await _make_property(db, org_id, user_id, name="100 Example St")
+        other = await _make_property(db, org_id, user_id, name="106 Example St")
 
         with patch(_UOW_TARGET, _make_fake_uow(db)):
             for prop in (wanted, other):

@@ -15,7 +15,7 @@ def make_utility_bill():
     c.setFont("Helvetica", 10)
     c.drawString(72, 720, "P.O. Box 4981, Houston, TX 77210")
     c.drawString(72, 700, "Account Number: 4012-3456-7890")
-    c.drawString(72, 680, "Service Address: 6738 Peerless St, Houston, TX 77021")
+    c.drawString(72, 680, "Service Address: 106 Example St, Houston, TX 00000")
     c.drawString(72, 660, "Billing Period: 09/15/2025 - 10/14/2025")
     c.drawString(72, 640, "Bill Date: October 15, 2025")
     c.setFont("Helvetica-Bold", 12)
@@ -44,7 +44,7 @@ def make_contractor_invoice():
     c.setFont("Helvetica", 10)
     c.drawString(72, 650, "Date: November 8, 2025")
     c.drawString(72, 635, "Bill To: Jason Kwon")
-    c.drawString(72, 620, "Property: 6732 Peerless St, Houston, TX 77021")
+    c.drawString(72, 620, "Property: 100 Example St, Houston, TX 00000")
     c.drawString(72, 595, "Description:")
     c.drawString(90, 575, "1. Replace kitchen faucet and supply lines - $185.00")
     c.drawString(90, 560, "2. Snake main drain line (50ft) - $275.00")
@@ -59,7 +59,7 @@ def make_contractor_invoice():
 
 
 def make_insurance_policy():
-    c = canvas.Canvas(f"{OUT}/policy_StateFarm_6738Peerless_2025.pdf", pagesize=letter)
+    c = canvas.Canvas(f"{OUT}/policy_StateFarm_106Example_2025.pdf", pagesize=letter)
     c.setFont("Helvetica-Bold", 16)
     c.drawString(72, 740, "State Farm Insurance")
     c.setFont("Helvetica-Bold", 12)
@@ -68,7 +68,7 @@ def make_insurance_policy():
     c.drawString(72, 690, "Policy Number: 98-BK-7234-1")
     c.drawString(72, 675, "Policy Period: 01/01/2025 - 12/31/2025")
     c.drawString(72, 660, "Named Insured: Jason Kwon")
-    c.drawString(72, 645, "Property Address: 6738 Peerless St, Houston, TX 77021")
+    c.drawString(72, 645, "Property Address: 106 Example St, Houston, TX 00000")
     c.line(72, 635, 540, 635)
     c.drawString(72, 615, "Coverage A - Dwelling: $250,000")
     c.drawString(72, 600, "Coverage B - Other Structures: $25,000")
@@ -87,7 +87,7 @@ def make_pm_statement():
     c.drawString(72, 740, "Vello Property Management")
     c.setFont("Helvetica", 10)
     c.drawString(72, 720, "Owner Statement - January 2025")
-    c.drawString(72, 705, "Property: 6738 Peerless St, Houston, TX 77021")
+    c.drawString(72, 705, "Property: 106 Example St, Houston, TX 00000")
     c.drawString(72, 690, "Owner: Jason Kwon")
     c.line(72, 680, 540, 680)
     c.setFont("Helvetica-Bold", 11)
@@ -122,7 +122,7 @@ def make_mortgage_statement():
     c.setFont("Helvetica", 10)
     c.drawString(72, 720, "Monthly Mortgage Statement")
     c.drawString(72, 700, "Account Number: 5678-9012-3456")
-    c.drawString(72, 685, "Property: 6738 Peerless St, Houston, TX 77021")
+    c.drawString(72, 685, "Property: 106 Example St, Houston, TX 00000")
     c.drawString(72, 670, "Borrower: Jason Kwon")
     c.line(72, 660, 540, 660)
     c.setFont("Helvetica-Bold", 12)
@@ -138,13 +138,13 @@ def make_mortgage_statement():
 
 
 def make_property_tax():
-    c = canvas.Canvas(f"{OUT}/tax_HarrisCounty_6738Peerless_2025.pdf", pagesize=letter)
+    c = canvas.Canvas(f"{OUT}/tax_HarrisCounty_106Example_2025.pdf", pagesize=letter)
     c.setFont("Helvetica-Bold", 16)
     c.drawString(72, 740, "Harris County Tax Office")
     c.setFont("Helvetica-Bold", 12)
     c.drawString(72, 710, "2025 Property Tax Statement")
     c.setFont("Helvetica", 10)
-    c.drawString(72, 690, "Property: 6738 Peerless St, Houston, TX 77021")
+    c.drawString(72, 690, "Property: 106 Example St, Houston, TX 00000")
     c.drawString(72, 675, "Owner: Jason Kwon")
     c.drawString(72, 655, "Appraised Value: $285,000")
     c.line(72, 645, 540, 645)
@@ -167,20 +167,20 @@ def make_expense_spreadsheet():
     ws.title = "Property Expenses Q4 2025"
     ws.append(["Date", "Vendor", "Description", "Amount", "Category", "Property", "Payment Method"])
     expenses = [
-        ("2025-10-03", "Home Depot", "Smoke detectors (3 units)", 67.47, "Maintenance", "6738 Peerless St", "Credit Card"),
-        ("2025-10-08", "Lowes", "Paint supplies - interior touch-up", 134.22, "Maintenance", "6732 Peerless St", "Credit Card"),
-        ("2025-10-15", "Jason Lawn Guy", "Monthly lawn care", 150.00, "Contract Work", "6738 Peerless St", "Zelle"),
-        ("2025-10-22", "Ace Hardware", "Door locks replacement (2)", 89.98, "Maintenance", "6734 Peerless St", "Credit Card"),
-        ("2025-11-01", "Waste Management", "Monthly trash service", 45.00, "Utilities", "6738 Peerless St", "AutoPay"),
-        ("2025-11-05", "ADT Security", "Monthly monitoring", 39.99, "Other Expense", "6738 Peerless St", "Credit Card"),
-        ("2025-11-12", "Jason Lawn Guy", "Fall cleanup + leaf removal", 275.00, "Contract Work", "6738 Peerless St", "Zelle"),
-        ("2025-11-18", "Sherwin Williams", "Exterior paint - 5 gallons", 247.50, "Maintenance", "6732 Peerless St", "Credit Card"),
-        ("2025-12-01", "AT&T", "Internet service", 65.00, "Utilities", "6738 Peerless St", "AutoPay"),
-        ("2025-12-03", "Terminix", "Quarterly pest control", 125.00, "Maintenance", "6734 Peerless St", "Check"),
-        ("2025-12-10", "Jason Lawn Guy", "Monthly lawn care", 150.00, "Contract Work", "6738 Peerless St", "Zelle"),
-        ("2025-12-15", "Sams Club", "Cleaning supplies bulk", 78.33, "Cleaning Expense", "6738 Peerless St", "Credit Card"),
-        ("2025-12-20", "Sergio Garcia", "Bathroom tile repair", 450.00, "Contract Work", "6732 Peerless St", "Venmo"),
-        ("2025-12-28", "Home Depot", "Water heater replacement", 1850.00, "Capital Improvement", "6734 Peerless St", "Credit Card"),
+        ("2025-10-03", "Home Depot", "Smoke detectors (3 units)", 67.47, "Maintenance", "106 Example St", "Credit Card"),
+        ("2025-10-08", "Lowes", "Paint supplies - interior touch-up", 134.22, "Maintenance", "100 Example St", "Credit Card"),
+        ("2025-10-15", "Jason Lawn Guy", "Monthly lawn care", 150.00, "Contract Work", "106 Example St", "Zelle"),
+        ("2025-10-22", "Ace Hardware", "Door locks replacement (2)", 89.98, "Maintenance", "102 Example St", "Credit Card"),
+        ("2025-11-01", "Waste Management", "Monthly trash service", 45.00, "Utilities", "106 Example St", "AutoPay"),
+        ("2025-11-05", "ADT Security", "Monthly monitoring", 39.99, "Other Expense", "106 Example St", "Credit Card"),
+        ("2025-11-12", "Jason Lawn Guy", "Fall cleanup + leaf removal", 275.00, "Contract Work", "106 Example St", "Zelle"),
+        ("2025-11-18", "Sherwin Williams", "Exterior paint - 5 gallons", 247.50, "Maintenance", "100 Example St", "Credit Card"),
+        ("2025-12-01", "AT&T", "Internet service", 65.00, "Utilities", "106 Example St", "AutoPay"),
+        ("2025-12-03", "Terminix", "Quarterly pest control", 125.00, "Maintenance", "102 Example St", "Check"),
+        ("2025-12-10", "Jason Lawn Guy", "Monthly lawn care", 150.00, "Contract Work", "106 Example St", "Zelle"),
+        ("2025-12-15", "Sams Club", "Cleaning supplies bulk", 78.33, "Cleaning Expense", "106 Example St", "Credit Card"),
+        ("2025-12-20", "Sergio Garcia", "Bathroom tile repair", 450.00, "Contract Work", "100 Example St", "Venmo"),
+        ("2025-12-28", "Home Depot", "Water heater replacement", 1850.00, "Capital Improvement", "102 Example St", "Credit Card"),
     ]
     for exp in expenses:
         ws.append(list(exp))
@@ -199,7 +199,7 @@ def make_1099k():
     c.line(72, 700, 540, 700)
     c.drawString(72, 680, "FILER: Airbnb Payments, Inc. (TIN: 46-4364855)")
     c.drawString(72, 665, "PAYEE: Jason Kwon (SSN: ***-**-4567)")
-    c.drawString(72, 650, "6738 Peerless St, Houston, TX 77021")
+    c.drawString(72, 650, "106 Example St, Houston, TX 00000")
     c.line(72, 640, 540, 640)
     c.setFont("Helvetica-Bold", 11)
     c.drawString(72, 620, "Box 1a. Gross amount: $42,850.00")
@@ -251,7 +251,7 @@ def make_1098():
     c.drawString(72, 720, "Tax Year 2025")
     c.drawString(72, 700, "Lender: Wells Fargo Bank, N.A. (TIN: 94-1347393)")
     c.drawString(72, 685, "Borrower: Jason Kwon")
-    c.drawString(72, 670, "Property: 6738 Peerless St, Houston, TX 77021")
+    c.drawString(72, 670, "Property: 106 Example St, Houston, TX 00000")
     c.line(72, 660, 540, 660)
     fields = [
         ("Box 1 - Mortgage interest received:", "$8,546.16"),

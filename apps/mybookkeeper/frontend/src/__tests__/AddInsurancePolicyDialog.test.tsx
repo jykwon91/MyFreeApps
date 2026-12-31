@@ -34,8 +34,8 @@ vi.mock("@mybookkeeper/api-client/store/insurancePoliciesApi", () => ({
 vi.mock("@mybookkeeper/api-client/store/propertiesApi", () => ({
   useGetPropertiesQuery: vi.fn(() => ({
     data: [
-      { id: "property-1", name: "6734 Peerless St" },
-      { id: "property-2", name: "6738 Peerless St" },
+      { id: "property-1", name: "102 Example St" },
+      { id: "property-2", name: "106 Example St" },
     ],
   })),
 }));
@@ -54,7 +54,7 @@ vi.mock("@platform/ui", async (importOriginal) => ({
 
 const DRAFT: InsurancePolicyDraft = {
   source_document_id: "doc-1",
-  policy_name: "Landlord Protection — 6734 Peerless St",
+  policy_name: "Landlord Protection — 102 Example St",
   carrier: "Texas Mutual",
   policy_number: "TXM-4471902",
   effective_date: "2026-03-01",

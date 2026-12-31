@@ -60,7 +60,7 @@ async def _create(db: AsyncSession, org: Organization, user: User, **overrides: 
 async def _mortgage(db: AsyncSession, org: Organization, user: User) -> Mortgage:
     prop = Property(
         id=uuid.uuid4(), organization_id=org.id, user_id=user.id,
-        name="6734 Peerless", address="6734 Peerless St",
+        name="102 Example", address="102 Example St",
     )
     db.add(prop)
     mortgage = Mortgage(

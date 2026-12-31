@@ -5,7 +5,7 @@ document-draft reader. Every other key in these prompts is a value with a type;
 this one is prose, and the prompt is the only thing that decides how it is
 broken up.
 
-Left undescribed it arrived as a single block. On the 2026 Peerless renewal
+Left undescribed it arrived as a single block. On the 2026 Example renewal
 that was 2,172 characters carrying the fee itemisation, the arithmetic check
 and an address ambiguity in one unbroken paragraph — rendered faithfully, and
 unreadable. Asking for one subject per paragraph produced six on the same

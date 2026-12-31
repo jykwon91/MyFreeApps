@@ -39,8 +39,8 @@ def _rental(org: Organization, user: User, **kwargs) -> Property:
         id=uuid.uuid4(),
         organization_id=org.id,
         user_id=user.id,
-        name="Peerless",
-        address="6734 Peerless St",
+        name="Example",
+        address="102 Example St",
         classification=PropertyClassification.INVESTMENT,
         type=PropertyType.LONG_TERM,
         purchase_price=Decimal("300000.00"),
@@ -238,7 +238,7 @@ class TestUnfiledReturnsGoStale:
         db.add_all([prop, unfiled])
         await db.flush()
 
-        await _update(db, test_org, test_user, prop, {"name": "Peerless St", "land_value": Decimal("25000.00")})
+        await _update(db, test_org, test_user, prop, {"name": "Example St", "land_value": Decimal("25000.00")})
         await db.refresh(unfiled)
 
         assert unfiled.needs_recompute is False

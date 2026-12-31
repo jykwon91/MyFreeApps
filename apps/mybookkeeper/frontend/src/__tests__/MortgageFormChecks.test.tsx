@@ -24,7 +24,7 @@ vi.mock("@mybookkeeper/api-client/store/mortgagesApi", () => ({
 vi.mock("@/app/features/mortgages/MortgageDocumentReader", () => ({ default: () => null }));
 
 vi.mock("@mybookkeeper/api-client/store/propertiesApi", () => ({
-  useGetPropertiesQuery: vi.fn(() => ({ data: [{ id: "property-1", name: "6734 Peerless" }] })),
+  useGetPropertiesQuery: vi.fn(() => ({ data: [{ id: "property-1", name: "102 Example" }] })),
 }));
 
 vi.mock("@platform/ui", async (importOriginal) => ({
@@ -38,7 +38,7 @@ const MORTGAGE: Mortgage = {
   user_id: "user-1",
   organization_id: "org-1",
   property_id: "property-1",
-  property_name: "6734 Peerless",
+  property_name: "102 Example",
   source_document_id: null,
   lender: "TDECU",
   account_number: null,

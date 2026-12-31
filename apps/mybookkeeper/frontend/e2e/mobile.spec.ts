@@ -242,10 +242,10 @@ test.describe("Mobile responsiveness", () => {
 
       const section = page.locator("section").first();
       await section.locator("input").first().fill(name);
-      await page.getByPlaceholder(/6738 Peerless/i).fill("1 Mobile St");
+      await page.getByPlaceholder(/106 Example/i).fill("1 Mobile St");
       await page.getByPlaceholder("Houston").fill("Seattle");
       await page.getByPlaceholder("TX").fill("WA");
-      await page.getByPlaceholder("77023").fill("98101");
+      await page.getByPlaceholder("00001").fill("98101");
 
       const addBtn = page.getByRole("button", { name: /add property/i });
       await expect(addBtn).toBeEnabled();

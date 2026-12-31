@@ -863,7 +863,7 @@ class TestCalendarRepoLeaseEvents:
     async def test_linked_and_unlinked_leases_both_come_back(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
-        prop = await _seed_property(db, test_org, test_user, name="6734 Peerless")
+        prop = await _seed_property(db, test_org, test_user, name="102 Example")
         listing = _make_listing(
             organization_id=test_org.id, user_id=test_user.id, property_id=prop.id,
             title="Private suite",
@@ -1112,7 +1112,7 @@ class TestCalendarRepoLeaseEvents:
     ) -> None:
         """Asking for one property's occupancy must not answer with a lease
         that belongs to no property."""
-        prop = await _seed_property(db, test_org, test_user, name="6734 Peerless")
+        prop = await _seed_property(db, test_org, test_user, name="102 Example")
         listing = _make_listing(
             organization_id=test_org.id, user_id=test_user.id, property_id=prop.id,
         )

@@ -18,7 +18,7 @@ import { toastAboveModal } from "@platform/ui/test-support/toast";
 
 const TXN_ID = "00000000-0000-0000-0000-0000000000c1";
 
-const HOUSES = ["6732 Peerless", "6734 Peerless", "6738 Peerless"].map((name, index) => ({
+const HOUSES = ["100 Example", "102 Example", "106 Example"].map((name, index) => ({
   id: `00000000-0000-0000-0000-00000000010${index + 1}`,
   name,
   address: null,
@@ -127,9 +127,9 @@ test.describe("Transaction editor: split across properties", () => {
     await tickAllHouses(section);
     await section.getByRole("button", { name: "Split evenly" }).click();
 
-    await expect(section.getByRole("textbox", { name: "Amount for 6732 Peerless" })).toHaveValue("33.34");
-    await expect(section.getByRole("textbox", { name: "Amount for 6734 Peerless" })).toHaveValue("33.33");
-    await expect(section.getByRole("textbox", { name: "Amount for 6738 Peerless" })).toHaveValue("33.33");
+    await expect(section.getByRole("textbox", { name: "Amount for 100 Example" })).toHaveValue("33.34");
+    await expect(section.getByRole("textbox", { name: "Amount for 102 Example" })).toHaveValue("33.33");
+    await expect(section.getByRole("textbox", { name: "Amount for 106 Example" })).toHaveValue("33.33");
     await expect(section.getByRole("status")).toHaveText("$100.00 of $100.00 assigned");
 
     await section.getByRole("button", { name: "Save split" }).click();
@@ -176,13 +176,13 @@ test.describe("Transaction editor: split across properties", () => {
     const section = panel.getByRole("region", { name: "Split across properties" });
 
     await section.getByRole("button", { name: "Split across properties" }).click();
-    await section.getByRole("textbox", { name: "Amount for 6732 Peerless" }).fill("70");
-    await section.getByRole("textbox", { name: "Amount for 6734 Peerless" }).fill("20");
+    await section.getByRole("textbox", { name: "Amount for 100 Example" }).fill("70");
+    await section.getByRole("textbox", { name: "Amount for 102 Example" }).fill("20");
 
     await expect(section.getByRole("status")).toHaveText("$10.00 left to assign");
     await expect(section.getByRole("button", { name: "Save split" })).toBeDisabled();
 
-    await section.getByRole("textbox", { name: "Amount for 6734 Peerless" }).fill("30");
+    await section.getByRole("textbox", { name: "Amount for 102 Example" }).fill("30");
     await section.getByRole("button", { name: "Save split" }).click();
 
     await expect(section.getByText("Split across 2 properties")).toBeVisible();
@@ -197,17 +197,17 @@ test.describe("Transaction editor: split across properties", () => {
     const section = panel.getByRole("region", { name: "Split across properties" });
 
     await section.getByRole("button", { name: "Split across properties" }).click();
-    await section.getByRole("textbox", { name: "Amount for 6732 Peerless" }).fill("100");
-    await section.getByRole("textbox", { name: "Amount for 6734 Peerless" }).fill("abc");
+    await section.getByRole("textbox", { name: "Amount for 100 Example" }).fill("100");
+    await section.getByRole("textbox", { name: "Amount for 102 Example" }).fill("abc");
     await expect(section.getByRole("status")).toHaveText("Use dollars and cents, like 84.20.");
     await expect(section.getByRole("button", { name: "Save split" })).toBeDisabled();
 
-    await section.getByRole("textbox", { name: "Amount for 6734 Peerless" }).fill("0");
+    await section.getByRole("textbox", { name: "Amount for 102 Example" }).fill("0");
     await expect(section.getByRole("status")).toHaveText("Enter an amount above $0.");
     await expect(section.getByRole("button", { name: "Save split" })).toBeDisabled();
 
-    await section.getByRole("textbox", { name: "Amount for 6732 Peerless" }).fill("60");
-    await section.getByRole("textbox", { name: "Amount for 6734 Peerless" }).fill("40");
+    await section.getByRole("textbox", { name: "Amount for 100 Example" }).fill("60");
+    await section.getByRole("textbox", { name: "Amount for 102 Example" }).fill("40");
     await section.getByRole("button", { name: "Save split" }).click();
 
     await expect(section.getByText("Split across 2 properties")).toBeVisible();

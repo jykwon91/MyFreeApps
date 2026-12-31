@@ -84,8 +84,8 @@ async def open_workspace(url: str) -> AsyncIterator[Workspace]:
             db.add(Organization(id=org_id, name="Postgres transaction check", created_by=user_id))
             await db.flush()
             db.add_all([
-                Property(id=old_house, organization_id=org_id, user_id=user_id, name="6732 Peerless"),
-                Property(id=new_house, organization_id=org_id, user_id=user_id, name="6734 Peerless"),
+                Property(id=old_house, organization_id=org_id, user_id=user_id, name="100 Example"),
+                Property(id=new_house, organization_id=org_id, user_id=user_id, name="102 Example"),
                 Document(id=document_id, organization_id=org_id, user_id=user_id, file_name="centerpoint-aug.pdf"),
             ])
             await db.flush()

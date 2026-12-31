@@ -63,7 +63,7 @@ async def _seed_expired_plan(db: AsyncSession, name: str) -> None:
 async def test_logs_a_warning_per_flagged_plan(
     db: AsyncSession, caplog: pytest.LogCaptureFixture,
 ) -> None:
-    await _seed_expired_plan(db, "6738 Peerless St")
+    await _seed_expired_plan(db, "106 Example St")
 
     with patch(_UOW_TARGET, _fake_uow_for(db)), caplog.at_level(
         logging.WARNING, logger="app.workers.scheduler_worker",
@@ -71,7 +71,7 @@ async def test_logs_a_warning_per_flagged_plan(
         count = await flag_expiring_utility_plans()
 
     assert count == 1
-    assert "6738 Peerless St" in caplog.text
+    assert "106 Example St" in caplog.text
     assert "Constellation" in caplog.text
 
 

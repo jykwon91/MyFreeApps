@@ -80,7 +80,7 @@ _TEXT_FIELDS = ("provider_name", "plan_name", "account_number", "notes")
 _RATE_PLACES = "0.0001"
 
 # A TDU rate is a pass-through the utility re-tariffs mid-term, so the one
-# printed on an EFL is only true as of its issue date. Reading the 6734 EFL on
+# printed on an EFL is only true as of its issue date. Reading the 102 Example St EFL on
 # 2026-08-11 gave 6.0009 c/kWh against a then-current 5.1461 — a 0.85 c/kWh
 # error in every comparison, silently.
 _TDU_STALENESS_DAYS = 90

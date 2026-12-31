@@ -367,7 +367,7 @@ class TestTaxDocumentExtraction:
             tags=["uncategorized"],
             tax_relevant=True,
             channel=None,
-            address="6738 Peerless St",
+            address="106 Example St",
             document_type="tax_form",
             line_items=None,
             confidence="high",

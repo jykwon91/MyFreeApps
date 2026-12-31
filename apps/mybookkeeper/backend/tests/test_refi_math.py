@@ -28,7 +28,7 @@ class TestMonthlyRate:
 
 
 class TestMonthlyPaymentCents:
-    def test_matches_the_6734_peerless_statement(self) -> None:
+    def test_matches_the_102_example_statement(self) -> None:
         """$336,137.35 at 7.125% over the implied 343 months.
 
         The statement prints principal $301.56 + interest $1,995.82 =
@@ -62,7 +62,7 @@ class TestMonthsBetween:
 
 
 class TestTermImpliedByPayment:
-    def test_reads_the_6738_peerless_statement(self) -> None:
+    def test_reads_the_106_example_statement(self) -> None:
         """$78,462.78 at 2.99%, paying $192.09 + $195.50.
 
         The lender's own maturity is 02/2051 — 294 months from this statement —

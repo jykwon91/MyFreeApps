@@ -2,7 +2,7 @@
 
 A utility bill prices a *quantity*. Storing only the dollar amount makes the
 bill incomparable — across months, across properties, and against the rate the
-contract claims. The Peerless St plans advertise 13.9 c/kWh; the real blended
+contract claims. The Example St plans advertise 13.9 c/kWh; the real blended
 rate across 39 bills is 15.93 c/kWh, and nothing in the schema could show that
 because no row recorded how many kWh the money bought.
 

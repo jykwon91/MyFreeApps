@@ -39,7 +39,7 @@ const LOW: Mortgage = {
   user_id: "user-1",
   organization_id: "org-1",
   property_id: "property-1",
-  property_name: "6738 Peerless",
+  property_name: "106 Example",
   source_document_id: null,
   lender: "Chase",
   account_number: null,
@@ -62,7 +62,7 @@ const LOW: Mortgage = {
 const ARM: Mortgage = {
   ...LOW,
   id: "mtg-arm",
-  property_name: "6732 Peerless",
+  property_name: "100 Example",
   interest_rate: "8.250",
   rate_type: "arm",
   fixed_until: "2020-02-01",
@@ -70,7 +70,7 @@ const ARM: Mortgage = {
   monthly_interest_cents: 68_750,
 };
 
-const NO_RATE: Mortgage = { ...LOW, id: "mtg-none", property_name: "6734 Peerless", interest_rate: null };
+const NO_RATE: Mortgage = { ...LOW, id: "mtg-none", property_name: "102 Example", interest_rate: null };
 
 function LocationProbe() {
   return <output data-testid="location-search">{useLocation().search}</output>;

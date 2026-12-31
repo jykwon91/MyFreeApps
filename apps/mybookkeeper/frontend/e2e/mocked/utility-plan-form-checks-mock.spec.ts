@@ -24,7 +24,7 @@ const PROPERTY_ID = "00000000-0000-0000-0000-0000000000c3";
 async function stubUtilityApi(page: Page): Promise<string[]> {
   const writes: string[] = [];
   const empty = { items: [], total: 0, has_more: false };
-  await page.route("**/api/properties", (route) => route.fulfill(json([{ id: PROPERTY_ID, name: "E2E Peerless" }])));
+  await page.route("**/api/properties", (route) => route.fulfill(json([{ id: PROPERTY_ID, name: "E2E Example" }])));
   await page.route("**/api/utility-plans/renewal-alerts*", (route) =>
     route.fulfill(json({ expiring_count: 0, expired_count: 0, plans: [] })),
   );

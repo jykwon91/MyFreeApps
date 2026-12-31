@@ -19,10 +19,10 @@ async function createClassifiedProperty(
 ) {
   const section = page.locator("section").first();
   await section.locator("input").first().fill(name);
-  await page.getByPlaceholder(/6738 Peerless St/i).fill("100 Test Ave");
+  await page.getByPlaceholder(/106 Example St/i).fill("100 Test Ave");
   await page.getByPlaceholder("Houston").fill("Austin");
   await page.getByPlaceholder("TX").fill("TX");
-  await page.getByPlaceholder("77023").fill("78701");
+  await page.getByPlaceholder("00001").fill("78701");
 
   await classificationTile(section, classification).click();
 

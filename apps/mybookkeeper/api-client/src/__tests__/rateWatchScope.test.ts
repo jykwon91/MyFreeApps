@@ -16,9 +16,9 @@ function outlook(
 ): InsurancePolicyRateOutlook {
   return {
     policy_id: "policy-1",
-    policy_name: "Dwelling Fire DP-3, 6738 Peerless St",
+    policy_name: "Dwelling Fire DP-3, 106 Example St",
     policy_label: "Dwelling Fire DP-3",
-    property_name: "6738 Peerless St",
+    property_name: "106 Example St",
     carrier: "SafePoint",
     is_checkable: true,
     expiration_date: "2026-09-24",
@@ -40,7 +40,7 @@ const uncovered = outlook({
 
 describe("formatScopeSummary", () => {
   it("accounts for all three outcomes in one line", () => {
-    // The operator's real portfolio: one increase, one carrier with nothing
+    // One increase, one carrier with nothing
     // filed, one policy the feed structurally cannot cover.
     expect(formatScopeSummary([outlook(), quiet, uncovered])).toBe(
       "Checked your 3 policies — 1 filed an increase, 1 with nothing filed, 1 this feed doesn't cover.",

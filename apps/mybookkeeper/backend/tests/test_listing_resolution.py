@@ -52,7 +52,7 @@ async def _seed(
     lease_property_id: uuid.UUID | None = None,
 ) -> tuple[Applicant, Listing]:
     """Seed a lease_signed applicant whose inquiry points at a listing."""
-    prop = Property(id=uuid.uuid4(), organization_id=org_id, user_id=user_id, name="6734 Peerless")
+    prop = Property(id=uuid.uuid4(), organization_id=org_id, user_id=user_id, name="102 Example")
     db.add(prop)
     await db.flush()
     listing = _make_listing(org_id=org_id, user_id=user_id, property_id=prop.id)

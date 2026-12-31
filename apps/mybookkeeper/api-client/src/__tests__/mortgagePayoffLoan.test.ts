@@ -7,7 +7,7 @@ const MORTGAGE: Mortgage = {
   user_id: "user-1",
   organization_id: "org-1",
   property_id: "property-1",
-  property_name: "6734 Peerless",
+  property_name: "102 Example",
   source_document_id: null,
   lender: "TDECU",
   account_number: null,

@@ -70,7 +70,7 @@ vi.mock("@mybookkeeper/api-client/store/utilityPlansApi", () => ({
 }));
 
 vi.mock("@mybookkeeper/api-client/store/propertiesApi", () => ({
-  useGetPropertiesQuery: vi.fn(() => ({ data: [{ id: "prop-1", name: "6738 Peerless St" }] })),
+  useGetPropertiesQuery: vi.fn(() => ({ data: [{ id: "prop-1", name: "106 Example St" }] })),
 }));
 
 vi.mock("@platform/ui", async (importOriginal) => ({
@@ -85,7 +85,7 @@ function makePlan(overrides: Partial<UtilityPlanSummary> = {}): UtilityPlanSumma
   return {
     id: "plan-a",
     property_id: "prop-1",
-    property_name: "6738 Peerless St",
+    property_name: "106 Example St",
     service_type: "electricity",
     provider_name: "Constellation",
     plan_name: "FIXED Electricity Plan",
@@ -103,7 +103,7 @@ function makePlan(overrides: Partial<UtilityPlanSummary> = {}): UtilityPlanSumma
 
 const GAS_PLAN = makePlan({
   id: "plan-gas",
-  property_name: "6734 Peerless St",
+  property_name: "102 Example St",
   service_type: "natural_gas",
   provider_name: "CenterPoint Energy",
   plan_name: null,
@@ -175,7 +175,7 @@ describe("UtilityPlans — rows", () => {
     renderPage();
 
     const row = screen.getByTestId("utility-plan-item-plan-a");
-    expect(row).toHaveTextContent("6738 Peerless St");
+    expect(row).toHaveTextContent("106 Example St");
     expect(row).toHaveTextContent("Electricity");
     expect(row).toHaveTextContent("Constellation");
     expect(row).toHaveTextContent("13.9¢/kWh at 1,000 kWh");
@@ -319,7 +319,7 @@ describe("UtilityPlans — add dialog", () => {
 describe("UtilityPlans — edit dialog", () => {
   it("opens for the row whose edit action was used", async () => {
     const user = userEvent.setup();
-    mockPlans = [makePlan(), makePlan({ id: "plan-b", property_name: "6732 Peerless St" })];
+    mockPlans = [makePlan(), makePlan({ id: "plan-b", property_name: "100 Example St" })];
 
     renderPage();
     await user.click(screen.getByTestId("utility-plan-edit-plan-b"));
@@ -336,7 +336,7 @@ describe("UtilityPlans — edit dialog", () => {
 
     expect(
       screen.getByRole("button", {
-        name: "Edit CenterPoint Energy natural gas plan for 6734 Peerless St",
+        name: "Edit CenterPoint Energy natural gas plan for 102 Example St",
       }),
     ).toBeInTheDocument();
   });

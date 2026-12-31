@@ -6,7 +6,7 @@ export const PROPERTY_FORM_MESSAGES = {
   name: "Property name",
   namePlaceholder: "e.g. Beach House Unit A",
   street: "Street address",
-  streetPlaceholder: "e.g. 6738 Peerless St",
+  streetPlaceholder: "e.g. 106 Example St",
   city: "City",
   state: "State",
   statePlaceholder: "TX",

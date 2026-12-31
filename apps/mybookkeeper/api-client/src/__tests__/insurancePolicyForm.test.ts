@@ -19,7 +19,7 @@ const POLICY: InsurancePolicyDetail = {
   user_id: "user-1",
   organization_id: "org-1",
   property_id: "property-1",
-  property_name: "6734 Peerless St",
+  property_name: "102 Example St",
   source_document_id: null,
   policy_name: "Landlord Insurance",
   carrier: "State Farm",
@@ -104,7 +104,7 @@ describe("toPolicyPayload", () => {
   });
 
   it("posts fees and taxes apart from the premium", () => {
-    // The real 6732 Peerless renewal. Typed as one $2,985.17 figure these
+    // A renewal with sizeable fees and taxes. Typed as one $2,985.17 figure these
     // become a premium 15% over what the coverage is actually priced at, and
     // the overpaying comparison has no way to tell.
     const payload = toPolicyPayload({

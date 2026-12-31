@@ -75,7 +75,7 @@ _NOW = datetime(2026, 8, 9, 12, 0, tzinfo=timezone.utc)
 
 
 def _blackout_row(listing_title: str, starts_on: date, ends_on: date):
-    prop = SimpleNamespace(id=uuid.uuid4(), name="6734 Peerless")
+    prop = SimpleNamespace(id=uuid.uuid4(), name="102 Example")
     listing = SimpleNamespace(id=uuid.uuid4(), title=listing_title)
     blackout = SimpleNamespace(
         id=uuid.uuid4(),
@@ -91,7 +91,7 @@ def _blackout_row(listing_title: str, starts_on: date, ends_on: date):
 
 
 def _lease_row(listing_title: str, starts_on: date, ends_on: date, name: str):
-    prop = SimpleNamespace(id=uuid.uuid4(), name="6734 Peerless")
+    prop = SimpleNamespace(id=uuid.uuid4(), name="102 Example")
     listing = SimpleNamespace(id=uuid.uuid4(), title=listing_title)
     lease = SimpleNamespace(
         id=uuid.uuid4(), starts_on=starts_on, ends_on=ends_on, updated_at=_NOW,

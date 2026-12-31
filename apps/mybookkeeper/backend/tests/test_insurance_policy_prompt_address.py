@@ -3,12 +3,12 @@
 A dec page names the insured location, the insured's mailing address, the
 agent, the coverholder, and often a mortgagee. Only the first is the building.
 
-The 2026 renewal for 6732 Peerless St names 6732 as the insured location and
-6734 — the house next door, where the landlord lives — as the mailing address.
-Read off the PDF text layer, where labels sit in one block and values in
-another and the agent's ZIP runs straight into the next street number
-("Houston, TX 770366734 Peerless St"), the model reported the policy as
-6734 at confidence "high". Every other field was correct.
+A renewal can name one house as the insured location and the house next door,
+where the landlord lives, as the mailing address. Read off the PDF text layer,
+where labels sit in one block and values in another and the agent's ZIP runs
+straight into the next street number ("Houston, TX 00003102 Example St"), the
+model reported the neighbouring house at confidence "high". Every other field
+was correct.
 
 That is the failure worth guarding: not a blank field or a 422, but a
 confident, well-formed policy filed against the wrong building. These tests
@@ -83,11 +83,10 @@ class TestReadingTheTextLayer:
         assert "separate blocks" in section
         assert "position" in section
 
-    def test_quotes_the_run_together_line_from_the_real_document(self) -> None:
-        # Verbatim from the 2026 Peerless renewal's text layer. A worked
-        # example of the trap beats a description of it.
+    def test_quotes_a_run_together_line(self) -> None:
+        # A worked example of the trap beats a description of it.
         section = _section(ADDRESS_SECTION_HEADING)
-        assert "Houston, TX 770366734 Peerless St" in section
+        assert "Houston, TX 00003102 Example St" in section
 
 
 class TestRefusingToGuess:

@@ -94,9 +94,9 @@ describe("drafts", () => {
 
 describe("splitDetail", () => {
   it("names each share, and a deleted property's share", () => {
-    const names = new Map([["p1", "6732 Peerless"]]);
+    const names = new Map([["p1", "100 Example"]]);
     expect(splitDetail([{ property_id: "p1", amount: "50.00" }, { property_id: null, amount: "50.00" }], names)).toBe(
-      "6732 Peerless $50.00, Deleted property $50.00",
+      "100 Example $50.00, Deleted property $50.00",
     );
   });
 });

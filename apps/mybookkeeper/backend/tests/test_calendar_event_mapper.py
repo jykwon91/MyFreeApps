@@ -26,7 +26,7 @@ def _listing(title: str = "Room A") -> SimpleNamespace:
     return SimpleNamespace(id=uuid.uuid4(), title=title)
 
 
-def _property(name: str = "6734 Peerless") -> SimpleNamespace:
+def _property(name: str = "102 Example") -> SimpleNamespace:
     return SimpleNamespace(id=uuid.uuid4(), name=name)
 
 

@@ -142,7 +142,7 @@ class TestHelpers:
     def test_location_drops_the_street_and_never_guesses(self) -> None:
         assert location_without_street("12 Elm St, Austin, TX 78701") == "Austin, TX 78701"
         assert location_without_street("12 Elm St") is None
-        assert location_without_street("6738 Peerless St Houston TX 77021") == "TX 77021"
+        assert location_without_street("106 Example St Houston TX 00000") == "TX 00000"
         assert location_without_street(None) is None
 
     def test_long_numbers_are_scrubbed_from_typed_names(self) -> None:
