@@ -29,6 +29,7 @@ export const VOICE_COPY = {
   failed: "Couldn't listen. Try again, or type what you had.",
   offlineKept: "You're offline, so your words went into Notes. Add the dishes by hand, or try again with a signal.",
   extractFailedKept: "Couldn't pick out the dishes, so your words went into Notes. Add the dishes by hand.",
+  extractRateLimited: "Too many tries. Wait a few minutes. Your words went into Notes. Add the dishes by hand.",
   extractLimit: "Today's voice lookups are used up, so your words went into Notes. Add the dishes by hand.",
   nothingFound: "No dishes found in that. Your words went into Notes.",
   suggestionsFound: (count: number) => `Found ${count} ${count === 1 ? "dish" : "dishes"}. Check them, then save.`,

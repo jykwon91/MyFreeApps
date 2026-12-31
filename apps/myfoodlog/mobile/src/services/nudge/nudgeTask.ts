@@ -10,7 +10,7 @@ interface GeofenceEvent {
 
 /**
  * Where the phone delivers a geofence exit, even with the app closed. It must be defined when the app's JavaScript
- * loads (the root layout imports this file), because the phone starts the app in the background to run it. Only the
+ * loads (the app's entry file, index.js, imports this before anything else), because the phone starts the app in the background to run it. Only the
  * event's kind and the region's id are read: no coordinates, so none can be logged or kept.
  */
 TaskManager.defineTask<GeofenceEvent>(NUDGE_GEOFENCE_TASK, async ({ data, error }) => {

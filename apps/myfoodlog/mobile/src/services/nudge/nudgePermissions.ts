@@ -29,13 +29,14 @@ async function requestAlways(): Promise<boolean> {
 /**
  * What reminders have to work with. When something is missing, and the app has never asked, it explains first and then
  * asks once: notifications, then Always location when a geofence is wanted (When-In-Use alone is what Find places
- * needed). Anything refused is a quiet fall back to a timed reminder, and it isn't asked for again.
+ * needed). The Always question waits for the first visit with a saved position; a visit typed in by hand asks for
+ * notifications only. Anything refused is a quiet fall back to a timed reminder, and it isn't asked for again.
  */
 export async function ensureNudgePermissions(needsAlways: boolean): Promise<NudgePermissions> {
   const current = await currentPermissions(needsAlways);
   if (current.notifications && (current.always || !needsAlways)) return current;
-  if (await hasAskedAboutNudges()) return current;
-  await markAskedAboutNudges();
+  if (await hasAskedAboutNudges(needsAlways)) return current;
+  await markAskedAboutNudges(needsAlways);
   if (!(await confirmNudgeUse(needsAlways))) return current;
   const notifications = current.notifications || (await granted(() => Notifications.requestPermissionsAsync()));
   const always = needsAlways && (current.always || (await requestAlways()));

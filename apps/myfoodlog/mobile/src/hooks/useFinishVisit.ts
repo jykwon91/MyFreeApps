@@ -1,5 +1,6 @@
 import { useCreateDishMutation } from "@myfoodlog/api-client/store/dishesApi";
-import { useExtractDishesMutation, useGetRecentVisitsQuery, useUpdateVisitMutation } from "@myfoodlog/api-client/store/visitsApi";
+import { useExtractDishesMutation } from "@myfoodlog/api-client/store/dishExtractionApi";
+import { useGetRecentVisitsQuery, useUpdateVisitMutation } from "@myfoodlog/api-client/store/visitsApi";
 import type { VisitUpdateRequest } from "@myfoodlog/api-client/types/visit/visit-update-request";
 import type { VisitWithDetails } from "@myfoodlog/api-client/types/visit/visit-with-details";
 import { errorName, type ToastVariant, useLeaveWhenSaved, useToast } from "@platform/mobile";

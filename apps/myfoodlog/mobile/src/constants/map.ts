@@ -12,6 +12,7 @@ export const MAP_COPY = {
   viewList: "List",
   viewMap: "Map",
   loading: "Loading your places",
+  loadingMore: "Loading more places…",
   loadFailed: "Couldn't load your places on the map.",
   retry: "Try again",
   retrying: "Trying again…",

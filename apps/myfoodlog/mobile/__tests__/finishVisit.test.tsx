@@ -37,7 +37,7 @@ const SUGGESTIONS = {
     { name: "Sample noodles", reaction: "loved", order_again: true },
     { name: "Sample soup", reaction: "fine", order_again: null },
   ],
-  would_return: true,
+  would_return: "loved",
   notes: "Busy at noon",
 };
 
@@ -151,7 +151,7 @@ describe("finishing a visit by voice", () => {
   });
 
   it("says when the day's lookups are used up, and keeps the words", async () => {
-    routes({ "POST /visits/extract-dishes": () => ({ status: 429, data: {} }) });
+    routes({ "POST /visits/extract-dishes": () => ({ status: 429, data: { detail: { code: "daily_cap_reached" } } }) });
     await openVisit();
 
     await speak(WORDS);

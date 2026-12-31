@@ -226,26 +226,39 @@ the visit among the latest by its own `client_id` (a visit still waiting to sync
 (`useDishVoice`, `VoiceMemo`) shows the words as they are heard, stops by itself at 60 s, and on Done sends only the
 transcript and the place name to `POST /visits/extract-dishes`. What comes back is added to the form as editable
 suggestions: nothing is saved until Save (`PATCH /visits/{id}` for notes and would-return, `POST /dishes` per dish). Offline,
-or when the server can't extract, the words go into Notes instead.
+or when the server can't extract, the words go into Notes instead. The request, response and error-code types and the
+`extractDishes` endpoint are the backend PR's (`dishExtractionApi`, `extractionErrorCodeOf`), copied unchanged so the later
+rebase is clean: `extractFailureMessage` routes on the code (`daily_cap_reached` "used up", `extraction_rate_limited`
+"wait a few minutes", anything else "couldn't pick out the dishes"). The server's `would_return` is a reaction, answered on the
+form as: loved is yes, skip is no, fine leaves Would you go back? unanswered for the owner to choose (`wouldReturnOf`).
+Never a guess.
 
 **Speech and privacy.** A voice memo's audio never leaves the phone and is never kept; the words are never logged or
 stored beyond the form. Recognition is on-device everywhere: `dishRecognitionOptions` is the only place that builds the
 recognizer's options and takes `requiresOnDeviceRecognition` from `REQUIRES_ON_DEVICE_RECOGNITION` (`constants/voice.ts`),
 and `ExpoSpeechRecognitionModule.start` has one call site (`useDishVoice`); `__tests__/dishVoice.test.tsx` fails if either
 changes. A phone that can't recognize on the device gets no voice button, never a network fallback. The
-`speechRecognitionPermission` string is frozen in the binary.
+`speechRecognitionPermission` string is frozen in the binary, so it says what is true: the iPhone does it on the phone
+itself and the audio never leaves it.
 
 **Reminders (the nudge).** Logging a visit sets ONE reminder (`services/nudge`): on an iPhone with Always location, a
 150 m geofence round the restaurant (its record's position, never the phone's) whose exit schedules a local notification
 at least 10 minutes after leaving and 45 after logging, once per visit, none from 22:00 to 08:00 (held until 08:00);
-without Always, a position for the place, or on Android, a timed notification 90 minutes after logging. A new visit
+without Always, a position for the place, or on Android, a timed notification 90 minutes after logging. That timed
+notification is also set whenever a geofence is, as a backstop (a geofence is lost to a restart or a force-quit, and Always
+can be taken away); an exit replaces it with one timed from leaving, worked out then so quiet hours are the phone's current
+zone, and a backstop that has already gone off is the visit's one reminder. A new visit
 replaces the last reminder, so at most one geofence exists; it is removed on exit, after 12 hours, when the visit is
-finished or opened, when reminders are turned off, and on sign-out or account deletion. The lock-screen text never names
+finished or opened, when reminders are turned off, and whenever the signed-in account goes
+(`useClearReminderWhenAccountLeft`: sign-out, an expired session, deletion, another account), not only from the Sign out
+button. Changes to the reminder run one at a time, so two quick saves never schedule two notifications. The lock-screen text never names
 the restaurant. When-In-Use is asked at Find places; notifications and Always are asked once, after the first confirmed
-visit, behind an in-app explanation (turning the setting off and on asks again). The phone keeps only the visit's id and
-times (secure store), never a position. `useNudgeSetting` (More) turns reminders off; a place's own switch
+visit, behind an in-app explanation, the Always part only at the first visit that has a saved position (a visit typed in by hand
+asks for notifications alone and doesn't use up the Always question); turning the setting off and on asks again. The phone keeps only the visit's id and
+times (secure store, readable after first unlock so the background task works with the phone locked), never a position. `useNudgeSetting` (More) turns reminders off; a place's own switch
 (`never_nudge`) is on its page and on Finish this visit. `services/nudge/nudgeTask.ts` defines the geofence task and is
-imported by the root layout so a background launch finds it.
+imported first by the app's entry file `mobile/index.js` (`package.json` `main`, then `expo-router/entry`), so it is
+defined when the JavaScript loads and a background launch finds it.
 
 **iOS first.** Android has no background location (`isAndroidBackgroundLocationEnabled` is false), so a
 geofence nudge works on iOS only (Android gets the timed reminder). The Places tab has a List and Map switch on iOS:

@@ -1,6 +1,6 @@
 import { EmptyState, LoadingButton, LoadingRegion, SectionError, Skeleton, useTheme } from "@platform/mobile";
 import { useRouter } from "expo-router";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import { MAP_COPY, MAP_HEIGHT_SHARE } from "../../constants/map";
@@ -25,7 +25,19 @@ export default function PlacesMap({ filter }: { filter: PlacesFilter }) {
   const places = useAllPlaces(filter);
   const { pins, unmapped } = useMemo(() => mapPinsOf(places.items), [places.items]);
   const initialRegion = useMemo(() => regionFor(pins), [pins]);
-  const centerOnMe = useCenterOnMe((region: MapRegion) => mapRef.current?.animateToRegion(region, 400));
+  // The map opens on the first page of places. Later pages move it to fit them all, until the owner moves it themself.
+  const ownerMovedMap = useRef(false);
+  const centerOnMe = useCenterOnMe((region: MapRegion) => {
+    ownerMovedMap.current = true;
+    mapRef.current?.animateToRegion(region, 400);
+  });
+  const regionShown = useRef<MapRegion | null>(null);
+  useEffect(() => {
+    if (initialRegion === null) return;
+    // The first region is the one the map opens on; only a later one (more places arrived) moves it.
+    if (regionShown.current !== null && !ownerMovedMap.current) mapRef.current?.animateToRegion(initialRegion, 0);
+    regionShown.current = initialRegion;
+  }, [initialRegion]);
   const mapHeight = Math.round(height * MAP_HEIGHT_SHARE);
 
   if (places.isLoading) {
@@ -49,7 +61,7 @@ export default function PlacesMap({ filter }: { filter: PlacesFilter }) {
   return (
     <View style={{ gap: spacing.sm }}>
       <View style={{ height: mapHeight, borderRadius: radius.md, overflow: "hidden" }}>
-        <MapView accessibilityLabel={MAP_COPY.mapLabel} initialRegion={initialRegion} ref={mapRef} style={{ flex: 1 }} testID={TEST_IDS.placesMap}>
+        <MapView accessibilityLabel={MAP_COPY.mapLabel} initialRegion={initialRegion} onPanDrag={() => { ownerMovedMap.current = true; }} ref={mapRef} style={{ flex: 1 }} testID={TEST_IDS.placesMap}>
           {pins.map((pin) => (
             <Marker
               coordinate={{ latitude: pin.latitude, longitude: pin.longitude }}
@@ -67,7 +79,7 @@ export default function PlacesMap({ filter }: { filter: PlacesFilter }) {
       </LoadingButton>
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MAP_COPY.legend}</Text>
       {unmapped > 0 ? <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MAP_COPY.unmapped(unmapped)}</Text> : null}
-      {places.isLoadingMore ? <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MAP_COPY.loading}…</Text> : null}
+      {places.isLoadingMore ? <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MAP_COPY.loadingMore}</Text> : null}
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{MAP_COPY.attribution}</Text>
     </View>
   );

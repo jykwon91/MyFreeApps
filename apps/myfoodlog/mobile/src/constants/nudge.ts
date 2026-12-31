@@ -23,6 +23,7 @@ export const NUDGE_STORE_KEYS = {
   record: "myfoodlog.nudge.record",
   enabled: "myfoodlog.nudge.enabled",
   asked: "myfoodlog.nudge.asked",
+  askedNotifications: "myfoodlog.nudge.asked-notifications",
 } as const;
 
 export const NUDGE_ANDROID_CHANNEL = "visit-reminders";

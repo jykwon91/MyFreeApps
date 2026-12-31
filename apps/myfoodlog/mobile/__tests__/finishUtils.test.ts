@@ -1,16 +1,18 @@
 import { DISH_NAME_MAX_LENGTH, MAX_DISHES_PER_VISIT, VISIT_NOTES_MAX_LENGTH } from "@myfoodlog/api-client/constants/limits";
 import type { Place } from "@myfoodlog/api-client/types/place/place";
-import type { ExtractDishesResponse } from "@myfoodlog/api-client/types/visit/extract-dishes-response";
+import type { DishExtractionResponse } from "@myfoodlog/api-client/types/dish-extraction/dish-extraction-response";
 import type { FinishDraft } from "../src/types/FinishDraft";
 import type { VisitDraft } from "../src/types/VisitDraft";
+import { VOICE_COPY } from "../src/constants/voice";
 import { applyExtraction } from "../src/utils/applyExtraction";
+import { extractFailureMessage } from "../src/utils/extractFailureMessage";
 import { isNudgeRecord } from "../src/utils/isNudgeRecord";
 import { joinNotes } from "../src/utils/joinNotes";
 import { nudgeInputOf } from "../src/utils/nudgeInputOf";
 
 const EMPTY: FinishDraft = { dishes: [], notes: "", wouldReturn: null };
 
-function response(overrides: Partial<ExtractDishesResponse> = {}): ExtractDishesResponse {
+function response(overrides: Partial<DishExtractionResponse> = {}): DishExtractionResponse {
   return { dishes: [{ name: "Sample noodles", reaction: "loved", order_again: true }], would_return: null, notes: null, ...overrides };
 }
 
@@ -48,9 +50,24 @@ describe("suggestions from a voice memo", () => {
   });
 
   it("answer would-you-go-back only while it is unanswered", () => {
-    expect(applyExtraction(EMPTY, response({ would_return: true }), 0).wouldReturn).toBe(true);
-    expect(applyExtraction({ ...EMPTY, wouldReturn: false }, response({ would_return: true }), 0).wouldReturn).toBe(false);
+    expect(applyExtraction(EMPTY, response({ would_return: "loved" }), 0).wouldReturn).toBe(true);
+    expect(applyExtraction({ ...EMPTY, wouldReturn: false }, response({ would_return: "loved" }), 0).wouldReturn).toBe(false);
     expect(applyExtraction({ ...EMPTY, wouldReturn: false }, response({ would_return: null }), 0).wouldReturn).toBe(false);
+  });
+
+  it("maps loved to yes and skip to no, and never guesses for fine", () => {
+    expect(applyExtraction(EMPTY, response({ would_return: "skip" }), 0).wouldReturn).toBe(false);
+    expect(applyExtraction(EMPTY, response({ would_return: "fine" }), 0).wouldReturn).toBeNull();
+    expect(applyExtraction(EMPTY, response({ would_return: null }), 0).wouldReturn).toBeNull();
+  });
+
+  it("says why an extraction failed from the server's code, not from a status alone", () => {
+    const failure = (code: string) => ({ status: 429, data: { detail: { code } } });
+    expect(extractFailureMessage(failure("daily_cap_reached"))).toBe(VOICE_COPY.extractLimit);
+    expect(extractFailureMessage(failure("extraction_rate_limited"))).toBe(VOICE_COPY.extractRateLimited);
+    expect(extractFailureMessage(failure("extraction_unavailable"))).toBe(VOICE_COPY.extractFailedKept);
+    expect(extractFailureMessage({ status: 429, data: {} })).toBe(VOICE_COPY.extractFailedKept);
+    expect(extractFailureMessage(new Error("offline"))).toBe(VOICE_COPY.extractFailedKept);
   });
 });
 

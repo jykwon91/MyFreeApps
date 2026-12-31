@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 describe("setting up the reminder for a visit just logged", () => {
-  it("watches one 150 m circle round the restaurant, for leaving only, and schedules nothing yet", async () => {
+  it("watches one 150 m circle round the restaurant, for leaving only, with the timed reminder as a backstop", async () => {
     allowEverything();
 
     expect(await registerVisitNudge(visit())).toBe("geofence");
@@ -51,8 +51,29 @@ describe("setting up the reminder for a visit just logged", () => {
     expect(Location.startGeofencingAsync).toHaveBeenCalledWith(NUDGE_GEOFENCE_TASK, [
       { identifier: "visit-1", latitude: RESTAURANT.latitude, longitude: RESTAURANT.longitude, radius: 150, notifyOnEnter: false, notifyOnExit: true },
     ]);
-    expect(scheduled).toHaveLength(0);
-    expect(record()).toMatchObject({ visitClientId: "visit-1", mode: "geofence", notificationId: null });
+    expect(scheduled).toHaveLength(1);
+    expect(scheduled[0].at).toEqual(at(30, 13, 30));
+    expect(record()).toMatchObject({ visitClientId: "visit-1", mode: "geofence", notificationId: scheduled[0].id });
+  });
+
+  it("schedules one reminder, not two, when two saves race each other", async () => {
+    Object.assign(phone, { notifications: true });
+
+    await Promise.all([registerVisitNudge(visit({ placeCoordinates: null })), registerVisitNudge(visit({ placeCoordinates: null }))]);
+
+    expect(scheduled).toHaveLength(1);
+  });
+
+  it("leaves one reminder for the later of two saves for different visits", async () => {
+    Object.assign(phone, { notifications: true });
+
+    await Promise.all([
+      registerVisitNudge(visit({ placeCoordinates: null })),
+      registerVisitNudge(visit({ visitClientId: "visit-2", placeCoordinates: null, loggedAt: at(30, 12, 5) })),
+    ]);
+
+    expect(scheduled).toHaveLength(1);
+    expect(scheduled[0].content.data).toEqual({ visitClientId: "visit-2" });
   });
 
   it("keeps at most one geofence: a new visit takes down the last one's before it starts its own", async () => {
@@ -217,6 +238,28 @@ describe("asking for what reminders need", () => {
   });
 });
 
+describe("the one-time Always question", () => {
+  it("isn't spent on a first visit typed in by hand: it is asked at the first visit with a saved position", async () => {
+    await registerVisitNudge(visit({ placeCoordinates: null }));
+    expect(Location.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(phone.notifications).toBe(true);
+
+    expect(await registerVisitNudge(visit({ visitClientId: "visit-2", loggedAt: at(30, 14, 0) }))).toBe("geofence");
+
+    expect(Location.requestBackgroundPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(Alert.alert).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't explain notifications again on a second visit typed in by hand when they were refused", async () => {
+    Object.assign(phone, { grantsNotifications: false });
+    await registerVisitNudge(visit({ placeCoordinates: null }));
+
+    await registerVisitNudge(visit({ visitClientId: "visit-2", placeCoordinates: null, loggedAt: at(30, 14, 0) }));
+
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("the owner leaving the restaurant", () => {
   async function watching(): Promise<void> {
     allowEverything();
@@ -234,18 +277,41 @@ describe("the owner leaving the restaurant", () => {
     expect(record()).toMatchObject({ mode: "scheduled", notificationId: scheduled[0].id });
   });
 
+  it("replaces the 90-minute backstop with the reminder timed from leaving, not adding a second", async () => {
+    await watching();
+    const backstop = scheduled[0].id;
+
+    await handleGeofenceExit("visit-1", at(30, 12, 20));
+
+    expect(scheduled.map((item) => item.id)).not.toContain(backstop);
+    expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith(backstop);
+    expect(scheduled).toHaveLength(1);
+  });
+
+  it("leaves the backstop as the visit's one reminder when it has already gone off by the time they leave", async () => {
+    await watching();
+    const backstop = scheduled[0].id;
+
+    await handleGeofenceExit("visit-1", at(30, 15, 0));
+
+    expect(scheduled.map((item) => item.id)).toEqual([backstop]);
+    expect(phone.geofenceRunning).toBe(false);
+    expect(record()).toMatchObject({ mode: "scheduled", notificationId: backstop });
+  });
+
   it("schedules it 10 minutes after they leave when they stayed longer", async () => {
     await watching();
 
-    await handleGeofenceExit("visit-1", at(30, 14, 0));
+    await handleGeofenceExit("visit-1", at(30, 13, 0));
 
-    expect(scheduled[0].at).toEqual(new Date(at(30, 14, 0).getTime() + 10 * MINUTE));
+    expect(scheduled[0].at).toEqual(new Date(at(30, 13, 0).getTime() + 10 * MINUTE));
   });
 
   it("defers a reminder that falls in quiet hours to 8 the next morning", async () => {
     await watching();
 
-    await handleGeofenceExit("visit-1", at(30, 21, 55));
+    await registerVisitNudge(visit({ visitClientId: "visit-late", loggedAt: at(30, 21, 0) }));
+    await handleGeofenceExit("visit-late", at(30, 21, 55));
 
     expect(scheduled[0].at).toEqual(at(31, 8));
   });
@@ -264,7 +330,8 @@ describe("the owner leaving the restaurant", () => {
 
     await handleGeofenceExit("an-older-visit", at(30, 14, 0));
 
-    expect(scheduled).toHaveLength(0);
+    expect(scheduled).toHaveLength(1);
+    expect(scheduled[0].at).toEqual(at(30, 13, 30));
     expect(phone.geofenceRunning).toBe(false);
   });
 

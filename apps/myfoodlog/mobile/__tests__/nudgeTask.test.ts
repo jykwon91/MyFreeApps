@@ -11,13 +11,13 @@ jest.mock("expo-task-manager", () => ({ defineTask: jest.fn() }));
 
 type TaskBody = (event: { data?: unknown; error?: unknown }) => Promise<void>;
 
-// Defined when the app's JavaScript loads, which the root layout's import of this file does.
+// Defined when the app's JavaScript loads, which the entry file's import of this file does.
 const [taskName, taskBody] = jest.mocked(TaskManager.defineTask).mock.calls[0] as unknown as [string, TaskBody];
 
 beforeEach(async () => {
   resetFakePhone();
   Object.assign(phone, { notifications: true, foreground: true, always: true });
-  await registerVisitNudge({ visitClientId: "visit-1", loggedAt: new Date(Date.now() - 2 * 60 * 60_000), placeCoordinates: { latitude: 1, longitude: 2 }, neverNudge: false });
+  await registerVisitNudge({ visitClientId: "visit-1", loggedAt: new Date(Date.now() - 50 * 60_000), placeCoordinates: { latitude: 1, longitude: 2 }, neverNudge: false });
 });
 
 describe("the geofence task", () => {
@@ -28,7 +28,8 @@ describe("the geofence task", () => {
   it("schedules the reminder when the phone reports an exit from the visit's region", async () => {
     await taskBody({ data: { eventType: Location.GeofencingEventType.Exit, region: { identifier: "visit-1", latitude: 1, longitude: 2, radius: 150 } } });
 
-    expect(scheduled).toHaveLength(1);
+    // The timed backstop set when the visit was logged is replaced by one timed from leaving.
+    expect(scheduled.map((item) => item.id)).toEqual(["n2"]);
     expect(phone.geofenceRunning).toBe(false);
   });
 
@@ -40,7 +41,7 @@ describe("the geofence task", () => {
   ])("does nothing for %s", async (_name, event) => {
     await taskBody(event);
 
-    expect(scheduled).toHaveLength(0);
+    expect(scheduled.map((item) => item.id)).toEqual(["n1"]);
     expect(phone.geofenceRunning).toBe(true);
   });
 });

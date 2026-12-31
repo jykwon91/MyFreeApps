@@ -1,7 +1,5 @@
 import { PLACE_LIST_TAG, SEARCH_TAG, VISIT_LIST_TAG } from "../constants/apiTags";
 import { FIRST_PAGE_CURSOR, RECENT_VISITS_LIMIT, VISITS_PAGE_SIZE } from "../constants/paging";
-import type { ExtractDishesRequest } from "../types/visit/extract-dishes-request";
-import type { ExtractDishesResponse } from "../types/visit/extract-dishes-response";
 import type { ListVisitsArgs } from "../types/visit/list-visits-args";
 import type { UpdateVisitArgs } from "../types/visit/update-visit-args";
 import type { Visit } from "../types/visit/visit";
@@ -42,14 +40,7 @@ export const visitsApi = foodLogApi.injectEndpoints({
       query: ({ visitId, changes }) => ({ url: `/visits/${visitId}`, method: "PATCH", data: changes }),
       invalidatesTags: [VISIT_LIST_TAG, PLACE_LIST_TAG, SEARCH_TAG],
     }),
-    /**
-     * POST /visits/extract-dishes: suggestions from the words of a voice memo. A mutation, so the transcript is never
-     * cached under a query key, and it saves nothing: the owner confirms the suggestions before they are saved.
-     */
-    extractDishes: build.mutation<ExtractDishesResponse, ExtractDishesRequest>({
-      query: (body) => ({ url: "/visits/extract-dishes", method: "POST", data: body }),
-    }),
   }),
 });
 
-export const { useListVisitsInfiniteQuery, useGetRecentVisitsQuery, useUpdateVisitMutation, useExtractDishesMutation } = visitsApi;
+export const { useListVisitsInfiniteQuery, useGetRecentVisitsQuery, useUpdateVisitMutation } = visitsApi;

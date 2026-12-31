@@ -1,4 +1,4 @@
-import { TRANSCRIPT_MAX_LENGTH } from "@myfoodlog/api-client/constants/limits";
+import { TRANSCRIPT_MAX_LENGTH } from "@myfoodlog/api-client/constants/extractionLimits";
 import { VOICE_MEMO_MAX_SECONDS } from "@myfoodlog/api-client/constants/voice";
 import { errorName } from "@platform/mobile";
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from "expo-speech-recognition";

@@ -78,6 +78,8 @@ describe("the Places tab's map", () => {
 
     expect(await screen.findByTestId(TEST_IDS.placePin("p2"))).toBeTruthy();
     expect(sent.filter((request) => request.route === "GET /places")).toHaveLength(2);
+    // The map opened on the first page's one pin; the second page's pin moved it to fit both.
+    await waitFor(() => expect(animateToRegion).toHaveBeenCalledWith(expect.objectContaining({ latitude: expect.closeTo(10.55, 5) }), 0));
   });
 
   it("shows only the list that is chosen", async () => {

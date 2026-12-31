@@ -17,6 +17,3 @@ export const MAX_PHOTOS_PER_VISIT = 10;
  * on the phone, before the row waits in the outbox, so the exact position is never kept.
  */
 export const MANUAL_PLACE_COORDINATE_DECIMALS = 3;
-
-/** The longest transcript POST /visits/extract-dishes takes: a voice memo's words, which also fit a visit's notes. */
-export const TRANSCRIPT_MAX_LENGTH = VISIT_NOTES_MAX_LENGTH;

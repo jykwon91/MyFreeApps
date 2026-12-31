@@ -129,22 +129,4 @@ describe("finishing a visit", () => {
     expect(requestsSeen().filter((request) => request.url === "/places").length).toBeGreaterThan(before);
     places.unsubscribe();
   });
-
-  it("posts the transcript, and only the transcript and place name, to extract dishes, and answers with suggestions", async () => {
-    const suggestions = { dishes: [{ name: "Sample noodles", reaction: "loved", order_again: true }], would_return: true, notes: null };
-    serveWith(() => ({ status: 200, data: suggestions }));
-    const store = makeFoodLogStore();
-
-    const answer = await store.dispatch(visitsApi.endpoints.extractDishes.initiate({ transcript: "the noodles were great", place_name: "Sample Noodle House" })).unwrap();
-
-    expect(requestsSeen()).toMatchObject([{ method: "POST", url: "/visits/extract-dishes", data: { transcript: "the noodles were great", place_name: "Sample Noodle House" } }]);
-    expect(answer).toEqual(suggestions);
-  });
-
-  it("surfaces the status of a refused extraction, so the screen can tell the daily limit from an outage", async () => {
-    serveWith(() => ({ status: 429, data: { detail: "limit" } }));
-    const store = makeFoodLogStore();
-
-    await expect(store.dispatch(visitsApi.endpoints.extractDishes.initiate({ transcript: "x" })).unwrap()).rejects.toMatchObject({ status: 429 });
-  });
 });
