@@ -13,7 +13,6 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.repositories.user_repo import (
-    get_by_email as _shared_get_by_email,
     get_by_email_ci as _shared_get_by_email_ci,
     get_by_id as _shared_get_by_id,
 )
@@ -31,12 +30,9 @@ async def is_superuser(db: AsyncSession, user_id: uuid.UUID) -> bool:
     return bool(await db.scalar(select(User.is_superuser).where(User.id == user_id)))
 
 
-async def get_by_email(db: AsyncSession, email: str) -> User | None:
-    """Return the user with ``email``, or ``None`` if not found."""
-    return await _shared_get_by_email(db, email, user_model=User)
-
-
 async def get_by_email_ci(db: AsyncSession, email: str) -> User | None:
+    """The user with ``email``, however either is capitalised: a stored address can have
+    the capitals it was typed with at sign-up."""
     return await _shared_get_by_email_ci(db, email, user_model=User)
 
 

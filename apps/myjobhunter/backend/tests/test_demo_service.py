@@ -19,12 +19,13 @@ import uuid
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy import text, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 from app.main import app
+from app.models.user.user import User
 from app.services.demo import demo_service
 from app.services.demo.demo_email_taken_error import DemoEmailTakenError
 
@@ -159,6 +160,17 @@ async def test_create_demo_user_rejects_duplicate_email() -> None:
 
     with pytest.raises(DemoEmailTakenError, match="already exists"):
         await demo_service.create_demo_user(email="demo+dupe@myjobhunter-demo.example.com")
+
+
+async def test_create_demo_user_rejects_an_email_stored_with_capitals(user_factory, db: AsyncSession) -> None:
+    existing = await user_factory()
+    with_capitals = existing["email"].capitalize()
+    assert with_capitals != existing["email"]
+    await db.execute(update(User).where(User.email == existing["email"]).values(email=with_capitals))
+    await db.commit()
+
+    with pytest.raises(DemoEmailTakenError, match="already exists"):
+        await demo_service.create_demo_user(email=with_capitals)
 
 
 async def test_list_demo_users_returns_only_demo_rows() -> None:
