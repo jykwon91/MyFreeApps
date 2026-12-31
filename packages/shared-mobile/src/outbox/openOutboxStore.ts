@@ -67,5 +67,9 @@ export async function openOutboxStore(options: OutboxStoreOptions): Promise<Outb
     clearAccount: async (accountId: string): Promise<void> => {
       await db.runAsync(`DELETE FROM ${OUTBOX_TABLE} WHERE account_id = ?`, [accountId]);
     },
+    fileUris: async (): Promise<string[]> => {
+      const rows = await db.getAllAsync<{ file_uri: string }>(`SELECT file_uri FROM ${OUTBOX_TABLE} WHERE file_uri IS NOT NULL`);
+      return rows.map((saved) => saved.file_uri);
+    },
   };
 }

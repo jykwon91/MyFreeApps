@@ -42,5 +42,6 @@ export function memoryOutboxStore(data: MemoryOutboxRows = memoryOutboxRows()): 
       data.writes.push(`clear ${accountId}`);
       for (const row of ofAccount(accountId)) data.rows.delete(row.client_id);
     },
+    fileUris: async () => [...data.rows.values()].flatMap((row) => (row.file_uri === null ? [] : [row.file_uri])),
   };
 }
