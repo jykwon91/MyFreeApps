@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from platform_shared.core.review_user_not_found_error import ReviewUserNotFoundError
 from platform_shared.core.review_user_outcome import ReviewUserOutcome
 from platform_shared.core.review_user_refused_error import ReviewUserRefusedError
+from platform_shared.core.review_user_row import ReviewUserRow
 from platform_shared.core.review_user_setup import ReviewUserSetup
 from platform_shared.db.base import Base
 from platform_shared.db.models.daily_usage_counter import DailyUsageCounter
@@ -241,19 +242,37 @@ async def test_a_command_on_an_unknown_address_is_not_found(review: ReviewUserSe
         await _run(review, command, "nobody@example.com")
 
 
+class _AsyncCallable:
+    """Starlette awaits an object with ``async def __call__``; ``iscoroutinefunction`` on it says no."""
+
+    def __init__(self, recorder: _Recorder) -> None:
+        self._recorder = recorder
+
+    async def __call__(self) -> None:
+        self._recorder.after_commit_ran += 1
+
+
+def _sync_after_commit(recorder: _Recorder) -> Callable[[], None]:
+    def after_commit() -> None:
+        recorder.after_commit_ran += 1
+
+    return after_commit
+
+
+@pytest.mark.parametrize("make", [_sync_after_commit, _AsyncCallable], ids=["sync function", "async __call__ object"])
 async def test_delete_runs_the_after_commit_work_once_the_transaction_committed(
-    review: ReviewUserService, unit_of_work: UnitOfWork, recorder: _Recorder, monkeypatch: pytest.MonkeyPatch,
+    review: ReviewUserService,
+    unit_of_work: UnitOfWork,
+    recorder: _Recorder,
+    monkeypatch: pytest.MonkeyPatch,
+    make: Callable[[_Recorder], Callable[[], object]],
 ) -> None:
     await review.create_review_user(_REVIEWER, "pw")
-    seen_rows: list[int] = []
 
-    async def delete_and_defer(db: AsyncSession, user: Any, *_args: object, **_kwargs: object) -> Callable[[], None]:
+    async def delete_and_defer(db: AsyncSession, user: ReviewUserRow, *_args: object, **_kwargs: object) -> object:
         await db.execute(_users.delete().where(_users.c.id == user.id))
-
-        def after_commit() -> None:
-            recorder.after_commit_ran += 1
-
-        return after_commit
+        assert recorder.after_commit_ran == 0
+        return make(recorder)
 
     monkeypatch.setattr(service_module, "delete_account_and_erase_history", delete_and_defer)
 
@@ -261,9 +280,8 @@ async def test_delete_runs_the_after_commit_work_once_the_transaction_committed(
 
     assert recorder.after_commit_ran == 1
     async with unit_of_work() as db:
-        seen_rows.append(len((await db.execute(select(_users.c.id))).all()))
+        assert (await db.execute(select(_users.c.id))).first() is None
         assert (await db.execute(select(ReviewAccount.user_id))).first() is None
-    assert seen_rows == [0]
 
 
 async def test_a_review_account_gets_the_lower_cap_and_others_the_regular_one(

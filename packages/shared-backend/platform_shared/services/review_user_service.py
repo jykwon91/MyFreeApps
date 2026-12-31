@@ -11,17 +11,16 @@ so the ``ACCOUNT_DELETED`` event is written and the audit history erased.
 """
 from __future__ import annotations
 
-import asyncio
-import inspect
 import logging
-from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.background import BackgroundTask
 
 from platform_shared.core.account_deleted_by import AccountDeletedBy
 from platform_shared.core.review_user_not_found_error import ReviewUserNotFoundError
 from platform_shared.core.review_user_outcome import ReviewUserOutcome
 from platform_shared.core.review_user_refused_error import ReviewUserRefusedError
+from platform_shared.core.review_user_row import ReviewUserRow
 from platform_shared.core.review_user_setup import ReviewUserSetup
 from platform_shared.repositories import review_account_repo
 from platform_shared.services.account_deletion import delete_account_and_erase_history
@@ -39,7 +38,7 @@ class ReviewUserService:
     def __init__(self, setup: ReviewUserSetup) -> None:
         self._setup = setup
 
-    async def _existing_review_user(self, db: AsyncSession, email: str) -> Any | None:
+    async def _existing_review_user(self, db: AsyncSession, email: str) -> ReviewUserRow | None:
         """The review account with this email, or None when no account has it.
 
         Raises ``ReviewUserRefusedError`` when the address is the operator's or belongs to a
@@ -57,7 +56,7 @@ class ReviewUserService:
             raise ReviewUserRefusedError("That account is not a review account; review commands never touch it.")
         return user
 
-    async def _require_review_user(self, db: AsyncSession, email: str) -> Any:
+    async def _require_review_user(self, db: AsyncSession, email: str) -> ReviewUserRow:
         user = await self._existing_review_user(db, email)
         if user is None:
             raise ReviewUserNotFoundError("No review account has that email.")
@@ -119,9 +118,7 @@ class ReviewUserService:
                 deleted_by=AccountDeletedBy.OPERATOR_CLI,
                 actor_id=user.id,
             )
-        if after_commit is None:
-            return
-        if inspect.iscoroutinefunction(after_commit):
-            await after_commit()
-        else:
-            await asyncio.to_thread(after_commit)
+        if after_commit is not None:
+            # What the HTTP delete routes hand to ``BackgroundTasks``: it awaits an async callable
+            # (a function, a partial, or an object with ``async def __call__``) and runs a sync one in a thread.
+            await BackgroundTask(after_commit)()

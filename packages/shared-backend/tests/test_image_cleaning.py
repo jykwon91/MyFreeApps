@@ -16,7 +16,7 @@ import io
 import logging
 
 import pytest
-from PIL import Image
+from PIL import Image, TiffImagePlugin
 
 from platform_shared.core.image_cleaning import process_image, sniff_content_type, strip_metadata
 from platform_shared.core.image_cleaning_constants import ALLOWED_PHOTO_MIME_TYPES, DEFAULT_MAX_IMAGE_BYTES
@@ -54,8 +54,6 @@ def _build_jpeg_with_gps_exif() -> bytes:
     to fractions internally — passing nested rational pairs raises TypeError
     in newer Pillow versions).
     """
-    from PIL import TiffImagePlugin
-
     img = Image.new("RGB", (32, 32), color=(255, 0, 0))
     exif = img.getexif()
     # Top-level fields so the EXIF block is non-trivially populated.

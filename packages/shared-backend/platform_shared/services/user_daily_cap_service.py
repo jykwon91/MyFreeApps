@@ -23,11 +23,11 @@ logger = logging.getLogger(__name__)
 async def try_charge(db: AsyncSession, user_id: uuid.UUID, *, bucket: str, cap: int, review_cap: int) -> bool:
     """Spend one of today's units of ``bucket`` for ``user_id``; False when the day's cap is reached.
 
-    Does not commit: the caller's transaction owns the charge. Logs only the user id and the cap.
+    Does not commit: the caller's transaction owns the charge. Logs only the bucket (app and user id) and the cap.
     """
     is_review = await review_account_repo.is_review_account(db, user_id)
     effective_cap = review_cap if is_review else cap
     charged = await try_consume_daily_quota(db, bucket=bucket, cap=effective_cap)
     if not charged:
-        logger.info("daily cap reached: user_id=%s cap=%d", user_id, effective_cap)
+        logger.info("daily cap reached: bucket=%s cap=%d", bucket, effective_cap)
     return charged

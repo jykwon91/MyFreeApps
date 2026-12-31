@@ -15,7 +15,7 @@ from platform_shared.core.review_user_not_found_error import ReviewUserNotFoundE
 from platform_shared.core.review_user_outcome import ReviewUserOutcome
 from platform_shared.core.review_user_refused_error import ReviewUserRefusedError
 from platform_shared.core.tracked_task import drain_tracked
-from platform_shared.repositories import review_account_repo as shared_review_account_repo
+from platform_shared.repositories import review_account_repo
 from platform_shared.repositories.daily_quota_repo import get_daily_usage
 from quick_list_support import FakeClaude, SignedIn, api_error, capture
 from sqlalchemy import delete, func, select, text
@@ -28,7 +28,7 @@ from app.db.session import unit_of_work
 from app.models.quick_list.entry import Entry
 from app.models.quick_list.quick_list import QuickList
 from app.models.user.user import User
-from app.repositories.user import review_account_repo, user_repo
+from app.repositories.user import user_repo
 from app.services.categorizer import daily_cap_service
 from app.services.user import review_user_service
 
@@ -213,10 +213,10 @@ async def test_the_repository_reaches_only_marked_non_superusers(email: str) -> 
     async with unit_of_work() as db:
         owner = await user_repo.get_by_email_ci(db, email)
         assert owner is not None
-        assert await review_account_repo.set_active(db, owner.id, active=False) is False
+        assert await review_account_repo.set_active(db, owner.id, active=False, user_model=User) is False
         # Even a marked superuser is out of reach.
         await review_account_repo.mark(db, owner.id)
-        assert await review_account_repo.set_active(db, owner.id, active=False) is False
+        assert await review_account_repo.set_active(db, owner.id, active=False, user_model=User) is False
     user = await _load(email)
     assert user is not None and user.is_active is True
 
@@ -226,7 +226,7 @@ async def test_the_repository_refuses_to_switch_an_unmarked_non_superuser(email:
     async with unit_of_work() as db:
         user = await user_repo.get_by_email_ci(db, email)
         assert user is not None
-        assert await review_account_repo.set_active(db, user.id, active=False) is False
+        assert await review_account_repo.set_active(db, user.id, active=False, user_model=User) is False
     after = await _load(email)
     assert after is not None and after.is_active is True
 
@@ -235,7 +235,7 @@ async def test_a_failed_marker_write_leaves_no_account_behind(email: str, monkey
     async def fail(_db: object, _user_id: uuid.UUID) -> None:
         raise RuntimeError("the marker could not be written")
 
-    monkeypatch.setattr(shared_review_account_repo, "mark", fail)
+    monkeypatch.setattr(review_account_repo, "mark", fail)
     with pytest.raises(RuntimeError):
         await review_user_service.create_review_user(email, _throwaway_password())
     assert await _load(email) is None
