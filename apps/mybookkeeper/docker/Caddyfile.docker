@@ -109,7 +109,7 @@
             header {
                 defer
                 X-Frame-Options "DENY"
-                Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-16oRSKa2PZf2hklndnQHOmv3/PV2BxZt9w+3TbVK8pI=' https://us.i.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://cdn.plaid.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://storage.{$DOMAIN} https:; font-src 'self'; connect-src 'self' https://storage.{$DOMAIN} https://us.i.posthog.com https://*.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://*.plaid.com; frame-src 'self' blob: https://storage.{$DOMAIN} https://us.posthog.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://cdn.plaid.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+                Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-16oRSKa2PZf2hklndnQHOmv3/PV2BxZt9w+3TbVK8pI=' https://us.i.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://cdn.plaid.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://storage.{$DOMAIN}; font-src 'self'; connect-src 'self' https://storage.{$DOMAIN} https://us.i.posthog.com https://*.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://*.plaid.com; frame-src 'self' blob: https://storage.{$DOMAIN} https://us.posthog.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://cdn.plaid.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
             }
 
             # Cache strategy:
@@ -187,7 +187,7 @@
             Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()"
             -Server
             X-Frame-Options "DENY"
-            Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-16oRSKa2PZf2hklndnQHOmv3/PV2BxZt9w+3TbVK8pI=' https://us.i.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://cdn.plaid.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://storage.{$DOMAIN} https:; font-src 'self'; connect-src 'self' https://storage.{$DOMAIN} https://us.i.posthog.com https://*.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://*.plaid.com; frame-src 'self' blob: https://storage.{$DOMAIN} https://us.posthog.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://cdn.plaid.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+            Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-16oRSKa2PZf2hklndnQHOmv3/PV2BxZt9w+3TbVK8pI=' https://us.i.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://cdn.plaid.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://storage.{$DOMAIN}; font-src 'self'; connect-src 'self' https://storage.{$DOMAIN} https://us.i.posthog.com https://*.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://*.plaid.com; frame-src 'self' blob: https://storage.{$DOMAIN} https://us.posthog.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://cdn.plaid.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
         }
     }
 }

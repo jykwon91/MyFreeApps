@@ -23,6 +23,7 @@ import { test, expect } from "@platform/ui/test-support/crashGuard";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { renderedImgPolicies } from "../fixtures/rendered-img-policy";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CADDYFILE = path.resolve(__dirname, "..", "..", "..", "docker", "Caddyfile.docker");
@@ -94,5 +95,15 @@ test.describe("Caddyfile.docker — XFO + CSP frame-ancestors are not applied to
     expect(apiHandle, "could not locate /api/* handler").not.toBeNull();
     expect(apiHandle![1]).not.toMatch(/X-Frame-Options/i);
     expect(apiHandle![1]).not.toMatch(/frame-ancestors/i);
+  });
+});
+
+test.describe("Caddyfile.docker — images load from the app and its file storage only", () => {
+  test("every rendered policy names the storage host and no blanket https: source", () => {
+    const policies = renderedImgPolicies();
+    expect(policies.length).toBeGreaterThan(0);
+    for (const policy of policies) {
+      expect(policy).toBe("img-src 'self' data: blob: https://storage.{$DOMAIN}");
+    }
   });
 });
