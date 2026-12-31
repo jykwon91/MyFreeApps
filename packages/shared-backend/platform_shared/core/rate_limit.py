@@ -36,6 +36,7 @@ from platform_shared.core.json_content_type import is_json_content_type
 from platform_shared.core.limit_refusal_log import log_limit_refusal
 from platform_shared.core.rate_limiter import RateLimiter
 from platform_shared.core.request_utils import get_client_ip
+from platform_shared.core.storable_text import is_storable_text
 from platform_shared.services.auth_event_service import log_auth_event
 from platform_shared.services.turnstile_service import (
     TURNSTILE_PROVIDER_UNAVAILABLE_CODE,
@@ -380,6 +381,12 @@ def make_check_login_ip_limit(
 # Account-lockout factory (early-reject before password check)
 # ---------------------------------------------------------------------------
 
+async def _named_account(user_lookup: UserLookup, db: AsyncSession, email: str) -> Any | None:
+    """The account a login names. An address the database can't even be asked about is
+    nobody's, and the login itself refuses and records it."""
+    return await user_lookup(db, email) if is_storable_text(email) else None
+
+
 async def _refuse_if_locked(user: Any, db: AsyncSession, request: Request) -> None:
     """Record ``LOGIN_BLOCKED_LOCKED`` and raise 429 if ``user`` is locked right now.
 
@@ -420,7 +427,7 @@ def make_check_account_not_locked(
         db: AsyncSession,
         request: Request,
     ) -> None:
-        user = await user_lookup(db, credentials.username)
+        user = await _named_account(user_lookup, db, credentials.username)
         if user is None:
             # Unknown email — let the normal auth flow handle it (timing-safe).
             return
@@ -463,7 +470,7 @@ def make_check_json_login_not_locked(
         email = await _login_email_from_body(request)
         if email is None:
             return
-        user = await user_lookup(db, email)
+        user = await _named_account(user_lookup, db, email)
         if user is None:
             return
         await _refuse_if_locked(user, db, request)
