@@ -209,8 +209,10 @@ def test_doubled_prefix_never_reaches_the_api(app_dir: Path, caddy: int) -> None
         assert _Recorder.seen == [forwarded]
 
     if config.get("block_api_docs"):
-        assert _send(caddy, "GET", "/api/docs") == 404
-        assert _Recorder.seen == []
+        # A dot-segment detour still lands on the docs block (Caddy cleans the path before matching).
+        for path in ["/api/docs", "/api/%2e%2e/api/docs", "/api/%2e%2e/api/openapi.json", "/api/%2e%2e/api/redoc"]:
+            assert _send(caddy, "GET", path) == 404, path
+            assert _Recorder.seen == [], f"{path} reached the API as {_Recorder.seen}"
     else:
         assert _send(caddy, "GET", "/api/docs") == 200
         assert _Recorder.seen == ["/docs"]
@@ -221,3 +223,5 @@ def test_doubled_prefix_never_reaches_the_api(app_dir: Path, caddy: int) -> None
         assert _send(caddy, "POST", "/api/errors", _OVER_ERRORS_CAP) == 413
         assert _send(caddy, "POST", "/api/api/errors", _OVER_ERRORS_CAP) == 404
         assert _Recorder.seen == []
+        # The cap matches the cleaned path, so a dot-segment detour to it is still capped.
+        assert _send(caddy, "POST", "/api/%2e%2e/api/errors", _OVER_ERRORS_CAP) == 413
