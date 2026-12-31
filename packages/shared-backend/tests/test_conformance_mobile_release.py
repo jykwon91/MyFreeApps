@@ -42,7 +42,7 @@ class TestMobileReleaseConfigured:
         assert profiles["apk"]["channel"] == "preview"
 
     def test_only_listed_apps_ship_over_the_air(self) -> None:
-        assert _RELEASE_APPS == ["myquicklist"]
+        assert _RELEASE_APPS == ["myfoodlog", "myquicklist"]
 
 
 # The update job: a manual run from main, or a SUCCESSFUL mobile CI run for a push to main. Dropping

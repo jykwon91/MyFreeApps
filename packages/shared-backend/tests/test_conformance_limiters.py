@@ -100,6 +100,14 @@ _TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
         (_CORE_LIMITS, "health_limiter"),
         (_CORE_LIMITS, "email_verify_limiter"),
     }),
+    "myfoodlog": frozenset({
+        (_CORE_LIMITS, "login_limiter"),
+        (_CORE_LIMITS, "totp_limiter"),
+        (_CORE_LIMITS, "password_reset_limiter"),
+        (_CORE_LIMITS, "password_reset_submit_limiter"),
+        (_CORE_LIMITS, "health_limiter"),
+        (_CORE_LIMITS, "email_verify_limiter"),
+    }),
     "mylanguagetutor": frozenset({
         (_CORE_LIMITS, "login_limiter"),
         (_CORE_LIMITS, "totp_limiter"),

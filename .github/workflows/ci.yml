@@ -66,6 +66,7 @@ jobs:
       mylanguagetutor: ${{ steps.filter.outputs.mylanguagetutor }}
       mypizzatracker: ${{ steps.filter.outputs.mypizzatracker }}
       myquicklist: ${{ steps.filter.outputs.myquicklist }}
+      myfoodlog: ${{ steps.filter.outputs.myfoodlog }}
       myrecipes: ${{ steps.filter.outputs.myrecipes }}
       landing: ${{ steps.filter.outputs.landing }}
       myjobhunter_integration: ${{ steps.filter.outputs.myjobhunter_integration }}
@@ -75,6 +76,7 @@ jobs:
       mobile_mylanguagetutor: ${{ steps.filter.outputs.mobile_mylanguagetutor }}
       mobile_myrecipes: ${{ steps.filter.outputs.mobile_myrecipes }}
       mobile_myquicklist: ${{ steps.filter.outputs.mobile_myquicklist }}
+      mobile_myfoodlog: ${{ steps.filter.outputs.mobile_myfoodlog }}
       mobile_foundation: ${{ steps.filter.outputs.mobile_foundation }}
       shared_frontend: ${{ steps.filter.outputs.shared_frontend }}
       shared_backend: ${{ steps.filter.outputs.shared_backend }}
@@ -242,6 +244,11 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.myquicklist != 'false' }}
     uses: ./.github/workflows/ci-myquicklist.yml
 
+  myfoodlog:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.myfoodlog != 'false' }}
+    uses: ./.github/workflows/ci-myfoodlog.yml
+
   myrecipes:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.myrecipes != 'false' }}
@@ -287,6 +294,11 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.mobile_myquicklist != 'false' }}
     uses: ./.github/workflows/ci-mobile-myquicklist.yml
 
+  mobile-myfoodlog:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.mobile_myfoodlog != 'false' }}
+    uses: ./.github/workflows/ci-mobile-myfoodlog.yml
+
   # The one required status check (see the header). Skipped, hence passing, when none of
   # the three areas it covers is relevant; otherwise each relevant one must have passed.
   ci-gate:
@@ -311,6 +323,7 @@ jobs:
       - mylanguagetutor
       - mypizzatracker
       - myquicklist
+      - myfoodlog
       - myrecipes
       - landing
       - mobile-foundation
@@ -320,6 +333,7 @@ jobs:
       - mobile-mylanguagetutor
       - mobile-myrecipes
       - mobile-myquicklist
+      - mobile-myfoodlog
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

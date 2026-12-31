@@ -20,7 +20,8 @@ from tests.conformance_support import _ALL_APPS, _RELEASE_APPS, _REPO_ROOT, _WOR
 # keep its push trigger.
 #
 # - mypizzatracker: paused until it is converted to a mobile app.
-_NO_AUTO_DEPLOY = {"mypizzatracker"}
+# - myfoodlog: not on the server yet (env not seeded, DNS, host Caddy block and backups still to do).
+_NO_AUTO_DEPLOY = {"mypizzatracker", "myfoodlog"}
 
 
 _REMOTE_USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(?P<ref>[^\s#]+)(?P<rest>.*)$", re.MULTILINE)

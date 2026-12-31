@@ -61,6 +61,7 @@ on:
           - myrecipes
           - mylanguagetutor
           - myquicklist
+          - myfoodlog
       copy_from:
         description: >-
           Optional: copy shared operator values (mailbox, Turnstile, admin
@@ -78,6 +79,7 @@ on:
           - myrecipes
           - mylanguagetutor
           - myquicklist
+          - myfoodlog
       copy_keys:
         description: >-
           Comma-separated keys to copy (used only with copy_from). Allowed:

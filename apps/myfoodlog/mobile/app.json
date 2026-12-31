@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "MyFoodLog",
+    "slug": "myfoodlog",
+    "scheme": "myfoodlog",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/bd41771d-b2ff-421f-ae86-b6f87d9dde4d",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "ios": {
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "bundleIdentifier": "org.myfreeapps.myfoodlog"
+    },
+    "android": {
+      "allowBackup": false,
+      "package": "org.myfreeapps.myfoodlog"
+    },
+    "plugins": [
+      "expo-router",
+      "@platform/mobile"
+    ],
+    "owner": "jykwon91",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "bd41771d-b2ff-421f-ae86-b6f87d9dde4d"
+      }
+    }
+  }
+}
