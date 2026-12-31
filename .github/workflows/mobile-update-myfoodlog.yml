@@ -19,14 +19,9 @@ on:
   # Manual (and the release workflow's follow-up): publishes the newest commit on main that
   # passed the app's mobile CI, never an untested head.
   workflow_dispatch:
-  # Like deploy-<app>.yml: only a commit that passed the app's mobile CI on main (its
-  # pull request passed: merged_pr_passed.py). That
-  # workflow's push `paths:` (the app's mobile/ and api-client/, packages/shared-core and
-  # shared-mobile, the root manifests) decide which commits get here.
-  workflow_run:
-    workflows: ["MyFoodLog Mobile CI"]
-    types: [completed]
-    branches: [main]
+  # No automatic trigger: `automated_mobile_update: false` in apps/myfoodlog/app.yaml, until the first store
+  # build exists (the gate refuses every update before then). Set it true and re-render to publish
+  # after each main commit whose pull request passed the app's mobile CI.
 
 env:
   EXPO_NO_TELEMETRY: '1'

@@ -32,4 +32,6 @@ workers: []
 post_deploy_commands: []
 mobile: true
 mobile_release: true
+# No store build yet: the OTA workflow is manual-only until the first one is submitted.
+automated_mobile_update: false
 mobile_sign_in: true
