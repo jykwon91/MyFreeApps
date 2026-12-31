@@ -23,7 +23,7 @@ const MORTGAGE: Mortgage = {
   property_name: "106 Example",
   source_document_id: null,
   lender: "Chase",
-  account_number: "1395862051",
+  account_number: "0002000002",
   current_balance_cents: 7846278,
   statement_date: "2026-08-01",
   original_principal_cents: 9205000,
@@ -132,7 +132,7 @@ describe("mortgageToFormValues", () => {
   it("round-trips a stored loan back through the payload unchanged", () => {
     const payload = toMortgagePayload(mortgageToFormValues(MORTGAGE, "."), ".");
     expect(payload.lender).toBe("Chase");
-    expect(payload.account_number).toBe("1395862051");
+    expect(payload.account_number).toBe("0002000002");
     expect(payload.interest_rate).toBe("2.990");
     expect(payload.rate_type).toBe("fixed");
     expect(payload.current_balance_cents).toBe(7846278);

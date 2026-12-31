@@ -40,7 +40,7 @@ const uncovered = outlook({
 
 describe("formatScopeSummary", () => {
   it("accounts for all three outcomes in one line", () => {
-    // The operator's real portfolio: one increase, one carrier with nothing
+    // One increase, one carrier with nothing
     // filed, one policy the feed structurally cannot cover.
     expect(formatScopeSummary([outlook(), quiet, uncovered])).toBe(
       "Checked your 3 policies — 1 filed an increase, 1 with nothing filed, 1 this feed doesn't cover.",

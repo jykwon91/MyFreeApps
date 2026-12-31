@@ -192,7 +192,7 @@ class TestBuildDraftWarnings:
 
 
 class TestBuildDraftKeepsFeesApartFromThePremium:
-    """The real 100 Example renewal: $2,591.00 premium, $394.17 of paperwork.
+    """A renewal with $2,591.00 premium, $394.17 of paperwork.
 
     Read as one number these become $2,985.17 of "premium", which is then
     measured against a county average premium and reports a fairly priced

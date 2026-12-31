@@ -26,7 +26,7 @@ export const UTILITY_PLAN_FORM_MESSAGES = {
   planName: "Plan name",
   planNamePlaceholder: "For example 12 Month Fixed",
   accountNumber: "Account number",
-  accountNumberPlaceholder: "For example 6403771807-5",
+  accountNumberPlaceholder: "For example 0000100004-1",
   energyCharge: "Energy charge (¢/kWh)",
   tduCharge: "Delivery / TDU charge (¢/kWh)",
   avgPrice: "Average price at 1,000 kWh (¢/kWh)",

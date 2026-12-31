@@ -13,7 +13,8 @@ wrongly without saying so. These tests pin the split, the arithmetic over it,
 and the one thing most likely to be got wrong later — that fees are levied per
 policy term and must not be annualised alongside a monthly premium.
 
-The figures throughout are the real 2026 renewal for 100 Example St, because
+The figures throughout come from a real 2026 renewal (the address and policy
+number are made up), because
 a fabricated dec page is exactly what failed to catch this in the first place.
 """
 from __future__ import annotations
@@ -29,7 +30,7 @@ from app.services.insurance.premium_math import (
     annual_total_cents,
 )
 
-# Certain Underwriters at Lloyd's of London, policy WSG10007450DFR1.
+# Certain Underwriters at Lloyd's of London, policy EXAMPLE000001.
 PREMIUM = 259_100          # $2,591.00 — the risk price
 INSPECTION_FEE = 6_500     # $65.00
 POLICY_FEE = 16_000        # $160.00

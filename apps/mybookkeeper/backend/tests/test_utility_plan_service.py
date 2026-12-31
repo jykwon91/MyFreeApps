@@ -788,13 +788,13 @@ class TestUpdatePlan:
                 user_id=user_id,
                 organization_id=org_id,
                 plan_id=plan.id,
-                fields={"account_number": "6403771807-5"},
+                fields={"account_number": "0000100004-1"},
                 today=TODAY,
             )
 
         # Same normalization as utility_account_link, so the plan and the
         # learned bill -> property link describe one account key.
-        assert detail.account_number == "64037718075"
+        assert detail.account_number == "00001000041"
 
     async def test_unknown_plan_raises_not_found(self, db: AsyncSession) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
@@ -830,7 +830,7 @@ class TestDetailMappingIsExhaustive:
             source_document_id=uuid.uuid4(),
             service_type=SERVICE_TYPE_ELECTRICITY,
             provider_name="Constellation",
-            account_number="204865622",
+            account_number="000100002",
             plan_name="12 Month Usage Bill Credit",
             rate_type=RATE_TYPE_FIXED,
             energy_charge_cents_per_kwh=Decimal("10.0000"),

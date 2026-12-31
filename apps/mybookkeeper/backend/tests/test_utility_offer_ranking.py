@@ -1,6 +1,6 @@
 """Tests for how offers are ordered and which ones are withheld.
 
-The fixtures mirror the real board for one Houston ZIP: the two cheapest honest offers
+The fixtures mirror a real offer board: the two cheapest honest offers
 are 1-star providers, the cheapest headline overall is a bill-credit teaser, and
 the best recommendable plan sits 0.20¢ above the ungated cheapest.
 """

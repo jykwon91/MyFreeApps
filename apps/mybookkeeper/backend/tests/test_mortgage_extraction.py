@@ -29,7 +29,7 @@ class TestRateAndType:
         assert draft.fixed_until is None
 
     def test_a_fixed_loan_with_a_reset_date_is_reported_as_adjustable(self) -> None:
-        """100 Example prints 'Interest Rate Until February, 2035'.
+        """A statement that prints 'Interest Rate Until February, 2035'.
 
         A document does not state a date the rate lasts until unless the rate
         stops there. Dropping the date instead would leave a loan that resets

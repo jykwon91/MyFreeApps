@@ -19,8 +19,8 @@ import { render, screen, within } from "@testing-library/react";
 import DocumentDraftNotices from "@/app/features/documents/DocumentDraftNotices";
 import type { DraftNoticeSource } from "@/app/features/documents/DocumentDraftNotices";
 
-/** Verbatim from the operator's 2026 Example renewal, trimmed to three paragraphs. */
-const REAL_NOTES = `Carrier is Certain Underwriters at Lloyd's of London; coverholder is Wilson Smith Group LLC. Mortgagee: Texas Dow Employees Credit Union, Loan# 240225216.
+/** A declarations page's notes: three paragraphs of the reader's prose. */
+const LONG_NOTES = `Carrier is Certain Underwriters at Lloyd's of London; coverholder is Wilson Smith Group LLC. Mortgagee: Texas Dow Employees Credit Union, Loan# 000200003.
 
 Premium breakdown from dec page: Premium $2,591.00 (annual term). Fees and taxes itemised: Inspection Fee $65.00, Policy Fee $160.00, Agent Policy Fee $30.00, Surplus Lines Tax $138.03, Stamping Fee $1.14. Total fees and taxes = $394.17. Arithmetic check: $2,591.00 + $394.17 = $2,985.17 — confirmed.
 
@@ -112,7 +112,7 @@ describe("DocumentDraftNotices — the folded reference section", () => {
   });
 
   it("mentions the notes alongside the count when both are there", () => {
-    renderNotices(source({ unrepresented: ["liability $300,000"] }), REAL_NOTES);
+    renderNotices(source({ unrepresented: ["liability $300,000"] }), LONG_NOTES);
 
     expect(reference()).toHaveTextContent(
       "I noticed 1 more term on the document, plus some notes I jotted down.",
@@ -120,7 +120,7 @@ describe("DocumentDraftNotices — the folded reference section", () => {
   });
 
   it("opens for notes alone, with no count to give", () => {
-    renderNotices(source(), REAL_NOTES);
+    renderNotices(source(), LONG_NOTES);
 
     expect(reference()).toHaveTextContent(
       "I also jotted down some notes about this document.",
@@ -130,7 +130,7 @@ describe("DocumentDraftNotices — the folded reference section", () => {
   it("stays folded until the operator asks", () => {
     // Folded, not truncated — the content below is rendered in full, and the
     // browser reveals it on click. Nothing here is a summary of itself.
-    renderNotices(source({ unrepresented: ["liability $300,000"] }), REAL_NOTES);
+    renderNotices(source({ unrepresented: ["liability $300,000"] }), LONG_NOTES);
 
     expect(reference()).not.toHaveAttribute("open");
   });
@@ -152,7 +152,7 @@ describe("DocumentDraftNotices — the reader's own notes", () => {
   it("keeps the reader's paragraphs as paragraphs", () => {
     // The whole point of the change. As one list item, the fee itemisation that
     // proves the premium math sat mid-sentence in a 1,900-character block.
-    renderNotices(source(), REAL_NOTES);
+    renderNotices(source(), LONG_NOTES);
 
     const paragraphs = within(reference())
       .getAllByText(/./, { selector: "p" })
@@ -165,7 +165,7 @@ describe("DocumentDraftNotices — the reader's own notes", () => {
   });
 
   it("keeps the arithmetic that reconciles premium against total", () => {
-    renderNotices(source(), REAL_NOTES);
+    renderNotices(source(), LONG_NOTES);
 
     expect(reference()).toHaveTextContent(
       "Arithmetic check: $2,591.00 + $394.17 = $2,985.17 — confirmed.",
@@ -189,7 +189,7 @@ describe("DocumentDraftNotices — no longer apologising", () => {
   it("does not promise a field that is never coming", () => {
     // Notes is deliberately never auto-filled: the operator writes their own
     // record there. "No field for them yet" promised the opposite.
-    renderNotices(source({ unrepresented: ["liability $300,000"] }), REAL_NOTES);
+    renderNotices(source({ unrepresented: ["liability $300,000"] }), LONG_NOTES);
 
     expect(screen.queryByText(/no field for them yet/)).not.toBeInTheDocument();
     expect(screen.queryByText(/don't fit anywhere/)).not.toBeInTheDocument();

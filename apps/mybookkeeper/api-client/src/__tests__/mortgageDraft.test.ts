@@ -61,11 +61,11 @@ describe.each([
 
 describe("applyMortgageDraftToForm", () => {
   it("fills the form from a fully read statement", () => {
-    // 102 Example, as its TDECU statement reads.
+    // A fully read statement for an escrowed fixed loan.
     const values = applyDot(EMPTY_MORTGAGE_FORM, {
       ...EMPTY_DRAFT,
       lender: "TDECU",
-      account_number: "240224944",
+      account_number: "000200001",
       current_balance_cents: 33613735,
       statement_date: "2026-08-01",
       interest_rate: "7.125",
@@ -76,7 +76,7 @@ describe("applyMortgageDraftToForm", () => {
     });
 
     expect(values.lender).toBe("TDECU");
-    expect(values.accountNumber).toBe("240224944");
+    expect(values.accountNumber).toBe("000200001");
     expect(values.balanceDollars).toBe("336137.35");
     expect(values.statementDate).toBe("2026-08-01");
     expect(values.interestRate).toBe("7.125");
@@ -114,7 +114,7 @@ describe("applyMortgageDraftToForm", () => {
   });
 
   it("carries an adjustable loan's reset date across", () => {
-    // 100 Example: "Interest Rate Until February, 2035".
+    // A statement that prints "Interest Rate Until February, 2035".
     const values = applyDot(EMPTY_MORTGAGE_FORM, {
       ...EMPTY_DRAFT,
       rate_type: "arm",

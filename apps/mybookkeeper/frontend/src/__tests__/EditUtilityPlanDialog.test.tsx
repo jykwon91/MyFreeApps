@@ -53,7 +53,7 @@ const PLAN: UtilityPlanDetail = {
   property_name: "102 Example St",
   service_type: "electricity",
   provider_name: "Constellation",
-  account_number: "204430810",
+  account_number: "000100003",
   plan_name: "FIXED Electricity Plan",
   rate_type: "fixed",
   energy_charge_cents_per_kwh: "11.6000",
@@ -148,7 +148,7 @@ describe("EditUtilityPlanDialog — prefill", () => {
     expect(screen.getByTestId("utility-plan-name-input")).toHaveValue(
       "FIXED Electricity Plan",
     );
-    expect(screen.getByTestId("utility-plan-account-input")).toHaveValue("204430810");
+    expect(screen.getByTestId("utility-plan-account-input")).toHaveValue("000100003");
     expect(screen.getByTestId("utility-plan-energy-input")).toHaveValue(11.6);
     expect(screen.getByTestId("utility-plan-tdu-input")).toHaveValue(5.3509);
     expect(screen.getByTestId("utility-plan-base-charge-input")).toHaveValue(4.39);

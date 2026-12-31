@@ -295,7 +295,7 @@ export default function MortgageFormFields({
                 type="text"
                 value={values.accountNumber}
                 onChange={(e) => onChange("accountNumber", e.target.value)}
-                placeholder="e.g. 1395862051"
+                placeholder="e.g. 0002000002"
                 className={MORTGAGE_INPUT_CLASS}
                 maxLength={255}
                 data-testid="mortgage-account-number-input"

@@ -25,7 +25,7 @@ from app.models.properties.property import Property
 from app.models.system.audit_log import AuditLog
 from app.models.user.user import User
 
-PLAINTEXT_ACCOUNT = "240224944"
+PLAINTEXT_ACCOUNT = "000200001"
 
 
 @pytest.fixture(autouse=True)

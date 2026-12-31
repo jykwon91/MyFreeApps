@@ -207,7 +207,7 @@ class TestNonAdmittedCarriers:
     """
 
     def test_lloyds_syndicate_paper_is_non_admitted(self):
-        # Verbatim from the 2026 Example renewal. This is the policy that
+        # Surplus lines paper, as a declarations page names it. This kind of policy
         # produced a "the name might not match" message the operator could
         # have spent an afternoon acting on.
         assert is_non_admitted_carrier("Certain Underwriters at Lloyd's of London")

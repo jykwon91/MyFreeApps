@@ -19,7 +19,7 @@ from app.services.mortgage.mortgage_service import _to_response
 
 
 def _row() -> Mortgage:
-    """102 Example as its statement reads, as an unsaved ORM row.
+    """An escrowed fixed loan on 102 Example, as an unsaved ORM row.
 
     Timestamps are set by hand because the columns are server-defaulted and
     this row never reaches the database — the response schema requires them.
@@ -32,7 +32,7 @@ def _row() -> Mortgage:
         property_id=uuid.uuid4(),
         source_document_id=None,
         lender="TDECU",
-        account_number="240224944",
+        account_number="000200001",
         current_balance_cents=33_613_735,
         statement_date=_dt.date(2026, 8, 1),
         original_principal_cents=None,
@@ -91,4 +91,4 @@ class TestMortgageResponseMapping:
         # plaintext the caller set.
         response = _to_response(_row(), "102 Example")
 
-        assert response.account_number == "240224944"
+        assert response.account_number == "000200001"

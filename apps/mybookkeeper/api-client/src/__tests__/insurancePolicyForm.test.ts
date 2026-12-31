@@ -104,7 +104,7 @@ describe("toPolicyPayload", () => {
   });
 
   it("posts fees and taxes apart from the premium", () => {
-    // The real 100 Example renewal. Typed as one $2,985.17 figure these
+    // A renewal with sizeable fees and taxes. Typed as one $2,985.17 figure these
     // become a premium 15% over what the coverage is actually priced at, and
     // the overpaying comparison has no way to tell.
     const payload = toPolicyPayload({

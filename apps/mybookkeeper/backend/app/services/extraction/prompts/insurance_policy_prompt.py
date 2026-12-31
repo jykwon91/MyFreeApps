@@ -31,14 +31,13 @@ And the rule that outranks both: **a missing value is null, never an inference.*
 A plausible invented limit is worse than a blank, because a blank is visibly
 unknown and a number is not.
 
-The same rule is why the address gets a section of its own. The 2026 Example
-renewal names the insured location as 100 and the insured's mailing address as
-102 — the house next door, because that is where the landlord lives. Read off
-the text layer, where the labels sit in one block and the values in another and
-the agent's ZIP runs straight into the next street number
-("Houston, TX 00003102 Example St"), the policy came back named for 102 at
-confidence "high". Every other field on it was right. A policy filed against the
-neighbouring building does not look like a failed read, which is exactly what
+The same rule is why the address gets a section of its own. A renewal can name
+one house as the insured location and the house next door, where the landlord
+lives, as the insured's mailing address. Read off the text layer, where the
+labels sit in one block and the values in another and the agent's ZIP runs
+straight into the next street number ("Houston, TX 00003102 Example St"), the
+policy came back named for the neighbouring house at confidence "high". Every
+other field on it was right. A policy filed against the neighbouring building does not look like a failed read, which is exactly what
 makes it worth spelling out.
 
 ``notes`` gets a section of its own for a different reason: it is rendered to the
