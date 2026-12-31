@@ -19,6 +19,8 @@ from app.models.classification.classification_rule import ClassificationRule
 from app.models.documents.document import Document
 from app.models.email.email_payment_proof import EmailPaymentProof
 from app.models.email.email_types import Attachment
+from app.models.extraction.extraction import Extraction
+from app.models.extraction.extraction_types import ExtractionData
 from app.models.organization.organization_member import OrgRole
 from app.models.system.audit_log import AuditLog
 from app.models.transactions.transaction import Transaction
@@ -201,6 +203,55 @@ async def test_two_emails_about_one_row_with_no_document_leave_one_proof(db: Asy
 
     await read_email(db, org_id, user_id, utility_bill(), message_id="first")
     await read_email(db, org_id, user_id, utility_bill(), message_id="second")
+
+    assert [p.email_message_id for p in await _proofs(db, org_id)] == ["first"]
+
+
+def _receipt(vendor: str) -> ExtractionData:
+    """A lower-quality source naming a property: dedup drops it for an invoiced row of the same amount."""
+    return utility_bill(vendor=vendor, document_type="receipt")
+
+
+@pytest.mark.asyncio
+async def test_two_vendors_dropped_for_a_third_vendors_uploaded_row_each_keep_their_proof(db: AsyncSession) -> None:
+    org_id, user_id = await seed_org_user(db)
+    document = Document(organization_id=org_id, user_id=user_id, file_name="uploaded.pdf")
+    db.add(document)
+    await db.flush()
+    extraction = Extraction(
+        document_id=document.id, organization_id=org_id, user_id=user_id, document_type="invoice",
+    )
+    db.add(extraction)
+    await db.flush()
+    row = await _book(db, org_id, user_id, extraction_id=extraction.id)
+
+    with patch(f"{_PERSISTENCE}.resolve_property_id", AsyncMock(return_value=uuid.uuid4())):
+        await read_email(db, org_id, user_id, _receipt("Example Water"), _receipt("Example Gas"))
+
+    proofs = await _proofs(db, org_id)
+    assert sorted((p.vendor, p.duplicate_of_transaction_id) for p in proofs) == [
+        ("Example Gas", row.id), ("Example Water", row.id),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_two_vendors_dropped_for_a_third_vendors_emailed_row_each_keep_their_proof(db: AsyncSession) -> None:
+    org_id, user_id = await seed_org_user(db)
+    await read_email(db, org_id, user_id, utility_bill())
+    with patch(f"{_PERSISTENCE}.resolve_property_id", AsyncMock(return_value=uuid.uuid4())):
+        await read_email(db, org_id, user_id, _receipt("Example Water"), _receipt("Example Gas"))
+
+    assert len(await _transactions(db, org_id)) == 1
+    assert sorted(p.vendor for p in await _proofs(db, org_id)) == ["Example Gas", "Example Power", "Example Water"]
+
+
+@pytest.mark.asyncio
+async def test_a_respelled_vendor_is_the_same_vendor(db: AsyncSession) -> None:
+    org_id, user_id = await seed_org_user(db)
+    await _book(db, org_id, user_id)
+
+    await read_email(db, org_id, user_id, utility_bill(), message_id="first")
+    await read_email(db, org_id, user_id, utility_bill(vendor="EXAMPLE  POWER, LLC"), message_id="second")
 
     assert [p.email_message_id for p in await _proofs(db, org_id)] == ["first"]
 

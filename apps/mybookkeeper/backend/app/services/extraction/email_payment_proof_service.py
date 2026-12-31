@@ -10,7 +10,9 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.email_payment_proof_identity import proof_identity
 from app.mappers.email_payment_proof_mapper import build_email_payment_proof
+from app.models.email.email_payment_proof import EmailPaymentProof
 from app.models.email.proof_candidate import ProofCandidate
 from app.repositories import email_payment_proof_repo
 from app.services.extraction.filing_suggestion_service import suggest_filing
@@ -69,13 +71,28 @@ async def _record(
         email_message_id=email_message_id,
         sender_domain=sender_domain_from_email(sender_email),
     )
-    if candidate.duplicate_of_transaction_id and await email_payment_proof_repo.exists_for_duplicate(
-        db,
-        organization_id=organization_id,
-        transaction_id=candidate.duplicate_of_transaction_id,
-        amount=proof.amount,
-        transaction_date=proof.transaction_date,
-        direction=proof.direction,
+    if candidate.duplicate_of_transaction_id and await _already_proven(
+        db, proof, transaction_id=candidate.duplicate_of_transaction_id,
     ):
         return
     await email_payment_proof_repo.create(db, proof)
+
+
+async def _already_proven(db: AsyncSession, proof: EmailPaymentProof, *, transaction_id: uuid.UUID) -> bool:
+    """Whether the row the item duplicates has a proof of this payment from the same payer or vendor.
+
+    Dedup can drop one vendor's document for another's row, so the row alone
+    doesn't say two proofs are the same payment.
+    """
+    identity = proof_identity(payer_name=proof.payer_name, vendor=proof.vendor)
+    if identity is None:
+        return False
+    earlier = await email_payment_proof_repo.list_for_row_payment(
+        db,
+        organization_id=proof.organization_id,
+        transaction_id=transaction_id,
+        amount=proof.amount,
+        transaction_date=proof.transaction_date,
+        direction=proof.direction,
+    )
+    return any(proof_identity(payer_name=p.payer_name, vendor=p.vendor) == identity for p in earlier)

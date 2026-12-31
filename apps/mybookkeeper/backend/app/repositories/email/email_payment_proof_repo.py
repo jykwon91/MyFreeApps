@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
@@ -15,7 +16,7 @@ async def create(db: AsyncSession, proof: EmailPaymentProof) -> EmailPaymentProo
     return proof
 
 
-async def exists_for_duplicate(
+async def list_for_row_payment(
     db: AsyncSession,
     *,
     organization_id: uuid.UUID,
@@ -23,13 +24,13 @@ async def exists_for_duplicate(
     amount: Decimal,
     transaction_date: date,
     direction: str,
-) -> bool:
-    """Whether the row already has a proof of this payment: one booked on it, or an earlier duplicate of it."""
+) -> Sequence[EmailPaymentProof]:
+    """The row's proofs of this amount, date and direction: booked on it, or earlier duplicates of it."""
     documents_of_transaction = select(TransactionDocument.document_id).where(
         TransactionDocument.transaction_id == transaction_id,
     )
     result = await db.execute(
-        select(EmailPaymentProof.id)
+        select(EmailPaymentProof)
         .where(
             EmailPaymentProof.organization_id == organization_id,
             EmailPaymentProof.amount == amount,
@@ -40,6 +41,5 @@ async def exists_for_duplicate(
                 EmailPaymentProof.document_id.in_(documents_of_transaction),
             ),
         )
-        .limit(1)
     )
-    return result.first() is not None
+    return result.scalars().all()
