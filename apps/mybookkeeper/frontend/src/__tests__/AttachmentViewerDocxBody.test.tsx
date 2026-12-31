@@ -107,6 +107,24 @@ describe("AttachmentViewerDocxBody — success state", () => {
   });
 });
 
+describe("AttachmentViewerDocxBody — converted HTML is sanitised", () => {
+  it("never puts a script link or event handler in the page", async () => {
+    stubFetchSuccess();
+    const mammoth = await import("mammoth");
+    vi.mocked(mammoth.convertToHtml).mockResolvedValue({
+      value: '<p><a href="javascript:void(0)">link</a><img src="x" onerror="go()"></p>',
+      messages: [],
+    });
+
+    render(<AttachmentViewerDocxBody url={DOCX_URL} filename={FILENAME} />);
+
+    const content = await screen.findByTestId("attachment-viewer-docx-content");
+    expect(content.innerHTML).not.toContain("javascript:");
+    expect(content.innerHTML).not.toContain("onerror");
+    expect(content).toHaveTextContent("link");
+  });
+});
+
 describe("AttachmentViewerDocxBody — error state (fetch fails)", () => {
   it("shows error state with download fallback when fetch rejects", async () => {
     vi.stubGlobal(
