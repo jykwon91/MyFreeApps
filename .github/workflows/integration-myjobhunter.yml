@@ -45,7 +45,6 @@ jobs:
           JWT_LIFETIME_SECONDS=1800
           LOG_LEVEL=INFO
           EMAIL_BACKEND=console
-          ENVIRONMENT=test
           MYJOBHUNTER_ENABLE_TEST_HELPERS=1
           # Full-stack specs register ordinary users; AI is private-testing-only by default.
           AI_FEATURES_MODE=everyone
@@ -74,6 +73,8 @@ jobs:
         env:
           DB_PASSWORD: integration_pw
           DOMAIN: http://localhost
+          # docker-compose.yml says production unless this says otherwise.
+          ENVIRONMENT: test
         run: |
           # docker-compose.yml references prebuilt GHCR image tags
           # (registry_images: true); those images are only built + pushed by

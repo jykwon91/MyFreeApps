@@ -50,6 +50,10 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://{{ app_slug }}:${DB_PASSWORD}@postgres/{{ app_slug }}
+      # A deployed app is production even if its env file forgets to say so.
+      # Without it the app falls back to "development", where the boot guards for
+      # Turnstile, email, Sentry and the rest pass without being configured.
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       postgres:
         condition: service_healthy
@@ -78,6 +82,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://{{ app_slug }}:${DB_PASSWORD}@postgres/{{ app_slug }}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
 {%- if has_minio_subdomain %}
       RUN_UPLOAD_WORKER: "false"
       # MinIO connection — points at the shared infra/ stack's
@@ -129,6 +134,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://{{ app_slug }}:${DB_PASSWORD}@postgres/{{ app_slug }}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
 {%- if has_minio_subdomain %}
       # Workers read/write document files in MinIO (extraction downloads by
       # file_storage_key; email sync stores attachments), so they need the same

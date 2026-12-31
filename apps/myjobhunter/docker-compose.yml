@@ -50,6 +50,10 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://myjobhunter:${DB_PASSWORD}@postgres/myjobhunter
+      # A deployed app is production even if its env file forgets to say so.
+      # Without it the app falls back to "development", where the boot guards for
+      # Turnstile, email, Sentry and the rest pass without being configured.
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,6 +80,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://myjobhunter:${DB_PASSWORD}@postgres/myjobhunter
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -111,6 +116,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://myjobhunter:${DB_PASSWORD}@postgres/myjobhunter
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -142,6 +148,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://myjobhunter:${DB_PASSWORD}@postgres/myjobhunter
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       migrate:
         condition: service_completed_successfully
