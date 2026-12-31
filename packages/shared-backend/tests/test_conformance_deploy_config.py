@@ -24,7 +24,7 @@ _POST_DEPLOY_APPS = {"mygamingassistant"}
 
 class TestPostDeployCommands:
     """`post_deploy_commands` in app.yaml must render into the deploy workflow
-    as in-container `docker compose exec` steps AFTER `alembic upgrade head`.
+    as in-container `docker compose exec` steps AFTER `up`, which runs the migrate service.
 
     MGA uses this to auto-seed its public lineup library (load-fixtures +
     import-lineups) so a merged library-pack update goes live with no manual
@@ -49,9 +49,9 @@ class TestPostDeployCommands:
             f"deploy-{app}.yml must run `import-lineups` in-container so the "
             f"image-baked lineup pack is reconciled into prod on every deploy."
         )
-        assert wf.index("alembic upgrade head") < wf.index("import-lineups"), (
+        assert wf.index("app_compose up -d") < wf.index("import-lineups"), (
             f"deploy-{app}.yml: post-deploy commands must run AFTER "
-            f"`alembic upgrade head` (import resolves against migrated tables)."
+            f"`up` has migrated (import resolves against migrated tables)."
         )
 
     @pytest.mark.parametrize("app", sorted(set(_ALL_APPS) - _POST_DEPLOY_APPS))

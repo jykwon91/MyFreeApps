@@ -88,6 +88,8 @@ sudo bash infra/backup/restore.sh myjobhunter replace /var/backups/myfreeapps/my
 sudo bash infra/backup/restore.sh myjobhunter files
 ```
 
+`replace` needs Docker Compose 2.32.2 or later (`docker compose run --pull`).
+
 `replace` prints the name of the kept database. Once you are sure, remove it with
 `docker exec <postgres container> dropdb -U <app> <that name>`.
 
