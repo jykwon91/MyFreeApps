@@ -50,4 +50,23 @@ describe("sanitizeDocumentHtml", () => {
 
     expect(sanitizeDocumentHtml(html)).toBe(html);
   });
+
+  it("opens web links in a new tab and leaves anchors in place", () => {
+    const body = parse('<a href="https://example.com/a">Web</a><a href="#footnote-1">[1]</a>');
+    const [web, anchor] = body.querySelectorAll("a");
+
+    expect(web.getAttribute("target")).toBe("_blank");
+    expect(web.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(anchor.hasAttribute("target")).toBe(false);
+  });
+
+  it("removes form controls but keeps checkboxes", () => {
+    const body = parse(
+      '<input type="password"><input><button>Go</button><select></select><textarea></textarea>' +
+        '<input type="checkbox">',
+    );
+
+    expect(body.querySelectorAll("button, select, textarea")).toHaveLength(0);
+    expect([...body.querySelectorAll("input")].map((input) => input.type)).toEqual(["checkbox"]);
+  });
 });
