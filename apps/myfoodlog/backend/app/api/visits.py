@@ -1,7 +1,7 @@
 """Visits: one meal at a place. Every route needs the signed-in user (router-level dependency).
 
     POST   /visits                 save a visit (idempotent on client_id; 201 new, 200 replay)
-    GET    /visits                 newest first; ?place_id= &cursor= &limit=
+    GET    /visits                 newest first, each with its place name, dishes and photos; ?place_id= &cursor= &limit=
     GET    /visits/{id}
     PATCH  /visits/{id}            times, reaction, would_return (sets the place's go-back / skip state), notes
     DELETE /visits/{id}            with its dishes and photos
@@ -60,9 +60,10 @@ async def list_visits(
     place_id: uuid.UUID | None = Query(default=None),
     cursor: str | None = Query(default=None, max_length=MAX_CURSOR_LENGTH),
     limit: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
+    storage: StorageClient = Depends(get_storage),
 ) -> VisitListPage:
     try:
-        return await visit_service.list_visits(user.id, place_id=place_id, cursor=cursor, limit=limit)
+        return await visit_service.list_visits(user.id, place_id=place_id, cursor=cursor, limit=limit, storage=storage)
     except InvalidCursorError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 

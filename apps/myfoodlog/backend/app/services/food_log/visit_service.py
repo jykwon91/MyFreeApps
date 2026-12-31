@@ -4,6 +4,7 @@ A visit stores the confirmed place and the times, never the device's position. W
 owner would return, the place's go-back / skip list state follows it.
 """
 import uuid
+from collections import defaultdict
 from datetime import datetime, timezone
 
 from platform_shared.core.storage import StorageClient
@@ -16,9 +17,13 @@ from app.core.page_cursor import PageCursor
 from app.core.place_list_state import PlaceListState
 from app.core.visit_not_found_error import VisitNotFoundError
 from app.db.session import unit_of_work
-from app.mappers import visit_mapper
+from app.mappers import dish_mapper, media_mapper, visit_mapper
 from app.models.food_log.visit import Visit
-from app.repositories.food_log import deleted_record_repository, media_repository, place_repository, visit_repository
+from app.repositories.food_log import (
+    deleted_record_repository, dish_repository, media_repository, place_repository, visit_repository,
+)
+from app.schemas.food_log.dish_response import DishResponse
+from app.schemas.food_log.media_response import MediaResponse
 from app.schemas.food_log.visit_create_request import VisitCreateRequest
 from app.schemas.food_log.visit_list_page import VisitListPage
 from app.schemas.food_log.visit_response import VisitResponse
@@ -64,15 +69,31 @@ async def get(user_id: uuid.UUID, visit_id: uuid.UUID) -> VisitResponse:
         return visit_mapper.to_response(await _get(db, user_id, visit_id))
 
 
-async def list_visits(user_id: uuid.UUID, *, place_id: uuid.UUID | None, cursor: str | None, limit: int) -> VisitListPage:
-    """One page, newest visit first. Raises ``InvalidCursorError`` on a cursor we didn't issue."""
+async def list_visits(
+    user_id: uuid.UUID, *, place_id: uuid.UUID | None, cursor: str | None, limit: int, storage: StorageClient,
+) -> VisitListPage:
+    """One page, newest visit first, each with its place's name, dishes and photos (three queries for the page,
+    not three per visit). Raises ``InvalidCursorError`` on a cursor we didn't issue."""
     after = PageCursor.decode(cursor) if cursor else None
     async with unit_of_work() as db:
         rows = await visit_repository.list_page(db, user_id, place_id=place_id, cursor=after, limit=limit + 1)
-    page = rows[:limit]
+        page = rows[:limit]
+        visit_ids = [row.id for row in page]
+        names = await place_repository.names_for_user(db, user_id, [row.place_id for row in page])
+        dishes_by_visit: dict[uuid.UUID, list[DishResponse]] = defaultdict(list)
+        for dish in await dish_repository.list_for_visits(db, user_id, visit_ids):
+            dishes_by_visit[dish.visit_id].append(dish_mapper.to_response(dish))
+        media_by_visit: dict[uuid.UUID, list[MediaResponse]] = defaultdict(list)
+        for media in await media_repository.list_for_visits(db, user_id, visit_ids):
+            media_by_visit[media.visit_id].append(media_mapper.to_response(media, storage))
     has_more = len(rows) > limit
     next_cursor = PageCursor(moment=page[-1].visited_at, id=page[-1].id).encode() if has_more else None
-    return VisitListPage(items=[visit_mapper.to_response(row) for row in page], has_more=has_more, next_cursor=next_cursor)
+    return VisitListPage(items=[
+            visit_mapper.to_card(
+                row, place_name=names[row.place_id], dishes=dishes_by_visit[row.id], media=media_by_visit[row.id],
+            )
+            for row in page
+        ], has_more=has_more, next_cursor=next_cursor)
 
 
 async def update(user_id: uuid.UUID, visit_id: uuid.UUID, request: VisitUpdateRequest) -> VisitResponse:

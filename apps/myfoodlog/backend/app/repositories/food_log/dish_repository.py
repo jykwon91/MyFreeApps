@@ -1,6 +1,6 @@
 """Data access for dishes. Every read and write is scoped to one user."""
 import uuid
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,6 +31,14 @@ async def get_for_user(db: AsyncSession, user_id: uuid.UUID, dish_id: uuid.UUID)
 async def list_for_visit(db: AsyncSession, user_id: uuid.UUID, visit_id: uuid.UUID) -> list[Dish]:
     result = await db.execute(
         select(Dish).where(Dish.user_id == user_id, Dish.visit_id == visit_id).order_by(Dish.created_at, Dish.id),
+    )
+    return list(result.scalars().all())
+
+
+async def list_for_visits(db: AsyncSession, user_id: uuid.UUID, visit_ids: Sequence[uuid.UUID]) -> list[Dish]:
+    """The dishes of several visits in one query, oldest first."""
+    result = await db.execute(
+        select(Dish).where(Dish.user_id == user_id, Dish.visit_id.in_(visit_ids)).order_by(Dish.created_at, Dish.id),
     )
     return list(result.scalars().all())
 
