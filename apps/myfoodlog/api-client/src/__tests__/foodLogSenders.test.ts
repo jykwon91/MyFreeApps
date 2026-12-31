@@ -18,7 +18,7 @@ interface Setup {
   uploads: string[];
 }
 
-function setup(handler: Handler): Setup {
+function setup(handler: Handler, isPhotoFileMissing = false): Setup {
   serveWith(handler);
   const store = makeFoodLogStore();
   const rows = memoryOutboxRows();
@@ -27,6 +27,7 @@ function setup(handler: Handler): Setup {
     dispatch: store.dispatch,
     now: () => NOW,
     photoForm: (clientId, fileUri) => {
+      if (isPhotoFileMissing) return null;
       uploads.push(fileUri);
       const form = new FormData();
       form.append("client_id", clientId);
@@ -200,6 +201,13 @@ describe("what a refusal means for a row", () => {
     await saveVisit(rows, { place: { kind: "server", place_id: "p" }, dishes: [], photos: [] });
     await drainer.drain();
     expect(waiting(rows)[0].next_attempt_at).toBe(NOW + 30_000);
+  });
+
+  it("refuses for good a photo whose file is gone from the phone, since no retry brings it back", async () => {
+    const { drainer, rows } = setup(recordingServer().handler, true);
+    await saveVisit(rows, { place: { kind: "server", place_id: "p" }, dishes: [] });
+    await drainer.drain();
+    expect(waiting(rows).map((row) => [row.kind, row.status])).toEqual([["photo", OUTBOX_STATUS.FAILED]]);
   });
 
   it("refuses for good a row whose payload isn't its kind's, without asking the server", async () => {

@@ -90,6 +90,7 @@ export function createFoodLogSenders(deps: FoodLogSenderDeps): Record<string, Ou
         if (payload === null) return null;
         const visitId = await visitIdOf(payload.recipe);
         const form = deps.photoForm(row.client_id, payload.file_uri, payload.taken_at);
+        if (form === null) return null;
         return dispatch(mediaApi.endpoints.uploadVisitPhoto.initiate({ visitId, form })).unwrap();
       }),
   };
