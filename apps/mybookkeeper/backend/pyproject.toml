@@ -43,7 +43,6 @@ dependencies = [
     # python-magic does the libmagic-backed content-type sniff; clamd is
     # the unix-socket client for ClamAV. Both gracefully degrade when the
     # underlying system library / daemon isn't present (dev / CI / Windows).
-    # Pillow already comes in via qrcode[pil].
     "python-magic==0.4.27",
     "clamd==1.0.2",
     # PR 1.4 — channel calendar sync. The icalendar library handles RFC
@@ -62,6 +61,8 @@ dependencies = [
     "mdit-py-plugins>=0.6.1",
     "linkify-it-py>=2.1.0",
     "requests==2.34.2",
+    # platform_shared.core.image_cleaning imports both; an app that uses it declares them.
+    "pillow==13.0.0",
     "pillow-heif==1.9.0",
     # Rent-reminder texts (platform_shared.services.sms_service + twilio_webhook).
     "twilio==9.14.1",

@@ -17,6 +17,7 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from platform_shared.core.tracked_task import drain_tracked
 from platform_shared.extraction import ExtractionService
+from platform_shared.repositories import review_account_repo
 from platform_shared.testing.factories import hash_test_password
 from quick_list_support import PASSWORD, FakeClaude, SignedIn
 from sqlalchemy import delete, text
@@ -25,7 +26,6 @@ from app.core.categorizer_constants import CATEGORIZER_MODEL
 from app.db.session import unit_of_work
 from app.main import app
 from app.models.user.user import User
-from app.repositories.user import review_account_repo
 from app.services.categorizer import categorizer_client, daily_cap_service
 
 

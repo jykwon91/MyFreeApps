@@ -1,11 +1,10 @@
 """Data access for review accounts: the users the review commands may act on."""
 import uuid
-from typing import Any
-
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.review_user_model import ReviewUserModel
 from platform_shared.db.models.review_account import ReviewAccount
 
 
@@ -19,7 +18,7 @@ async def is_review_account(db: AsyncSession, user_id: uuid.UUID) -> bool:
     return result.scalar_one_or_none() is not None
 
 
-async def set_active(db: AsyncSession, user_id: uuid.UUID, *, active: bool, user_model: Any) -> bool:
+async def set_active(db: AsyncSession, user_id: uuid.UUID, *, active: bool, user_model: ReviewUserModel) -> bool:
     """Switch a review account on or off; False when ``user_id`` is not one (or is a superuser)."""
     result = await db.execute(
         update(user_model)

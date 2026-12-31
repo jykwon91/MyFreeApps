@@ -208,6 +208,7 @@ passlib==1.9.6
     # via mybookkeeper-backend
 pillow==13.0.0
     # via
+    #   mybookkeeper-backend
     #   pillow-heif
     #   qrcode
     #   reportlab
