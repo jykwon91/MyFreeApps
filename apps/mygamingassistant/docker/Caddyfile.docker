@@ -68,6 +68,15 @@
         -Server
     }
 
+    # A second `/api` (`/api/api/docs`) never reaches the API. Caddy strips one,
+    # then the app's `root_path="/api"` makes Starlette strip the next, so the
+    # API would answer `/docs` while every rule here keyed on the public path
+    # (the docs block, the error-report body cap) missed it.
+    @double_api_prefix path /api/api /api/api/*
+    handle @double_api_prefix {
+        respond 404
+    }
+
     # API proxy (strip /api prefix)
     handle /api/* {
         # JSON is never a framed document — the strict pair stays.
