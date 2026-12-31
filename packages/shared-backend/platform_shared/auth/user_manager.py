@@ -49,6 +49,8 @@ from typing import Any, Generic, Optional, TypeVar, Union
 
 from fastapi import Request
 from fastapi.security import OAuth2PasswordRequestForm
+from fastapi_users.db import BaseUserDatabase
+from fastapi_users.password import PasswordHelperProtocol
 from fastapi_users import (
     BaseUserManager,
     InvalidPasswordException,
@@ -59,8 +61,10 @@ from fastapi_users import (
 )
 from sqlalchemy.exc import IntegrityError
 
+from platform_shared.auth.password_helper import PlatformPasswordHelper
 from platform_shared.auth.session_invalidation import session_cutoff_now
 from platform_shared.core.auth_events import AuthEventType
+from platform_shared.core.storable_text import is_storable_text
 from platform_shared.core.tracked_task import spawn_tracked
 from platform_shared.db.session import release_connection, unit_of_work_on_same_database
 from platform_shared.repositories import user_repo
@@ -88,6 +92,17 @@ class PlatformBaseUserManager(
     hibp_enabled: bool = True
     min_password_length: int = 12
     seed_admin_email: str = ""
+
+    def __init__(
+        self, user_db: BaseUserDatabase[UP, uuid.UUID], password_helper: PasswordHelperProtocol | None = None,
+    ) -> None:
+        super().__init__(user_db, password_helper or PlatformPasswordHelper())
+
+    async def get_by_email(self, user_email: str) -> UP:
+        """An address the database can't even be asked about is nobody's."""
+        if not is_storable_text(user_email):
+            raise exceptions.UserNotExists()
+        return await super().get_by_email(user_email)
 
     async def create(
         self,
@@ -210,7 +225,7 @@ class PlatformBaseUserManager(
         await release_connection(self.user_db.session)
         email_domain = (
             credentials.username.split("@", 1)[-1]
-            if "@" in credentials.username
+            if "@" in credentials.username and is_storable_text(credentials.username)
             else ""
         )
         await self.account_guard.record_event(
