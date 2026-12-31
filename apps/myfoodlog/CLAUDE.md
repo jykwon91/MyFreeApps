@@ -149,6 +149,19 @@ stays out, is `app/core/export_coverage.py`; `tests/test_account_export_coverage
 with a foreign key to `user` that is in neither list. Account deletion needs no app code: every such
 foreign key cascades, which `tests/test_account_deletion_guards.py` keeps true.
 
+**Native shell.** The phone binary carries these native modules, so JavaScript can use them over the air
+without a new store build: expo-location and expo-task-manager (when-in-use and Always purpose strings;
+iOS and Android background location off), expo-notifications (local only), expo-speech-recognition
+(microphone and speech strings), expo-image-picker and expo-camera (camera, photos), expo-image-manipulator,
+expo-file-system, expo-secure-store, expo-sqlite, expo-local-authentication, expo-haptics, expo-web-browser,
+expo-store-review, react-native-maps (Apple Maps on iOS), react-native-keyboard-controller, expo-updates.
+Every permission string is in `mobile/app.json` and says what the app does with the permission. The
+microphone string comes from the expo-speech-recognition plugin: expo-camera and expo-image-picker set the
+same text, because either one with `microphonePermission: false` removes the key. `mobile/fingerprint.config.js`
+hashes `mobile/targets/` (native extension targets) into the native fingerprint once that folder exists, so a
+change there needs a new binary. A new native module, plugin option or permission string changes the
+fingerprint: ship it with a store build, never over the air.
+
 The phone release workflows (`mobile_release: true`) work as MyQuickList's: see `apps/myquicklist/CLAUDE.md`
 ("Phone releases") for the operator setup. The EAS project is linked in `app.json`; the store build needs
 `submit.production.ios.ascAppId` in `eas.json` once the app exists in App Store Connect.

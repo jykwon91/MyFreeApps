@@ -30,7 +30,56 @@
     },
     "plugins": [
       "expo-router",
-      "@platform/mobile"
+      "@platform/mobile",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "MyFoodLog uses your location to suggest the restaurant you are at. Your location is never stored as a trail.",
+          "locationAlwaysAndWhenInUsePermission": "MyFoodLog uses your location to suggest the restaurant you are at and, if you allow Always, to remind you to finish your visit after you leave. Your location is never stored as a trail.",
+          "locationAlwaysPermission": "MyFoodLog uses your location to suggest the restaurant you are at and, if you allow Always, to remind you to finish your visit after you leave. Your location is never stored as a trail.",
+          "locationFullAccuracyPermission": "MyFoodLog asks for your exact location once, so it can tell which restaurant you are at.",
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MyFoodLog needs your photos so you can attach a picture of a dish to a visit.",
+          "cameraPermission": "MyFoodLog needs the camera so you can take a picture of a dish for a visit.",
+          "microphonePermission": "MyFoodLog uses the microphone while you record a voice memo about a dish. It listens only until you stop or the time limit passes."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "MyFoodLog needs the camera so you can take a picture of a dish for a visit.",
+          "microphonePermission": "MyFoodLog uses the microphone while you record a voice memo about a dish. It listens only until you stop or the time limit passes."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "MyFoodLog uses the microphone while you record a voice memo about a dish. It listens only until you stop or the time limit passes.",
+          "speechRecognitionPermission": "Your iPhone turns your voice memo into text on the iPhone itself, so MyFoodLog can find the dishes you mention. MyFoodLog never receives or stores your audio."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "I use Face ID to confirm it's you before changing your sign-in security."
+        }
+      ],
+      "expo-sqlite",
+      "expo-web-browser"
     ],
     "owner": "jykwon91",
     "extra": {
