@@ -42,12 +42,20 @@ async def list_for_user(
 
 
 async def exists_owned(
-    db: AsyncSession, session_model: type[Any], user_id: uuid.UUID, session_id: uuid.UUID,
+    db: AsyncSession,
+    session_model: type[Any],
+    user_id: uuid.UUID,
+    session_id: uuid.UUID,
+    *,
+    not_before: datetime | None,
 ) -> bool:
-    """Whether this user still has this session. One primary-key lookup."""
+    """Whether this user still has this session, started no earlier than ``not_before``.
+    One primary-key lookup."""
     statement = select(session_model.id).where(
         session_model.id == session_id, session_model.user_id == user_id,
     )
+    if not_before is not None:
+        statement = statement.where(session_model.created_at >= not_before)
     return (await db.execute(statement)).first() is not None
 
 

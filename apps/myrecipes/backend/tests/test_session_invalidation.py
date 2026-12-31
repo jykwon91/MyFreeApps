@@ -1,5 +1,5 @@
 """Resetting a password signs out every token issued before it."""
-import time
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -44,9 +44,12 @@ async def test_password_reset_ends_older_sessions_but_not_the_next_login(
     user_factory: Any, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     user = await user_factory()
-    real_time = time.time
     with monkeypatch.context() as earlier:
-        earlier.setattr("platform_shared.auth.jwt_backend.time.time", lambda: real_time() - 5)
+        # A token is issued as of when its login was accepted.
+        earlier.setattr(
+            "platform_shared.services.account_guard_service._now",
+            lambda: datetime.now(timezone.utc) - timedelta(seconds=5),
+        )
         old_token = await _login(user["email"], user["password"])
     assert await _status_of_me(old_token) == 200
 

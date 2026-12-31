@@ -96,7 +96,9 @@ class IatJWTStrategy(JWTStrategy[models.UP, models.ID], Generic[models.UP, model
     async def _session_is_live(
         self, claimed_session_id: object, user: models.UP, user_manager: BaseUserManager[models.UP, models.ID],
     ) -> bool:
-        """Whether the phone session a token belongs to still exists.
+        """Whether the phone session a token belongs to still exists and is newer than
+        the user's session cutoff, to the microsecond, where the token's ``iat`` has
+        only whole seconds.
 
         Signing a device out deletes its session, so its access token stops working
         at once instead of lasting until it expires. Web tokens carry no ``sid``.
@@ -108,12 +110,18 @@ class IatJWTStrategy(JWTStrategy[models.UP, models.ID], Generic[models.UP, model
         if not isinstance(user_db, SQLAlchemyUserDatabase):
             raise TypeError("IatJWTStrategy checks phone sessions through SQLAlchemyUserDatabase")
         return await refresh_session_repo.exists_owned(
-            user_db.session, self.session_model, user.id, session_id,
+            user_db.session, self.session_model, user.id, session_id, not_before=user.auth_valid_after,
         )
 
     async def write_token(self, user: models.UP) -> str:
-        now = int(time.time())
-        return self._write(user, issued_at=now, auth_time=now)
+        """A web login's token, issued as of the moment the login was accepted.
+
+        Not as of now: a password reset landing in between must end this token too. A
+        user who didn't just sign in, as in a test helper, has no such moment.
+        """
+        accepted_at = user.login_accepted_at
+        issued_at = int(time.time() if accepted_at is None else accepted_at.timestamp())
+        return self._write(user, issued_at=issued_at, auth_time=issued_at)
 
     async def write_session_token(
         self, user: models.UP, *, auth_time: datetime, session_id: uuid.UUID | None = None,
@@ -130,8 +138,9 @@ class IatJWTStrategy(JWTStrategy[models.UP, models.ID], Generic[models.UP, model
         """The refresh session a token this server signed belongs to, if it has one."""
         return _parse_session_id(self._signed_claims(token).get("sid"))
 
-    async def reissue(self, user: models.UP, token: str) -> str:
-        """The caller's token again, issued now, for after a session cutoff.
+    async def reissue(self, user: models.UP, token: str, *, cutoff: datetime) -> str:
+        """The caller's token again, issued as of ``cutoff``, the session cutoff that
+        their own change just set. Any later change ends it.
 
         Keeps its ``auth_time``, its ``sid`` and its lifetime, so a phone's token still
         lasts as long as a phone's should, and nothing about the sign-in grows older or
@@ -139,6 +148,7 @@ class IatJWTStrategy(JWTStrategy[models.UP, models.ID], Generic[models.UP, model
         """
         claims = self._signed_claims(token)
         issued_at, expires_at = claims.get("iat"), claims.get("exp")
+        new_issued_at = int(cutoff.timestamp())
         lifetime = (
             expires_at - issued_at
             if isinstance(issued_at, int) and isinstance(expires_at, int)
@@ -148,7 +158,7 @@ class IatJWTStrategy(JWTStrategy[models.UP, models.ID], Generic[models.UP, model
         session_id = claims.get("sid")
         return self._write(
             user,
-            issued_at=int(time.time()),
+            issued_at=new_issued_at,
             auth_time=auth_time if isinstance(auth_time, int) else 0,
             session_id=session_id if isinstance(session_id, str) else None,
             lifetime_seconds=lifetime,
@@ -186,12 +196,11 @@ class IatJWTStrategy(JWTStrategy[models.UP, models.ID], Generic[models.UP, model
         }
         if session_id is not None:
             data["sid"] = session_id
-        return generate_jwt(
-            data,
-            self.encode_key,
-            self.lifetime_seconds if lifetime_seconds is None else lifetime_seconds,
-            algorithm=self.algorithm,
-        )
+        lifetime = self.lifetime_seconds if lifetime_seconds is None else lifetime_seconds
+        # Set here because generate_jwt counts from now, not from ``iat``.
+        if lifetime:
+            data["exp"] = issued_at + lifetime
+        return generate_jwt(data, self.encode_key, algorithm=self.algorithm)
 
 
 def _parse_session_id(claimed: object) -> uuid.UUID | None:

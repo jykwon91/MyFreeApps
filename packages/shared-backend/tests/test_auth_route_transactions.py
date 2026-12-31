@@ -808,7 +808,7 @@ async def test_a_refused_jwt_login_with_the_right_password_keeps_the_count(
 async def test_two_step_turned_on_during_the_password_check_keeps_the_count(stack: RealAuthStack) -> None:
     before = await stack.add_user(failed_login_count=3)
     secret, _ = await stack.totp.setup_totp(before.id)
-    assert (await stack.totp.confirm_totp(before.id, current_code(secret)))[0]
+    assert (await stack.totp.confirm_totp(before.id, current_code(secret), checked_user=before))[0]
 
     outcome = await _guard(stack).record_password_attempt(
         before.id, correct=True, finishes_login=True, checked_user=before,

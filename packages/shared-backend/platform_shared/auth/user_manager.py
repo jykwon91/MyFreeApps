@@ -139,10 +139,11 @@ class PlatformBaseUserManager(
     ) -> Optional[models.UP]:
         """Authenticate a user with account-level lockout enforcement.
 
-        Layers on top of the standard fastapi-users authenticate():
+        Replaces the fastapi-users authenticate(), which knows no lockout and writes an
+        upgraded hash without locking the row:
         1. Look up the user by email; unknown email → log LOGIN_FAILURE
            with PII-safe metadata (domain only) and return None.
-        2. Apply the lockout flow in :meth:`_check_password`.
+        2. Check the password, inside the lockout flow in :meth:`_check_password`.
         3. Block unverified users (LOGIN_BLOCKED_UNVERIFIED).
         4. Block TOTP-enabled users — they must use /auth/totp/login.
         5. Log LOGIN_SUCCESS for the standard JWT path only.
@@ -151,7 +152,7 @@ class PlatformBaseUserManager(
         try:
             user = await self.get_by_email(credentials.username)
         except exceptions.UserNotExists:
-            # Unknown email — mimic parent's timing mitigation.
+            # Unknown email — mimic fastapi-users' timing mitigation.
             await self._refuse_unknown_email(credentials, request=None)
             return None
 
@@ -305,9 +306,9 @@ class PlatformBaseUserManager(
         Here rather than in ``on_after_reset_password``, which subclasses override
         without calling ``super()``. Password reset passes through this method.
 
-        The cutoff is taken after validating and hashing, which can take seconds.
-        Taken before, a login with the old password during that wait would issue
-        a token newer than the cutoff, which would survive the change.
+        The cutoff is taken after validating and hashing, which can take seconds, and
+        with the row locked until the change is saved. A login with the old password is
+        accepted under the same lock, so it is either older than the cutoff or refused.
         """
         password = update_dict.get("password")
         if password is None:
@@ -315,6 +316,11 @@ class PlatformBaseUserManager(
         await self.validate_password(password, user)
         hashed_password = self.password_helper.hash(password)
         others = {field: value for field, value in update_dict.items() if field != "password"}
+        locked = await user_repo.lock_by_id(
+            self.user_db.session, user.id, user_model=self.user_db.user_table,  # type: ignore[attr-defined]
+        )
+        if locked is None:
+            raise exceptions.UserNotExists()
         return await super()._update(
             user,
             {**others, "hashed_password": hashed_password, "auth_valid_after": session_cutoff_now()},

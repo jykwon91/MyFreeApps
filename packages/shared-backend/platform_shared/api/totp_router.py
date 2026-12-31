@@ -41,6 +41,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from platform_shared.auth.bearer_token import bearer_token
 from platform_shared.auth.jwt_backend import IatJWTStrategy
 from platform_shared.auth.refuse_as_locked import refuse_as_locked
+from platform_shared.auth.refuse_as_signed_out import refuse_as_signed_out
 from platform_shared.auth.released_current_user import released_current_user
 from platform_shared.auth.require_current_password import require_current_password
 from platform_shared.auth.totp_route_service import TotpRouteService
@@ -58,6 +59,7 @@ from platform_shared.schemas.totp.totp_status_response import TotpStatusResponse
 from platform_shared.schemas.totp.totp_verify_request import TotpVerifyRequest
 from platform_shared.schemas.totp.totp_verify_response import TotpVerifyResponse
 from platform_shared.services.guard_outcome import GuardOutcome
+from platform_shared.services.session_ended_error import SessionEndedError
 from platform_shared.services.totp_account_locked_error import TotpAccountLockedError
 from platform_shared.services.totp_already_enabled_error import TotpAlreadyEnabledError
 from platform_shared.services.totp_setup_not_started_error import TotpSetupNotStartedError
@@ -145,12 +147,14 @@ def build_totp_router(
 
         strategy = get_jwt_strategy()
         try:
-            verified, recovery_codes = await totp_service.confirm_totp(
-                user.id, body.code, keep_session_id=strategy.session_id_of(token),
+            cutoff, recovery_codes = await totp_service.confirm_totp(
+                user.id, body.code, checked_user=user, keep_session_id=strategy.session_id_of(token),
             )
+        except SessionEndedError:
+            refuse_as_signed_out()
         except TotpSetupNotStartedError as exc:
             raise HTTPException(400, "No 2FA setup in progress. Cancel and start again.") from exc
-        if not verified:
+        if cutoff is None:
             outcome = await guard.record_code_attempt(
                 user.id, valid=False, expect_totp_enabled=False, request=request,
             )
@@ -164,7 +168,7 @@ def build_totp_router(
         return TotpVerifyResponse(
             verified=True,
             recovery_codes=recovery_codes,
-            access_token=await strategy.reissue(user, token),
+            access_token=await strategy.reissue(user, token, cutoff=cutoff),
         )
 
     @router.post("/disable", response_model=TotpDisableResponse)
@@ -183,11 +187,17 @@ def build_totp_router(
             refuse_as_locked()
 
         strategy = get_jwt_strategy()
-        if await totp_service.disable_totp(
-            user.id, body.code, keep_session_id=strategy.session_id_of(token),
-        ):
+        try:
+            cutoff = await totp_service.disable_totp(
+                user.id, body.code, checked_user=user, keep_session_id=strategy.session_id_of(token),
+            )
+        except SessionEndedError:
+            refuse_as_signed_out()
+        if cutoff is not None:
             await guard.record_success(user.id, events=(AuthEventType.TOTP_DISABLED,), request=request)
-            return TotpDisableResponse(disabled=True, access_token=await strategy.reissue(user, token))
+            return TotpDisableResponse(
+                disabled=True, access_token=await strategy.reissue(user, token, cutoff=cutoff),
+            )
 
         outcome = await guard.record_code_attempt(
             user.id, valid=False, expect_totp_enabled=True, request=request,
@@ -231,6 +241,9 @@ def build_totp_router(
         )
         if user is None:
             return TotpLoginResponse(detail="totp_required")
+        await user_manager.account_guard.record_event(
+            AuthEventType.LOGIN_SUCCESS, user_id=user.id, request=request, succeeded=True,
+        )
         token = await get_jwt_strategy().write_token(user)
         return TotpLoginResponse(access_token=token, token_type="bearer")
 

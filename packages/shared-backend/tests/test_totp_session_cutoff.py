@@ -130,7 +130,10 @@ async def test_turning_2fa_on_cant_keep_another_users_phone(stack: RealAuthStack
     secret, _ = await stack.totp.setup_totp(user.id)
 
     verified, _ = await stack.totp.confirm_totp(
-        user.id, current_code(secret), keep_session_id=uuid.UUID(stranger_phone["session_id"]),
+        user.id,
+        current_code(secret),
+        checked_user=user,
+        keep_session_id=uuid.UUID(stranger_phone["session_id"]),
     )
 
     assert verified

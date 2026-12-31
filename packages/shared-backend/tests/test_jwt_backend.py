@@ -16,7 +16,7 @@ from __future__ import annotations
 import time
 import uuid
 from collections.abc import AsyncIterator
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import jwt
@@ -24,7 +24,7 @@ import pytest
 import pytest_asyncio
 from fastapi import Request
 from fastapi_users.db import SQLAlchemyUserDatabase
-from sqlalchemy import Uuid
+from sqlalchemy import DateTime, Uuid
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -47,12 +47,16 @@ class _Session(_Base):
     __tablename__ = "refresh_sessions"
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc),
+    )
 
 
 class _FakeUser:
     def __init__(self, auth_valid_after: datetime | None = None) -> None:
         self.id = uuid.uuid4()
         self.auth_valid_after = auth_valid_after
+        self.login_accepted_at: datetime | None = None
 
 
 class _FakeManager:
@@ -313,13 +317,13 @@ async def test_a_reissued_token_outlives_a_cutoff_and_keeps_everything_else(db: 
         SECRET,
         algorithm="HS256",
     )
-    user.auth_valid_after = datetime.fromtimestamp(now - 5, timezone.utc)
+    user.auth_valid_after = cutoff = datetime.fromtimestamp(now - 5, timezone.utc)
     assert await _strategy().read_token(old, _FakeManager(user, db)) is None
 
-    new = await _strategy().reissue(user, old)
+    new = await _strategy().reissue(user, old, cutoff=cutoff)
 
     claims = _decode_unchecked(new)
-    assert claims["iat"] >= now
+    assert claims["iat"] == now - 5, "A change after this one must still end the new token."
     assert claims["exp"] - claims["iat"] == 1800, "A phone's token must not get the web lifetime."
     assert claims["auth_time"] == now - 7200
     assert claims["sid"] == session_id
@@ -336,7 +340,7 @@ async def test_a_token_that_expired_while_the_request_ran_is_still_reissued() ->
         SECRET,
         algorithm="HS256",
     )
-    claims = _decode_unchecked(await _strategy().reissue(user, old))
+    claims = _decode_unchecked(await _strategy().reissue(user, old, cutoff=datetime.now(timezone.utc)))
     assert claims["exp"] - claims["iat"] == 3599
     assert "sid" not in claims
 
@@ -344,7 +348,9 @@ async def test_a_token_that_expired_while_the_request_ran_is_still_reissued() ->
 @pytest.mark.asyncio
 async def test_a_reissued_token_without_a_login_time_proves_no_recent_login() -> None:
     user = _FakeUser()
-    claims = _decode_unchecked(await _strategy().reissue(user, _signed_token(iat=int(time.time()))))
+    claims = _decode_unchecked(await _strategy().reissue(
+        user, _signed_token(iat=int(time.time())), cutoff=datetime.now(timezone.utc),
+    ))
     assert claims["auth_time"] == 0
 
 
@@ -366,6 +372,30 @@ async def test_a_phone_token_stops_working_once_its_session_is_signed_out(db: As
     await db.flush()
 
     assert await _strategy().read_token(token, _FakeManager(user, db)) is None
+
+
+@pytest.mark.asyncio
+async def test_a_phone_token_from_the_same_second_as_the_cutoff_ends_with_its_session(db: AsyncSession) -> None:
+    """The token's whole-second ``iat`` can't tell the two apart. Its session can."""
+    user = _FakeUser()
+    session_id = await _add_session(db, user)
+    token = await _phone_token(user, session_id)
+    # SQLite drops the time zone.
+    started = (await db.get(_Session, session_id)).created_at.replace(tzinfo=timezone.utc)
+
+    user.auth_valid_after = started
+    assert await _strategy().read_token(token, _FakeManager(user, db)) is user
+
+    user.auth_valid_after = started + timedelta(microseconds=1)
+    assert await _strategy().read_token(token, _FakeManager(user, db)) is None
+
+
+@pytest.mark.asyncio
+async def test_a_login_token_is_issued_as_of_when_the_login_was_accepted() -> None:
+    user = _FakeUser()
+    user.login_accepted_at = datetime.now(timezone.utc) - timedelta(seconds=5)
+    claims = _decode_unchecked(await _strategy().write_token(user))
+    assert claims["iat"] == claims["auth_time"] == int(user.login_accepted_at.timestamp())
 
 
 @pytest.mark.asyncio

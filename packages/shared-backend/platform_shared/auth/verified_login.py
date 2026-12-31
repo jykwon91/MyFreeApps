@@ -1,7 +1,8 @@
 """The password and 2FA checks behind every login that doesn't use the OAuth2 form.
 
 Every audit row is saved in its own transaction before this refuses or returns, and
-the request's session holds no connection while the 2FA service takes one.
+the request's session holds no connection while the 2FA service takes one. The caller
+records LOGIN_SUCCESS, once nothing is left that could refuse the login.
 """
 from types import SimpleNamespace
 from typing import Any
@@ -54,7 +55,6 @@ async def verify_login(
         raise HTTPException(status_code=400, detail="LOGIN_USER_NOT_VERIFIED")
 
     if not user.totp_enabled:
-        await guard.record_event(AuthEventType.LOGIN_SUCCESS, user_id=user.id, request=request, succeeded=True)
         return user
 
     if not totp_code:
@@ -66,7 +66,6 @@ async def verify_login(
         valid=valid,
         success_events=(
             AuthEventType.TOTP_RECOVERY_USED if used_recovery else AuthEventType.TOTP_VERIFY_SUCCESS,
-            AuthEventType.LOGIN_SUCCESS,
         ),
         checked_user=user,
         request=request,

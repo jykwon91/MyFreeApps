@@ -2,6 +2,7 @@
 from fastapi import HTTPException, Request
 
 from platform_shared.auth.refuse_as_locked import refuse_as_locked
+from platform_shared.auth.refuse_as_signed_out import refuse_as_signed_out
 from platform_shared.auth.totp_route_user import TotpRouteUser
 from platform_shared.auth.user_manager import PlatformBaseUserManager
 from platform_shared.services.guard_outcome import GuardOutcome
@@ -31,5 +32,4 @@ async def require_current_password(
     if outcome is GuardOutcome.WRONG:
         raise HTTPException(status_code=403, detail="Incorrect password")
     if outcome is GuardOutcome.STATE_CHANGED:
-        # What the auth dependency answers now that the caller's own session has ended.
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        refuse_as_signed_out()

@@ -27,6 +27,7 @@ from platform_shared.auth.refresh_token import (
     refresh_secret_matches,
 )
 from platform_shared.auth.refreshed_session import RefreshedSession
+from platform_shared.auth.session_invalidation import sessions_ended_since
 from platform_shared.core.auth_events import AuthEventType
 from platform_shared.core.refresh_session_limits import (
     REFRESH_SESSION_ABSOLUTE_SECONDS,
@@ -35,7 +36,7 @@ from platform_shared.core.refresh_session_limits import (
     REFRESH_SESSION_PREVIOUS_SECRET_SECONDS,
 )
 from platform_shared.repositories import refresh_session_repo, user_repo
-from platform_shared.services.auth_event_service import log_auth_event
+from platform_shared.services.auth_event_service import log_auth_event, log_credentials_changed
 
 logger = logging.getLogger(__name__)
 
@@ -73,19 +74,26 @@ class RefreshSessionService:
         cutoff = user.auth_valid_after
         return cutoff is None or session.created_at >= cutoff
 
-    async def issue(self, user: Any, *, device_name: str | None = None) -> RefreshedSession | None:
-        """Start a session for a login that just succeeded.
+    async def issue(
+        self, user: Any, *, device_name: str | None = None, request: Request | None = None,
+    ) -> RefreshedSession | None:
+        """Start a session for a login whose checks all passed, and record how it ended.
 
         None if the password or 2FA changed since ``user`` was read: the change ended
         every session, and one started now would be too new for it.
         """
         async with self.unit_of_work_factory() as db:
-            return await self._issue(db, user, device_name)
+            return await self._issue(db, user, device_name, request)
 
-    async def _issue(self, db: AsyncSession, user: Any, device_name: str | None) -> RefreshedSession | None:
+    async def _issue(
+        self, db: AsyncSession, user: Any, device_name: str | None, request: Request | None,
+    ) -> RefreshedSession | None:
         now = _now()
         current = await user_repo.lock_by_id(db, user.id, user_model=self.user_model)
-        if current is None or current.auth_valid_after != user.auth_valid_after:
+        if current is None:
+            return None
+        if sessions_ended_since(current, user):
+            await log_credentials_changed(db, user_id=user.id, request=request)
             return None
         await refresh_session_repo.delete_expired_for_user(
             db,
@@ -110,6 +118,9 @@ class RefreshSessionService:
             expires_at=now + timedelta(seconds=self.absolute_seconds),
         )
         refresh_session_repo.add(db, session)
+        await log_auth_event(
+            db, event_type=AuthEventType.LOGIN_SUCCESS, user_id=user.id, request=request, succeeded=True,
+        )
         return RefreshedSession(
             user=user, session=session, refresh_token=format_refresh_token(session_id, secret, self.signing_key),
         )
