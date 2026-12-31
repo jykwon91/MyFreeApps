@@ -92,6 +92,14 @@ describe("useOutboxEngine", () => {
     await waitFor(() => expect(reported).toHaveBeenCalledWith(expect.objectContaining({ description: "Couldn't tidy up the notes kept on this phone" })));
   });
 
+  it("does no housekeeping on a store that would not open", async () => {
+    const onStoreOpened = jest.fn();
+    const { result } = await renderHook(() => useOutboxEngine(options({ openStore: () => Promise.reject(new Error("no disk")), onStoreOpened })));
+
+    await waitFor(() => expect(result.current.isStoreUnavailable).toBe(true));
+    expect(onStoreOpened).not.toHaveBeenCalled();
+  });
+
   it("marks the store unavailable when it won't open", async () => {
     const { result } = await renderHook(() => useOutboxEngine(options({ openStore: () => Promise.reject(new Error("no disk")) })));
 

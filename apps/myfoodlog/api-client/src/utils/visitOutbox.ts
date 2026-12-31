@@ -61,6 +61,14 @@ export function planVisitRows(submission: VisitSubmission): PlannedOutboxRow[] {
   return rows;
 }
 
+/**
+ * The planned rows that are not stored yet. A second visit at a place still waiting to be sent plans that place's row
+ * again: it is already there, and the new visit waits for the stored one.
+ */
+export function rowsNotStored(planned: readonly PlannedOutboxRow[], storedIds: ReadonlyMap<string, number>): PlannedOutboxRow[] {
+  return planned.filter((entry) => !storedIds.has(entry.row.client_id));
+}
+
 /** The row with the id of the row it waits for, once that one is stored. */
 export function withDependency(planned: PlannedOutboxRow, idByClientId: ReadonlyMap<string, number>): NewOutboxRow {
   const { depends_on_client_id: parent } = planned;
@@ -68,6 +76,12 @@ export function withDependency(planned: PlannedOutboxRow, idByClientId: Readonly
   const parentId = idByClientId.get(parent);
   if (parentId === undefined) throw new Error("A row's dependency is stored after it");
   return { ...planned.row, depends_on: parentId };
+}
+
+/** The client_id of the visit a dish or photo row belongs to, or null for a row that is neither. */
+export function visitClientIdOf(row: OutboxRow): string | null {
+  const payload = dishPayloadOf(row) ?? photoPayloadOf(row);
+  return payload === null ? null : payload.recipe.visit.client_id;
 }
 
 /** A place row's request, or null for a row that isn't one. */

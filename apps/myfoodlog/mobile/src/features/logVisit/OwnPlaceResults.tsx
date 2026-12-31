@@ -7,8 +7,10 @@ import { Text, View } from "react-native";
 import { PLACE_STEP_COPY } from "../../constants/logVisit";
 import { candidateDetail } from "../../utils/candidateDetail";
 import { matchingPlaces } from "../../utils/matchingPlaces";
+import { ownPlaceChoices } from "../../utils/ownPlaceChoices";
 import { pendingPlaceRequests } from "../../utils/pendingPlaceRequests";
 import { useOutbox } from "../outbox/useOutbox";
+import OwnPlaceSearchProgress from "./OwnPlaceSearchProgress";
 import PlaceResultRow from "./PlaceResultRow";
 
 interface OwnPlaceResultsProps {
@@ -19,42 +21,44 @@ interface OwnPlaceResultsProps {
   onPickPending: (request: PlaceCreateRequest) => void;
 }
 
-interface OwnPlaceChoice {
-  key: string;
-  name: string;
-  address: string | null;
-  cuisine: string | null;
-  pick: () => void;
-}
-
 /**
  * The owner's own places, to go back to: the ones waiting on the phone first, then the saved ones, which load page by page
- * as long as something is typed, so every one is searched, and it all works with a weak signal.
+ * as long as something is typed, so every one is searched, and it all works with a weak signal. While the rest load it says
+ * so, and when a page fails it says that and offers to try again, rather than quietly searching fewer places.
  */
 export default function OwnPlaceResults({ query, onPick, onPickPending }: OwnPlaceResultsProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { rows } = useOutbox();
   const places = useListPlacesInfiniteQuery({});
   const isSearching = query.trim() !== "";
-  const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = places;
+  const { data, hasNextPage, isFetching, isFetchingNextPage, isError, fetchNextPage, refetch } = places;
   useEffect(() => {
     if (isSearching && hasNextPage && !isFetchingNextPage && !isError) void fetchNextPage();
   }, [isSearching, hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
-  const choices = useMemo<OwnPlaceChoice[]>(() => {
-    const pending = pendingPlaceRequests(rows).map((request) => ({ key: request.client_id, name: request.name, address: request.address, cuisine: request.cuisine, pick: () => onPickPending(request) }));
-    const saved = (places.data?.pages.flatMap((page) => page.items) ?? []).map((place) => ({ key: place.id, name: place.name, address: place.address, cuisine: place.cuisine, pick: () => onPick(place) }));
-    return [...pending, ...saved];
-  }, [rows, places.data, onPick, onPickPending]);
+  const choices = useMemo(() => ownPlaceChoices(pendingPlaceRequests(rows), data?.pages.flatMap((page) => page.items) ?? []), [rows, data]);
   const shown = matchingPlaces(choices, query);
-  if (shown.length === 0) return null;
+  const isLoadingMore = isSearching && !isError && (isFetchingNextPage || hasNextPage);
+  const isLoadingFirst = isSearching && data === undefined && isFetching && !isError;
+  // Reloads the pages already loaded, whichever one failed (a failed reload has no next page to ask for).
+  const retry = () => void refetch();
   return (
     <View style={{ gap: spacing.xs }}>
-      <Text accessibilityRole="header" style={{ color: colors.mutedForeground, fontSize: fontSize.sm, fontWeight: "600" }}>
-        {PLACE_STEP_COPY.yourPlaces}
-      </Text>
-      {shown.map((choice) => (
-        <PlaceResultRow detail={candidateDetail(choice.address, choice.cuisine)} key={choice.key} name={choice.name} onPress={choice.pick} />
-      ))}
+      {shown.length === 0 ? null : (
+        <>
+          <Text accessibilityRole="header" style={{ color: colors.mutedForeground, fontSize: fontSize.sm, fontWeight: "600" }}>
+            {PLACE_STEP_COPY.yourPlaces}
+          </Text>
+          {shown.map((choice) => (
+            <PlaceResultRow
+              detail={candidateDetail(choice.address, choice.cuisine)}
+              key={choice.key}
+              name={choice.name}
+              onPress={() => (choice.source.kind === "pending" ? onPickPending(choice.source.request) : onPick(choice.source.place))}
+            />
+          ))}
+        </>
+      )}
+      <OwnPlaceSearchProgress isFailed={isSearching && isError} isLoading={isLoadingMore || isLoadingFirst} onRetry={retry} />
     </View>
   );
 }

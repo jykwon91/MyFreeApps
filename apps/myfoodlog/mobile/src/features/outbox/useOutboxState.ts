@@ -3,12 +3,14 @@ import type { FoodLogSent } from "@myfoodlog/api-client/types/outbox/food-log-se
 import type { EnqueueResult } from "@myfoodlog/api-client/types/outbox/enqueue-result";
 import type { VisitSubmission } from "@myfoodlog/api-client/types/outbox/visit-submission";
 import { createFoodLogSenders } from "@myfoodlog/api-client/utils/foodLogSenders";
-import { planVisitRows, withDependency } from "@myfoodlog/api-client/utils/visitOutbox";
+import { planVisitRows, rowsNotStored, visitClientIdOf, withDependency } from "@myfoodlog/api-client/utils/visitOutbox";
+import { VISIT_LIST_TAG } from "@myfoodlog/api-client/constants/apiTags";
+import { foodLogApi } from "@myfoodlog/api-client/store/foodLogApi";
 import { OUTBOX_STATUS } from "@platform/core/constants/outbox";
 import type { OutboxRow } from "@platform/core/types/outbox/outbox-row";
 import type { OutboxStore } from "@platform/core/types/outbox/outbox-store";
 import { outboxAccountKey } from "@platform/core/utils/outboxAccountKey";
-import { useOutboxEngine } from "@platform/mobile";
+import { reportClientError, useOutboxEngine } from "@platform/mobile";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { session } from "../../lib/session";
@@ -31,6 +33,21 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
   const [senders] = useState(() => createFoodLogSenders({ dispatch, now: Date.now, photoForm: photoFormFor }));
   // Once per launch, on the first open: a later reopen (after a failed open) could meet photos in a form that is open now.
   const hasSwept = useRef(false);
+  // The open store, for the check after each send of whether a visit's last dish or photo has gone.
+  const storeInUse = useRef<OutboxStore | null>(null);
+
+  /** The visit cards show a visit's dishes and photos, so they reload once its last one is sent, not after each. */
+  async function reloadVisitCardsWhenWhole(sent: OutboxRow): Promise<void> {
+    const visitClientId = visitClientIdOf(sent);
+    const store = storeInUse.current;
+    if (visitClientId === null || store === null) return;
+    try {
+      const waiting = await store.list(sent.account_id);
+      if (!waiting.some((row) => visitClientIdOf(row) === visitClientId)) dispatch(foodLogApi.util.invalidateTags([VISIT_LIST_TAG]));
+    } catch (error) {
+      reportClientError({ description: "Couldn't check whether a sent visit is whole, so its card may be out of date", error });
+    }
+  }
   const { rows, sendingId, isOnline, isWaitingToSync, isStoreUnavailable, ready, exclusive, saveLock, drain, refresh, resume } = useOutboxEngine<FoodLogSent>({
     openStore,
     senders,
@@ -39,9 +56,13 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
     keepRow: isFoodLogRow,
     sendable: sendableRows,
     isHeld: () => false,
-    // Its photo is on the server: the copy on the phone has done its job.
-    onSent: (row) => releasePhotosOf([row]),
+    onSent: (row) => {
+      // Its photo is on the server: the copy on the phone has done its job.
+      releasePhotosOf([row]);
+      void reloadVisitCardsWhenWhole(row);
+    },
     onStoreOpened: async (store) => {
+      storeInUse.current = store;
       if (hasSwept.current) return;
       hasSwept.current = true;
       await sweepOrphanedPhotos(store);
@@ -55,15 +76,21 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
       const accountId = signedInAccount();
       const store = await ready();
       const result = await saveLock(async (): Promise<EnqueueResult> => {
-        const planned = planVisitRows({ ...submission, account: accountId });
-        if ((await store.count(accountId)) + planned.length > OUTBOX_LIMIT) return ENQUEUE_RESULT.FULL;
-        const ids = new Map<string, number>();
+        const stored = await store.list(accountId);
+        const ids = new Map(stored.map((row) => [row.client_id, row.id]));
+        const toAdd = rowsNotStored(planVisitRows({ ...submission, account: accountId }), ids);
+        if (stored.length + toAdd.length > OUTBOX_LIMIT) return ENQUEUE_RESULT.FULL;
+        const added: string[] = [];
         try {
-          for (const row of planned) ids.set(row.row.client_id, await store.add(withDependency(row, ids)));
+          for (const row of toAdd) {
+            ids.set(row.row.client_id, await store.add(withDependency(row, ids)));
+            added.push(row.row.client_id);
+          }
         } catch (error) {
-          // A visit without its dishes, or a photo without its visit, would be sent as if it were whole.
+          // A visit without its dishes, or a photo without its visit, would be sent as if it were whole. Only what this
+          // save added goes: a place an earlier visit is waiting on stays.
           await exclusive(async () => {
-            for (const clientId of ids.keys()) await store.remove(clientId);
+            for (const clientId of added) await store.remove(clientId);
           }).catch(() => undefined);
           throw error;
         }

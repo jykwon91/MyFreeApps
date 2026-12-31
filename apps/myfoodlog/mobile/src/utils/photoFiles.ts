@@ -4,6 +4,7 @@ import type { OutboxRow } from "@platform/core/types/outbox/outbox-row";
 import type { OutboxStore } from "@platform/core/types/outbox/outbox-store";
 import type { HeldPhotoEntry } from "../types/HeldPhotoEntry";
 import { orphanedPhotoNames } from "./orphanedPhotoNames";
+import { referencedPhotoUris } from "./referencedPhotoUris";
 import { PHOTO_DIRECTORY, PHOTO_ENCODING, PHOTO_MIME_TYPE } from "../constants/photos";
 
 function photoDirectory(): Directory {
@@ -56,7 +57,7 @@ export function photoFormFor(clientId: string, uri: string, takenAt: string | nu
 
 /**
  * Deletes held photos no row refers to (left by a crash or a force-quit with photos still in the form), once they are a
- * day old. Rows of every account count, so another account's photo waiting to sync is never taken.
+ * week old, and only when the rows were read. Rows of every account count, so another account's photo waiting to sync is never taken.
  */
 export async function sweepOrphanedPhotos(store: OutboxStore): Promise<void> {
   const directory = photoDirectory();
@@ -65,5 +66,5 @@ export async function sweepOrphanedPhotos(store: OutboxStore): Promise<void> {
     .list()
     .filter((entry): entry is File => entry instanceof File)
     .map((file) => ({ name: file.name, modifiedAt: file.info().modificationTime ?? null }));
-  for (const name of orphanedPhotoNames(entries, await store.fileUris(), Date.now())) releasePickedFile(new File(directory, name).uri);
+  for (const name of orphanedPhotoNames(entries, await referencedPhotoUris(store), Date.now())) releasePickedFile(new File(directory, name).uri);
 }

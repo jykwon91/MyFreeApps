@@ -50,7 +50,6 @@ export const PLACE_DETAIL_COPY = {
 
 export const VISIT_CARD_COPY = {
   loved: "Loved it",
-  dishesLoadFailed: "Couldn't load the dishes.",
   photosLoadFailed: "Couldn't load this photo.",
   photoLabel: (index: number, total: number) => `Photo ${index} of ${total}`,
   retryPhotos: "Try again",

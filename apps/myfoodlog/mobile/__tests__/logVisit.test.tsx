@@ -163,6 +163,48 @@ describe("picking one of your own places", () => {
     expect(screen.getByText("Gem Waiting Cafe")).toBeTruthy();
     expect(screen.queryByText("First Page Diner")).toBeNull();
   });
+
+  it("says it is still searching while a later page loads", async () => {
+    let releasePageTwo: () => void = () => {};
+    const pageTwo = new Promise<void>((resolve) => {
+      releasePageTwo = resolve;
+    });
+    sent = serve({
+      "GET /places": async (_body, params) => {
+        if (params.cursor === undefined) return { status: 200, data: { items: [], next_cursor: "page-2" } };
+        await pageTwo;
+        return { status: 200, data: { items: [], next_cursor: null } };
+      },
+    });
+    await renderScreen(<LogVisitScreen />, memoryOutboxStore(data));
+
+    await fireEvent.changeText(screen.getByLabelText("Search for a place"), "gem");
+
+    expect(await screen.findByLabelText("Searching all your places")).toBeTruthy();
+    releasePageTwo();
+    await waitFor(() => expect(screen.queryByLabelText("Searching all your places")).toBeNull());
+  });
+
+  it("says a page failed, keeps what it found, and tries that page again on Try again", async () => {
+    const savedPlace = (name: string) => ({ id: `srv-${name}`, client_id: `c-${name}`, provider: "manual", provider_ref: null, name, address: null, cuisine: null, lat: null, lng: null });
+    let pageTwoAnswers = 0;
+    sent = serve({
+      "GET /places": (_body, params) => {
+        if (params.cursor === undefined) return { status: 200, data: { items: [savedPlace("Gem First Diner")], next_cursor: "page-2" } };
+        pageTwoAnswers += 1;
+        return pageTwoAnswers === 1 ? { status: 500, data: {} } : { status: 200, data: { items: [savedPlace("Hidden Gem Bistro")], next_cursor: null } };
+      },
+    });
+    await renderScreen(<LogVisitScreen />, memoryOutboxStore(data));
+
+    await fireEvent.changeText(screen.getByLabelText("Search for a place"), "gem");
+
+    expect(await screen.findByText("Couldn't search all your places.")).toBeTruthy();
+    expect(screen.getByText("Gem First Diner")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Try again"));
+    expect(await screen.findByText("Hidden Gem Bistro")).toBeTruthy();
+    expect(screen.queryByText("Couldn't search all your places.")).toBeNull();
+  });
 });
 
 describe("Find places", () => {

@@ -99,6 +99,24 @@ describe("Now, with visits on the phone", () => {
     await waitFor(() => expect(data.rows.size).toBe(0));
     expect(sent.filter((request) => request.route.startsWith("POST")).map((request) => request.route)).toEqual(["POST /places", "POST /visits", "POST /dishes", "POST /dishes"]);
   });
+
+  it("reloads the visit cards once its last dish is sent, not after each dish", async () => {
+    await seedVisit();
+    await setNetwork(true);
+    sent = serve({
+      "GET /visits": () => ({ status: 200, data: { items: [], next_cursor: null } }),
+      "POST /places": (body) => ({ status: 201, data: { id: "srv-place", ...body } }),
+      "POST /visits": (body) => ({ status: 201, data: { id: "srv-visit", ...body } }),
+      "POST /dishes": (body) => ({ status: 201, data: { id: `srv-${String(body.client_id)}`, ...body } }),
+    });
+    await renderScreen(<NowScreen />, memoryOutboxStore(data));
+    await waitFor(() => expect(data.rows.size).toBe(0));
+    await waitFor(() => expect(sent.at(-1)?.route).toBe("GET /visits"));
+    const routes = sent.map((request) => request.route);
+    const firstDish = routes.indexOf("POST /dishes");
+    const lastDish = routes.lastIndexOf("POST /dishes");
+    expect(routes.slice(firstDish, lastDish)).not.toContain("GET /visits");
+  });
 });
 
 describe("More, with visits on the phone", () => {

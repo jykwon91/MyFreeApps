@@ -1,6 +1,6 @@
 import type { OutboxRow } from "@platform/core/types/outbox/outbox-row";
 import { describe, expect, it } from "vitest";
-import { dishPayloadOf, photoPayloadOf, placePayloadOf, planVisitRows, recipeOf, visitPayloadOf, withDependency } from "../utils/visitOutbox";
+import { dishPayloadOf, photoPayloadOf, placePayloadOf, planVisitRows, recipeOf, rowsNotStored, visitClientIdOf, visitPayloadOf, withDependency } from "../utils/visitOutbox";
 import { DISH, NEW_PLACE, VISIT, submission } from "./fixtures/foodLogFixtures";
 
 function stored(planned: ReturnType<typeof planVisitRows>[number], id: number): OutboxRow {
@@ -107,5 +107,24 @@ describe("payload readers", () => {
 
   it("find a photo row with no file unreadable", () => {
     expect(photoPayloadOf({ ...stored(planned[4], 5), file_uri: null })).toBeNull();
+  });
+});
+
+describe("rowsNotStored", () => {
+  it("leaves out a row that is already stored, such as the place of an earlier visit still waiting", () => {
+    const planned = planVisitRows(submission({ photos: [] }));
+    expect(rowsNotStored(planned, new Map([["place-1", 7]])).map(({ row }) => row.client_id)).toEqual(["visit-1", "dish-1", "dish-2"]);
+  });
+
+  it("keeps every row when none is stored", () => {
+    const planned = planVisitRows(submission());
+    expect(rowsNotStored(planned, new Map())).toEqual(planned);
+  });
+});
+
+describe("visitClientIdOf", () => {
+  it("is the visit a dish or photo belongs to, and null for a place or visit row", () => {
+    const rows = planVisitRows(submission()).map((planned, index) => stored(planned, index + 1));
+    expect(rows.map(visitClientIdOf)).toEqual([null, null, "visit-1", "visit-1", "visit-1"]);
   });
 });

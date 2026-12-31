@@ -14,5 +14,8 @@ export const PHOTO_MIME_TYPE = "image/jpeg";
 /** Said to the picker so it hands back no photo's metadata. */
 export const PICKER_KEEPS_METADATA = false;
 
-/** A held photo no row refers to is only swept once it is this old (a day), so a photo in a form still open is never taken. */
-export const PHOTO_SWEEP_MIN_AGE_MS = 24 * 60 * 60 * 1000;
+/** A held photo no row refers to is only swept once it is this old (a week): a photo in a form still open, or on a phone that was off, is never taken. */
+export const PHOTO_SWEEP_MIN_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** The visible ✕ on an attached photo is small; the touchable around it is a full touch target. */
+export const REMOVE_BADGE_SIZE = 24;

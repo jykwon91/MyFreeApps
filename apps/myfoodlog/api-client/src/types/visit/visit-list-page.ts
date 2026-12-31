@@ -1,7 +1,7 @@
-import type { Visit } from "./visit";
+import type { VisitWithDetails } from "./visit-with-details";
 
 export interface VisitListPage {
-  items: Visit[];
+  items: VisitWithDetails[];
   has_more: boolean;
   next_cursor: string | null;
 }

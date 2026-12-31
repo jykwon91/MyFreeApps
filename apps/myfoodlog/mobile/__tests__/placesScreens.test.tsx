@@ -21,6 +21,7 @@ const VISIT = {
 };
 const DISH = { id: "d1", client_id: "dc1", visit_id: "v1", name: "Sample noodles", reaction: "loved", order_again: null, source: "manual", created_at: "x", updated_at: "x" };
 const PHOTO = { id: "m1", client_id: "mc1", visit_id: "v1", dish_id: null, content_type: "image/jpeg", size_bytes: 1, taken_at: null, status: "ready", url: "https://files.test/a.jpg", thumb_url: "https://files.test/a-thumb.jpg", expires_at: null, created_at: "x" };
+const CARD = { ...VISIT, place_name: PLACE.name, dishes: [DISH], media: [PHOTO] };
 const PAGE = <T,>(items: T[]) => ({ status: 200, data: { items, next_cursor: null } });
 
 let sent: SentRequest[];
@@ -30,9 +31,7 @@ function serveLibrary(overrides: Parameters<typeof serve>[0] = {}): void {
     "GET /places": () => PAGE([PLACE]),
     "GET /places/p1": () => ({ status: 200, data: PLACE }),
     "PATCH /places/p1": (body) => ({ status: 200, data: { ...PLACE, ...body } }),
-    "GET /visits": () => PAGE([VISIT]),
-    "GET /dishes": () => ({ status: 200, data: [DISH] }),
-    "GET /visits/v1/media": () => ({ status: 200, data: [PHOTO] }),
+    "GET /visits": () => PAGE([CARD]),
     "GET /search": () => PAGE([{ dish_id: "d1", dish_name: "Sample noodles", dish_reaction: "loved", visit_id: "v1", visited_at: VISIT.visited_at, visit_reaction: "loved", place_id: "p1", place_name: PLACE.name }]),
     ...overrides,
   });
@@ -51,6 +50,8 @@ describe("Now, with visits on the server", () => {
     expect(await screen.findByText("Sample noodles · Loved it")).toBeTruthy();
     expect(screen.getByText("Busy at noon")).toBeTruthy();
     expect(await screen.findByTestId("visit-photo-m1")).toBeTruthy();
+    expect(screen.getByText("Sample Noodle House")).toBeTruthy();
+    expect(sent.map((request) => request.route)).toEqual(["GET /visits"]);
   });
 
   it("says the visits couldn't load, with Try again, instead of an empty screen", async () => {

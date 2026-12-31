@@ -160,8 +160,8 @@ re-posts the place and visit, which the API answers idempotently on `client_id`,
 a row deletes the rows that wait for it. A photo is re-encoded on the phone (a JPEG with no metadata, so `taken_at`
 is null for a library photo), moved to `Paths.document/food-log-photos/<client_id>.jpg` and deleted once uploaded or
 discarded. A text field is stripped of control characters before it is queued, because the API refuses them and a
-refused row can never be sent. When the store opens, held photos no row (of any account) refers to, and a day old, are deleted (a crash or
-force-quit mid-form leaves them). The outbox engine itself (`useOutboxEngine`) is shared with MyQuickList; `useOutboxState` is
+refused row can never be sent. On the first successful open of a launch, held photos no row (of any account) refers to, and a week old, are deleted (a crash or
+force-quit mid-form leaves them); a store that won't open, or whose rows can't be read, sweeps nothing. A second visit at a place still waiting to be sent reuses that place's row (it is not added again, and a failed save removes only the rows that save added). The outbox engine itself (`useOutboxEngine`) is shared with MyQuickList; `useOutboxState` is
 only what MyFoodLog saves, retries and deletes on top of it.
 
 **Location.** When-In-Use only, asked at the first Find places tap, after the app's own explanation. The exact fix

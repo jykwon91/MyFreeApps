@@ -23,6 +23,8 @@ export const TEST_IDS = {
   addDish: "log-add-dish",
   addPhotoLibrary: "log-add-photo-library",
   addPhotoCamera: "log-add-photo-camera",
+  removePhoto: (clientId: string) => `log-remove-photo-${clientId}`,
+  removePhotoBadge: (clientId: string) => `log-remove-photo-badge-${clientId}`,
   notes: "log-notes",
   wouldReturn: (value: string) => `log-would-return-${value}`,
   saveVisit: "log-save-visit",

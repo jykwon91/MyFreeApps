@@ -20,7 +20,7 @@ export default function PlaceVisits({ placeId }: { placeId: string }) {
   return (
     <View style={{ gap: spacing.md }}>
       {items.map((visit) => (
-        <VisitCard key={visit.id} showPlace={false} visit={visit} />
+        <VisitCard key={visit.id} onRefresh={() => void visits.refetch()} showPlace={false} visit={visit} />
       ))}
       {visits.hasNextPage ? <LoadMoreButton isLoading={visits.isFetchingNextPage} label={PLACE_DETAIL_COPY.loadMore} loadingLabel={PLACE_DETAIL_COPY.loadingMore} onPress={() => void visits.fetchNextPage()} /> : null}
     </View>
