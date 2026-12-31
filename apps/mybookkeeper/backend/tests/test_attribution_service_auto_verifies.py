@@ -36,7 +36,7 @@ _RECEIPT_PATCH = (
 )
 
 
-async def _make_applicant(db, org_id, user_id, name="Prince Kapoor") -> Applicant:
+async def _make_applicant(db, org_id, user_id, name="Parker Example") -> Applicant:
     applicant = Applicant(
         id=uuid.uuid4(), organization_id=org_id, user_id=user_id,
         stage="lease_signed", legal_name=name,
@@ -67,20 +67,20 @@ async def _status_of(db: AsyncSession, txn_id: uuid.UUID) -> str:
 @pytest.mark.asyncio
 async def test_alias_auto_attribution_promotes_unverified_to_approved(db: AsyncSession):
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
-    prince = await _make_applicant(db, org_id, user_id, "Prince Kapoor")
+    parker = await _make_applicant(db, org_id, user_id, "Parker Example")
     await payer_alias_repo.upsert(
         db, user_id=user_id, organization_id=org_id,
-        payer_name="Tushar Kapoor", applicant_id=prince.id, source="manual_link",
+        payer_name="Devon Example", applicant_id=parker.id, source="manual_link",
     )
-    txn = await _make_unverified_txn(db, org_id, user_id, payer_name="Tushar Kapoor")
+    txn = await _make_unverified_txn(db, org_id, user_id, payer_name="Devon Example")
 
     with patch(_RECEIPT_PATCH, new_callable=AsyncMock):
         await maybe_attribute_payment(
-            db, txn=txn, payer_name="Tushar Kapoor",
+            db, txn=txn, payer_name="Devon Example",
             organization_id=org_id, user_id=user_id,
         )
 
-    assert txn.applicant_id == prince.id
+    assert txn.applicant_id == parker.id
     assert txn.attribution_source == "auto_alias"
     assert await _status_of(db, txn.id) == "approved"
 
@@ -88,16 +88,16 @@ async def test_alias_auto_attribution_promotes_unverified_to_approved(db: AsyncS
 @pytest.mark.asyncio
 async def test_exact_name_match_promotes_unverified_to_approved(db: AsyncSession):
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
-    prince = await _make_applicant(db, org_id, user_id, "Prince Kapoor")
-    txn = await _make_unverified_txn(db, org_id, user_id, payer_name="Prince Kapoor")
+    parker = await _make_applicant(db, org_id, user_id, "Parker Example")
+    txn = await _make_unverified_txn(db, org_id, user_id, payer_name="Parker Example")
 
     with patch(_RECEIPT_PATCH, new_callable=AsyncMock):
         await maybe_attribute_payment(
-            db, txn=txn, payer_name="Prince Kapoor",
+            db, txn=txn, payer_name="Parker Example",
             organization_id=org_id, user_id=user_id,
         )
 
-    assert txn.applicant_id == prince.id
+    assert txn.applicant_id == parker.id
     assert txn.attribution_source == "auto_exact"
     assert await _status_of(db, txn.id) == "approved"
 

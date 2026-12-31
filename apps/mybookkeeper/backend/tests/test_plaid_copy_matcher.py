@@ -28,7 +28,7 @@ _ZELLE = ("Zelle payment from ALEX SAMPLE 10000000001", "Zelle payment from ALEX
 def _row(*, day: _dt.date = _DAY, **fields: object) -> Transaction:
     values: dict[str, object] = dict(
         id=uuid.uuid4(), organization_id=uuid.uuid4(), user_id=uuid.uuid4(),
-        transaction_date=day, tax_year=day.year, amount=Decimal("338.50"),
+        transaction_date=day, tax_year=day.year, amount=Decimal("123.45"),
         transaction_type="income", category="rental_revenue", status="approved",
     )
     values.update(fields)
@@ -69,8 +69,8 @@ class TestPersonToPerson:
         )
 
     def test_a_wise_payment_matches_on_the_senders_name(self) -> None:
-        on_file = _emailed_rent(vendor="Wise", payer_name="Nicole Santos Felix", description=None)
-        assert is_same_money(bank_date=_DAY, bank_texts=("Nicole Santos Felix ()",), candidate=on_file)
+        on_file = _emailed_rent(vendor="Wise", payer_name="Jordan Middle Placeholder", description=None)
+        assert is_same_money(bank_date=_DAY, bank_texts=("Jordan Middle Placeholder ()",), candidate=on_file)
 
 
 class TestOtherRows:

@@ -38,14 +38,14 @@ def test_only_open_receipts_of_weekly_payers_are_repaired() -> None:
     rows = {
         "weekly": ("alex", "pending"),
         "sent": ("alex", "sent"),
-        "monthly": ("nicole", "pending"),
+        "monthly": ("jordan", "pending"),
     }
     with engine.begin() as conn:
         for statement in _SCHEMA:
             conn.execute(sa.text(statement))
         conn.execute(sa.text(
             "INSERT INTO rent_schedules VALUES ('alex', 'org', 'weekly', '2026-08-09', '2027-02-06', NULL, NULL),"
-            " ('nicole', 'org', 'monthly', '2026-10-15', NULL, NULL, NULL)"
+            " ('jordan', 'org', 'monthly', '2026-10-15', NULL, NULL, NULL)"
         ))
         for name, (applicant, status) in rows.items():
             conn.execute(sa.text("INSERT INTO transactions VALUES (:id, '2026-11-30')"), {"id": name})

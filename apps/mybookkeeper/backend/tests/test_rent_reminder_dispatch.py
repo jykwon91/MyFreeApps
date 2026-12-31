@@ -754,7 +754,7 @@ class TestChannelsGoTogether:
     async def test_text_switched_on_after_email_went_waits_for_next_due_date(
         self, db: AsyncSession, wired,
     ) -> None:
-        """Nicole, 2026-10-15: email went at its moment, text enabled an hour
+        """Jordan, 2026-10-15: email went at its moment, text enabled an hour
         later. The text must not trail behind alone — it starts next time."""
         applicant_id = await _tenant(db)
         await _schedule(db, applicant_id)
@@ -2130,7 +2130,7 @@ class TestAlertWording:
     async def test_the_alert_email_shows_the_tenant_name_as_text(self, db: AsyncSession, wired) -> None:
         # A tenant's name can come from the public inquiry form, so a name
         # written as markup must reach the operator as text, never as HTML.
-        applicant_id = await _tenant(db, legal_name="<b>Alex&Co</b> Patel")
+        applicant_id = await _tenant(db, legal_name="<b>Alex&Co</b> Sample")
         await _schedule(db, applicant_id)
         await _plan(db, applicant_id)
         wired["email"].side_effect = EmailSendError("bad address", kind="recipient_rejected", smtp_code=550)

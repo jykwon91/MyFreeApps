@@ -6,7 +6,7 @@ connected banks use, seen on synced rows:
 
 * Chase Zelle: ``Zelle payment from ALEX SAMPLE 10000000001`` (reference last)
 * Zelle alerts and other banks: ``Zelle from Alex Sample — memo: rent``
-* Wise: ``Nicole Santos Felix ()`` — the sender's full name, then brackets
+* Wise: ``Jordan Middle Placeholder ()`` — the sender's full name, then brackets
 """
 import re
 from typing import Final

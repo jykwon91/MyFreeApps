@@ -26,9 +26,9 @@ from app.services.transactions.bank_payer_name_parser import parse_payer_name
         # Mixed case is kept as written.
         ("Zelle from Ian McDonald", "Ian McDonald"),
         # Wise: full name then brackets, empty or not.
-        ("Nicole Santos Felix ()", "Nicole Santos Felix"),
-        ("Nicole Santos Felix (rent nov)", "Nicole Santos Felix"),
-        ("NICOLE SANTOS FELIX ()", "Nicole Santos Felix"),
+        ("Jordan Middle Placeholder ()", "Jordan Middle Placeholder"),
+        ("Jordan Middle Placeholder (rent nov)", "Jordan Middle Placeholder"),
+        ("JORDAN MIDDLE PLACEHOLDER ()", "Jordan Middle Placeholder"),
     ],
 )
 def test_reads_the_sender(description: str, expected: str) -> None:

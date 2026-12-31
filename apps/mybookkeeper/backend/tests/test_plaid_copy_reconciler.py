@@ -64,7 +64,7 @@ def _batch(
 
 
 def _bank(
-    transaction_id: str, name: str = _ZELLE_NAME, *, amount: str = "-338.50", day: _dt.date = _DAY,
+    transaction_id: str, name: str = _ZELLE_NAME, *, amount: str = "-123.45", day: _dt.date = _DAY,
 ) -> PlaidWireTransaction:
     # Plaid signs money in as negative.
     return PlaidWireTransaction(
@@ -102,7 +102,7 @@ async def _tenant(db: AsyncSession, org: Organization, user: User, name: str = "
 
 async def _on_file(
     db: AsyncSession, org: Organization, user: User, *,
-    day: _dt.date = _DAY - _dt.timedelta(days=1), amount: str = "338.50",
+    day: _dt.date = _DAY - _dt.timedelta(days=1), amount: str = "123.45",
     transaction_type: str = "income", category: str = "rental_revenue",
     vendor: str = "Zelle", payer_name: str | None = "Alex Sample",
     description: str | None = "Zelle from Alex Sample — memo: rent",

@@ -202,12 +202,12 @@ class TestListEventsWithUnlinkedLeases:
             blackouts=[],
             leases=[
                 _unlinked_lease_row(
-                    date(2026, 8, 26), date(2026, 10, 3), "Mohammed Awamleh",
+                    date(2026, 8, 26), date(2026, 10, 3), "Morgan Specimen",
                 ),
             ],
         )
         assert len(events) == 1
-        assert events[0].summary == "Mohammed Awamleh"
+        assert events[0].summary == "Morgan Specimen"
         assert events[0].listing_id is None
         assert events[0].listing_name is None
         assert events[0].property_id is None
@@ -220,11 +220,11 @@ class TestListEventsWithUnlinkedLeases:
         events, _, _ = await _list_events(
             blackouts=[_blackout_row("Z room", date(2026, 8, 20), date(2026, 8, 25))],
             leases=[
-                _unlinked_lease_row(date(2026, 8, 1), date(2026, 8, 9), "Andrew Le"),
+                _unlinked_lease_row(date(2026, 8, 1), date(2026, 8, 9), "Blake Demo"),
                 _lease_row("A room", date(2026, 8, 3), date(2026, 8, 9), "Alex Sample"),
             ],
         )
-        assert [e.summary for e in events] == ["Alex Sample", None, "Andrew Le"]
+        assert [e.summary for e in events] == ["Alex Sample", None, "Blake Demo"]
         assert events[-1].listing_name is None
 
     @pytest.mark.asyncio
@@ -234,15 +234,15 @@ class TestListEventsWithUnlinkedLeases:
             blackouts=[],
             leases=[
                 _lease_row("A room", date(2026, 5, 3), date(2026, 11, 10), "Alex Sample"),
-                _lease_row("A room", date(2026, 5, 30), date(2026, 8, 9), "Prince Kapoor"),
-                _unlinked_lease_row(date(2026, 8, 26), date(2026, 10, 3), "Mohammed Awamleh"),
-                _unlinked_lease_row(date(2026, 5, 30), date(2026, 8, 9), "Andrew Le"),
+                _lease_row("A room", date(2026, 5, 30), date(2026, 8, 9), "Parker Example"),
+                _unlinked_lease_row(date(2026, 8, 26), date(2026, 10, 3), "Morgan Specimen"),
+                _unlinked_lease_row(date(2026, 5, 30), date(2026, 8, 9), "Blake Demo"),
             ],
         )
         assert len(events) == 4
         assert sorted(e.summary for e in events) == [
             "Alex Sample",
-            "Andrew Le",
-            "Mohammed Awamleh",
-            "Prince Kapoor",
+            "Blake Demo",
+            "Morgan Specimen",
+            "Parker Example",
         ]

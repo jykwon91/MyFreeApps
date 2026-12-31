@@ -838,7 +838,7 @@ class TestCalendarRepoLeaseEvents:
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
         applicant = await _seed_applicant(
-            db, test_org, test_user, legal_name="Mohammed Awamleh",
+            db, test_org, test_user, legal_name="Morgan Specimen",
         )
         db.add(_make_lease(
             organization_id=test_org.id,
@@ -857,7 +857,7 @@ class TestCalendarRepoLeaseEvents:
         assert listing is None
         assert prop is None
         assert lease.starts_on == date(2026, 8, 26)
-        assert tenant.legal_name == "Mohammed Awamleh"
+        assert tenant.legal_name == "Morgan Specimen"
 
     @pytest.mark.asyncio
     async def test_linked_and_unlinked_leases_both_come_back(
@@ -871,7 +871,7 @@ class TestCalendarRepoLeaseEvents:
         db.add(listing)
         await db.flush()
         linked = await _seed_applicant(db, test_org, test_user, legal_name="Alex Sample")
-        unlinked = await _seed_applicant(db, test_org, test_user, legal_name="Andrew Le")
+        unlinked = await _seed_applicant(db, test_org, test_user, legal_name="Blake Demo")
         db.add_all([
             _make_lease(
                 organization_id=test_org.id, user_id=test_user.id,
@@ -890,7 +890,7 @@ class TestCalendarRepoLeaseEvents:
             db, organization_id=test_org.id, **_WINDOW,
         )
         assert len(rows) == 2
-        assert {r[3].legal_name for r in rows} == {"Alex Sample", "Andrew Le"}
+        assert {r[3].legal_name for r in rows} == {"Alex Sample", "Blake Demo"}
         # Linked first, unlinked last — NULLS LAST on the property name.
         assert rows[0][1] is not None
         assert rows[1][1] is None
@@ -1085,7 +1085,7 @@ class TestCalendarRepoLeaseEvents:
         """``ends_on`` is INCLUSIVE for a lease: Aug 9 is in an Aug-9 window
         but not in an Aug-10 one."""
         applicant = await _seed_applicant(
-            db, test_org, test_user, legal_name="Prince Kapoor",
+            db, test_org, test_user, legal_name="Parker Example",
         )
         db.add(_make_lease(
             organization_id=test_org.id, user_id=test_user.id,
@@ -1119,7 +1119,7 @@ class TestCalendarRepoLeaseEvents:
         db.add(listing)
         await db.flush()
         linked = await _seed_applicant(db, test_org, test_user, legal_name="Alex Sample")
-        unlinked = await _seed_applicant(db, test_org, test_user, legal_name="Andrew Le")
+        unlinked = await _seed_applicant(db, test_org, test_user, legal_name="Blake Demo")
         db.add_all([
             _make_lease(
                 organization_id=test_org.id, user_id=test_user.id,

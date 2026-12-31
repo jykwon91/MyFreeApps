@@ -121,14 +121,14 @@ class TestLeaseToEvent:
             _lease(date(2026, 8, 26), date(2026, 10, 3)),
             None,
             None,
-            SimpleNamespace(legal_name="Mohammed Awamleh"),
+            SimpleNamespace(legal_name="Morgan Specimen"),
         )
         assert event.listing_id is None
         assert event.listing_name is None
         assert event.property_id is None
         assert event.property_name is None
         # Everything that makes the event useful still survives.
-        assert event.summary == "Mohammed Awamleh"
+        assert event.summary == "Morgan Specimen"
         assert event.starts_on == date(2026, 8, 26)
         assert event.ends_on == date(2026, 10, 4)
         assert event.source == LEASE_SOURCE

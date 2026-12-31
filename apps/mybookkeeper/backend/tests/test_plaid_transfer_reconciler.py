@@ -167,7 +167,7 @@ class TestLeftAlone:
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
         wise_item, _, chase_item, _ = await _setup(db, test_org, test_user)
-        await _sync(db, wise_item, _batch([_wise_out(name="Nicole Santos Felix ()")]))
+        await _sync(db, wise_item, _batch([_wise_out(name="Jordan Middle Placeholder ()")]))
         result = await _sync(db, chase_item, _batch([_chase_in()]))
 
         assert result.transfers_matched == 0

@@ -93,7 +93,7 @@ describe("AttributeTenantPicker", () => {
     mockTenants({
       data: {
         items: [
-          { id: "a1", legal_name: "Prince Kapoor" },
+          { id: "a1", legal_name: "Parker Example" },
           { id: "a2", legal_name: "Dana Wells" },
         ],
         total: 2,
@@ -105,7 +105,7 @@ describe("AttributeTenantPicker", () => {
       screen.queryByText("No lease-signed tenants to link to."),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("option", { name: "Prince Kapoor" }),
+      screen.getByRole("option", { name: "Parker Example" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("option", { name: "Dana Wells" }),
@@ -119,7 +119,7 @@ describe("AttributeTenantPicker", () => {
     mockTenants({
       data: {
         items: [
-          { id: "ended-1", legal_name: "Andrew Le", tenant_ended_at: "2026-09-01T00:00:00Z", contract_end: null },
+          { id: "ended-1", legal_name: "Blake Demo", tenant_ended_at: "2026-09-01T00:00:00Z", contract_end: null },
           { id: "a2", legal_name: "Dana Wells", tenant_ended_at: null, contract_end: null },
         ],
         total: 2,
@@ -130,13 +130,13 @@ describe("AttributeTenantPicker", () => {
     const select = screen.getByRole("combobox", { name: /select tenant/i }) as HTMLSelectElement;
     expect(select.value).toBe("ended-1");
     const labels = Array.from(select.options).map((o) => o.textContent);
-    expect(labels).toEqual(["— select tenant —", "Dana Wells", "Andrew Le (ended)"]);
+    expect(labels).toEqual(["— select tenant —", "Dana Wells", "Blake Demo (ended)"]);
   });
 
   it("links the payment to the selected tenant", async () => {
     mockTenants({
       data: {
-        items: [{ id: "a1", legal_name: "Prince Kapoor" }],
+        items: [{ id: "a1", legal_name: "Parker Example" }],
         total: 1,
         has_more: false,
       },

@@ -59,7 +59,7 @@ class TestNamesHolder:
         assert not names_holder(["Jason Kwon (Sent)"], None)
 
     def test_someone_else(self) -> None:
-        assert not names_holder(["Nicole Santos Felix ()"], "Jason Kwon")
+        assert not names_holder(["Jordan Middle Placeholder ()"], "Jason Kwon")
 
 
 class TestFeeSized:
@@ -99,10 +99,10 @@ class TestIsPair:
         assert not is_pair(_sent(), _received(account_user_id=uuid.uuid4()))
 
     def test_row_in_naming_nobody(self) -> None:
-        assert not is_pair(_sent(), _received(description="ZELLE FROM NICOLE SANTOS"))
+        assert not is_pair(_sent(), _received(description="ZELLE FROM JORDAN MIDDLE"))
 
     def test_row_out_not_naming_the_holder(self) -> None:
-        assert not is_pair(_sent(description="Nicole Santos Felix ()"), _received())
+        assert not is_pair(_sent(description="Jordan Middle Placeholder ()"), _received())
 
     def test_row_out_the_bank_called_spending(self) -> None:
         assert not is_pair(_sent(external_category="GENERAL_MERCHANDISE"), _received())
