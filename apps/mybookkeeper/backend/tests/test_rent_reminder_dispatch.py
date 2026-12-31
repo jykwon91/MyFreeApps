@@ -71,7 +71,7 @@ from app.services.system import email_service, sms_service
 ORG = uuid.uuid4()
 USER = uuid.uuid4()
 UTC = _dt.timezone.utc
-# Saturday Oct 31 2026, 6:30pm Chicago (CDT) — Sonu's reminder for Sunday Nov 1.
+# Saturday Oct 31 2026, 6:30pm Chicago (CDT) — Alex's reminder for Sunday Nov 1.
 SATURDAY_EVENING = _dt.datetime(2026, 10, 31, 23, 30, tzinfo=UTC)
 
 
@@ -159,14 +159,14 @@ def wired(db: AsyncSession):
         }
 
 
-async def _tenant(db: AsyncSession, *, legal_name: str = "Sonu Patel") -> uuid.UUID:
+async def _tenant(db: AsyncSession, *, legal_name: str = "Alex Sample") -> uuid.UUID:
     applicant = Applicant(
         id=uuid.uuid4(),
         organization_id=ORG,
         user_id=USER,
         stage="lease_signed",
         legal_name=legal_name,
-        contact_email="sonu@example.com",
+        contact_email="alex@example.com",
         contact_phone="(713) 555-0100",
     )
     db.add(applicant)
@@ -318,9 +318,9 @@ class TestScheduledSend:
 
         wired["email"].assert_called_once()
         to, subject, body = wired["email"].call_args.args
-        assert to == ["sonu@example.com"]
+        assert to == ["alex@example.com"]
         assert "$300" in subject
-        assert "Hi Sonu, reminder: rent of $300 is due tomorrow (Sunday)." in body
+        assert "Hi Alex, reminder: rent of $300 is due tomorrow (Sunday)." in body
         assert "STOP" not in body
         assert wired["email"].call_args.kwargs["reply_to"] == "jason@example.com"
         [row] = await _sends(db)
@@ -511,7 +511,7 @@ class TestSms:
         [row] = await _sends(db)
         to, body = wired["sms"].call_args.args
         assert to == "+17135550100"
-        assert body.startswith("Hi Sonu, reminder: rent of $300")
+        assert body.startswith("Hi Alex, reminder: rent of $300")
         assert body.endswith(" - Jason, your landlord. Reply STOP to opt out.")
         assert row.message_body + ". Reply STOP to opt out." == body
         assert wired["sms"].call_args.kwargs["request_id"] == f"{row.id}:1"
@@ -538,7 +538,7 @@ class TestSms:
         wired["alert"].assert_called_once()
         assert wired["alert"].call_args.args[0] == ["jason@example.com"]
         subject, body = _last_alert(wired)
-        assert subject == "Sonu's rent text didn't go out"
+        assert subject == "Alex's rent text didn't go out"
         assert body.startswith(
             f"{subject}. Twilio refused the text (Twilio error 21211, https://www.twilio.com/docs/api/errors/21211). "
         )
@@ -628,7 +628,7 @@ class TestSms:
         assert (row.status, row.error_code) == ("failed", "sms_20003")
         wired["alert"].assert_called_once()
         subject, body = _last_alert(wired)
-        assert subject == "Sonu's rent text didn't go out"
+        assert subject == "Alex's rent text didn't go out"
         assert body.startswith(
             f"{subject}. Twilio refused the text (Twilio error 20003, "
             "https://www.twilio.com/docs/api/errors/20003). Twilio didn't accept the "
@@ -652,7 +652,7 @@ class TestSms:
         assert (row.status, row.error_code) == ("failed", "sms_outcome_unknown")
         wired["alert"].assert_called_once()
         subject, body = _last_alert(wired)
-        assert subject == "Sonu's rent text may already have been sent"
+        assert subject == "Alex's rent text may already have been sent"
         assert "Twilio didn't confirm it took the text." in body
         assert "https://console.twilio.com/us1/monitor/logs/sms" in body
         assert "or ask the tenant, before sending it again" in body
@@ -670,7 +670,7 @@ class TestSms:
         assert row.error_code == "sms_failed: 30003"
         wired["alert"].assert_called_once()
         subject, body = _last_alert(wired)
-        assert subject == "Sonu's rent text didn't go out"
+        assert subject == "Alex's rent text didn't go out"
         assert body.startswith(
             f"{subject}. Twilio couldn't deliver it (Twilio error 30003, https://www.twilio.com/docs/api/errors/30003). "
         )
@@ -694,7 +694,7 @@ class TestWatchdog:
         assert (row.status, row.error_code) == ("failed", "no_sms_confirmation")
         wired["alert"].assert_called_once()
         subject, body = _last_alert(wired)
-        assert subject == "Sonu's rent text may already have been sent"
+        assert subject == "Alex's rent text may already have been sent"
         assert "no report ever came back on whether it went out" in body
         assert "https://console.twilio.com/us1/monitor/logs/sms" in body
 
@@ -722,7 +722,7 @@ class TestWatchdog:
         [row] = await _sends(db)
         assert (row.status, row.error_code) == ("failed", "send_interrupted")
         subject, body = _last_alert(wired)
-        assert subject == "Sonu's rent reminder email may already have been sent"
+        assert subject == "Alex's rent reminder email may already have been sent"
         assert "Sending was interrupted before it was confirmed." in body
         assert "so ask the tenant whether it arrived before sending it again" in body
         assert "Twilio" not in body
@@ -811,9 +811,9 @@ class TestOwnerWhoMayNotText:
         await dispatch.run_due_reminders(SATURDAY_EVENING)
 
         subject, body = _last_alert(wired)
-        assert subject == "Sonu's rent text didn't go out"
+        assert subject == "Alex's rent text didn't go out"
         assert body == (
-            "Sonu's rent text didn't go out. Texts can't be sent from your account. "
+            "Alex's rent text didn't go out. Texts can't be sent from your account. "
             "Turn texts off on the tenant's Rent reminders card so only email reminders go out."
         )
 
@@ -1063,7 +1063,7 @@ class TestSendNow:
 
         row = await rent_reminder_send_repo.get(db, send_id=sent.id)
         assert row.message_body == (
-            "Hi Sonu, reminder: rent of $300 is due on Sunday, Nov 1. "
+            "Hi Alex, reminder: rent of $300 is due on Sunday, Nov 1. "
             "Pay via Zelle to jason@example.com. - Jason, your landlord"
         )
         assert "tomorrow" not in str(wired["email"].call_args)
@@ -1330,7 +1330,7 @@ class TestSendNow:
         # The operator was told it may have gone out; now they hear it didn't, once.
         assert wired["alert"].call_count == 2
         subject, body = _last_alert(wired)
-        assert subject == "Sonu's rent text definitely didn't go out"
+        assert subject == "Alex's rent text definitely didn't go out"
         assert "you can send it again" in body
         assert row.operator_alerted_at is not None
         assert not await _report(_callback("undelivered", row.id, sid=SID_9, error_code="30005"))
@@ -1371,11 +1371,11 @@ class TestSendNow:
         assert preview.due_date == _dt.date(2026, 11, 1)
         assert preview.amount == Decimal("300.00")
         assert preview.message == (
-            "Hi Sonu, reminder: rent of $300 is due tomorrow (Sunday). "
+            "Hi Alex, reminder: rent of $300 is due tomorrow (Sunday). "
             "Pay via Zelle to jason@example.com. - Jason, your landlord"
         )
         assert preview.send_now_message == (
-            "Hi Sonu, reminder: rent of $300 is due on Sunday, Nov 1. "
+            "Hi Alex, reminder: rent of $300 is due on Sunday, Nov 1. "
             "Pay via Zelle to jason@example.com. - Jason, your landlord"
         )
         assert preview.sent_channels == []
@@ -1569,7 +1569,7 @@ class TestWebhookTries:
         assert await _report(_callback("undelivered", row.id, 1, sid=SID_1, error_code="30003"))
         assert (row.status, row.error_code) == ("failed", "sms_failed: 30003")
         assert wired["alert"].call_count == 2
-        assert wired["alert"].call_args.args[1] == "Sonu's rent text definitely didn't go out"
+        assert wired["alert"].call_args.args[1] == "Alex's rent text definitely didn't go out"
 
     @pytest.mark.asyncio
     async def test_an_in_progress_status_leaves_an_unconfirmed_text_unsure(self, db: AsyncSession, wired) -> None:
@@ -1716,7 +1716,7 @@ class TestRaces:
         assert (row.status, row.error_code, row.provider_message_id) == ("failed", "sms_failed: 30032", SID_1)
         assert row.sent_at is not None
         wired["alert"].assert_called_once()
-        assert wired["alert"].call_args.args[1] == "Sonu's rent text didn't go out"
+        assert wired["alert"].call_args.args[1] == "Alex's rent text didn't go out"
 
     @pytest.mark.asyncio
     async def test_the_watchdog_keeps_a_confirmation_that_beat_it(self, db: AsyncSession, wired) -> None:
@@ -1916,7 +1916,7 @@ class TestEmailThatMayHaveBeenDelivered:
         assert (row.status, row.error_code) == ("failed", "email_outcome_unknown")
         wired["alert"].assert_called_once()
         subject, body = _last_alert(wired)
-        assert subject == "Sonu's rent reminder email may already have been sent"
+        assert subject == "Alex's rent reminder email may already have been sent"
         assert "so ask the tenant whether it arrived before sending it again" in body
         assert "didn't go out" not in body
         assert "Twilio" not in body
@@ -1934,7 +1934,7 @@ class TestEmailThatMayHaveBeenDelivered:
             await dispatch.run_due_reminders(SATURDAY_EVENING)
         assert "Rent reminder not sent" in caplog.text
         subject, body = _last_alert(wired)
-        assert subject == "Sonu's rent reminder email didn't go out"
+        assert subject == "Alex's rent reminder email didn't go out"
         assert "The mail server didn't take it." in body
         assert "Reason:" not in body
 
@@ -2004,11 +2004,11 @@ class TestEmailThatMayHaveBeenDelivered:
         assert wired["email"].call_count == 2
 
 
-# The alert subjects for Sonu, by channel and by whether it may have gone out.
-_TEXT_MAY = "Sonu's rent text may already have been sent"
-_TEXT_NOT = "Sonu's rent text didn't go out"
-_EMAIL_MAY = "Sonu's rent reminder email may already have been sent"
-_EMAIL_NOT = "Sonu's rent reminder email didn't go out"
+# The alert subjects for Alex, by channel and by whether it may have gone out.
+_TEXT_MAY = "Alex's rent text may already have been sent"
+_TEXT_NOT = "Alex's rent text didn't go out"
+_EMAIL_MAY = "Alex's rent reminder email may already have been sent"
+_EMAIL_NOT = "Alex's rent reminder email didn't go out"
 
 
 class TestAlertWording:
@@ -2018,36 +2018,36 @@ class TestAlertWording:
 
     @pytest.mark.parametrize("code", ["no_sms_confirmation", "send_interrupted", "sms_outcome_unknown"])
     def test_a_text_that_may_have_gone_out_says_to_check_the_log_first(self, code: str) -> None:
-        subject, body = alerts._alert_text(tenant="Sonu", channel="sms", code=code)
-        assert subject == "Sonu's rent text may already have been sent"
+        subject, body = alerts._alert_text(tenant="Alex", channel="sms", code=code)
+        assert subject == "Alex's rent text may already have been sent"
         assert "so check the messaging logs in the Twilio console (https://console.twilio.com/us1/monitor/logs/sms), or ask the tenant, before sending it again" in body
 
     @pytest.mark.parametrize("code", ["send_interrupted", "email_outcome_unknown"])
     def test_an_email_that_may_have_gone_out_says_to_ask_the_tenant_first(self, code: str) -> None:
-        subject, body = alerts._alert_text(tenant="Sonu", channel="email", code=code)
-        assert subject == "Sonu's rent reminder email may already have been sent"
+        subject, body = alerts._alert_text(tenant="Alex", channel="email", code=code)
+        assert subject == "Alex's rent reminder email may already have been sent"
         assert "so ask the tenant whether it arrived before sending it again" in body
         assert "Twilio" not in body
 
     @pytest.mark.parametrize("channel", ["sms", "email"])
     @pytest.mark.parametrize("code", sorted(REMINDER_ERROR_CODES - MAY_STILL_ARRIVE_ERRORS))
     def test_a_definite_failure_says_it_didnt_go_out(self, code: str, channel: str) -> None:
-        subject, body = alerts._alert_text(tenant="Sonu", channel=channel, code=code)
+        subject, body = alerts._alert_text(tenant="Alex", channel=channel, code=code)
         assert subject.endswith("didn't go out")
         assert "before sending it again" not in body
 
     @pytest.mark.parametrize("channel", ["sms", "email"])
     @pytest.mark.parametrize("code", sorted(REMINDER_ERROR_CODES))
     def test_every_known_failure_is_explained_in_words(self, code: str, channel: str) -> None:
-        _subject, body = alerts._alert_text(tenant="Sonu", channel=channel, code=code)
+        _subject, body = alerts._alert_text(tenant="Alex", channel=channel, code=code)
         assert "Reason:" not in body
 
     def test_a_text_refused_for_bad_credentials_says_what_to_fix(self) -> None:
-        _subject, body = alerts._alert_text(tenant="Sonu", channel="sms", code="sms_20003")
+        _subject, body = alerts._alert_text(tenant="Alex", channel="sms", code="sms_20003")
         assert body.index("Twilio refused the text (Twilio error 20003") < body.index("TWILIO_AUTH_TOKEN")
 
     def test_a_refusal_with_no_fix_listed_says_only_what_happened(self) -> None:
-        _subject, body = alerts._alert_text(tenant="Sonu", channel="sms", code="sms_21610")
+        _subject, body = alerts._alert_text(tenant="Alex", channel="sms", code="sms_21610")
         assert "Twilio refused the text (Twilio error 21610, https://www.twilio.com/docs/api/errors/21610). If nothing" in body
 
     def test_every_code_with_a_fixed_spelling_has_its_own_words(self) -> None:
@@ -2101,12 +2101,12 @@ class TestAlertWording:
     def test_each_failure_says_what_happened_right_after_the_subject(
         self, channel: str, code: str, expected_subject: str, said: str,
     ) -> None:
-        subject, body = alerts._alert_text(tenant="Sonu", channel=channel, code=code)
+        subject, body = alerts._alert_text(tenant="Alex", channel=channel, code=code)
         assert subject == expected_subject
         assert body.startswith(f"{subject}. {said} ")
 
     def test_a_code_with_no_words_is_still_shown(self) -> None:
-        _subject, body = alerts._alert_text(tenant="Sonu", channel="email", code="retired_code")
+        _subject, body = alerts._alert_text(tenant="Alex", channel="email", code="retired_code")
         assert "Reason: retired_code." in body
 
     @pytest.mark.parametrize(
@@ -2120,8 +2120,8 @@ class TestAlertWording:
         ],
     )
     def test_a_text_that_turned_out_to_have_failed_says_why_in_words(self, code: str, said: str) -> None:
-        subject, body = alerts._settled_text(tenant="Sonu", code=code)
-        assert subject == "Sonu's rent text definitely didn't go out"
+        subject, body = alerts._settled_text(tenant="Alex", code=code)
+        assert subject == "Alex's rent text definitely didn't go out"
         assert body.startswith(f"{subject}. Earlier it looked like it might have reached them. {said}")
         assert "sms_failed" not in body
         assert body.endswith("so you can send it again with Send now on the tenant's Rent reminders card.")
@@ -2130,7 +2130,7 @@ class TestAlertWording:
     async def test_the_alert_email_shows_the_tenant_name_as_text(self, db: AsyncSession, wired) -> None:
         # A tenant's name can come from the public inquiry form, so a name
         # written as markup must reach the operator as text, never as HTML.
-        applicant_id = await _tenant(db, legal_name="<b>Sonu&Co</b> Patel")
+        applicant_id = await _tenant(db, legal_name="<b>Alex&Co</b> Patel")
         await _schedule(db, applicant_id)
         await _plan(db, applicant_id)
         wired["email"].side_effect = EmailSendError("bad address", kind="recipient_rejected", smtp_code=550)
@@ -2139,5 +2139,5 @@ class TestAlertWording:
 
         wired["alert"].assert_called_once()
         _to, _subject, body_html = wired["alert"].call_args.args
-        assert "&lt;b&gt;Sonu&amp;Co&lt;/b&gt;" in body_html
+        assert "&lt;b&gt;Alex&amp;Co&lt;/b&gt;" in body_html
         assert "<b>" not in body_html

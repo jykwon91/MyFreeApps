@@ -20,7 +20,7 @@ def test_count_phrase(count: int, expected: str) -> None:
         ([], ""),
         (["Ravi"], "Ravi"),
         (["Ravi", "Mina"], "Ravi and Mina"),
-        (["Ravi", "Mina", "Sonu"], "Ravi, Mina and Sonu"),
+        (["Ravi", "Mina", "Alex"], "Ravi, Mina and Alex"),
     ],
 )
 def test_join_with_and(items: list[str], expected: str) -> None:

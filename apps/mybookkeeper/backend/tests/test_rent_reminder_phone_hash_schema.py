@@ -45,7 +45,7 @@ def _send(*, channel: str, status: str, code: str | None) -> RentReminderSend:
         channel=channel,
         status=status,
         amount=Decimal("1500.00"),
-        message_body="Hi Sonu, reminder: rent of $1,500 is due on Sunday, Nov 22.",
+        message_body="Hi Alex, reminder: rent of $1,500 is due on Sunday, Nov 22.",
         recipient_phone_hash=code,
     )
 

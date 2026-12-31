@@ -109,7 +109,7 @@ async def save_email_extraction(
     #   1. Peer-to-peer transfers (Zelle/Venmo/Cash App/PayPal etc.) ARE the
     #      source of truth for rent income, not duplicates.
     #   2. Any document carrying a valid date + positive amount is a real
-    #      expense record (a utility "bill ready" / "Auto Pay $232.84"
+    #      expense record (a utility "bill ready" / "Auto Pay $111.11"
     #      notification is the ONLY record of that charge — no paper invoice
     #      will ever arrive). The "payment confirmation" framing must not drop
     #      a batch that contains a recordable amount.

@@ -44,8 +44,8 @@ const PREVIEW = {
   amount: "300.00",
   period_start: "2026-11-29",
   period_end: "2026-12-05",
-  message: "Hi Sonu, reminder: rent of $300 is due tomorrow (Sunday). Pay via Zelle to host@example.com.",
-  send_now_message: "Hi Sonu, reminder: rent of $300 is due on Sunday, Nov 29. Pay via Zelle to host@example.com.",
+  message: "Hi Alex, reminder: rent of $300 is due tomorrow (Sunday). Pay via Zelle to host@example.com.",
+  send_now_message: "Hi Alex, reminder: rent of $300 is due on Sunday, Nov 29. Pay via Zelle to host@example.com.",
   sent_channels: ["email"],
   possibly_sent: [],
 };

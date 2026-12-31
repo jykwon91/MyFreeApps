@@ -124,7 +124,7 @@ async def _landlord(db: AsyncSession, *, email: str = "jason@example.com") -> Or
 
 
 async def _tenant(
-    db: AsyncSession, landlord: OrganizationMember, *, name: str | None = "Sonu Patel",
+    db: AsyncSession, landlord: OrganizationMember, *, name: str | None = "Alex Sample",
 ) -> Applicant:
     applicant = Applicant(
         id=uuid.uuid4(),
@@ -162,7 +162,7 @@ async def _text(
         status=status,
         error_code=error_code,
         amount=Decimal("1500.00"),
-        message_body="Hi Sonu, reminder: rent of $1,500 is due on Sunday, Nov 22.",
+        message_body="Hi Alex, reminder: rent of $1,500 is due on Sunday, Nov 22.",
         recipient_phone_hash=phone_lookup_hash(phone),
         created_at=NOW - _dt.timedelta(hours=hours_ago),
     )
@@ -230,17 +230,17 @@ def _sent(send_email: AsyncMock) -> tuple[list[str], str, str]:
 class TestForwarded:
     async def test_the_landlord_who_texted_gets_the_reply(self, db: AsyncSession, wired) -> None:
         landlord = await _landlord(db)
-        sonu = await _tenant(db, landlord)
-        await _text(db, landlord, sonu)
+        alex = await _tenant(db, landlord)
+        await _text(db, landlord, alex)
 
         assert await _reply("Paid via Zelle.\nThe sink is leaking again.") == "forwarded"
 
         to, subject, html = _sent(wired)
         assert to == ["jason@example.com"]
-        assert subject == "Sonu replied to your rent text"
-        assert "<p>Sonu Patel replied to your text about rent due Nov 22:</p>" in html
+        assert subject == "Alex replied to your rent text"
+        assert "<p>Alex Sample replied to your text about rent due Nov 22:</p>" in html
         assert ">Paid via Zelle.<br>The sink is leaking again.</blockquote>" in html
-        assert f'href="{PUBLIC_ORIGIN}/tenants/{sonu.id}"' in html
+        assert f'href="{PUBLIC_ORIGIN}/tenants/{alex.id}"' in html
 
     async def test_the_email_shows_only_the_last_digits_of_the_number(
         self, db: AsyncSession, wired,
@@ -271,31 +271,31 @@ class TestForwarded:
 
     async def test_names_the_property_the_tenant_rents(self, db: AsyncSession, wired) -> None:
         landlord = await _landlord(db)
-        sonu = await _tenant(db, landlord)
-        await _rents(db, landlord, sonu, "1 Maple St")
-        await _text(db, landlord, sonu)
+        alex = await _tenant(db, landlord)
+        await _rents(db, landlord, alex, "1 Maple St")
+        await _text(db, landlord, alex)
 
         assert await _reply() == "forwarded"
         assert "rent due Nov 22 for 1 Maple St:" in _sent(wired)[2]
 
     async def test_no_property_when_the_tenant_rents_more_than_one(self, db: AsyncSession, wired) -> None:
         landlord = await _landlord(db)
-        sonu = await _tenant(db, landlord)
-        await _rents(db, landlord, sonu, "1 Maple St")
-        await _rents(db, landlord, sonu, "9 Elm St")
-        await _text(db, landlord, sonu)
+        alex = await _tenant(db, landlord)
+        await _rents(db, landlord, alex, "1 Maple St")
+        await _rents(db, landlord, alex, "9 Elm St")
+        await _text(db, landlord, alex)
 
         assert await _reply() == "forwarded"
         assert "rent due Nov 22:" in _sent(wired)[2]
 
     async def test_the_link_uses_the_app_url_when_one_is_set(self, db: AsyncSession, wired) -> None:
         landlord = await _landlord(db)
-        sonu = await _tenant(db, landlord)
-        await _text(db, landlord, sonu)
+        alex = await _tenant(db, landlord)
+        await _text(db, landlord, alex)
 
         with patch.object(settings, "app_url", "https://app.mybookkeeper.example/"):
             assert await _reply() == "forwarded"
-        assert f'href="https://app.mybookkeeper.example/tenants/{sonu.id}"' in _sent(wired)[2]
+        assert f'href="https://app.mybookkeeper.example/tenants/{alex.id}"' in _sent(wired)[2]
 
     async def test_an_unnamed_tenant_is_called_a_tenant(self, db: AsyncSession, wired) -> None:
         landlord = await _landlord(db)
@@ -319,7 +319,7 @@ class TestTwoAccountsTextingTheSameNumber:
         assert to == ["maria@example.com"]
         assert subject == "Ravi replied to your rent text"
         assert "rent due Nov 22:" in html
-        assert "Sonu" not in html
+        assert "Alex" not in html
 
     async def test_nobody_gets_it_when_they_texted_too_close_together(
         self, db: AsyncSession, wired, caplog: pytest.LogCaptureFixture,
@@ -368,28 +368,28 @@ class TestTenantsSharingANumber:
         self, db: AsyncSession, wired,
     ) -> None:
         landlord = await _landlord(db)
-        sonu = await _tenant(db, landlord, name="Sonu Patel")
+        alex = await _tenant(db, landlord, name="Alex Sample")
         ravi = await _tenant(db, landlord, name="Ravi Patel")
         await _text(db, landlord, ravi, hours_ago=200, due=_dt.date(2026, 11, 15))
-        await _text(db, landlord, sonu, hours_ago=2)
+        await _text(db, landlord, alex, hours_ago=2)
 
         assert await _reply() == "forwarded"
 
         _, subject, html = _sent(wired)
-        assert subject == "Sonu replied to your rent text"
+        assert subject == "Alex replied to your rent text"
         assert "rent due Nov 22:" in html
         assert "<p>This number is also on file for Ravi Patel.</p>" in html
-        assert f"/tenants/{sonu.id}" in html
+        assert f"/tenants/{alex.id}" in html
 
     async def test_a_deleted_tenant_is_left_out_and_the_next_one_named_with_their_own_due_date(
         self, db: AsyncSession, wired,
     ) -> None:
         landlord = await _landlord(db)
-        sonu = await _tenant(db, landlord, name="Sonu Patel")
+        alex = await _tenant(db, landlord, name="Alex Sample")
         ravi = await _tenant(db, landlord, name="Ravi Patel")
         await _text(db, landlord, ravi, hours_ago=200, due=_dt.date(2026, 11, 15))
-        await _text(db, landlord, sonu, hours_ago=2)
-        sonu.deleted_at = NOW - _dt.timedelta(hours=1)
+        await _text(db, landlord, alex, hours_ago=2)
+        alex.deleted_at = NOW - _dt.timedelta(hours=1)
         await db.flush()
 
         assert await _reply() == "forwarded"
@@ -397,7 +397,7 @@ class TestTenantsSharingANumber:
         _, subject, html = _sent(wired)
         assert subject == "Ravi replied to your rent text"
         assert "rent due Nov 15:" in html
-        assert "Sonu" not in html
+        assert "Alex" not in html
         assert "also on file" not in html
 
 
@@ -438,9 +438,9 @@ class TestNotForwarded:
 
     async def test_a_deleted_tenant(self, db: AsyncSession, wired) -> None:
         landlord = await _landlord(db)
-        sonu = await _tenant(db, landlord)
-        await _text(db, landlord, sonu)
-        sonu.deleted_at = NOW
+        alex = await _tenant(db, landlord)
+        await _text(db, landlord, alex)
+        alex.deleted_at = NOW
         await db.flush()
 
         assert await _reply() == "unreachable"
@@ -495,8 +495,8 @@ class TestOptOutKeywords:
         assert await _reply(body) == "forwarded"
 
         _, subject, html = _sent(wired)
-        assert subject == "Sonu asked you to stop texting"
-        assert "your next rent text to Sonu won't go through" in html
+        assert subject == "Alex asked you to stop texting"
+        assert "your next rent text to Alex won't go through" in html
 
     async def test_start_after_a_text_twilio_blocked_reaches_the_landlord(
         self, db: AsyncSession, wired,
@@ -507,14 +507,14 @@ class TestOptOutKeywords:
         await _text(db, landlord, await _tenant(db, landlord), status="failed", error_code=ERROR_SMS_OPTED_OUT)
 
         assert await _reply("START") == "forwarded"
-        assert _sent(wired)[1] == "Sonu can get your rent texts again"
+        assert _sent(wired)[1] == "Alex can get your rent texts again"
 
     async def test_help_that_twilio_passed_on(self, db: AsyncSession, wired) -> None:
         landlord = await _landlord(db)
         await _text(db, landlord, await _tenant(db, landlord))
 
         assert await _reply("help", OptOutType="HELP") == "forwarded"
-        assert _sent(wired)[1] == "Sonu asked for help with your rent texts"
+        assert _sent(wired)[1] == "Alex asked for help with your rent texts"
 
     async def test_a_text_that_may_have_arrived_still_matches(self, db: AsyncSession, wired) -> None:
         landlord = await _landlord(db)
@@ -583,8 +583,8 @@ class TestEmailFailure:
         self, db: AsyncSession, wired, caplog: pytest.LogCaptureFixture,
     ) -> None:
         landlord = await _landlord(db)
-        sonu = await _tenant(db, landlord)
-        text = await _text(db, landlord, sonu)
+        alex = await _tenant(db, landlord)
+        text = await _text(db, landlord, alex)
         wired.return_value = False
 
         with caplog.at_level(logging.INFO, logger=reply.__name__):
@@ -604,8 +604,8 @@ class TestLogs:
         self, db: AsyncSession, wired, caplog: pytest.LogCaptureFixture,
     ) -> None:
         jason = await _landlord(db, email="jason@example.com")
-        sonu = await _tenant(db, jason)
-        await _text(db, jason, sonu)
+        alex = await _tenant(db, jason)
+        await _text(db, jason, alex)
         secret_words = "the door code is under the mat"
 
         with caplog.at_level(logging.DEBUG, logger="app"), caplog.at_level(
@@ -613,17 +613,17 @@ class TestLogs:
         ):
             for overrides in ({}, {"From": "+17135550199"}, {"To": "+18885550199"}):
                 await _reply(secret_words, **overrides)
-            sonu.deleted_at = NOW
+            alex.deleted_at = NOW
             await db.flush()
             await _reply(secret_words)
             wired.return_value = False
-            sonu.deleted_at = None
+            alex.deleted_at = None
             await db.flush()
             await _reply(secret_words)
 
         logged = "\n".join(record.getMessage() for record in _app_records(caplog))
         assert logged.count(f"sid={MESSAGE_SID}") == 6
-        for secret in (secret_words, "door code", "5550100", "5550199", "555-01", "jason@example.com", "Sonu"):
+        for secret in (secret_words, "door code", "5550100", "5550199", "555-01", "jason@example.com", "Alex"):
             assert secret not in logged
 
 
@@ -631,8 +631,8 @@ class TestLogs:
 class TestThroughTheWebhook:
     async def test_a_tenants_signed_reply_reaches_the_landlords_inbox(self, db: AsyncSession, wired) -> None:
         landlord = await _landlord(db)
-        sonu = await _tenant(db, landlord)
-        await _text(db, landlord, sonu)
+        alex = await _tenant(db, landlord)
+        await _text(db, landlord, alex)
         params = _inbound("Paid <b>today</b> & thanks")
         signature = RequestValidator(AUTH_TOKEN).compute_signature(INBOUND_URL, params)
 
@@ -647,6 +647,6 @@ class TestThroughTheWebhook:
         assert response.text == TWILIO_EMPTY_TWIML
         to, subject, html = _sent(wired)
         assert to == ["jason@example.com"]
-        assert subject == "Sonu replied to your rent text"
+        assert subject == "Alex replied to your rent text"
         assert ">Paid &lt;b&gt;today&lt;/b&gt; &amp; thanks</blockquote>" in html
-        assert f'href="{PUBLIC_ORIGIN}/tenants/{sonu.id}"' in html
+        assert f'href="{PUBLIC_ORIGIN}/tenants/{alex.id}"' in html

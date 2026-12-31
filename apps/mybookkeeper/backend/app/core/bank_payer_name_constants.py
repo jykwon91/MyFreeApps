@@ -4,8 +4,8 @@ Used by ``services/transactions/bank_payer_name_parser``. A bank describes an
 incoming person-to-person payment in its own words; these are the shapes the
 connected banks use, seen on synced rows:
 
-* Chase Zelle: ``Zelle payment from SONU KING 31731713019`` (reference last)
-* Zelle alerts and other banks: ``Zelle from Sonu King — memo: rent``
+* Chase Zelle: ``Zelle payment from ALEX SAMPLE 10000000001`` (reference last)
+* Zelle alerts and other banks: ``Zelle from Alex Sample — memo: rent``
 * Wise: ``Nicole Santos Felix ()`` — the sender's full name, then brackets
 """
 import re
@@ -17,7 +17,7 @@ ZELLE_FROM_PATTERN: Final = re.compile(
 )
 
 # Chase sometimes ends a Zelle line with a reference that holds no digit, e.g.
-# ``BACfpqllobdw``. Case matters: it keeps surnames like ``BACON`` or ``Bacchus``.
+# ``BACabcdefghi``. Case matters: it keeps surnames like ``BACON`` or ``Bacchus``.
 LETTER_REFERENCE_PATTERN: Final = re.compile(r"^BAC[a-z0-9]{9}$")
 
 # Wise: the sender's name followed by a bracketed part, empty or not.

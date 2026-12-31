@@ -41,7 +41,7 @@ pytestmark = pytest.mark.asyncio
 
 _CLIENT = "app.services.plaid.plaid_sync_service.plaid_client.sync_transactions"
 _DAY = _dt.date(2026, 11, 16)
-_ZELLE_NAME = "Zelle payment from SONU KING 31731713019"
+_ZELLE_NAME = "Zelle payment from ALEX SAMPLE 10000000001"
 
 
 @contextmanager
@@ -91,7 +91,7 @@ async def _connection(db: AsyncSession, org: Organization, user: User) -> tuple[
     return item, account
 
 
-async def _tenant(db: AsyncSession, org: Organization, user: User, name: str = "Sonu King") -> Applicant:
+async def _tenant(db: AsyncSession, org: Organization, user: User, name: str = "Alex Sample") -> Applicant:
     applicant = Applicant(
         id=uuid.uuid4(), organization_id=org.id, user_id=user.id, stage="lease_signed", legal_name=name,
     )
@@ -104,8 +104,8 @@ async def _on_file(
     db: AsyncSession, org: Organization, user: User, *,
     day: _dt.date = _DAY - _dt.timedelta(days=1), amount: str = "338.50",
     transaction_type: str = "income", category: str = "rental_revenue",
-    vendor: str = "Zelle", payer_name: str | None = "Sonu King",
-    description: str | None = "Zelle from Sonu King — memo: rent",
+    vendor: str = "Zelle", payer_name: str | None = "Alex Sample",
+    description: str | None = "Zelle from Alex Sample — memo: rent",
     applicant_id: uuid.UUID | None = None, **fields: object,
 ) -> Transaction:
     """A row an email or document extraction filed: no account, no source id."""

@@ -31,7 +31,7 @@ function makeLinkedLease(overrides: Partial<CalendarEvent> = {}): CalendarEvent 
     ends_on: "2026-08-20",
     source: "lease",
     source_event_id: null,
-    summary: "Sonu King",
+    summary: "Alex Sample",
     host_notes: null,
     attachment_count: 0,
     updated_at: "2026-08-01T12:00:00Z",

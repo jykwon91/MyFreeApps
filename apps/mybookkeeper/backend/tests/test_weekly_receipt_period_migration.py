@@ -36,15 +36,15 @@ def test_only_open_receipts_of_weekly_payers_are_repaired() -> None:
 
     engine = sa.create_engine("sqlite://")
     rows = {
-        "weekly": ("sonu", "pending"),
-        "sent": ("sonu", "sent"),
+        "weekly": ("alex", "pending"),
+        "sent": ("alex", "sent"),
         "monthly": ("nicole", "pending"),
     }
     with engine.begin() as conn:
         for statement in _SCHEMA:
             conn.execute(sa.text(statement))
         conn.execute(sa.text(
-            "INSERT INTO rent_schedules VALUES ('sonu', 'org', 'weekly', '2026-08-09', '2027-02-06', NULL, NULL),"
+            "INSERT INTO rent_schedules VALUES ('alex', 'org', 'weekly', '2026-08-09', '2027-02-06', NULL, NULL),"
             " ('nicole', 'org', 'monthly', '2026-10-15', NULL, NULL, NULL)"
         ))
         for name, (applicant, status) in rows.items():

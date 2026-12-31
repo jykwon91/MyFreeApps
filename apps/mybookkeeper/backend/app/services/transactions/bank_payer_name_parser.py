@@ -59,7 +59,7 @@ def _bracketed_name(raw: str) -> str | None:
 
 
 def _display(words: list[str]) -> str:
-    """Bank exports shout names (``SONU KING``); show them as names. Mixed
+    """Bank exports shout names (``ALEX SAMPLE``); show them as names. Mixed
     case is kept as the bank wrote it (``McDonald``). Matching ignores case."""
     name = " ".join(w.capitalize() if w.isupper() or w.islower() else w for w in words)
     return name[:PAYER_NAME_MAX_LENGTH]
