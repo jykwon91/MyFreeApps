@@ -66,6 +66,8 @@ describe("suggestions from a voice memo", () => {
     expect(extractFailureMessage(failure("daily_cap_reached"))).toBe(VOICE_COPY.extractLimit);
     expect(extractFailureMessage(failure("extraction_rate_limited"))).toBe(VOICE_COPY.extractRateLimited);
     expect(extractFailureMessage(failure("extraction_unavailable"))).toBe(VOICE_COPY.extractFailedKept);
+    expect(extractFailureMessage({ status: 503, data: { detail: { code: "extraction_bad_reply" } } })).toBe(VOICE_COPY.extractFailedKept);
+    expect(extractFailureMessage({ status: 503, data: { detail: { code: "extraction_not_configured" } } })).toBe(VOICE_COPY.extractFailedKept);
     expect(extractFailureMessage({ status: 429, data: {} })).toBe(VOICE_COPY.extractFailedKept);
     expect(extractFailureMessage(new Error("offline"))).toBe(VOICE_COPY.extractFailedKept);
   });
