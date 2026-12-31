@@ -6,7 +6,7 @@ alembic==1.20.1
     # via myquicklist-backend
 annotated-doc==0.0.7
     # via fastapi
-annotated-types==0.8.0
+annotated-types==0.9.0
     # via pydantic
 anthropic==2.25.0
     # via myquicklist-backend
@@ -64,7 +64,7 @@ email-validator==2.3.0
     #   fastapi-users
     #   myquicklist-backend
     #   pydantic
-fastapi==0.168.4
+fastapi==0.170.1
     # via
     #   fastapi-users
     #   myquicklist-backend
@@ -84,7 +84,7 @@ h11==0.16.0
     #   uvicorn
 httpcore==1.0.9
     # via httpx
-httpcore2==2.18.2 ; sys_platform != 'emscripten'
+httpcore2==2.18.4 ; sys_platform != 'emscripten'
     # via httpx2
 httptools==0.9.0
     # via uvicorn
@@ -92,7 +92,7 @@ httpx==0.29.0
     # via
     #   myquicklist-backend
     #   platform-shared
-httpx2==2.18.2
+httpx2==2.18.4
     # via anthropic
 httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
     # via httpx2
@@ -116,7 +116,7 @@ minio==7.2.20
     # via
     #   myquicklist-backend
     #   platform-shared
-opentelemetry-api==1.45.3
+opentelemetry-api==1.46.2
     # via
     #   anthropic
     #   fastapi
