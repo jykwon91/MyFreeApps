@@ -5,7 +5,7 @@ import { CONSUME_TAG_LABELS } from "@myquicklist/api-client/constants/consumeTag
 import { ENTRY_COPY } from "@myquicklist/api-client/constants/copy";
 import { LIST_KIND } from "@myquicklist/api-client/constants/listKind";
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
-import { OUTBOX_STATE } from "@myquicklist/api-client/constants/outbox";
+import { OUTBOX_STATUS } from "@platform/core/constants/outbox";
 import { entryChip, queuedChip } from "@myquicklist/api-client/utils/chipLabel";
 import { isUnsaved } from "@myquicklist/api-client/utils/isUnsaved";
 import { memo } from "react";
@@ -38,7 +38,7 @@ function EntryRow({ entry, context }: EntryRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   const isLargeText = useLargeText();
   const { lists, listsById, stalledIds, waitingStates, requestDelete, actions, openSheet } = context;
-  const isQueued = waitingStates.get(entry.client_id) === OUTBOX_STATE.QUEUED;
+  const isQueued = waitingStates.get(entry.client_id) === OUTBOX_STATUS.QUEUED;
   const chip = isQueued ? queuedChip() : entryChip(entry, listsById, stalledIds.has(entry.client_id));
   const unsaved = isUnsaved(entry);
   const kind = listsById.get(entry.list_id)?.kind;

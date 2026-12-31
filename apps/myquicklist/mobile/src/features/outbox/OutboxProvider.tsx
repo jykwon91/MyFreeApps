@@ -1,4 +1,4 @@
-import type { OutboxStore } from "@myquicklist/api-client/types/outbox/outbox-store";
+import type { OutboxStore } from "@platform/core/types/outbox/outbox-store";
 import type { ReactNode } from "react";
 import { openOutboxDb } from "./outboxDb";
 import { OutboxContext } from "./OutboxContext";

@@ -1,7 +1,7 @@
 import { ToastProvider } from "@platform/mobile";
 import { baseApi } from "@platform/core/store/baseApi";
 import { render } from "@testing-library/react-native";
-import type { OutboxStore } from "@myquicklist/api-client/types/outbox/outbox-store";
+import type { OutboxStore } from "@platform/core/types/outbox/outbox-store";
 import type { ReactElement } from "react";
 import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -9,7 +9,7 @@ import { Provider } from "react-redux";
 import DeferredDeleteProvider from "../../src/features/entries/DeferredDeleteProvider";
 import OutboxProvider from "../../src/features/outbox/OutboxProvider";
 import { makeStore } from "../../src/lib/store";
-import { memoryOutboxStore } from "./memoryOutboxStore";
+import { memoryOutboxStore } from "@platform/core/__tests__/support/memoryOutboxStore";
 
 let current: ReturnType<typeof makeStore> | null = null;
 

@@ -1,4 +1,4 @@
-import type { DrainOptions } from "./DrainOptions";
+import type { DrainOptions } from "./drain-options";
 
 /** The one sender of the phone's outbox (createOutboxDrainer). */
 export interface OutboxDrainer {
@@ -8,7 +8,7 @@ export interface OutboxDrainer {
   resume: () => void;
   isPaused: () => boolean;
   isDraining: () => boolean;
-  /** The client_id of the note on its way now, or null. */
+  /** The client_id of the row on its way now, or null. */
   sendingId: () => string | null;
   /** Stops for good: no more sends or wake-ups (the provider is gone). */
   stop: () => void;

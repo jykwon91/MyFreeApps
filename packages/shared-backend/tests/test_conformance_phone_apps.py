@@ -69,7 +69,7 @@ class TestPhoneAppsNeverOpenTheirOwnWebsite:
         assert {("packages", "shared-mobile"), ("infra", "templates")} <= scanned
         assert {("apps", app) for app in _PHONE_APPS} <= scanned
         # The package's separate entries sit beside its src folder.
-        entries = {_REPO_ROOT / "packages" / "shared-mobile" / name for name in ("captcha.ts", "documentPicker.ts")}
+        entries = {_REPO_ROOT / "packages" / "shared-mobile" / name for name in ("captcha.ts", "documentPicker.ts", "outbox.ts")}
         assert entries <= set(_phone_source_files())
 
     @pytest.mark.parametrize(

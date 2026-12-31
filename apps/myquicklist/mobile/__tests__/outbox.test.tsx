@@ -1,7 +1,8 @@
 import { GROCERIES, UNSORTED, entryOf } from "@myquicklist/api-client/__tests__/fixtures/quickListFixtures";
 import { OUTBOX_LIMIT } from "@myquicklist/api-client/constants/outbox";
-import type { NewOutboxEntry } from "@myquicklist/api-client/types/outbox/new-outbox-entry";
-import type { OutboxStore } from "@myquicklist/api-client/types/outbox/outbox-store";
+import { newEntryRow } from "@myquicklist/api-client/utils/entryOutbox";
+import type { NewOutboxRow } from "@platform/core/types/outbox/new-outbox-row";
+import type { OutboxStore } from "@platform/core/types/outbox/outbox-store";
 import { SessionProvider, type MobileSession } from "@platform/mobile";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import type { FakeReply } from "@platform/mobile/test-support/types/FakeReply";
@@ -15,7 +16,7 @@ import CaptureScreen from "../src/features/capture/CaptureScreen";
 import ListsScreen from "../src/features/lists/ListsScreen";
 import MoreScreen from "../src/features/more/MoreScreen";
 import { entryPage } from "./support/entryPage";
-import { memoryOutboxRows, memoryOutboxStore, type MemoryOutboxRows } from "./support/memoryOutboxStore";
+import { memoryOutboxRows, memoryOutboxStore, type MemoryOutboxRows } from "@platform/core/__tests__/support/memoryOutboxStore";
 import { resetMockParams } from "./support/mockRouter";
 import { renderScreen, resetScreenStore } from "./support/renderScreen";
 
@@ -91,11 +92,11 @@ async function setNetwork(connected: boolean): Promise<void> {
   });
 }
 
-function note(clientId: string, overrides: Partial<NewOutboxEntry> = {}): NewOutboxEntry {
-  return { client_id: clientId, account_id: ALICE, text: `note ${clientId}`, captured_at: "2026-12-28T11:00:00.000Z", attempts: 0, next_at: 0, state: "queued", ...overrides };
+function note(clientId: string, overrides: Partial<NewOutboxRow> = {}): NewOutboxRow {
+  return { ...newEntryRow(ALICE, clientId, `note ${clientId}`, "2026-12-28T11:00:00.000Z"), ...overrides };
 }
 
-async function seed(...entries: NewOutboxEntry[]): Promise<void> {
+async function seed(...entries: NewOutboxRow[]): Promise<void> {
   const store = memoryOutboxStore(data);
   for (const entry of entries) await store.add(entry);
 }
@@ -204,7 +205,7 @@ describe("saving with the outbox", () => {
   });
 
   it("picks up the notes left on the phone when the app opens again, oldest first, each as the note it was", async () => {
-    await seed(note("c1", { attempts: 2, next_at: 0 }), note("c2"));
+    await seed(note("c1", { attempts: 2, next_attempt_at: 0 }), note("c2"));
     await showCapture();
 
     await waitFor(() => expect(posts()).toHaveLength(2));
@@ -212,7 +213,7 @@ describe("saving with the outbox", () => {
   });
 
   it("refuses Save at the cap, says why under the box, and leaves the words there", async () => {
-    await seed(...Array.from({ length: OUTBOX_LIMIT }, (_unused, index) => note(`c${index}`, { state: "failed" })));
+    await seed(...Array.from({ length: OUTBOX_LIMIT }, (_unused, index) => note(`c${index}`, { status: "failed" })));
     await showCapture();
     await waitFor(() => expect(screen.getAllByTestId("outbox-row-failed").length).toBeGreaterThan(0));
 
@@ -389,7 +390,7 @@ describe("opening the app with the server out of reach", () => {
       "GET /entries": () => Promise.reject(new Error("Network Error")),
       "POST /entries": () => Promise.reject(new Error("Network Error")),
     });
-    await seed(note("c1", { text: "milk" }), note("c2", { text: "tent" }), note("c3", { text: "eggs" }));
+    await seed(note("c1", { payload: { text: "milk" } }), note("c2", { payload: { text: "tent" } }), note("c3", { payload: { text: "eggs" } }));
     await renderScreen(<CaptureScreen />, memoryOutboxStore(data));
 
     expect(await screen.findByText("milk")).toBeTruthy();
@@ -426,7 +427,7 @@ describe("opening the app with the server out of reach", () => {
       "GET /entries": () => Promise.reject(new Error("Network Error")),
     });
     isConnected = false;
-    await seed(note("c1", { text: "milk" }));
+    await seed(note("c1", { payload: { text: "milk" } }));
     await renderScreen(<CaptureScreen />, memoryOutboxStore(data));
 
     expect(await screen.findByText("milk")).toBeTruthy();
@@ -585,7 +586,7 @@ describe("deleting a note still on the phone", () => {
 
 describe("accounts", () => {
   it("never shows or sends another account's notes, and sends them once that account signs in", async () => {
-    await seed(note("mine"), note("theirs", { account_id: BOB, text: "bob's note" }));
+    await seed(note("mine"), note("theirs", { account_id: BOB, payload: { text: "bob's note" } }));
     await showCapture();
 
     await waitFor(() => expect([...data.rows.keys()]).toEqual(["theirs"]));
@@ -625,7 +626,7 @@ describe("signing out with notes waiting", () => {
   }
 
   it("says how many will be lost, and Cancel keeps them and the session", async () => {
-    await seed(note("c1"), note("c2"), note("c3", { state: "failed" }));
+    await seed(note("c1"), note("c2"), note("c3", { status: "failed" }));
     await showMore();
 
     await waitFor(async () => {

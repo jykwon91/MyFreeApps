@@ -1,6 +1,6 @@
 import { useTheme } from "@platform/mobile";
 import { CAPTURE_COPY } from "@myquicklist/api-client/constants/copy";
-import { OUTBOX_STATE } from "@myquicklist/api-client/constants/outbox";
+import { OUTBOX_STATUS } from "@platform/core/constants/outbox";
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import type { ReactElement, RefObject } from "react";
 import { FlatList, Text, type RefreshControlProps } from "react-native";
@@ -60,7 +60,7 @@ export default function RecentEntries({ entries, context, isLoading, loadFailedM
       ref={listRef}
       refreshControl={refreshControl}
       renderItem={({ item }) =>
-        context.waitingStates.get(item.client_id) === OUTBOX_STATE.FAILED ? (
+        context.waitingStates.get(item.client_id) === OUTBOX_STATUS.FAILED ? (
           <OutboxFailedRow entry={item} onDelete={context.requestDelete} onRetry={onRetryWaiting} />
         ) : (
           <EntryRow context={context} entry={item} />

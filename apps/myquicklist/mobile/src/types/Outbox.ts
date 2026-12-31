@@ -1,14 +1,14 @@
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import type { EnqueueResult } from "@myquicklist/api-client/types/outbox/enqueue-result";
-import type { OutboxEntry } from "@myquicklist/api-client/types/outbox/outbox-entry";
-import type { OutboxState } from "@myquicklist/api-client/types/outbox/outbox-state";
+import type { OutboxRow } from "@platform/core/types/outbox/outbox-row";
+import type { OutboxStatus } from "@platform/core/types/outbox/outbox-status";
 
 /** The phone's outbox, for every signed-in screen (useOutbox). */
 export interface Outbox {
   /** The signed-in account's notes still on the phone, oldest first. */
-  entries: readonly OutboxEntry[];
-  /** client_id to state for those notes, leaving out the one on its way now (its row is the request's). */
-  waitingStates: ReadonlyMap<string, OutboxState>;
+  entries: readonly OutboxRow[];
+  /** client_id to status for those notes, leaving out the one on its way now (its row is the request's). */
+  waitingStates: ReadonlyMap<string, OutboxStatus>;
   /** Notes waiting to be sent: not the ones the server refused, nor one waiting on its delete's Undo. */
   queuedCount: number;
   /** False once the phone says it has no network. */
