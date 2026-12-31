@@ -68,9 +68,10 @@ async def verify_login(
             AuthEventType.TOTP_RECOVERY_USED if used_recovery else AuthEventType.TOTP_VERIFY_SUCCESS,
             AuthEventType.LOGIN_SUCCESS,
         ),
+        checked_user=user,
         request=request,
     )
-    if outcome is GuardOutcome.LOCKED:
+    if outcome in (GuardOutcome.LOCKED, GuardOutcome.STATE_CHANGED):
         raise HTTPException(status_code=400, detail="LOGIN_BAD_CREDENTIALS")
     if outcome is GuardOutcome.WRONG:
         raise HTTPException(status_code=401, detail="invalid_totp")

@@ -55,6 +55,15 @@ def _login_ends_with_the_password(user: Any) -> bool:
     return user.is_active and user.is_verified and not user.totp_enabled
 
 
+def _sessions_ended_since(user: Any, checked_user: Any) -> bool:
+    """Whether a password reset or a 2FA change landed after ``checked_user`` was read.
+
+    Both move the session cutoff. A sign-in checked against the old password or without
+    2FA would otherwise get a session newer than the cutoff meant to end it.
+    """
+    return user.auth_valid_after != checked_user.auth_valid_after
+
+
 @dataclass(frozen=True)
 class AccountGuardService:
     user_model: Any
@@ -80,10 +89,18 @@ class AccountGuardService:
         *,
         correct: bool,
         finishes_login: bool,
+        checked_user: Any,
+        upgraded_hash: str | None = None,
         request: Request | None = None,
     ) -> GuardOutcome:
         """Asked whichever way the guess went, so once locked a right guess and a wrong
-        one get the same answer."""
+        one get the same answer.
+
+        ``checked_user`` is the user as loaded before the check, whose hash the password
+        was compared with. A right password for credentials that have changed since is
+        ``STATE_CHANGED``, and not counted as a guess. ``upgraded_hash`` is the same
+        password under a newer algorithm, stored only over the hash it was made from.
+        """
         async with self.unit_of_work_factory() as db:
             user = await self._lock(db, user_id)
             if is_locked(user, now=_now()):
@@ -92,6 +109,11 @@ class AccountGuardService:
             if not correct:
                 await self._count_failure(db, user, reason="bad_password", request=request)
                 return GuardOutcome.WRONG
+            if _sessions_ended_since(user, checked_user):
+                await self._log_changed_credentials(db, user_id, request)
+                return GuardOutcome.STATE_CHANGED
+            if upgraded_hash is not None and user.hashed_password == checked_user.hashed_password:
+                user.hashed_password = upgraded_hash
             if finishes_login and _login_ends_with_the_password(user):
                 self._clear(user)
             return GuardOutcome.ALLOWED
@@ -103,9 +125,13 @@ class AccountGuardService:
         valid: bool,
         success_events: Sequence[AuthEventType] = (),
         expect_totp_enabled: bool | None = None,
+        checked_user: Any | None = None,
         request: Request | None = None,
     ) -> GuardOutcome:
         """The outcome of a 2FA code that has already been checked.
+
+        ``checked_user``, for a login, is the user its password was checked against: a
+        right code is ``STATE_CHANGED`` if the credentials have changed since.
 
         ``expect_totp_enabled`` is the state the code was checked against. If that has
         changed, a rejected code is a double press rather than a guess, so it isn't counted.
@@ -115,6 +141,9 @@ class AccountGuardService:
             if is_locked(user, now=_now()):
                 await emit_locked_login_event(db=db, user_id=user_id, request=request)
                 return GuardOutcome.LOCKED
+            if valid and checked_user is not None and _sessions_ended_since(user, checked_user):
+                await self._log_changed_credentials(db, user_id, request)
+                return GuardOutcome.STATE_CHANGED
             if valid:
                 self._clear(user)
                 await self._log_all(db, user_id, success_events, request)
@@ -218,6 +247,23 @@ class AccountGuardService:
                 user.id, update["locked_until"], update["failed_login_count"],
             )
         _apply_lockout_update(user, update)
+
+    async def record_credentials_changed(self, user_id: uuid.UUID, *, request: Request | None = None) -> None:
+        """A sign-in refused because the password or 2FA changed while it was checked."""
+        async with self.unit_of_work_factory() as db:
+            await self._log_changed_credentials(db, user_id, request)
+
+    async def _log_changed_credentials(
+        self, db: AsyncSession, user_id: uuid.UUID, request: Request | None,
+    ) -> None:
+        await log_auth_event(
+            db,
+            event_type=AuthEventType.LOGIN_FAILURE,
+            user_id=user_id,
+            request=request,
+            succeeded=False,
+            metadata={"reason": "credentials_changed"},
+        )
 
     async def _log_all(
         self,

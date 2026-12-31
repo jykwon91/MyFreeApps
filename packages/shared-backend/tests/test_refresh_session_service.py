@@ -66,7 +66,12 @@ class _Device:
         yield self.db
 
     async def sign_in(self) -> str:
-        issued = await self.service.issue(self.user, device_name="Phone")
+        with patch(
+            "platform_shared.services.refresh_session_service.user_repo.lock_by_id",
+            AsyncMock(return_value=self.user),
+        ):
+            issued = await self.service.issue(self.user, device_name="Phone")
+        assert issued is not None
         self.row = issued.session
         return issued.refresh_token
 

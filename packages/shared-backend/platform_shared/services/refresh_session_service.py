@@ -73,13 +73,20 @@ class RefreshSessionService:
         cutoff = user.auth_valid_after
         return cutoff is None or session.created_at >= cutoff
 
-    async def issue(self, user: Any, *, device_name: str | None = None) -> RefreshedSession:
-        """Start a session for a login that just succeeded."""
+    async def issue(self, user: Any, *, device_name: str | None = None) -> RefreshedSession | None:
+        """Start a session for a login that just succeeded.
+
+        None if the password or 2FA changed since ``user`` was read: the change ended
+        every session, and one started now would be too new for it.
+        """
         async with self.unit_of_work_factory() as db:
             return await self._issue(db, user, device_name)
 
-    async def _issue(self, db: AsyncSession, user: Any, device_name: str | None) -> RefreshedSession:
+    async def _issue(self, db: AsyncSession, user: Any, device_name: str | None) -> RefreshedSession | None:
         now = _now()
+        current = await user_repo.lock_by_id(db, user.id, user_model=self.user_model)
+        if current is None or current.auth_valid_after != user.auth_valid_after:
+            return None
         await refresh_session_repo.delete_expired_for_user(
             db,
             self.session_model,

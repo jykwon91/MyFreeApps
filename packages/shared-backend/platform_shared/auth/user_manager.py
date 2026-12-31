@@ -227,24 +227,30 @@ class PlatformBaseUserManager(
         *,
         request: Optional[Request],
     ) -> Optional[models.UP]:
-        """Lock check → stale reset → password check → count or clear."""
-        session = self.user_db.session
+        """Lock check → stale reset → password check → count or clear.
+
+        Checks the password here rather than through the parent's ``authenticate``, which
+        writes an upgraded hash without looking at the row: a reset that landed during
+        the check would be undone. The guard decides with the row locked.
+        """
         guard = self.account_guard
-        await release_connection(session)
+        await release_connection(self.user_db.session)
         if await guard.begin_attempt(user.id, request=request) is GuardOutcome.LOCKED:
             logger.info("Login rejected for locked account user_id=%s", user.id)
             return None
 
-        result = await super().authenticate(credentials)
-        await release_connection(session)
-
+        correct, upgraded_hash = self.password_helper.verify_and_update(
+            credentials.password, user.hashed_password,  # type: ignore[attr-defined]
+        )
         outcome = await guard.record_password_attempt(
             user.id,
-            correct=result is not None,
+            correct=correct,
             finishes_login=True,
+            checked_user=user,
+            upgraded_hash=upgraded_hash,
             request=request,
         )
-        return result if outcome is GuardOutcome.ALLOWED else None
+        return user if outcome is GuardOutcome.ALLOWED else None
 
     async def send_password_reset_email(self, email: str, token: str) -> None:
         """Deliver the reset email. Every app overrides this (a conformance test checks)."""

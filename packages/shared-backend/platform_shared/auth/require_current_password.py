@@ -24,9 +24,12 @@ async def require_current_password(
 
     verified, _ = user_manager.password_helper.verify_and_update(password, user.hashed_password)
     outcome = await guard.record_password_attempt(
-        user.id, correct=verified, finishes_login=False, request=request,
+        user.id, correct=verified, finishes_login=False, checked_user=user, request=request,
     )
     if outcome is GuardOutcome.LOCKED:
         refuse_as_locked()
     if outcome is GuardOutcome.WRONG:
         raise HTTPException(status_code=403, detail="Incorrect password")
+    if outcome is GuardOutcome.STATE_CHANGED:
+        # What the auth dependency answers now that the caller's own session has ended.
+        raise HTTPException(status_code=401, detail="Unauthorized")
