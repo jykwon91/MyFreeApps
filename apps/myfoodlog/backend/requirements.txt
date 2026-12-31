@@ -64,7 +64,7 @@ email-validator==2.3.0
     #   fastapi-users
     #   myfoodlog-backend
     #   pydantic
-fastapi==0.169.1
+fastapi==0.170.1
     # via
     #   fastapi-users
     #   myfoodlog-backend
@@ -116,7 +116,7 @@ minio==7.2.20
     # via
     #   myfoodlog-backend
     #   platform-shared
-opentelemetry-api==1.45.3
+opentelemetry-api==1.46.2
     # via
     #   anthropic
     #   fastapi
