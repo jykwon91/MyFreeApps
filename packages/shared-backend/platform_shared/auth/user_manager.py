@@ -57,11 +57,13 @@ from fastapi_users import (
     models,
     schemas,
 )
+from sqlalchemy.exc import IntegrityError
 
 from platform_shared.auth.session_invalidation import session_cutoff_now
 from platform_shared.core.auth_events import AuthEventType
 from platform_shared.core.tracked_task import spawn_tracked
 from platform_shared.db.session import release_connection, unit_of_work_on_same_database
+from platform_shared.repositories import user_repo
 from platform_shared.services.account_guard_service import AccountGuardService
 from platform_shared.services.email_send_error import EmailSendError
 from platform_shared.services.email_service import EmailNotConfiguredError
@@ -93,7 +95,12 @@ class PlatformBaseUserManager(
         safe: bool = False,
         request: Optional[Request] = None,
     ) -> models.UP:
-        """Reserve the seeded platform-admin address from registration.
+        """Store the address in lowercase, and refuse the seeded platform-admin's.
+
+        Sign-in looks an address up without regard to case, while the unique index
+        compares it exactly: two sign-ups at once with different capitals would leave
+        two accounts, and neither could sign in. In lowercase the index refuses the
+        second, which then gets the answer any taken address gets.
 
         With open registration, whoever registers ``SEED_ADMIN_EMAIL``
         first would otherwise own the row the boot-time seed matches by
@@ -107,7 +114,14 @@ class PlatformBaseUserManager(
             getattr(user_create, "email", ""), self.seed_admin_email,
         ):
             raise exceptions.UserAlreadyExists()
-        return await super().create(user_create, safe=safe, request=request)
+        lowercased = user_create.model_copy(update={"email": user_create.email.lower()})
+        try:
+            return await super().create(lowercased, safe=safe, request=request)
+        except IntegrityError as exc:
+            if not user_repo.is_email_taken_error(exc, user_model=self.user_db.user_table):
+                raise
+            await self.user_db.session.rollback()
+            raise exceptions.UserAlreadyExists() from exc
 
     @property
     def account_guard(self) -> AccountGuardService:

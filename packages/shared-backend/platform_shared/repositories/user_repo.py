@@ -24,9 +24,11 @@ import uuid
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.permissions import Role
+from platform_shared.db.violated_constraint import violated_constraint_name
 
 
 async def get_by_id(
@@ -128,6 +130,15 @@ async def lock_by_email(
     """Return the user row with ``email``, locked until the transaction ends."""
     result = await db.execute(_locked_select(user_model).where(user_model.email == email))
     return result.scalar_one_or_none()
+
+
+def is_email_taken_error(exc: IntegrityError, *, user_model: Any) -> bool:
+    """Whether an insert failed because another user row already has that email."""
+    unique_on_email = {
+        index.name for index in user_model.__table__.indexes
+        if index.unique and [column.name for column in index.columns] == ["email"]
+    }
+    return violated_constraint_name(exc) in unique_on_email
 
 
 def _locked_select(user_model: Any) -> Any:
