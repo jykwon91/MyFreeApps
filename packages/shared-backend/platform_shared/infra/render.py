@@ -78,6 +78,12 @@ Boolean flags (optional, all default false/disabled when absent):
                                  expo-updates, ``runtimeVersion`` policy fingerprint,
                                  ``updates.url`` and the eas.json channels
                                  (test_conformance_mobile_release.py::TestMobileReleaseConfigured).
+  automated_mobile_update bool   True (default) to publish an update on its own after each
+                                 main commit that passed the app's mobile CI (workflow_run
+                                 trigger). False renders mobile-update-<slug>.yml with only
+                                 the manual trigger: use it until the first store build
+                                 exists, since the fingerprint gate refuses every automatic
+                                 run before then. Only with ``mobile_release: true``.
 
 Permissions-Policy (optional):
   permissions_policy_self  list[str]   Features to allow for the app's own origin.
@@ -143,6 +149,12 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from platform_shared.core.client_error_constants import CLIENT_ERROR_BODY_MAX_SIZE
 from platform_shared.core.tracked_task_constants import API_STOP_GRACE_PERIOD_SECONDS
+from platform_shared.infra.app_flags import (
+    has_automated_mobile_update,
+    has_mobile_release,
+    has_phone_sign_in,
+    is_mobile_app,
+)
 from platform_shared.infra.theme_bootstrap import render_index_html
 from platform_shared.infra.worker_healthcheck import normalize_worker_healthcheck
 from platform_shared.infra.worker_stop_grace_period import validate_worker_stop_grace_period
@@ -303,34 +315,6 @@ def has_rendered_ci(config: dict[str, Any]) -> bool:
     return enabled
 
 
-def is_mobile_app(config: dict[str, Any]) -> bool:
-    """Read the ``mobile`` flag. Absent means false; anything but a bool is a typo."""
-    enabled = config.get("mobile", False)
-    if not isinstance(enabled, bool):
-        raise ValueError(f"mobile must be true/false, got {enabled!r}")
-    return enabled
-
-
-def has_phone_sign_in(config: dict[str, Any]) -> bool:
-    """Whether the app's phone app signs in: ``mobile`` and ``mobile_sign_in``, which defaults to true."""
-    enabled = config.get("mobile_sign_in", True)
-    if not isinstance(enabled, bool):
-        raise ValueError(f"mobile_sign_in must be true/false, got {enabled!r}")
-    if "mobile_sign_in" in config and not is_mobile_app(config):
-        raise ValueError("mobile_sign_in is only for an app with mobile: true")
-    return is_mobile_app(config) and enabled
-
-
-def has_mobile_release(config: dict[str, Any]) -> bool:
-    """Read the ``mobile_release`` flag. Absent means false; it needs ``mobile: true``."""
-    enabled = config.get("mobile_release", False)
-    if not isinstance(enabled, bool):
-        raise ValueError(f"mobile_release must be true/false, got {enabled!r}")
-    if enabled and not is_mobile_app(config):
-        raise ValueError("mobile_release is only for an app with mobile: true")
-    return enabled
-
-
 def _load_app_config(repo_root: Path, app_slug: str) -> dict[str, Any]:
     path = repo_root / "apps" / app_slug / "app.yaml"
     if not path.exists():
@@ -399,6 +383,7 @@ def render_app(repo_root: Path, app_slug: str, *, write: bool) -> dict[str, tupl
     # Apps that mount the shared ``POST /errors`` get its own body cap at the edge.
     ctx["has_client_errors"] = (repo_root / "apps" / app_slug / "backend" / "app" / "api" / "client_errors.py").is_file()
     ctx["client_errors_body_max_size"] = CLIENT_ERROR_BODY_MAX_SIZE
+    ctx["automated_mobile_update"] = has_automated_mobile_update(ctx)
 
     env = Environment(
         loader=FileSystemLoader(str(repo_root / "infra" / "templates")),

@@ -128,7 +128,9 @@ device.
 refuses when the native fingerprint differs from the store build; `mobile-release-<slug>.yml` is the manual
 store build and submit (both from main only, in the `mobile-update`/`mobile-release` GitHub environments, with
 eas-cli from `infra/eas-cli`'s own lockfile). The app also needs expo-updates, `runtimeVersion` policy `fingerprint` and the
-eas.json channels (`test_conformance_mobile_release.py` checks them). Setup and operator steps: `apps/myquicklist/CLAUDE.md`.
+eas.json channels (`test_conformance_mobile_release.py` checks them). `automated_mobile_update: false` renders the OTA workflow with only its manual trigger, for an app with
+no store build yet (the fingerprint gate refuses every automatic run until then); leave it out (default true) once the
+first build is submitted. Setup and operator steps: `apps/myquicklist/CLAUDE.md`.
 
 An app with a mobile version keeps its API types and endpoints in `apps/<slug>/api-client`, shared by its web and mobile code and held to the same platform-neutral rules as `@platform/core`. The render step copies it into the web image when `package.json` is present.
 
