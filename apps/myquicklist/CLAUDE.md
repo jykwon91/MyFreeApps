@@ -313,6 +313,50 @@ database layout 2): a phone that has migrated and runs older JS (a rollback, rep
 expo-updates falling back to the store build's embedded bundle after a launch crash) can't open the outbox,
 so offline saving stops until a newer update arrives. Online saves still work, and no queued note is lost.
 
+## Widgets, Control Center control and deep links (iOS, 1.1)
+
+Native iOS targets come from `@bacons/apple-targets` (a plugin in `mobile/app.json`; `ios.appleTeamId` is the
+owner's team, the same as MyBookkeeper's). `mobile/targets/widget/` is a SwiftUI WidgetKit extension, bundle id
+`org.myfreeapps.myquicklist.widget`, deployment target iOS 17:
+
+- **Home Screen:** small tile "Jot it down…" (kind `JotWidget`); medium (`QuickLinksWidget`, an
+  `AppIntentConfiguration`): the "Jot it down…" bar plus three buttons, a list named in the widget's settings
+  (free text, default Groceries, a literal in `QuickLinksWidget.swift` that must equal `WidgetCopy.defaultList`),
+  Lists and Search. **Lock Screen:** accessoryCircular, Rectangular and Inline, all open Capture.
+  **Control Center / Action button:** `JotControl`, iOS 18 and later (`#available`), opens Capture.
+- A widget holds no user data (no counts, no note text) and never opens the website; it only opens
+  `myquicklist://` links. `mobile/app/+native-intent.ts` (via `src/utils/routeForSystemPath.ts`) is the only
+  place a link becomes a route: `capture` -> `/?focus=1`, `lists` -> `/lists`, `lists?list=<id>`,
+  `lists?name=<list name>` and `lists?search=1` -> `/lists?focus=search`. Anything else, `delete-account` and every
+  other route included, lands on `/`. Capture and Lists read `focus`/`name` from the route and clear it
+  (`useCaptureLinkFocus`, `useListLinks`); a link never clears a draft, and the cursor goes to its end. A name no
+  list has shows the toast "Couldn't find that list." and stays on Lists. A link is never stored and replayed after
+  sign-in: signed out, the guarded stack shows sign-in and the link is dropped.
+- `mobile/fingerprint.config.js` makes `targets/` part of the native fingerprint, so a Swift-only edit changes the
+  runtime version (the default fingerprint doesn't read it). `test_conformance_mobile_native.py` fails without it, and
+  `test_conformance_phone_apps.py` reads every URL in `targets/**/*.swift` against `src/constants/widgetLinks.ts`.
+  No CI compiles the Swift: `expo prebuild` is not run there; build it as below.
+
+Run and test (iOS simulator only): claim the simulator
+(`scripts/agent/device-lock.py claim ios <name> ...`), then from `apps/myquicklist/mobile`
+`npx expo run:ios --device <UDID>` (Debug; `--configuration Release --no-bundler` against a TLS backend for a
+build with its JS embedded, which is what cold-start tests need). Long-press the Home Screen > + > QuickList
+for the widgets; Edit Widget sets the list. Links: `xcrun simctl openurl <UDID> myquicklist://capture`
+(also `lists`, `lists?name=Groceries`, `lists?search=1`, `delete-account` to see it land on Capture), on a
+killed app (`simctl terminate`) and a running one. Jest: `routeForSystemPath.test.ts`, `widgetLinks.test.tsx`.
+
+**Native-release steps (the 1.1 store build).** Adding the widget changes the fingerprint, so the OTA workflow
+refuses JS updates for 1.0 builds from the moment this is on main, and publishes again once the 1.1 binary is the
+newest finished store build. Merge it only after 1.0 is approved. Then:
+
+1. One-time, interactive: `$EAS credentials --platform ios` for the new bundle id
+   `org.myfreeapps.myquicklist.widget` (create or reuse its provisioning profile; it shares the team's
+   distribution certificate). The release workflow passes `--freeze-credentials`, so without this the build fails
+   at signing. The app's own profile is unaffected: no App Group or other capability was added.
+2. Run "Release MyQuickList app", as for any native change, then check the build's `runtime.version` as above.
+3. A Control Center control and Lock Screen widgets can't be checked on the simulator's Lock Screen alone: after
+   TestFlight installs it, add each once on a real iPhone.
+
 ## Review account (App Store review)
 
 Apple's reviewers sign in with a throwaway non-superuser account made by the CLI on the server. It is

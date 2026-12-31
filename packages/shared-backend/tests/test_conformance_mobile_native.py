@@ -282,3 +282,42 @@ class TestMetroCacheRootBehaviour:
         first, second = self._roots(real, link)
         assert first == second
         assert "metro-cache-by-root" in first
+
+
+_APPLE_TARGETS_PLUGIN = "@bacons/apple-targets"
+
+
+def _apple_target_mobiles() -> list[Path]:
+    """Phone apps whose app.json adds native iOS targets (widgets, extensions)."""
+    return [
+        mobile
+        for mobile in sorted(_REPO_ROOT.glob("apps/*/mobile"))
+        if _APPLE_TARGETS_PLUGIN in json.loads((mobile / "app.json").read_text(encoding="utf-8"))["expo"].get("plugins", [])
+    ]
+
+
+class TestAppleTargetsChangeTheFingerprint:
+    """The runtime version is the native fingerprint, and a widget's Swift is native code the default fingerprint
+    doesn't read: edit only a .swift file and the store build and the over-the-air update would still agree, so
+    an update would reach a binary whose widget code differs. Hence `targets` is a fingerprint source."""
+
+    def test_there_are_apps_with_targets_to_check(self) -> None:
+        assert _apple_target_mobiles(), "No phone app uses @bacons/apple-targets, so the checks below would pass on nothing."
+
+    @pytest.mark.parametrize("mobile", _apple_target_mobiles(), ids=lambda path: path.relative_to(_REPO_ROOT).as_posix())
+    def test_fingerprint_config_hashes_the_targets_folder(self, mobile: Path) -> None:
+        config = mobile / "fingerprint.config.js"
+        assert config.is_file(), f"{config.relative_to(_REPO_ROOT).as_posix()} is missing: add an extraSources dir for `targets`."
+        text = config.read_text(encoding="utf-8")
+        assert re.search(r"""type:\s*["']dir["'][^}]*filePath:\s*["']targets["']""", text), (
+            f"{config.relative_to(_REPO_ROOT).as_posix()} must list {{ type: 'dir', filePath: 'targets' }} in extraSources."
+        )
+
+    @pytest.mark.parametrize("mobile", _apple_target_mobiles(), ids=lambda path: path.relative_to(_REPO_ROOT).as_posix())
+    def test_every_target_has_its_config_and_a_team(self, mobile: Path) -> None:
+        expo = json.loads((mobile / "app.json").read_text(encoding="utf-8"))["expo"]
+        assert re.fullmatch(r"[A-Z0-9]{10}", expo["ios"].get("appleTeamId", "")), "app.json needs ios.appleTeamId."
+        targets = [folder for folder in sorted((mobile / "targets").iterdir()) if folder.is_dir()]
+        assert targets, f"{mobile.relative_to(_REPO_ROOT).as_posix()}/targets has no target folder."
+        for folder in targets:
+            assert (folder / "expo-target.config.js").is_file(), f"{folder.relative_to(_REPO_ROOT).as_posix()} has no expo-target.config.js."

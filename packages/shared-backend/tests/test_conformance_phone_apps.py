@@ -1,6 +1,7 @@
 """Conformance: rules for phone-app source (own website, dialogs, picked documents, captcha, two-step errors)."""
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -111,6 +112,100 @@ class TestPhoneAppsNeverOpenTheirOwnWebsite:
             if hits:
                 found[path.relative_to(_REPO_ROOT).as_posix()] = hits
         assert not found, f"{found}: {self._RULE}"
+
+
+# A URL written as a Swift string: its scheme, then what follows up to the closing quote.
+_SWIFT_URL = re.compile(r'"([A-Za-z][A-Za-z0-9+.-]*)://([^"\s]*)"')
+_SWIFT_QUERY_KEY = re.compile(r"[?&]([A-Za-z0-9_]+)=")
+_SWIFT_WEB_URL = re.compile(r"https?://|WEB_BASE_URL|webBaseUrl", re.IGNORECASE)
+_TS_CONSTANT_BLOCK = r"export const {name} = \{{(.*?)\}} as const;"
+
+
+def _swift_targets(mobile: Path) -> list[Path]:
+    return sorted((mobile / "targets").rglob("*.swift")) if (mobile / "targets").is_dir() else []
+
+
+def _link_vocabulary(mobile: Path, name: str) -> set[str]:
+    """The values of one `as const` block in src/constants/widgetLinks.ts (the routes or params +native-intent allows)."""
+    source = (mobile / "src" / "constants" / "widgetLinks.ts").read_text(encoding="utf-8")
+    block = re.search(_TS_CONSTANT_BLOCK.format(name=name), source, re.DOTALL)
+    assert block, f"widgetLinks.ts has no `{name}` block."
+    return set(re.findall(r':\s*"([^"]+)"', block.group(1)))
+
+
+def _swift_link_problems(source: str, scheme: str, routes: set[str], params: set[str]) -> list[str]:
+    problems = [f"web URL: {m.group(0)}" for m in _SWIFT_WEB_URL.finditer(source)]
+    for match in _SWIFT_URL.finditer(source):
+        if match.group(1) != scheme:
+            problems.append(f"scheme {match.group(1)}://")
+            continue
+        rest = match.group(2)
+        route = re.split(r"[/?#]", rest, maxsplit=1)[0]
+        if route not in routes:
+            problems.append(f"route {route!r}")
+        problems.extend(f"query key {key!r}" for key in _SWIFT_QUERY_KEY.findall(rest) if key not in params)
+    return problems
+
+
+class TestWidgetsOnlyOpenTheAppsOwnLinks:
+    """A widget or control never opens the website, and only opens the app's own scheme with the routes and keys
+    app/+native-intent lets through (anything else would land on Capture anyway). No Swift is compiled in CI, so
+    this reads the .swift files in targets/ against src/constants/widgetLinks.ts."""
+
+    _MOBILES = [mobile for mobile in (_REPO_ROOT.joinpath(*parts) for parts in _PHONE_APP_MOBILE_DIRS) if _swift_targets(mobile)]
+    _ROUTES = {"capture", "lists"}
+    _PARAMS = {"list", "name", "search"}
+
+    def test_there_is_widget_code_to_check(self) -> None:
+        assert self._MOBILES, "No phone app has Swift under targets/, so the checks below would pass on nothing."
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            'URL(string: "https://myquicklist.myfreeapps.org/lists")!',
+            'URL(string: "http://example.com")',
+            'URL(string: "otherapp://capture")!',
+            'URL(string: "myquicklist://delete-account")!',
+            'URL(string: "myquicklist://lists?text=hello")!',
+            'URL(string: "myquicklist://capture?note=\\(draft)")!',
+            "let base = WEB_BASE_URL",
+        ],
+    )
+    def test_the_scan_recognises_what_it_forbids(self, source: str) -> None:
+        assert _swift_link_problems(source, "myquicklist", self._ROUTES, self._PARAMS), source
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            'URL(string: "myquicklist://capture")!',
+            'URL(string: "myquicklist://lists?search=1")!',
+            'URL(string: "myquicklist://lists?name=\\(encoded)")',
+            'Text("Jot it down…")',
+        ],
+    )
+    def test_the_scan_leaves_the_widgets_links_alone(self, source: str) -> None:
+        assert not _swift_link_problems(source, "myquicklist", self._ROUTES, self._PARAMS), source
+
+    @pytest.mark.parametrize("mobile", _MOBILES, ids=lambda path: path.relative_to(_REPO_ROOT).as_posix())
+    def test_the_vocabulary_is_what_the_scan_assumes(self, mobile: Path) -> None:
+        assert _link_vocabulary(mobile, "LINK_ROUTE") == self._ROUTES
+        assert _link_vocabulary(mobile, "LINK_PARAM") == self._PARAMS
+
+    @pytest.mark.parametrize("mobile", _MOBILES, ids=lambda path: path.relative_to(_REPO_ROOT).as_posix())
+    def test_no_swift_link_leaves_the_apps_own_routes(self, mobile: Path) -> None:
+        scheme = json.loads((mobile / "app.json").read_text(encoding="utf-8"))["expo"]["scheme"]
+        routes, params = _link_vocabulary(mobile, "LINK_ROUTE"), _link_vocabulary(mobile, "LINK_PARAM")
+        found = {
+            path.relative_to(_REPO_ROOT).as_posix(): problems
+            for path in _swift_targets(mobile)
+            if (problems := _swift_link_problems(path.read_text(encoding="utf-8"), scheme, routes, params))
+        }
+        assert not found, f"{found}: a widget may only open {scheme}:// links the app routes allow, never the website."
+
+    @pytest.mark.parametrize("mobile", _MOBILES, ids=lambda path: path.relative_to(_REPO_ROOT).as_posix())
+    def test_the_app_routes_system_links_through_native_intent(self, mobile: Path) -> None:
+        assert (mobile / "app" / "+native-intent.ts").is_file(), "widget links need app/+native-intent.ts to refuse every other path."
+
 
 
 # The count kept back until a value nears its limit (the website's), or a call asking for that mode.

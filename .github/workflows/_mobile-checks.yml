@@ -102,3 +102,11 @@ jobs:
         if: ${{ inputs.expo-app }}
         working-directory: ${{ inputs.project }}
         run: npm run export
+
+      - name: Prebuild the iOS project (native targets)
+        # An app with widgets or extensions (targets/, from @bacons/apple-targets) gets its Xcode project
+        # generated here, so a broken target config or plugin fails the pull request. This does not compile
+        # the Swift: no job here has Xcode. --no-install skips CocoaPods, which needs macOS.
+        if: ${{ inputs.expo-app && hashFiles(format('{0}/targets/**', inputs.project)) != '' }}
+        working-directory: ${{ inputs.project }}
+        run: npx expo prebuild --platform ios --no-install

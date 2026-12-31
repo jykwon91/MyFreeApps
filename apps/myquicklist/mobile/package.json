@@ -12,6 +12,7 @@
     "export": "expo export --platform ios --platform android"
   },
   "dependencies": {
+    "@bacons/apple-targets": "^5.0.0",
     "@myquicklist/api-client": "*",
     "@platform/core": "*",
     "@platform/mobile": "*",
