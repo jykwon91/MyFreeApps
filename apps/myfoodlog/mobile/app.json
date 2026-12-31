@@ -26,6 +26,10 @@
     },
     "android": {
       "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "package": "org.myfreeapps.myfoodlog"
     },
     "plugins": [
@@ -69,7 +73,7 @@
         "expo-speech-recognition",
         {
           "microphonePermission": "MyFoodLog uses the microphone while you record a voice memo about a dish. It listens only until you stop or the time limit passes.",
-          "speechRecognitionPermission": "Your iPhone turns your voice memo into text on the iPhone itself, so MyFoodLog can find the dishes you mention. MyFoodLog never receives or stores your audio."
+          "speechRecognitionPermission": "Your iPhone turns your voice memo into text so MyFoodLog can find the dishes you mention. It does this on the iPhone when it can; otherwise Apple does it. MyFoodLog never receives or stores your audio."
         }
       ],
       [

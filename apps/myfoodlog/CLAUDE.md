@@ -162,6 +162,18 @@ hashes `mobile/targets/` (native extension targets) into the native fingerprint 
 change there needs a new binary. A new native module, plugin option or permission string changes the
 fingerprint: ship it with a store build, never over the air.
 
+**Speech and privacy.** The app's rule is that a voice memo's audio never leaves the phone. The
+`speechRecognitionPermission` string is frozen in the binary and is worded accordingly (on the iPhone when it
+can, otherwise Apple's speech service; MyFoodLog never receives the audio), but the plugin does not enforce
+on-device recognition: that is a per-call option. The voice feature must pass `requiresOnDeviceRecognition: true`
+from one constant, with a test that fails if a call site omits it.
+
+**iOS first.** Android has no background location (`isAndroidBackgroundLocationEnabled` is false), so a
+geofence nudge works on iOS only. `react-native-maps` uses Apple Maps on iOS; Android would need a Google Maps
+API key, so any map view is guarded by platform and Android renders a list-only fallback (the Places tab is a
+placeholder until then). The unneeded `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` permissions that
+expo-file-system adds are removed through `android.blockedPermissions` in `mobile/app.json`.
+
 The phone release workflows (`mobile_release: true`) work as MyQuickList's: see `apps/myquicklist/CLAUDE.md`
 ("Phone releases") for the operator setup. The EAS project is linked in `app.json`; the store build needs
 `submit.production.ios.ascAppId` in `eas.json` once the app exists in App Store Connect.
