@@ -1,4 +1,4 @@
-import { reportClientError, watchNetwork } from "@platform/mobile";
+import { errorName, isForeground, reportClientError, watchNetwork } from "@platform/mobile";
 import { ENQUEUE_RESULT, ENTRY_OUTBOX_KIND, OUTBOX_LIMIT, OUTBOX_SYNCING_WAIT_MS } from "@myquicklist/api-client/constants/outbox";
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import type { EnqueueResult } from "@myquicklist/api-client/types/outbox/enqueue-result";
@@ -21,8 +21,6 @@ import { SHARED_INBOX_ERROR } from "../../constants/sharedInbox";
 import { session } from "../../lib/session";
 import type { AppDispatch } from "../../lib/store";
 import type { Outbox } from "../../types/Outbox";
-import { errorName } from "../../utils/errorName";
-import { isForeground } from "../../utils/isForeground";
 import { outboxAccount, signedInAccount } from "../../utils/outboxAccount";
 import { clearSharedInbox, importSharedInbox } from "./importSharedInbox";
 import { sendCaptureWith } from "./sendCapture";
