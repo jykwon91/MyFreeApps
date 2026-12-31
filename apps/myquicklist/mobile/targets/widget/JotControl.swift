@@ -1,4 +1,3 @@
-import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -7,11 +6,11 @@ import WidgetKit
 struct JotControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: "JotControl") {
-      ControlWidgetButton(action: OpenURLIntent(WidgetLink.capture)) {
+      ControlWidgetButton(action: JotNoteIntent()) {
         Label(WidgetCopy.jotLabel, systemImage: "square.and.pencil")
       }
     }
-    .displayName("Jot a note")
-    .description("Opens QuickList ready for a note.")
+    .displayName(LocalizedStringResource(stringLiteral: WidgetCopy.jotLabel))
+    .description(LocalizedStringResource(stringLiteral: WidgetCopy.controlDescription))
   }
 }

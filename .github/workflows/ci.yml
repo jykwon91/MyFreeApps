@@ -169,10 +169,7 @@ jobs:
           # eslint, jest and @expo/fingerprint (dev and CI tooling); the fix is 11.0.8. Also #1489.
           # GHSA-rr9w-vmjp-9cg9 (pillow ImageMath): affects <= 13.0.0, the latest release, so there is
           # nothing to upgrade to. Nothing in the repo uses PIL.ImageMath. Tracked in #3370.
-          # GHSA-qxr8-q827-836c and GHSA-ph72-6qx5-m2gq (glob 13.0.7): no patched release exists. Reached
-          # only through @bacons/apple-targets' @expo/config, which runs in `expo prebuild` (developer and
-          # CI tooling) over the repo's own files. Tracked in #3624.
-          allow-ghsas: GHSA-wj6h-64fc-37mp, GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, GHSA-rr9w-vmjp-9cg9, GHSA-qxr8-q827-836c, GHSA-ph72-6qx5-m2gq
+          allow-ghsas: GHSA-wj6h-64fc-37mp, GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, GHSA-rr9w-vmjp-9cg9
 
   # Only the languages whose files changed; the full scan of both stays on push to main
   # and the weekly schedule (codeql.yml). `[]` is the only skip: an empty output runs both.

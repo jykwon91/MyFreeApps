@@ -321,12 +321,12 @@ owner's team, the same as MyBookkeeper's). `mobile/targets/widget/` is a SwiftUI
 
 - **Home Screen:** small tile "Jot it down…" (kind `JotWidget`); medium (`QuickLinksWidget`, an
   `AppIntentConfiguration`): the "Jot it down…" bar plus three buttons, a list named in the widget's settings
-  (free text, default Groceries, a literal in `QuickLinksWidget.swift` that must equal `WidgetCopy.defaultList`),
+  (free text, default Groceries, a literal in `QuickLinksIntent.swift` that must equal `WidgetCopy.defaultList`),
   Lists and Search. **Lock Screen:** accessoryCircular, Rectangular and Inline, all open Capture.
   **Control Center / Action button:** `JotControl`, iOS 18 and later (`#available`), opens Capture.
 - A widget holds no user data (no counts, no note text) and never opens the website; it only opens
   `myquicklist://` links. `mobile/app/+native-intent.ts` (via `src/utils/routeForSystemPath.ts`) is the only
-  place a link becomes a route: `capture` -> `/?focus=1`, `lists` -> `/lists`, `lists?list=<id>`,
+  place a link becomes a route: `capture` -> `/?focus=1`, `lists` -> `/lists`,
   `lists?name=<list name>` and `lists?search=1` -> `/lists?focus=search`. Anything else, `delete-account` and every
   other route included, lands on `/`. Capture and Lists read `focus`/`name` from the route and clear it
   (`useCaptureLinkFocus`, `useListLinks`); a link never clears a draft, and the cursor goes to its end. A name no
@@ -335,7 +335,13 @@ owner's team, the same as MyBookkeeper's). `mobile/targets/widget/` is a SwiftUI
 - `mobile/fingerprint.config.js` makes `targets/` part of the native fingerprint, so a Swift-only edit changes the
   runtime version (the default fingerprint doesn't read it). `test_conformance_mobile_native.py` fails without it, and
   `test_conformance_phone_apps.py` reads every URL in `targets/**/*.swift` against `src/constants/widgetLinks.ts`.
-  No CI compiles the Swift: `expo prebuild` is not run there; build it as below.
+  CI runs `expo prebuild --platform ios --no-install` (`_mobile-checks.yml`), which proves the targets generate into the
+  Xcode project; it does not compile the Swift, so build it as below. `WidgetLink.swift` is the only file that builds
+  URLs, the Control Center control runs `JotNoteIntent` (an `OpenURLIntent` result), and the Swift default list must
+  equal `WidgetCopy.defaultList` (the conformance test checks all three).
+  Root `package.json` overrides `glob` to `^15.0.5` for `@bacons/apple-targets@5.0.0` (and its `@xmldom/xmldom` and
+  `uuid` under `@bacons/xcode`): the copies it pulls in have advisories, and the dependency review refuses them.
+  The `5.0.0` pin is deliberate: an unversioned key does not reach the nested copies; move it with the plugin.
 
 Run and test (iOS simulator only): claim the simulator
 (`scripts/agent/device-lock.py claim ios <name> ...`), then from `apps/myquicklist/mobile`

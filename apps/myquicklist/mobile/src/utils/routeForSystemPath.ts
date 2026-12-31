@@ -3,7 +3,6 @@ import {
   FOCUS_CAPTURE,
   FOCUS_PARAM,
   FOCUS_SEARCH,
-  LINK_ID_PATTERN,
   LINK_NAME_MAX_LENGTH,
   LINK_PARAM,
   LINK_ROUTE,
@@ -43,8 +42,6 @@ function withParams(route: string, params: Record<string, string>): string {
 
 function listsRoute(query: Map<string, string>): string {
   if (query.get(LINK_PARAM.search) === LINK_SEARCH_ON) return withParams(APP_ROUTE.lists, { [FOCUS_PARAM]: FOCUS_SEARCH });
-  const id = query.get(LINK_PARAM.list);
-  if (id !== undefined && LINK_ID_PATTERN.test(id)) return withParams(APP_ROUTE.lists, { [LINK_PARAM.list]: id });
   const name = (query.get(LINK_PARAM.name) ?? "").replace(CONTROL_CHARACTERS, "").trim().slice(0, LINK_NAME_MAX_LENGTH);
   return name === "" ? APP_ROUTE.lists : withParams(APP_ROUTE.lists, { [NAME_ROUTE_PARAM]: name });
 }
