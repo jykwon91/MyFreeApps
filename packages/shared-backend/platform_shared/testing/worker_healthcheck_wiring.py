@@ -20,7 +20,7 @@ def assert_worker_healthcheck_matches_constants(
     """Fail unless ``worker_name``'s app.yaml healthcheck matches the ``HEARTBEAT_PATH``
     and ``HEARTBEAT_MAX_AGE_SECONDS`` of the module ``constants`` its code reads."""
     heartbeat_path: Path = constants.HEARTBEAT_PATH
-    max_age_seconds: float = constants.HEARTBEAT_MAX_AGE_SECONDS
+    max_age_seconds: int = constants.HEARTBEAT_MAX_AGE_SECONDS
     workers = {w["name"]: w for w in yaml.safe_load(app_yaml.read_text())["workers"]}
     declared = normalize_worker_healthcheck(worker_name, workers[worker_name]["healthcheck"])
     assert declared["heartbeat_path"] == str(heartbeat_path), (
