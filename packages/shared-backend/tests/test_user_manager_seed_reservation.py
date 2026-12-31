@@ -6,11 +6,10 @@ side — the address can never be claimed through public registration at all.
 """
 from __future__ import annotations
 
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from fastapi_users import BaseUserManager, exceptions
+from fastapi_users import BaseUserManager, exceptions, schemas
 
 from platform_shared.auth.user_manager import PlatformBaseUserManager
 
@@ -27,8 +26,8 @@ class _UnreservedManager(PlatformBaseUserManager):
     # seed_admin_email left at the "" default — nothing reserved
 
 
-def _user_create(email: str) -> SimpleNamespace:
-    return SimpleNamespace(email=email, password="a-long-enough-password")
+def _user_create(email: str) -> schemas.BaseUserCreate:
+    return schemas.BaseUserCreate(email=email, password="a-long-enough-password")
 
 
 @pytest.mark.asyncio
@@ -52,9 +51,10 @@ async def test_other_emails_pass_through_to_parent_create():
     with patch.object(
         BaseUserManager, "create", new=AsyncMock(return_value=sentinel),
     ) as parent_create:
-        result = await manager.create(_user_create("someone@example.com"))
+        result = await manager.create(_user_create("Someone@example.com"))
     assert result is sentinel
     parent_create.assert_awaited_once()
+    assert parent_create.await_args.args[0].email == "someone@example.com"
 
 
 @pytest.mark.asyncio
