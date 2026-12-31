@@ -209,6 +209,23 @@ rest. So notes can reach the server out of the order they were jotted, by design
 `captured_at`, and the server lists by `captured_at DESC, id DESC`, so they show in jotting order. Retry-After is read by `@platform/core/utils/retryAfterSeconds` and waited at most an hour; the
 table's layout is `PRAGMA user_version` 1.
 
+## Shared inbox (notes from the Share extension)
+
+The Share extension (a later native release) writes one JSON file per note into the App Group container
+(`group.org.myfreeapps.myquicklist`): `inbox/tmp/`, then a rename into `inbox/v1/`. A file is
+`{v, client_id, captured_at, ownerId, text}`; it holds no token and calls no API. The app imports them at the start
+of every outbox drain (`features/outbox/importSharedInbox.ts`; `sharedInbox.ts` is the only module that touches the
+container, through the `SharedInboxStorage` adapter, and is null until the build has the App Group). Each file is
+re-validated in JS (`parseSharedCapture.ts`, one reader per `v`; keep every version a shipped extension wrote), its
+control characters stripped, then added to the outbox and only then deleted: a crash between loses nothing and
+doubles nothing (the outbox ignores a known `client_id`). An unreadable file stays, a full outbox leaves the rest, an
+unknown `v` stays for a newer app, and one that can never be read is deleted. Reports carry a code, never a note's words.
+
+`ownerId` is a random id the app writes into the container (`owner-id`) on the first import after a sign-in, not the
+email. A file under any other id is deleted. Signing out, deleting the account and `onAccountLeft` (the backstop, since
+the delete screen ignores a failed clear) delete the id first and then the files, so a note written during the clear is
+dropped, never adopted. A session the server ended clears nothing, and nothing is imported while signed out.
+
 ## Phone releases (`mobile_release: true`)
 
 Installed store copies (TestFlight / App Store) get merged changes two ways, from workflows rendered
