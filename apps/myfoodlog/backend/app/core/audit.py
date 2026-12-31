@@ -12,12 +12,14 @@ Misspellings silently disable masking and leak plaintext into audit_logs.
 from platform_shared.core.audit import current_user_id
 from platform_shared.core.audit_config import AuditConfig
 
-# Sensitive-field allowlist -- generic auth secrets from the shared User model.
+# Sensitive-field allowlist -- generic auth secrets from the shared User model, and the owner's private
+# free text about a visit (the audit log keeps who changed a row, never what the owner wrote).
 # Add domain-specific PII column names here as new tables come online.
 APP_SENSITIVE_FIELDS: frozenset[str] = frozenset({
     "hashed_password",
     "totp_secret",
     "totp_recovery_codes",
+    "notes",
 })
 
 # Skip-tables -- high-volume / secret-bearing tables we don't audit.

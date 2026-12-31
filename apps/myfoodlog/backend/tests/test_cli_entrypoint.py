@@ -17,5 +17,5 @@ def test_python_dash_m_app_cli_help_lists_the_commands() -> None:
     )
 
     assert result.returncode == 0, result.stderr
-    assert "Available commands" in result.stdout
-    assert "seed-operator" in result.stdout
+    for command in ("create-review-user", "seed-operator", "sweep-media"):
+        assert command in result.stdout

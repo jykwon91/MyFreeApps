@@ -12,6 +12,7 @@ primitives never need to be re-added if this app ever becomes multi-user.
 """
 
 from platform_shared.core.settings import BaseAppSettings
+from pydantic import Field
 
 
 class Settings(BaseAppSettings):
@@ -42,6 +43,17 @@ class Settings(BaseAppSettings):
     # When true, /api/_test/* endpoints are mounted (rate-limit reset).
     # ------------------------------------------------------------------
     app_enable_test_helpers: bool = False
+
+    # ------------------------------------------------------------------
+    # Daily caps per user, counted in the database (daily_usage_counters, one row per
+    # bucket per UTC day). Review accounts (``review_account`` rows, made only by the
+    # CLI) get the lower cap. ``places`` is OpenStreetMap lookups (nearby + search),
+    # ``extract`` is dish-extraction calls to Claude.
+    # ------------------------------------------------------------------
+    daily_places_cap: int = Field(default=200, ge=1)
+    daily_extract_cap: int = Field(default=100, ge=1)
+    review_user_daily_places_cap: int = Field(default=25, ge=1)
+    review_user_daily_extract_cap: int = Field(default=10, ge=1)
 
     # ------------------------------------------------------------------
     # Per-IP login throttle

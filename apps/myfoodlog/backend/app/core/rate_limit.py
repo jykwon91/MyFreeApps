@@ -24,6 +24,7 @@ from platform_shared.core.health_limit_constants import HEALTH_CHECK_WINDOW_SECO
 from platform_shared.core.rate_limit import (
     ClientNetworkLimiter,
     RateLimiter,
+    check_user_rate_limit,
     make_check_account_not_locked,
     make_check_client_network_limit,
     make_check_password_reset_limits,
@@ -33,8 +34,22 @@ from platform_shared.core.rate_limit import (
 )
 from platform_shared.services.turnstile_service import verify_turnstile_token
 
+from app.core.auth import current_active_user
 from app.core.config import settings
+from app.core.food_log_constants import (
+    EXPORT_ATTEMPTS_PER_USER,
+    EXPORT_WINDOW_SECONDS,
+    LOOKUP_ATTEMPTS_PER_USER,
+    LOOKUP_WINDOW_SECONDS,
+    READ_ATTEMPTS_PER_USER,
+    READ_WINDOW_SECONDS,
+    UPLOAD_ATTEMPTS_PER_USER,
+    UPLOAD_WINDOW_SECONDS,
+    WRITE_ATTEMPTS_PER_USER,
+    WRITE_WINDOW_SECONDS,
+)
 from app.db.session import get_db
+from app.models.user.user import User
 # Case-insensitive like fastapi-users, or changing one letter's case gets past the lock check.
 from app.repositories.user.user_repo import get_by_email_ci as get_user_by_email
 
@@ -72,6 +87,40 @@ login_limiter = ClientNetworkLimiter(
 
 # Mirrors MJH's totp_limiter (20 / 300s).
 totp_limiter = ClientNetworkLimiter(max_attempts=20, window_seconds=300)
+
+
+# ---------------------------------------------------------------------------
+# Signed-in routes (keyed by user id: bearer-gated, see check_user_rate_limit)
+# ---------------------------------------------------------------------------
+
+write_limiter = RateLimiter(max_attempts=WRITE_ATTEMPTS_PER_USER, window_seconds=WRITE_WINDOW_SECONDS)
+read_limiter = RateLimiter(max_attempts=READ_ATTEMPTS_PER_USER, window_seconds=READ_WINDOW_SECONDS)
+# Each lookup may reach OpenStreetMap; the daily cap in the database is the hard bound, this stops a loop.
+lookup_limiter = RateLimiter(max_attempts=LOOKUP_ATTEMPTS_PER_USER, window_seconds=LOOKUP_WINDOW_SECONDS)
+# Each export reads every row and, as a zip, every photo from storage.
+export_limiter = RateLimiter(max_attempts=EXPORT_ATTEMPTS_PER_USER, window_seconds=EXPORT_WINDOW_SECONDS)
+# Each upload decodes and re-encodes an image.
+upload_limiter = RateLimiter(max_attempts=UPLOAD_ATTEMPTS_PER_USER, window_seconds=UPLOAD_WINDOW_SECONDS)
+
+
+async def check_write_rate_limit(user: User = Depends(current_active_user)) -> None:
+    check_user_rate_limit(user.id, write_limiter)
+
+
+async def check_read_rate_limit(user: User = Depends(current_active_user)) -> None:
+    check_user_rate_limit(user.id, read_limiter)
+
+
+async def check_lookup_rate_limit(user: User = Depends(current_active_user)) -> None:
+    check_user_rate_limit(user.id, lookup_limiter)
+
+
+async def check_export_rate_limit(user: User = Depends(current_active_user)) -> None:
+    check_user_rate_limit(user.id, export_limiter)
+
+
+async def check_upload_rate_limit(user: User = Depends(current_active_user)) -> None:
+    check_user_rate_limit(user.id, upload_limiter)
 
 
 # ---------------------------------------------------------------------------

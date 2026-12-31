@@ -20,11 +20,12 @@ from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
 from platform_shared.core.openapi import docs_kwargs
+from platform_shared.services.daily_usage_prune_service import build_daily_usage_prune_hook
 from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 
-from app.api import account, admin, client_errors, health, mobile_auth, totp
+from app.api import account, admin, client_errors, dishes, health, media, mobile_auth, places, search, totp, visits
 from app.core.version import GIT_COMMIT
 from app.core.audit import AUDIT_CONFIG
 from app.core.auth import auth_backend, fastapi_users
@@ -39,7 +40,11 @@ from app.core.rate_limit import (
     require_turnstile,
 )
 from app.schemas.user.user_base import UserCreate, UserRead, UserUpdate  # noqa: F401
+from app.db.session import unit_of_work
+from app.services.food_log import media_sweep_service
+from app.services.osm.osm_http_client import close_osm_http
 from app.services.storage.bucket_initializer import ensure_bucket
+from app.services.user import account_service
 from app.services.system.admin_user_service_factory import shared_admin_user_service
 from app.services.user.seed_user_service import (
     SeedUserNotConfiguredError,
@@ -86,6 +91,18 @@ async def _on_startup() -> None:
     await seed_operator_user(email, hashed_password)
 
 
+async def _on_startup_hook() -> None:
+    await _on_startup()
+    # MinIO isn't part of a boot check that skips it, and so neither is the sweep.
+    if not settings.minio_skip_startup_check:
+        media_sweep_service.start_background_sweep()
+
+
+async def _on_shutdown() -> None:
+    await media_sweep_service.stop_background_sweep()
+    await close_osm_http()
+
+
 lifespan = create_app_lifespan(
     settings=settings,
     audit_config=AUDIT_CONFIG,
@@ -96,7 +113,9 @@ lifespan = create_app_lifespan(
     # without the key.
     anthropic_required=False,
     prune_client_errors=client_errors.prune_on_startup,
-    on_startup=_on_startup,
+    prune_daily_usage=build_daily_usage_prune_hook(unit_of_work_factory=unit_of_work),
+    on_startup=_on_startup_hook,
+    on_shutdown=_on_shutdown,
 )
 
 
@@ -171,6 +190,7 @@ app.include_router(
         user_read=UserRead,
         user_update=UserUpdate,
         current_strict_superuser=current_strict_superuser,
+        prepare_deletion=account_service.prepare_deletion,
     ),
     prefix="/users",
     tags=["users"],
@@ -203,6 +223,13 @@ app.include_router(mobile_auth.router)
 
 # Errors the website (and a phone app, once there is one) reports, signed in or not.
 app.include_router(client_errors.router)
+
+# The food log: every route needs the signed-in user.
+app.include_router(places.router)
+app.include_router(visits.router)
+app.include_router(dishes.router)
+app.include_router(media.router)
+app.include_router(search.router)
 
 
 # Test helpers -- only mounted when APP_ENABLE_TEST_HELPERS=1.

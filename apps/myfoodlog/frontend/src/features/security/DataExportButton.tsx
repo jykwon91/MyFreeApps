@@ -3,14 +3,14 @@ import { Download } from "lucide-react";
 import { LoadingButton, showError, showSuccess } from "@platform/ui";
 import api from "@/lib/api";
 
-const EXPORT_ENDPOINT = "/users/me/export";
+const EXPORT_ENDPOINT = "/users/me/export?format=zip";
 const FILENAME_PREFIX = "myfoodlog-export";
 
 /**
- * Single-button trigger for ``GET /users/me/export``.
+ * Single-button trigger for ``GET /users/me/export?format=zip``.
  *
- * Streams the JSON response into a Blob and forces a browser download
- * named ``myfoodlog-export-<UTC timestamp>.json``. Uses
+ * Streams the zip (the JSON export plus every photo) into a Blob and forces a
+ * browser download named ``myfoodlog-export-<UTC timestamp>.zip``. Uses
  * ``responseType: "blob"`` so axios doesn't attempt to parse a multi-MB
  * payload as JS.
  */
@@ -22,7 +22,7 @@ export default function DataExportButton() {
     try {
       const response = await api.get(EXPORT_ENDPOINT, { responseType: "blob" });
       const blob = new Blob([response.data as BlobPart], {
-        type: "application/json",
+        type: "application/zip",
       });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -31,7 +31,7 @@ export default function DataExportButton() {
         .replace(/[:.]/g, "-")
         .slice(0, 19);
       link.href = url;
-      link.download = `${FILENAME_PREFIX}-${timestamp}.json`;
+      link.download = `${FILENAME_PREFIX}-${timestamp}.zip`;
       link.click();
       URL.revokeObjectURL(url);
       showSuccess("Your data export is downloading.");
