@@ -3,7 +3,13 @@ services:
     ports:
       - "5434:5432"
 
+  migrate:
+    environment: &dev-environment
+      # docker-compose.yml says production unless this says otherwise.
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+
   api:
+    environment: *dev-environment
     build:
       context: ../..
       dockerfile: apps/myjobhunter/docker/backend.Dockerfile
@@ -13,9 +19,13 @@ services:
     volumes:
       - ./backend:/app
 
+  resume-parser:
+    environment: *dev-environment
+
   # Same local build + source mount as api, so dev runs local scheduler code.
   # Restart it after editing backend code — it has no reload.
   scheduler:
+    environment: *dev-environment
     build:
       context: ../..
       dockerfile: apps/myjobhunter/docker/backend.Dockerfile

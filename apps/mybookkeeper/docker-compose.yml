@@ -50,6 +50,10 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://mybookkeeper:${DB_PASSWORD}@postgres/mybookkeeper
+      # A deployed app is production even if its env file forgets to say so.
+      # Without it the app falls back to "development", where the boot guards for
+      # Turnstile, email, Sentry and the rest pass without being configured.
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,6 +80,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://mybookkeeper:${DB_PASSWORD}@postgres/mybookkeeper
+      ENVIRONMENT: ${ENVIRONMENT:-production}
       RUN_UPLOAD_WORKER: "false"
       # MinIO connection — points at the shared infra/ stack's
       # ``myfreeapps-minio`` container reachable via the shared
@@ -120,6 +125,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://mybookkeeper:${DB_PASSWORD}@postgres/mybookkeeper
+      ENVIRONMENT: ${ENVIRONMENT:-production}
       # Workers read/write document files in MinIO (extraction downloads by
       # file_storage_key; email sync stores attachments), so they need the same
       # MinIO credentials as the api — without them the worker raises
@@ -161,6 +167,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://mybookkeeper:${DB_PASSWORD}@postgres/mybookkeeper
+      ENVIRONMENT: ${ENVIRONMENT:-production}
       # Workers read/write document files in MinIO (extraction downloads by
       # file_storage_key; email sync stores attachments), so they need the same
       # MinIO credentials as the api — without them the worker raises

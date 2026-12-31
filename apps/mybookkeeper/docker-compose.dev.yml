@@ -3,6 +3,11 @@ services:
     ports:
       - "5432:5432"
 
+  migrate:
+    environment:
+      # docker-compose.yml says production unless this says otherwise.
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+
   api:
     build:
       # Mirror docker-compose.yml — context is the monorepo root so the image
@@ -12,6 +17,7 @@ services:
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "app", "--no-access-log"]
     environment:
       RUN_UPLOAD_WORKER: "true"
+      ENVIRONMENT: ${ENVIRONMENT:-development}
     volumes:
       - ./backend:/app
       - frontend_dist:/srv/frontend
