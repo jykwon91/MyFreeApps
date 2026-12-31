@@ -3,7 +3,7 @@ import { ENQUEUE_RESULT, ENTRY_OUTBOX_KIND, OUTBOX_LIMIT, OUTBOX_SYNCING_WAIT_MS
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
 import type { EnqueueResult } from "@myquicklist/api-client/types/outbox/enqueue-result";
 import { newEntryRow } from "@myquicklist/api-client/utils/entryOutbox";
-import { outboxAccountKey } from "@myquicklist/api-client/utils/outboxAccountKey";
+import { outboxAccountKey } from "@platform/core/utils/outboxAccountKey";
 import { OUTBOX_STATUS } from "@platform/core/constants/outbox";
 import { createOutboxDrainer } from "@platform/core/outbox/createOutboxDrainer";
 import type { OutboxDrainer } from "@platform/core/types/outbox/outbox-drainer";

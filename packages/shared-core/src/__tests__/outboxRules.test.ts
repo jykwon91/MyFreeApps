@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { OUTBOX_FIRST_BACKOFF_MS, OUTBOX_MAX_BACKOFF_MS, OUTBOX_MAX_WAIT_MS } from "../constants/outbox";
+import { apiErrorParts } from "../utils/apiErrorParts";
 import { backoffDelay } from "../utils/backoffDelay";
 import { createMutex } from "../utils/createMutex";
 import { failureOutcome } from "../utils/failureOutcome";
+import { outboxAccountKey } from "../utils/outboxAccountKey";
+import { outboxRetryAfterMs } from "../utils/outboxRetryAfterMs";
 import { outboxWaitMs } from "../utils/outboxWaitMs";
 
 describe("backoffDelay", () => {
@@ -90,5 +93,39 @@ describe("createMutex", () => {
     await expect(first).rejects.toThrow("boom");
     await expect(second).resolves.toBe(2);
     expect(log).toEqual(["first start", "first end", "second"]);
+  });
+});
+
+describe("outboxRetryAfterMs", () => {
+  const NOW = Date.parse("2026-12-28T12:00:00Z");
+
+  it("reads seconds and HTTP dates as milliseconds", () => {
+    expect(outboxRetryAfterMs("30", NOW)).toBe(30_000);
+    expect(outboxRetryAfterMs("Mon, 28 Dec 2026 12:01:00 GMT", NOW)).toBe(60_000);
+  });
+
+  it("never waits more than an hour, whatever the server asks", () => {
+    expect(outboxRetryAfterMs("86400", NOW)).toBe(3_600_000);
+    expect(outboxRetryAfterMs("Tue, 29 Dec 2026 12:00:00 GMT", NOW)).toBe(3_600_000);
+  });
+
+  it("is null without a readable header", () => {
+    expect(outboxRetryAfterMs(undefined, NOW)).toBeNull();
+    expect(outboxRetryAfterMs("soon", NOW)).toBeNull();
+  });
+});
+
+describe("apiErrorParts", () => {
+  it("reads the status and Retry-After of an RTK Query error, and nothing from anything else", () => {
+    expect(apiErrorParts({ status: 429, data: {}, retryAfter: "30" })).toEqual({ status: 429, retryAfter: "30" });
+    expect(apiErrorParts({ status: undefined, data: "Network Error" })).toEqual({ status: undefined, retryAfter: undefined });
+    expect(apiErrorParts(new Error("boom"))).toEqual({ status: undefined, retryAfter: undefined });
+    expect(apiErrorParts(null)).toEqual({ status: undefined, retryAfter: undefined });
+  });
+});
+
+describe("outboxAccountKey", () => {
+  it("is the sign-in email, trimmed and lowercased", () => {
+    expect(outboxAccountKey("  Jason@Example.com ")).toBe("jason@example.com");
   });
 });
