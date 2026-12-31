@@ -61,7 +61,7 @@ def _problems(backend: tuple[str, ...]) -> list[str]:
 
 def test_the_single_user_backends_are_found() -> None:
     found = {backend[1] for backend in _SINGLE_USER if backend[0] == "apps"}
-    assert {"myquicklist", "mypizzatracker", "mygamingassistant"} <= found
+    assert {"myquicklist", "myfoodlog", "mypizzatracker", "mygamingassistant"} <= found
     assert _SCAFFOLD in _SINGLE_USER
 
 

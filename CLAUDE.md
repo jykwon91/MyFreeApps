@@ -116,14 +116,14 @@ it's imported, so the app dies at its root layout. Install one once per device w
 and rebuild it after adding a native dependency. Then `npm start` (`expo start`) serves JavaScript to it;
 expo-dev-client makes that the default target.
 
-Before the first `eas build` in MyJobHunter, MyLanguageTutor, MyRecipes or MyQuickList, run `npx eas-cli init` once in
+Before the first `eas build` in MyJobHunter, MyLanguageTutor or MyRecipes, run `npx eas-cli init` once in
 its `mobile/` directory, interactively, as owner `jykwon91`. It links the EAS project and writes its id
-into `app.json`: commit that change. MyBookkeeper is already linked. An internal iOS build for a device
+into `app.json`: commit that change. MyBookkeeper, MyQuickList and MyFoodLog are already linked. An internal iOS build for a device
 installs only on registered devices, so run `npx eas-cli device:create` and register the iPhone first;
 `eas build --profile development-simulator --platform ios` builds for the iOS Simulator, which needs no registered
 device.
 
-`mobile_release: true` in app.yaml (MyQuickList only so far) renders the app's phone release workflows:
+`mobile_release: true` in app.yaml (MyQuickList and MyFoodLog so far) renders the app's phone release workflows:
 `mobile-update-<slug>.yml` publishes JS over the air with EAS Update after the merged PR's mobile CI passed, and
 refuses when the native fingerprint differs from the store build; `mobile-release-<slug>.yml` is the manual
 store build and submit (both from main only, in the `mobile-update`/`mobile-release` GitHub environments, with

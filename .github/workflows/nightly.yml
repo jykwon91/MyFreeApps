@@ -69,6 +69,9 @@ jobs:
   myquicklist:
     uses: ./.github/workflows/ci-myquicklist.yml
 
+  myfoodlog:
+    uses: ./.github/workflows/ci-myfoodlog.yml
+
   myrecipes:
     uses: ./.github/workflows/ci-myrecipes.yml
 
@@ -96,6 +99,9 @@ jobs:
   mobile-myquicklist:
     uses: ./.github/workflows/ci-mobile-myquicklist.yml
 
+  mobile-myfoodlog:
+    uses: ./.github/workflows/ci-mobile-myfoodlog.yml
+
   report:
     name: report
     needs:
@@ -110,6 +116,7 @@ jobs:
       - mylanguagetutor
       - mypizzatracker
       - myquicklist
+      - myfoodlog
       - myrecipes
       - landing
       - mobile-foundation
@@ -119,6 +126,7 @@ jobs:
       - mobile-mylanguagetutor
       - mobile-myrecipes
       - mobile-myquicklist
+      - mobile-myfoodlog
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

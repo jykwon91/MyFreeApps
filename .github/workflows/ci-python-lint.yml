@@ -52,4 +52,5 @@ jobs:
             apps/myrecipes/backend \
             apps/mypizzatracker/backend \
             apps/myquicklist/backend \
+            apps/myfoodlog/backend \
             infra/templates

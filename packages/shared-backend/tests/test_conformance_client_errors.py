@@ -67,6 +67,7 @@ _SINGULAR_USER_TABLE_BACKENDS = [
     _SCAFFOLD_BACKEND,
     ("apps", "mygamingassistant", "backend"),
     ("apps", "myquicklist", "backend"),
+    ("apps", "myfoodlog", "backend"),
 ]
 
 # Routes that serve signed-out callers on purpose, besides POST /errors.
