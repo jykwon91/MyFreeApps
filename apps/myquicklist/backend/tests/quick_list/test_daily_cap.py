@@ -10,7 +10,8 @@ from sqlalchemy import update
 from platform_shared.core.tracked_task import drain_tracked
 from platform_shared.repositories import daily_quota_repo
 from platform_shared.repositories.daily_quota_repo import get_daily_usage
-from quick_list_support import PASSWORD, FakeClaude, SignedIn, api_error, capture, choose, list_named, load_entry
+from platform_shared.testing.fake_anthropic import FakeAnthropic, api_error
+from quick_list_support import PASSWORD, SignedIn, capture, choose, list_named, load_entry
 
 from app.core.categorizer_constants import MAX_AUTO_ATTEMPTS
 from app.core.categorizer_error_code import CategorizerErrorCode
@@ -35,7 +36,7 @@ async def _capture_and_wait(http: AsyncClient, who: SignedIn, note: str) -> Entr
 
 
 async def test_calls_stop_at_the_cap_and_the_entry_is_left_failed(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "daily_categorize_cap", 2)
     await http.get("/lists", headers=owner.headers)
@@ -54,7 +55,7 @@ async def test_calls_stop_at_the_cap_and_the_entry_is_left_failed(
 
 
 async def test_a_capped_entry_is_never_charged_again_by_retries(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "daily_categorize_cap", 1)
     await http.get("/lists", headers=owner.headers)
@@ -77,7 +78,7 @@ async def test_a_capped_entry_is_never_charged_again_by_retries(
 
 
 async def test_a_cap_of_zero_turns_the_categorizer_off(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "daily_categorize_cap", 0)
     entry = await _capture_and_wait(http, owner, "oat milk")
@@ -87,7 +88,7 @@ async def test_a_cap_of_zero_turns_the_categorizer_off(
 
 
 async def test_each_call_is_one_unit_even_when_claude_fails(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     claude.reply = lambda _body: api_error(529, "overloaded_error")
     await _capture_and_wait(http, owner, "oat milk")
@@ -95,7 +96,7 @@ async def test_each_call_is_one_unit_even_when_claude_fails(
 
 
 async def test_a_review_account_gets_its_own_lower_cap(
-    http: AsyncClient, reviewer: SignedIn, owner: SignedIn, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch,
+    http: AsyncClient, reviewer: SignedIn, owner: SignedIn, claude: FakeAnthropic, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "review_user_daily_cap", 1)
     monkeypatch.setattr(settings, "daily_categorize_cap", 5)
@@ -112,7 +113,7 @@ async def test_a_review_account_gets_its_own_lower_cap(
 
 
 async def test_deleting_the_account_through_the_route_removes_its_daily_counter(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     claude.reply = lambda _body: api_error(500, "api_error")
     await _capture_and_wait(http, owner, "oat milk")
@@ -130,7 +131,7 @@ async def test_deleting_the_account_through_the_route_removes_its_daily_counter(
 
 
 async def test_an_admin_deleting_the_account_removes_its_daily_counter(
-    http: AsyncClient, owner: SignedIn, stranger: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, stranger: SignedIn, claude: FakeAnthropic,
 ) -> None:
     claude.reply = lambda _body: api_error(500, "api_error")
     await _capture_and_wait(http, stranger, "oat milk")
@@ -158,7 +159,7 @@ async def _age_claims(user: SignedIn) -> None:
 
 
 async def test_sweeps_against_a_spent_cap_use_no_attempts_and_the_note_sorts_the_next_day(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "daily_categorize_cap", 1)
     await http.get("/lists", headers=owner.headers)

@@ -39,6 +39,8 @@ from app.core.config import settings
 from app.core.food_log_constants import (
     EXPORT_ATTEMPTS_PER_USER,
     EXPORT_WINDOW_SECONDS,
+    EXTRACT_ATTEMPTS_PER_USER,
+    EXTRACT_WINDOW_SECONDS,
     LOOKUP_ATTEMPTS_PER_USER,
     LOOKUP_WINDOW_SECONDS,
     READ_ATTEMPTS_PER_USER,
@@ -97,6 +99,8 @@ write_limiter = RateLimiter(max_attempts=WRITE_ATTEMPTS_PER_USER, window_seconds
 read_limiter = RateLimiter(max_attempts=READ_ATTEMPTS_PER_USER, window_seconds=READ_WINDOW_SECONDS)
 # Each lookup may reach OpenStreetMap; the daily cap in the database is the hard bound, this stops a loop.
 lookup_limiter = RateLimiter(max_attempts=LOOKUP_ATTEMPTS_PER_USER, window_seconds=LOOKUP_WINDOW_SECONDS)
+# Each extraction is a Claude call; the daily cap in the database is the hard bound, this stops a loop.
+extract_limiter = RateLimiter(max_attempts=EXTRACT_ATTEMPTS_PER_USER, window_seconds=EXTRACT_WINDOW_SECONDS)
 # Each export reads every row and, as a zip, every photo from storage.
 export_limiter = RateLimiter(max_attempts=EXPORT_ATTEMPTS_PER_USER, window_seconds=EXPORT_WINDOW_SECONDS)
 # Each upload decodes and re-encodes an image.
@@ -113,6 +117,10 @@ async def check_read_rate_limit(user: User = Depends(current_active_user)) -> No
 
 async def check_lookup_rate_limit(user: User = Depends(current_active_user)) -> None:
     check_user_rate_limit(user.id, lookup_limiter)
+
+
+async def check_extract_rate_limit(user: User = Depends(current_active_user)) -> None:
+    check_user_rate_limit(user.id, extract_limiter)
 
 
 async def check_export_rate_limit(user: User = Depends(current_active_user)) -> None:

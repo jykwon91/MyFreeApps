@@ -7,19 +7,24 @@ key to the user).
 from __future__ import annotations
 
 import uuid
-from collections.abc import AsyncIterator, Callable, Awaitable
+from collections.abc import AsyncIterator, Callable, Awaitable, Iterator
 
 import pytest
 import pytest_asyncio
 from food_log_support import PASSWORD, FakeStorage, SignedIn
 from httpx import ASGITransport, AsyncClient
+from platform_shared.extraction import ExtractionService
+from platform_shared.extraction.backoff import throttle
+from platform_shared.testing.fake_anthropic import FakeAnthropic, use_fake_anthropic
 from platform_shared.testing.factories import hash_test_password
 from sqlalchemy import delete, text
 
 from app.core import storage as storage_module
+from app.core.extraction_constants import EXTRACTION_MODEL
 from app.db.session import unit_of_work
 from app.main import app
 from app.models.user.user import User
+from app.services.extraction import extraction_client
 from app.services.food_log import daily_cap_service
 
 
@@ -30,6 +35,22 @@ def storage() -> FakeStorage:
     storage_module._client = fake  # type: ignore[assignment]
     yield fake
     storage_module.reset_client_cache()
+
+
+@pytest.fixture()
+def claude(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeAnthropic]:
+    """The extractor talks to this fake through the real SDK and the shared ExtractionService."""
+    fake = FakeAnthropic(model=EXTRACTION_MODEL)
+    use_fake_anthropic(monkeypatch, fake)
+    monkeypatch.setattr(
+        extraction_client,
+        "_extraction",
+        ExtractionService(api_key="test-key-not-real", model=EXTRACTION_MODEL, timeout_seconds=5.0),
+    )
+    yield fake
+    # A 429 pauses every Anthropic call in the process; no test may leave that behind for the next.
+    throttle.consecutive_429s = 0
+    throttle.resume_at = 0.0
 
 
 @pytest_asyncio.fixture()
