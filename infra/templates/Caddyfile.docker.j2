@@ -11,6 +11,17 @@
 {{ pad }}X-Frame-Options "DENY"
 {{ pad }}Content-Security-Policy "{{ csp }}"
 {%- endmacro -%}
+{#- Refuses a path carrying /api twice. Listed before `handle /api/*`. -#}
+{%- macro double_api_prefix_refusal(pad) -%}
+{{ pad }}# A second `/api` (`/api/api/docs`) never reaches the API. Caddy strips one,
+{{ pad }}# then the app's `root_path="/api"` makes Starlette strip the next, so the
+{{ pad }}# API would answer `/docs` while every rule here keyed on the public path
+{{ pad }}# (the docs block, the error-report body cap) missed it.
+{{ pad }}@double_api_prefix path /api/api /api/api/*
+{{ pad }}handle @double_api_prefix {
+{{ pad }}    respond 404
+{{ pad }}}
+{%- endmacro -%}
 # GENERATED FROM infra/templates/Caddyfile.docker.j2 — DO NOT EDIT.
 # Edit the template + apps/<app>/app.yaml; re-render via:
 #   python -m platform_shared.infra.render --app {{ app_slug }}
@@ -95,6 +106,8 @@
             respond 404
         }
 {%- endif %}
+
+{{ double_api_prefix_refusal("        ") }}
 
         # API proxy (strip /api prefix). API responses MUST NOT carry
         # `X-Frame-Options: DENY` or CSP `frame-ancestors 'none'`. The frontend
@@ -217,6 +230,8 @@
 {{ framing_headers("        ") }}
 {%- endif %}
     }
+
+{{ double_api_prefix_refusal("    ") }}
 
     # API proxy (strip /api prefix)
     handle /api/* {
