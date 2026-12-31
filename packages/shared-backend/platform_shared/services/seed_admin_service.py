@@ -17,10 +17,13 @@ Security posture (the parts that are NOT negotiable):
   registration, and the admin email is typically public. If a user row with
   ``SEED_ADMIN_EMAIL`` exists but its ``hashed_password`` differs from
   ``SEED_ADMIN_PASSWORD_HASH``, the row was NOT created by this seed — it is
-  either the operator after an in-app password change (already promoted on a
-  previous boot) or an attacker squatting the address. Either way the seed
-  REFUSES to touch it: no role promotion, no ``is_verified`` flip. An
-  email-string match alone is never proof of ownership.
+  either the operator's own account, whose hash changed since, or an attacker
+  squatting the address. Either way the seed never touches it: no role
+  promotion, no ``is_verified`` flip. An email-string match alone is never
+  proof of ownership. A row that is already a full admin needs nothing, so it
+  is "unchanged"; any other is refused, with an ERROR and an audit row. The
+  hash changes by itself at the operator's first login, which stores the
+  password under a newer algorithm.
 * **Reserve the address from public registration.**
   :class:`platform_shared.auth.user_manager.PlatformBaseUserManager` rejects
   register attempts for the configured ``seed_admin_email`` exactly as it
@@ -131,8 +134,8 @@ async def seed_admin_user(
     """Ensure a verified platform admin exists for *email*. Idempotent.
 
     Returns the action taken — ``"created"``, ``"promoted"``, ``"unchanged"``,
-    or ``"refused"`` (row exists but its hash doesn't match: squatted address
-    or operator changed their password in-app; see module docstring).
+    or ``"refused"`` (the row isn't a full admin and its hash doesn't match: a
+    squatted address, or an admin someone demoted; see module docstring).
 
     The lookup is case-insensitive to match fastapi-users' own
     ``get_by_email`` — otherwise a squatter registering a case-variant of the
@@ -154,28 +157,6 @@ async def seed_admin_user(
         logger.info("seed_admin_user: created platform admin user_id=%s", user.id)
         return "created"
 
-    if existing.hashed_password != password_hash:
-        # NOT seed-owned. Promoting on an email-string match alone would hand
-        # admin to whoever registered the address first (open registration).
-        # Also covers the benign case: the operator changed their password
-        # in-app after a previous boot already promoted them.
-        await log_auth_event(
-            db,
-            event_type=AuthEventType.SEED_ADMIN_REFUSED,
-            user_id=existing.id,
-            succeeded=False,
-            metadata={"reason": "hash_mismatch"},
-        )
-        logger.error(
-            "seed_admin_user: a user with SEED_ADMIN_EMAIL exists but its "
-            "password hash does not match SEED_ADMIN_PASSWORD_HASH — refusing "
-            "to promote. If the operator changed their password in-app this "
-            "is expected (already promoted); otherwise investigate the "
-            "seed_admin.refused auth event (user_id=%s).",
-            existing.id,
-        )
-        return "refused"
-
     updates: dict[str, Any] = {}
     if existing.role != Role.ADMIN:
         updates["role"] = Role.ADMIN
@@ -188,6 +169,25 @@ async def seed_admin_user(
 
     if not updates:
         return "unchanged"
+
+    if existing.hashed_password != password_hash:
+        # NOT seed-owned. Promoting on an email-string match alone would hand
+        # admin to whoever registered the address first (open registration).
+        await log_auth_event(
+            db,
+            event_type=AuthEventType.SEED_ADMIN_REFUSED,
+            user_id=existing.id,
+            succeeded=False,
+            metadata={"reason": "hash_mismatch"},
+        )
+        logger.error(
+            "seed_admin_user: a user with SEED_ADMIN_EMAIL exists, is not a full "
+            "admin, and its password hash does not match SEED_ADMIN_PASSWORD_HASH "
+            "— refusing to promote. Investigate the seed_admin.refused auth event "
+            "(user_id=%s).",
+            existing.id,
+        )
+        return "refused"
 
     await user_repo.apply_seed_admin_promotion(db, existing, updates)
     await log_auth_event(

@@ -12,7 +12,9 @@ from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import bcrypt
 import pytest
+from fastapi_users.password import PasswordHelper
 from sqlalchemy import Boolean, Enum as SAEnum, String, Uuid
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -174,9 +176,48 @@ class TestSeedAdminUser:
         db.add.assert_not_called()
 
     @pytest.mark.asyncio
+    async def test_the_admins_first_login_doesnt_make_the_next_boot_refuse(self, logged_events, caplog):
+        """The login stores the seeded bcrypt password under a newer algorithm."""
+        seeded = bcrypt.hashpw(b"operator-password", bcrypt.gensalt(rounds=4)).decode()
+        correct, upgraded = PasswordHelper().verify_and_update("operator-password", seeded)
+        assert correct and upgraded is not None and upgraded != seeded
+        existing = _FakeUser(
+            email="admin@example.com", hashed_password=upgraded,
+            role=Role.ADMIN, is_active=True, is_superuser=True, is_verified=True,
+        )
+
+        action = await seed_admin_user(
+            _db_returning(existing), user_model=_FakeUser,
+            email="admin@example.com", password_hash=seeded,
+        )
+
+        assert action == "unchanged"
+        assert logged_events == []
+        assert caplog.records == []
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "changed",
+        [{"role": Role.USER}, {"is_superuser": False}, {"is_verified": False}, {"is_active": False}],
+        ids=lambda changed: next(iter(changed)),
+    )
+    async def test_never_restores_a_changed_admin_whose_password_isnt_the_seeds(self, logged_events, changed):
+        fields = {"role": Role.ADMIN, "is_active": True, "is_superuser": True, "is_verified": True, **changed}
+        existing = _FakeUser(email="admin@example.com", hashed_password=OTHER_HASH, **fields)
+
+        action = await seed_admin_user(
+            _db_returning(existing), user_model=_FakeUser,
+            email="admin@example.com", password_hash=VALID_HASH,
+        )
+
+        assert action == "refused"
+        assert {name: getattr(existing, name) for name in fields} == fields
+        assert [e["event_type"] for e in logged_events] == [AuthEventType.SEED_ADMIN_REFUSED]
+
+    @pytest.mark.asyncio
     async def test_refuses_to_promote_hash_mismatch(self, logged_events, caplog):
         """A row with the seed email but a different hash is NOT seed-owned —
-        squatted address (or in-app password change). Must not be touched."""
+        squatted address. Must not be touched."""
         existing = _FakeUser(
             email="admin@example.com", hashed_password=OTHER_HASH,
             role=Role.USER, is_active=True, is_superuser=False, is_verified=False,
