@@ -132,7 +132,7 @@ Other keys:
                                ``stop_grace_period`` derived from
                                ``platform_shared.core.tracked_task_constants`` so docker
                                does not SIGKILL it mid-drain. Absent/false = compose default.
-  post_deploy_commands  list   Shell commands run in-container after ``alembic upgrade head``.
+  post_deploy_commands  list   Shell commands run in-container after the deploy has migrated.
 """
 
 from __future__ import annotations

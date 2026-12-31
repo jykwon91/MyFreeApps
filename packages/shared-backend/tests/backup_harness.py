@@ -52,6 +52,24 @@ case "$1" in
     fi
     exec "$command" "${args[@]}"
     ;;
+  inspect)
+    echo "ghcr.io/jykwon91/myfreeapps-$SHIM_APP-backend:abc1234"
+    ;;
+  compose)
+    echo "compose with IMAGE_TAG=${IMAGE_TAG:-unset}" >> "$SHIM_LOG"
+    entrypoint=""
+    while [ "$#" -gt 0 ] && [ "$1" != migrate ]; do
+      [ "$1" = --entrypoint ] && entrypoint=$2
+      shift
+    done
+    shift
+    # The migrate service's own credentials, not the api's.
+    export DATABASE_URL="postgresql+asyncpg://owner:pw@postgres/$SHIM_APP"
+    # Unless replaced, the image's entrypoint runs first, and in most apps it
+    # migrates whatever DATABASE_URL names: here, the live database.
+    [ -n "$entrypoint" ] || alembic upgrade head
+    exec $entrypoint "$@"
+    ;;
 esac
 """
 

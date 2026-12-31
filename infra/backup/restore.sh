@@ -51,7 +51,7 @@ writer_containers() {
 }
 
 replace() {
-  local dump="${1:-}" incoming="${APP}_restore_${STAMP}" previous="${APP}_before_restore_${STAMP}" answer writers api
+  local dump="${1:-}" incoming="${APP}_restore_${STAMP}" previous="${APP}_before_restore_${STAMP}" answer writers api image
   [ -n "$dump" ] || usage
   [ -f "$dump" ] || die "no such dump: $dump"
   lock_app
@@ -63,6 +63,7 @@ replace() {
   fi
   PG_CONTAINER="$(container_of postgres)"
   api="$(container_of api)"
+  image="$(docker inspect --format '{{.Config.Image}}' "$api")"
   log "This replaces the data of $APP with $dump. Everything written since that dump leaves the app."
   read -rp "Type the app name to continue: " answer
   [ "$answer" = "$APP" ] || die "not confirmed; nothing changed"
@@ -70,7 +71,11 @@ replace() {
   restore_into "$incoming" "$dump"
   # A dump from before a deploy is behind the running code. Migrate it while it
   # is still beside the live database, so a failure changes nothing.
-  docker exec "$api" sh -c 'DATABASE_URL="${DATABASE_URL%/*}/$1" exec alembic upgrade head' sh "$incoming" \
+  # Through the migrate service, so with its credentials, on the image the api is
+  # running. --entrypoint: most images' own would first migrate the live database.
+  IMAGE_TAG="${image##*:}" docker compose --project-directory "$APP_DIR" -f "$APP_DIR/docker-compose.yml" \
+    run --rm --no-deps --pull never -T --entrypoint sh migrate \
+    -c 'DATABASE_URL="${DATABASE_URL%/*}/$1" exec alembic upgrade head' sh "$incoming" \
     || die "the dump did not migrate; the live data is unchanged (the copy is in $incoming)"
 
   writers="$(writer_containers)"

@@ -232,15 +232,15 @@ jobs:
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             export IMAGE_TAG
             app_compose pull
+            # `up` also migrates: the api and workers wait for the compose
+            # `migrate` service to finish, and a failed migration fails `up`.
+            # Migrate nowhere else; only that service has the credentials to.
             app_compose up -d --remove-orphans
 
             echo "--- One-time cleanup: remove obsolete frontend_dist volume ---"
             # The frontend_dist volume was used by the pre-baked-caddy layout.
             # The new layout bakes dist into the caddy image; volume is orphaned.
             docker volume rm myquicklist_frontend_dist 2>/dev/null || true
-
-            echo "--- Run database migrations ---"
-            app_compose exec -T api alembic upgrade head
 
             echo "--- Wait for API health check ---"
             for i in $(seq 1 30); do
