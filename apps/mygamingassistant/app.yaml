@@ -118,5 +118,6 @@ post_deploy_verifications:
             ;;
         esac
       fi
+drain_on_shutdown: true
 mobile: true
 mobile_sign_in: false

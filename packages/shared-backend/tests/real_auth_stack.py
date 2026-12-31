@@ -37,6 +37,7 @@ from platform_shared.auth.user_manager import PlatformBaseUserManager
 from platform_shared.core.permissions import make_decode_token_auth_time, make_strict_superuser_gate
 from platform_shared.db.models.audit_log import AuditLog
 from platform_shared.db.models.auth_event import AuthEvent
+from platform_shared.services.email_templates import Branding
 from platform_shared.services.refresh_session_service import RefreshSessionService
 from platform_shared.services.totp_account_service import TotpAccountService
 from platform_shared.services.totp_service import TOTP_DIGITS, TOTP_PERIOD_SECONDS
@@ -48,6 +49,11 @@ PASSWORD = "the-right-password"
 EMAIL_DOMAIN = "example.com"
 WEB_TOKEN_SECONDS = 3600
 STRICT_SUPERUSER_PATH = "/admin/strict-superuser-action"
+EMAIL_SETTINGS = SimpleNamespace(
+    email_backend="console", smtp_host="", smtp_port=587, smtp_user="", smtp_password="",
+    email_from_name="Test", frontend_url="https://app.example.com/", environment="test",
+)
+BRANDING = Branding(app_name="TestApp", accent_color="#000000", tagline="")
 
 
 class _Base(DeclarativeBase):
@@ -137,6 +143,8 @@ class RealAuthStack:
                 get_jwt_strategy=lambda: self.strategy,
                 totp_service=self.totp,
                 login_dependencies=[],
+                email_settings=EMAIL_SETTINGS,
+                email_branding=BRANDING,
             )
         )
         app.include_router(

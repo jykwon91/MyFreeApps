@@ -33,8 +33,9 @@ class Settings(BaseAppSettings):
     #   - The seed-operator user IS created; SEED_USER_* are REQUIRED in
     #     production, as in full-auth mode.
     #   - The Turnstile + email boot guards are skipped (login has no CAPTCHA
-    #     and sends no email; forgot-password is not mounted), so TURNSTILE_* /
-    #     EMAIL_*/SMTP_* are NOT required for boot.
+    #     and forgot-password is not mounted), so TURNSTILE_* / EMAIL_*/SMTP_*
+    #     are NOT required for boot. The one email sent, "two-step sign-in was
+    #     turned off", logs an ERROR if it can't be sent.
     # This is the production shape: the operator authors lineups LOCALLY
     # (full auth) and seeds prod via the ``import-lineups`` CLI.
     #

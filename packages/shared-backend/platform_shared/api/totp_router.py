@@ -13,6 +13,8 @@ Three enrollment endpoints (require an authenticated user):
                                Wrong codes count toward the same lockout as login,
                                or a stolen token could guess them here without limit.
 
+Turning 2FA off emails the account owner, in the background.
+
 Turning 2FA on or off signs out every other browser and phone. The caller stays
 signed in: the response carries a new ``access_token`` for the client to use from
 then on, and a phone's refresh session is kept (see ``TotpAccountService``).
@@ -50,6 +52,8 @@ from platform_shared.auth.totp_route_user import TotpRouteUser
 from platform_shared.auth.user_manager import PlatformBaseUserManager
 from platform_shared.auth.verified_login import verify_login
 from platform_shared.core.auth_events import AuthEventType
+from platform_shared.core.settings import BaseAppSettings
+from platform_shared.core.tracked_task import spawn_tracked
 from platform_shared.schemas.totp.totp_disable_request import TotpDisableRequest
 from platform_shared.schemas.totp.totp_disable_response import TotpDisableResponse
 from platform_shared.schemas.totp.totp_login_request import TotpLoginRequest
@@ -59,10 +63,12 @@ from platform_shared.schemas.totp.totp_setup_response import TotpSetupResponse
 from platform_shared.schemas.totp.totp_status_response import TotpStatusResponse
 from platform_shared.schemas.totp.totp_verify_request import TotpVerifyRequest
 from platform_shared.schemas.totp.totp_verify_response import TotpVerifyResponse
+from platform_shared.services.email_templates import Branding
 from platform_shared.services.guard_outcome import GuardOutcome
 from platform_shared.services.session_ended_error import SessionEndedError
 from platform_shared.services.totp_account_locked_error import TotpAccountLockedError
 from platform_shared.services.totp_already_enabled_error import TotpAlreadyEnabledError
+from platform_shared.services.totp_disabled_email import send_totp_disabled_email
 from platform_shared.services.totp_setup_not_started_error import TotpSetupNotStartedError
 from platform_shared.services.totp_service import (
     DEFAULT_TOTP_ALGORITHM,
@@ -79,6 +85,8 @@ def build_totp_router(
     get_jwt_strategy: Callable[[], IatJWTStrategy],
     totp_service: TotpRouteService,
     login_dependencies: Sequence[DependsParam],
+    email_settings: BaseAppSettings,
+    email_branding: Branding,
 ) -> APIRouter:
     """Build the ``/auth/totp`` router.
 
@@ -91,6 +99,9 @@ def build_totp_router(
         totp_service: The app's TOTP service module. Its functions are looked
             up on each request.
         login_dependencies: The app's rate limit and lockout checks for login.
+        email_settings: The app's settings, for the email sent when 2FA is
+            turned off.
+        email_branding: The app's brand for that email.
     """
     router = APIRouter(prefix="/auth/totp", tags=["auth"])
     released_user = released_current_user(current_active_user, get_db)
@@ -195,6 +206,18 @@ def build_totp_router(
         except SessionEndedError:
             refuse_as_signed_out()
         if cutoff is not None:
+            # Committed by now. Spawned before anything else that can fail, and in the
+            # background so a slow mail server doesn't hold up the new token.
+            spawn_tracked(
+                send_totp_disabled_email(
+                    settings=email_settings,
+                    branding=email_branding,
+                    user_id=user.id,
+                    email=user.email,
+                    disabled_at=cutoff,
+                ),
+                name=f"totp-disabled-email:{user.id}",
+            )
             events = [AuthEventType.TOTP_DISABLED]
             # Only a recovery code is longer than an authenticator's, and the two are logged apart.
             if len(body.code) > TOTP_DIGITS:

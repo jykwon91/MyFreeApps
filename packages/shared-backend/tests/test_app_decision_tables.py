@@ -32,7 +32,6 @@ from tests.test_conformance_edge import (
     _FOCUS_LISTENERS_PENDING,
 )
 from tests.test_conformance_limiters import _TWO_TIER_LIMITERS
-from tests.test_conformance_runtime_limits import _SHUTDOWN_DRAIN_EXEMPT
 from tests.test_conformance_web_bundle import _SERVE_ONLY_BUNDLE_APPS
 
 _ALL_APPS = set(_render._list_apps(_REPO_ROOT))
@@ -59,7 +58,6 @@ def test_no_opt_out_list_names_an_app_that_no_longer_exists() -> None:
         "_NO_AUTO_DEPLOY": set(_NO_AUTO_DEPLOY),
         "_EXPLICIT_ENVIRONMENT_EXEMPT": set(_EXPLICIT_ENVIRONMENT_EXEMPT),
         "_PASSWORD_RESET_HOOK_EXEMPT": set(_PASSWORD_RESET_HOOK_EXEMPT),
-        "_SHUTDOWN_DRAIN_EXEMPT": set(_SHUTDOWN_DRAIN_EXEMPT),
         "_LEGACY_AUDIT_REGISTRY_APPS": set(_LEGACY_AUDIT_REGISTRY_APPS),
         "_OPTIONAL_SIGN_IN_ROUTES": set(_OPTIONAL_SIGN_IN_ROUTES),
     }
