@@ -17,7 +17,8 @@ from decimal import Decimal
 
 from app.core.address_utils import location_without_street
 from app.core.savings_constants import SUMMARY_TOP_CATEGORIES
-from app.core.text_redaction import without_long_numbers
+from app.core.pii import without_long_numbers
+from app.core.property_labels import property_labels, stable_order
 from app.models.financial_accounts.financial_account import FinancialAccount
 from app.models.insurance.insurance_policy import InsurancePolicy
 from app.models.properties.property import Property
@@ -40,7 +41,6 @@ from app.services.savings.recurring_charge_detector import detect_recurring_char
 
 _CENTS_PER_DOLLAR = 100
 _UNKNOWN_PROPERTY = "Unknown property"
-_PROPERTY_LABEL = "Property {number}"
 
 
 def _dollars(cents: int | None) -> int | None:
@@ -70,15 +70,6 @@ def _accounts(accounts: Iterable[FinancialAccount]) -> list[SavingsAccountSummar
         )
         for account in accounts
     ]
-
-
-def _stable_order(properties: Iterable[Property]) -> list[Property]:
-    """By id, so "Property 1" is the same property on every run (the database returns them unordered)."""
-    return sorted(properties, key=lambda prop: str(prop.id))
-
-
-def _property_labels(properties: Sequence[Property]) -> dict[uuid.UUID, str]:
-    return {prop.id: _PROPERTY_LABEL.format(number=n) for n, prop in enumerate(properties, start=1)}
 
 
 def _properties(properties: Iterable[Property], labels: dict[uuid.UUID, str]) -> list[SavingsPropertySummary]:
@@ -188,8 +179,8 @@ def build_summary(
     budget: BudgetMonthResponse | None,
     known_ideas: Iterable[SavingsIdea],
 ) -> SavingsResearchSummary:
-    ordered = _stable_order(properties)
-    labels = _property_labels(ordered)
+    ordered = stable_order(properties)
+    labels = property_labels(ordered)
     yearly_total = sum((total for _, _, total, _ in category_rows), Decimal("0"))
     return SavingsResearchSummary(
         as_of=as_of,

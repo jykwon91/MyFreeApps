@@ -1,0 +1,32 @@
+"""US street-suffix, direction and state-name abbreviations shared by address matching."""
+
+# Canonical abbreviations: map all variants to a single short form.
+# Both directions are covered so "street" -> "st" and "st" stays "st".
+ADDRESS_ABBREVIATIONS: dict[str, str] = {
+    "street": "st", "avenue": "ave", "drive": "dr", "boulevard": "blvd",
+    "road": "rd", "lane": "ln", "court": "ct", "place": "pl",
+    "circle": "cir", "terrace": "ter", "trail": "trl", "way": "wy",
+    "highway": "hwy", "parkway": "pkwy", "apartment": "apt",
+    "suite": "ste", "unit": "unit", "north": "n", "south": "s",
+    "east": "e", "west": "w", "northeast": "ne", "northwest": "nw",
+    "southeast": "se", "southwest": "sw",
+}
+
+# US state names to abbreviations
+STATE_ABBREVIATIONS: dict[str, str] = {
+    "alabama": "al", "alaska": "ak", "arizona": "az", "arkansas": "ar",
+    "california": "ca", "colorado": "co", "connecticut": "ct",
+    "delaware": "de", "florida": "fl", "georgia": "ga", "hawaii": "hi",
+    "idaho": "id", "illinois": "il", "indiana": "in", "iowa": "ia",
+    "kansas": "ks", "kentucky": "ky", "louisiana": "la", "maine": "me",
+    "maryland": "md", "massachusetts": "ma", "michigan": "mi",
+    "minnesota": "mn", "mississippi": "ms", "missouri": "mo",
+    "montana": "mt", "nebraska": "ne", "nevada": "nv",
+    "new hampshire": "nh", "new jersey": "nj", "new mexico": "nm",
+    "new york": "ny", "north carolina": "nc", "north dakota": "nd",
+    "ohio": "oh", "oklahoma": "ok", "oregon": "or", "pennsylvania": "pa",
+    "rhode island": "ri", "south carolina": "sc", "south dakota": "sd",
+    "tennessee": "tn", "texas": "tx", "utah": "ut", "vermont": "vt",
+    "virginia": "va", "washington": "wa", "west virginia": "wv",
+    "wisconsin": "wi", "wyoming": "wy",
+}

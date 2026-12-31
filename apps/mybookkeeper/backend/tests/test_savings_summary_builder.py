@@ -18,7 +18,7 @@ from decimal import Decimal
 
 from app.core.address_utils import location_without_street
 from app.core.slug_utils import slugify
-from app.core.text_redaction import without_long_numbers
+from app.core.pii import without_long_numbers
 from app.models.financial_accounts.financial_account import FinancialAccount
 from app.models.insurance.insurance_policy import InsurancePolicy
 from app.models.properties.property import Property

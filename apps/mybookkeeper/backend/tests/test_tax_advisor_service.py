@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.organization.organization import Organization
 from app.models.properties.property import Property, PropertyType
+from app.models.properties.property_classification import PropertyClassification
 from app.models.tax.tax_form_field import TaxFormField
 from app.models.tax.tax_form_instance import TaxFormInstance
 from app.models.tax.tax_return import TaxReturn
@@ -184,7 +185,7 @@ class TestAssembleTaxData:
             patch("app.services.tax.tax_advisor_service.unit_of_work", _fake),
             patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake),
         ):
-            data = await _assemble_tax_data(db, tax_return)
+            data, _ = await _assemble_tax_data(db, tax_return)
 
         assert "tax_year" in data
         assert data["tax_year"] == 2025
@@ -232,7 +233,7 @@ class TestAssembleTaxData:
             patch("app.services.tax.tax_advisor_service.unit_of_work", _fake),
             patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake),
         ):
-            data = await _assemble_tax_data(db, tax_return)
+            data, _ = await _assemble_tax_data(db, tax_return)
 
         assert len(data["unassigned_expenses"]) == 2
         amounts = {e["amount"] for e in data["unassigned_expenses"]}
@@ -255,7 +256,7 @@ class TestAssembleTaxData:
             patch("app.services.tax.tax_advisor_service.unit_of_work", _fake),
             patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake),
         ):
-            data = await _assemble_tax_data(db, tax_return)
+            data, _ = await _assemble_tax_data(db, tax_return)
 
         assert data["properties"] == []
         assert data["schedule_e"] == []
@@ -334,7 +335,7 @@ class TestAssembleTaxData:
             patch("app.services.tax.tax_advisor_service.unit_of_work", _fake),
             patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake),
         ):
-            data = await _assemble_tax_data(db, tax_return)
+            data, _ = await _assemble_tax_data(db, tax_return)
 
         assert data["summary"]["w2_wages"] == 75000.0
         assert data["summary"]["total_rental_revenue"] == 50000.0
@@ -430,3 +431,243 @@ class TestGenerateAdviceIntegration:
             )
 
         assert [s.title for s in result.suggestions] == ["Unable to analyze tax data"]
+
+
+_STREET = "6738 Test Peerless"
+_FULL_ADDRESS = "Unit 2, 6738 Test Peerless, Testville, TX 78701"
+
+
+async def _generate_and_capture(
+    db: AsyncSession, test_user: User, test_org: Organization,
+    tax_return: TaxReturn, reply: dict[str, object] | None = None,
+) -> tuple[str, TaxAdvisorCachedResponse]:
+    """Run generate_advice with Claude mocked; return the text it was sent."""
+    mock_response = MagicMock()
+    mock_response.content = (
+        [anthropic.types.TextBlock(type="text", text=json.dumps(reply))] if reply else []
+    )
+    mock_response.usage = None
+    create = AsyncMock(return_value=mock_response)
+
+    @asynccontextmanager
+    async def _fake():
+        yield db
+
+    with (
+        patch("app.services.tax.tax_advisor_service.unit_of_work", _fake),
+        patch("app.services.tax.tax_advisor_service.AsyncSessionLocal", _fake),
+        patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake),
+        patch.object(tax_advisor_claude, "_create_with_backoff", create),
+    ):
+        result = await tax_advisor_service.generate_advice(
+            test_org.id, tax_return.id, test_user.id,
+        )
+    return create.await_args.kwargs["messages"][0]["content"], result
+
+
+def _form(tax_return: TaxReturn, form_name: str, **kwargs: object) -> TaxFormInstance:
+    return TaxFormInstance(
+        id=uuid.uuid4(), tax_return_id=tax_return.id, form_name=form_name,
+        source_type=kwargs.pop("source_type", "extracted"), **kwargs,
+    )
+
+
+def _numeric(form: TaxFormInstance, field_id: str, value: str) -> TaxFormField:
+    return TaxFormField(
+        id=uuid.uuid4(), form_instance_id=form.id, field_id=field_id,
+        field_label=field_id, value_numeric=Decimal(value),
+    )
+
+
+def _text(form: TaxFormInstance, field_id: str, value: str) -> TaxFormField:
+    return TaxFormField(
+        id=uuid.uuid4(), form_instance_id=form.id, field_id=field_id,
+        field_label=field_id, value_text=value,
+    )
+
+
+class TestPayloadSentToClaude:
+    """The exact text handed to the Claude client holds no identifiers."""
+
+    @pytest.mark.asyncio
+    async def test_no_identifiers_reach_the_client_and_advice_data_does(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        tax_return = _make_tax_return(test_org)
+        db.add(tax_return)
+        db.add(_make_property(
+            test_org, test_user, name="Test Property 1",
+            address="100 Test St, Testville, TX 78701",
+        ))
+        db.add(_make_transaction(
+            test_org, test_user, property_id=None, amount=Decimal("321.00"),
+            vendor="Test Plumber 000-00-1234", description="invoice for 000000000",
+        ))
+        await db.flush()
+        form = _form(tax_return, "1099_nec", issuer_name="Test Payer LLC", issuer_ein="00-0000000")
+        db.add(form)
+        await db.flush()
+        db.add_all([
+            _text(form, "recipient_tin", "000-00-5678"),
+            _text(form, "employee_ssn", "000-00-4321"),
+            _text(form, "issuer_ein", "00-0000000"),
+            _numeric(form, "box_1", "4567.00"),
+        ])
+        await db.commit()
+
+        sent, _ = await _generate_and_capture(db, test_user, test_org, tax_return)
+
+        for identifier in ("000-00-1234", "000-00-5678", "000-00-4321", "00-0000000",
+                           "000000000", "100 Test St", "recipient_tin", "employee_ssn",
+                           "issuer_ein"):
+            assert identifier not in sent
+        for kept in ("Test Property 1", "Testville, TX 78701", "321.0", "4567.0",
+                     "Test Payer LLC", "Test Plumber", "2025", "short_term"):
+            assert kept in sent
+
+    @pytest.mark.asyncio
+    async def test_street_address_names_and_labels_never_reach_the_client(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        tax_return = _make_tax_return(test_org)
+        db.add(tax_return)
+        prop = _make_property(
+            test_org, test_user, name=_STREET, address=_FULL_ADDRESS,
+            classification=PropertyClassification.INVESTMENT, personal_use_days=30,
+        )
+        db.add(prop)
+        await db.flush()
+        db.add(_make_transaction(
+            test_org, test_user, property_id=None, description=f"roof at {_FULL_ADDRESS}",
+        ))
+        db.add(_make_transaction(
+            test_org, test_user, property_id=None, description=f"gutters at {_STREET}",
+        ))
+        schedule_e = _form(
+            tax_return, "schedule_e", source_type="computed",
+            property_id=prop.id, instance_label=_FULL_ADDRESS,
+        )
+        first_k = _form(
+            tax_return, "1099_k", issuer_name="Test Platform", issuer_ein="00-0000000",
+            instance_label=_FULL_ADDRESS,
+        )
+        second_k = _form(
+            tax_return, "1099_k", issuer_name="Test Platform", issuer_ein="00-0000000",
+        )
+        mortgage = _form(tax_return, "1098")
+        other = _form(tax_return, "1099_nec")
+        computed = _form(
+            tax_return, "form_4562", source_type="computed", issuer_name="Computed Only Marker",
+        )
+        db.add_all([schedule_e, first_k, second_k, mortgage, other, computed])
+        await db.flush()
+        db.add_all([
+            _numeric(schedule_e, "line_3", "900.00"),
+            _numeric(first_k, "box_1a", "7000.00"),
+            _numeric(first_k, "box_7", "9876543"),
+            _text(mortgage, "box_8", f"{_STREET}, Testville, TX 78701"),
+            _numeric(mortgage, "box_1", "800.00"),
+            _numeric(other, "box_6", "5551234567"),
+            _text(other, "recipient_name", "Test Person"),
+            _numeric(other, "control_number", "424242"),
+        ])
+        await db.commit()
+
+        sent, _ = await _generate_and_capture(db, test_user, test_org, tax_return)
+
+        for leaked in (_STREET, "Unit 2", "00-0000000", "9876543", "5551234567",
+                       "Test Person", "424242", "recipient_name", "control_number"):
+            assert leaked not in sent, leaked
+        assert "Computed Only Marker" not in sent
+        assert "gutters at Property 1" in sent
+        for kept in ("Property 1", "Testville, TX 78701", "900.0", "7000.0", "800.0",
+                     "Test Platform", "Possible duplicate: EIN [redacted]",
+                     "personal use days"):
+            assert kept in sent, kept
+
+    @pytest.mark.asyncio
+    async def test_reply_naming_an_alias_is_restored_to_the_real_name(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        tax_return = _make_tax_return(test_org)
+        db.add(tax_return)
+        db.add(_make_property(test_org, test_user, name=_STREET, address=_FULL_ADDRESS))
+        await db.commit()
+        reply = {"suggestions": [{
+            "id": "rule_9", "category": "deduction_gap", "severity": "low",
+            "title": "Review Property 1", "description": "Property 1 looks fine",
+            "action": "Nothing to do for Property 1", "confidence": "high",
+            "affected_properties": ["Property 1"],
+        }], "disclaimer": ""}
+
+        sent, result = await _generate_and_capture(db, test_user, test_org, tax_return, reply)
+
+        assert _STREET not in sent
+        suggestion = result.suggestions[0]
+        assert suggestion.affected_properties == [_STREET]
+        assert suggestion.title == f"Review {_STREET}"
+
+
+class TestInactivePropertiesAndAliases:
+    @pytest.mark.asyncio
+    async def test_a_sold_propertys_address_never_reaches_the_client(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        tax_return = _make_tax_return(test_org)
+        db.add(tax_return)
+        sold = _make_property(
+            test_org, test_user, name="Sold Test House", address=_FULL_ADDRESS, is_active=False,
+        )
+        db.add(sold)
+        await db.flush()
+        db.add(_make_transaction(
+            test_org, test_user, property_id=None, description=f"final repair at {_STREET}",
+        ))
+        db.add(_form(
+            tax_return, "schedule_e", source_type="computed",
+            property_id=sold.id, instance_label=_FULL_ADDRESS,
+        ))
+        await db.commit()
+
+        sent, _ = await _generate_and_capture(db, test_user, test_org, tax_return)
+
+        assert _STREET not in sent
+        assert "final repair at Sold Test House" in sent
+
+    @pytest.mark.asyncio
+    async def test_aliases_come_back_from_the_same_load_as_the_payload(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        tax_return = _make_tax_return(test_org)
+        db.add(tax_return)
+        db.add(_make_property(test_org, test_user, name=_STREET, address=_FULL_ADDRESS))
+        await db.commit()
+
+        @asynccontextmanager
+        async def _fake():
+            yield db
+
+        with patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake):
+            payload, aliases = await _assemble_tax_data(db, tax_return)
+
+        assert aliases == {payload["properties"][0]["name"]: _STREET}
+
+    @pytest.mark.asyncio
+    async def test_an_inactive_property_is_not_listed_but_its_name_is_still_used(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        tax_return = _make_tax_return(test_org)
+        db.add(tax_return)
+        db.add(_make_property(
+            test_org, test_user, name="Sold Test House", address=_FULL_ADDRESS, is_active=False,
+        ))
+        await db.commit()
+
+        @asynccontextmanager
+        async def _fake():
+            yield db
+
+        with patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake):
+            payload, _ = await _assemble_tax_data(db, tax_return)
+
+        assert payload["properties"] == []

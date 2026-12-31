@@ -3,6 +3,7 @@ import re
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.us_address_constants import ADDRESS_ABBREVIATIONS, STATE_ABBREVIATIONS
 from app.models.properties.property import Property
 from app.repositories import property_repo
 from app.repositories.properties import utility_account_link_repo
@@ -20,37 +21,6 @@ _PROPERTY_RELATED_TAGS = frozenset({
     "management_fee", "insurance", "mortgage_interest", "mortgage_principal",
     "taxes", "net_income",
 })
-
-# Canonical abbreviations: map all variants to a single short form.
-# Both directions are covered so "street" -> "st" and "st" stays "st".
-_ABBREVIATIONS: dict[str, str] = {
-    "street": "st", "avenue": "ave", "drive": "dr", "boulevard": "blvd",
-    "road": "rd", "lane": "ln", "court": "ct", "place": "pl",
-    "circle": "cir", "terrace": "ter", "trail": "trl", "way": "wy",
-    "highway": "hwy", "parkway": "pkwy", "apartment": "apt",
-    "suite": "ste", "unit": "unit", "north": "n", "south": "s",
-    "east": "e", "west": "w", "northeast": "ne", "northwest": "nw",
-    "southeast": "se", "southwest": "sw",
-}
-
-# US state names to abbreviations
-_STATE_ABBREVS: dict[str, str] = {
-    "alabama": "al", "alaska": "ak", "arizona": "az", "arkansas": "ar",
-    "california": "ca", "colorado": "co", "connecticut": "ct",
-    "delaware": "de", "florida": "fl", "georgia": "ga", "hawaii": "hi",
-    "idaho": "id", "illinois": "il", "indiana": "in", "iowa": "ia",
-    "kansas": "ks", "kentucky": "ky", "louisiana": "la", "maine": "me",
-    "maryland": "md", "massachusetts": "ma", "michigan": "mi",
-    "minnesota": "mn", "mississippi": "ms", "missouri": "mo",
-    "montana": "mt", "nebraska": "ne", "nevada": "nv",
-    "new hampshire": "nh", "new jersey": "nj", "new mexico": "nm",
-    "new york": "ny", "north carolina": "nc", "north dakota": "nd",
-    "ohio": "oh", "oklahoma": "ok", "oregon": "or", "pennsylvania": "pa",
-    "rhode island": "ri", "south carolina": "sc", "south dakota": "sd",
-    "tennessee": "tn", "texas": "tx", "utah": "ut", "vermont": "vt",
-    "virginia": "va", "washington": "wa", "west virginia": "wv",
-    "wisconsin": "wi", "wyoming": "wy",
-}
 
 # 5-digit US zip code pattern
 _ZIP_RE = re.compile(r"\b\d{5}(?:-\d{4})?\b")
@@ -73,11 +43,11 @@ def _normalize(s: str) -> str:
     text = re.sub(r"\s+", " ", text).strip()
     # Replace state names with abbreviations (must happen before single-word abbrevs
     # since "new york" contains "new" which shouldn't be abbreviated alone)
-    for state_name, abbrev in _STATE_ABBREVS.items():
+    for state_name, abbrev in STATE_ABBREVIATIONS.items():
         text = re.sub(rf"\b{re.escape(state_name)}\b", abbrev, text)
     # Replace street/direction abbreviations
     tokens = text.split()
-    tokens = [_ABBREVIATIONS.get(t, t) for t in tokens]
+    tokens = [ADDRESS_ABBREVIATIONS.get(t, t) for t in tokens]
     return " ".join(tokens)
 
 
