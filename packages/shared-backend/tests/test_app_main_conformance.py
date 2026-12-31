@@ -13,6 +13,8 @@ import re
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from platform_shared.core.settings import BaseAppSettings
 from platform_shared.infra import render as _render
 
@@ -72,13 +74,17 @@ def test_audit_middleware_is_the_shared_one(rel: str) -> None:
     assert "app.add_middleware(RequestAuditMiddleware, secret_key=settings.secret_key)" in source
 
 
-def _fastapi_root_paths(tree: ast.Module) -> list[ast.expr | None]:
-    """The ``root_path`` value of every ``FastAPI(...)`` call in the file, None where it is missing."""
+def _fastapi_kwargs(tree: ast.Module, name: str) -> list[ast.expr | None]:
+    """The ``name`` keyword's value in every ``FastAPI(...)`` call in the file, None where it is missing."""
     return [
-        next((kw.value for kw in node.keywords if kw.arg == "root_path"), None)
+        next((kw.value for kw in node.keywords if kw.arg == name), None)
         for node in ast.walk(tree)
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "FastAPI"
     ]
+
+
+def _fastapi_root_paths(tree: ast.Module) -> list[ast.expr | None]:
+    return _fastapi_kwargs(tree, "root_path")
 
 
 @pytest.mark.parametrize("rel", _MAINS)
@@ -94,6 +100,35 @@ def test_root_path_comes_from_settings(rel: str) -> None:
     assert all(v is not None and ast.unparse(v) == "settings.backend_root_path" for v in values), (
         f"{rel}: FastAPI(...) must pass root_path=settings.backend_root_path so its OpenAPI server URLs carry the /api prefix"
     )
+
+
+@pytest.mark.parametrize("rel", _MAINS)
+def test_slash_redirects_are_off(rel: str) -> None:
+    """A missing or extra trailing slash is a 404, never a redirect.
+
+    Starlette builds the redirect from the path Caddy forwarded, which has lost ``/api``, so
+    ``GET /api/items/`` was sent to ``/items``: the website, not the API.
+    """
+    values = _fastapi_kwargs(_tree(rel), "redirect_slashes")
+    assert values, f"{rel}: no FastAPI(...) call found"
+    assert all(isinstance(v, ast.Constant) and v.value is False for v in values), (
+        f"{rel}: FastAPI(...) must pass redirect_slashes=False; behind Caddy a slash redirect drops the /api prefix"
+    )
+
+
+def _items() -> list[str]:
+    return []
+
+
+def test_a_slash_redirect_behind_the_proxy_loses_the_prefix() -> None:
+    """Why the redirects are off: the Location of Starlette's slash redirect leaves out ``root_path``."""
+    for redirect_slashes, expected in [(True, 307), (False, 404)]:
+        app = FastAPI(root_path="/api", redirect_slashes=redirect_slashes)
+        app.add_api_route("/items", _items)
+        response = TestClient(app, base_url="https://app.example").get("/items/", follow_redirects=False)
+        assert response.status_code == expected
+        if redirect_slashes:
+            assert response.headers["location"] == "https://app.example/items"
 
 
 _CADDYFILES = [f"apps/{app}/docker/Caddyfile.docker" for app in _render._list_apps(_REPO_ROOT)] + ["infra/templates/Caddyfile.docker.j2"]
