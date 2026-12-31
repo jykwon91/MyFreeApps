@@ -20,6 +20,7 @@ This module keeps ONLY the policy half:
     the update dict for the caller to persist.
   * :func:`record_successful_login` — clear the counter and lock if any.
   * :func:`is_locked` — check ``locked_until`` against now.
+  * :func:`password_reset_lockout_update` — what a password reset lifts.
   * :func:`apply_autoreset_if_stale` — if the counter is non-zero and the
     last failure was more than ``autoreset_hours`` ago, return the reset
     update dict so the caller can persist before processing this attempt.
@@ -105,6 +106,10 @@ class LockoutAccount(Protocol):
     failed_login_count: int
     locked_until: Optional[datetime]
     last_failed_login_at: Optional[datetime]
+
+
+class PasswordResetAccount(Protocol):
+    totp_enabled: bool
 
 
 # Type alias so call sites read clearly.
@@ -299,6 +304,21 @@ def record_successful_login_update(
     }
 
 
+def password_reset_lockout_update(account: PasswordResetAccount) -> dict[str, Any]:
+    """What a password reset writes to the lockout: cleared without 2FA, untouched with it.
+
+    A reset proves control of the mailbox, not of the second factor, so an account
+    with 2FA on stays locked until the lockout expires.
+    """
+    if account.totp_enabled:
+        return {}
+    return {
+        "failed_login_count": 0,
+        "last_failed_login_at": None,
+        "locked_until": None,
+    }
+
+
 async def emit_locked_login_event(
     *,
     db: AsyncSession,
@@ -337,5 +357,6 @@ __all__ = [
     "autoreset_update_if_stale",
     "record_failed_login",
     "record_successful_login_update",
+    "password_reset_lockout_update",
     "emit_locked_login_event",
 ]

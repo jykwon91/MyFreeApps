@@ -126,6 +126,15 @@ describe("off", () => {
 describe("turning off", () => {
   beforeEach(() => status.mockResolvedValue(true));
 
+  it("doesn't offer a password reset as the way past a lost authenticator", async () => {
+    await open();
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.turnOff }));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+    await confirmTurnOffAlert();
+    expect(screen.getByText(/A recovery code still signs you in/, SHOWN)).toBeTruthy();
+    expect(screen.queryByText(/reset your password/i, SHOWN)).toBeNull();
+  });
+
   it("needs a full code", async () => {
     await open();
     await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.turnOff }));

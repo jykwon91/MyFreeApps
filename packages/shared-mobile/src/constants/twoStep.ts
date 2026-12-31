@@ -59,7 +59,7 @@ export const TWO_STEP_MESSAGES = {
   notThrough: "That didn't go through. Enter a new code.",
 
   lostOnHeading: "Two-step sign-in is on, but I didn't get your recovery codes. I can't show them again.",
-  lostOnNote: "If you lose your authenticator app, resetting your password on the website turns two-step sign-in off.",
+  lostOnNote: "Without recovery codes, losing your authenticator app would lock you out. Start over to get new ones.",
   startOver: "Turn it off and start over",
   keepOn: "Keep it on",
   unsure: "I'm not sure that worked.",
@@ -76,7 +76,7 @@ export const TWO_STEP_MESSAGES = {
   done: "Done",
   leaveTitle: "Leave without saving your codes?",
   leaveBody:
-    "I can't show them again. If you lose your authenticator app, these are your way back in, other than resetting your password on the website.",
+    "I can't show them again. If you lose your authenticator app, these are your only way back in.",
   stay: "Stay",
   leaveAnyway: "Leave anyway",
   stillTurningOnTitle: "I'm still turning this on",
@@ -90,7 +90,7 @@ export const TWO_STEP_MESSAGES = {
   turnOffCodeHeading: "Enter a code from your authenticator app.",
   turnOffCodeLabel: "6-digit code",
   turnOffNote:
-    "Lost your authenticator app? Reset your password on the website. That turns two-step sign-in off and signs you out everywhere.",
+    "Lost your authenticator app? A recovery code still signs you in, but turning this off needs a code from the app.",
   turnedOff: "Two-step sign-in is off.",
   alreadyOff: "Two-step sign-in was already off.",
   wrongTurnOffCode: "That code didn't work. Each code works once, so wait for the next one.",

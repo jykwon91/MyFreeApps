@@ -144,15 +144,6 @@ class UserManager(PlatformBaseUserManager[User]):
     async def on_after_reset_password(
         self, user: User, request: Optional[Request] = None,
     ) -> None:
-        if getattr(user, "totp_enabled", False):
-            user.totp_enabled = False
-            user.totp_secret = None
-            user.totp_recovery_codes = None
-            await self.user_db.update(user, {"totp_enabled": False, "totp_secret": None, "totp_recovery_codes": None})
-            logger.warning(
-                "TOTP disabled for user %s after password reset — re-enrollment required",
-                user.id,
-            )
         logger.info("Password reset completed for user %s", user.id)
         await log_auth_event(
             self.user_db.session,

@@ -31,8 +31,12 @@ Subclasses MAY override:
 
   * ``on_password_reset_email_sent`` / ``on_password_reset_email_failed`` — e.g. to
     log PASSWORD_RESET_REQUEST (both run in the background, after the response)
-  * ``on_after_reset_password`` — e.g. to disable TOTP after password reset
+  * ``on_after_reset_password`` — e.g. to log PASSWORD_RESET_SUCCESS. It must not
+    turn 2FA off: a reset only proves control of the mailbox.
   * ``on_after_verify`` — e.g. to log EMAIL_VERIFY_SUCCESS
+
+A password reset lifts the failed-login lockout for an account without 2FA only
+(``account_lockout.password_reset_lockout_update``).
 
 The shared ``authenticate`` enforces account-level lockout, blocks
 unverified users (so a token cannot be issued via the standard
@@ -69,6 +73,7 @@ from platform_shared.core.tracked_task import spawn_tracked
 from platform_shared.db.session import release_connection, unit_of_work_on_same_database
 from platform_shared.repositories import user_repo
 from platform_shared.services.account_guard_service import AccountGuardService
+from platform_shared.services.account_lockout import password_reset_lockout_update
 from platform_shared.services.email_send_error import EmailSendError
 from platform_shared.services.email_service import EmailNotConfiguredError
 from platform_shared.services.guard_outcome import GuardOutcome
@@ -92,6 +97,8 @@ class PlatformBaseUserManager(
     hibp_enabled: bool = True
     min_password_length: int = 12
     seed_admin_email: str = ""
+    # True while reset_password runs, so _update can tell a reset from other changes.
+    _resetting_password: bool = False
 
     def __init__(
         self, user_db: BaseUserDatabase[UP, uuid.UUID], password_helper: PasswordHelperProtocol | None = None,
@@ -315,6 +322,15 @@ class PlatformBaseUserManager(
             return
         await self.on_password_reset_email_sent(user_id, request)
 
+    async def reset_password(
+        self, token: str, password: str, request: Request | None = None,
+    ) -> UP:
+        self._resetting_password = True
+        try:
+            return await super().reset_password(token, password, request)
+        finally:
+            self._resetting_password = False
+
     async def _update(self, user: UP, update_dict: dict[str, Any]) -> UP:
         """End every existing session when the password changes.
 
@@ -324,6 +340,8 @@ class PlatformBaseUserManager(
         The cutoff is taken after validating and hashing, which can take seconds, and
         with the row locked until the change is saved. A login with the old password is
         accepted under the same lock, so it is either older than the cutoff or refused.
+
+        A reset also writes what it lifts of the lockout, decided by the locked row's 2FA.
         """
         password = update_dict.get("password")
         if password is None:
@@ -336,9 +354,10 @@ class PlatformBaseUserManager(
         )
         if locked is None:
             raise exceptions.UserNotExists()
+        lifted = password_reset_lockout_update(locked) if self._resetting_password else {}
         return await super()._update(
             user,
-            {**others, "hashed_password": hashed_password, "auth_valid_after": session_cutoff_now()},
+            {**others, **lifted, "hashed_password": hashed_password, "auth_valid_after": session_cutoff_now()},
         )
 
     async def validate_password(
