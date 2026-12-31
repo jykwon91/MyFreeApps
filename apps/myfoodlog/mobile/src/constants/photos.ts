@@ -1,0 +1,15 @@
+import type { PhotoEncoding } from "@platform/mobile";
+
+/**
+ * How a photo is re-encoded on the phone before it waits to be sent: a JPEG with no metadata (so no place it was taken),
+ * a little larger than the server's big size (1600 px), which re-encodes it again.
+ */
+export const PHOTO_ENCODING: PhotoEncoding = { longestSide: 1_600, quality: 0.8 };
+
+/** Under the app's documents folder, not the cache: a photo waiting to sync must outlive the system clearing the cache. */
+export const PHOTO_DIRECTORY = "food-log-photos";
+
+export const PHOTO_MIME_TYPE = "image/jpeg";
+
+/** Said to the picker so it hands back no photo's metadata. */
+export const PICKER_KEEPS_METADATA = false;

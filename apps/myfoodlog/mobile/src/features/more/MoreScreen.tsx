@@ -4,22 +4,41 @@ import { useState } from "react";
 import { ScrollView, Text } from "react-native";
 import { DELETE_ACCOUNT_COPY } from "../../constants/deleteAccount";
 import { MORE_COPY } from "../../constants/more";
+import { OUTBOX_COPY } from "../../constants/outbox";
 import { TEST_IDS } from "../../constants/testIds";
 import { useExportMyData } from "../../hooks/useExportMyData";
+import { signOutConfirmBody } from "../../utils/signOutConfirmBody";
+import { useOutbox } from "../outbox/useOutbox";
 
-/** The third tab: who's signed in, sign out (after a confirm), the data export, Delete account (its own screen), and which version this is. */
+/**
+ * The third tab: who's signed in, sign out (after a confirm), the data export, Delete account (its own screen), and which
+ * version this is. With visits still on the phone, the confirm says how many items will be lost; signing out anyway
+ * clears them. If the phone's store of visits won't open, the confirm says they couldn't be checked, and signing out is
+ * still allowed.
+ */
 export default function MoreScreen() {
   const { colors, spacing, fontSize } = useTheme();
   const router = useRouter();
   const email = useSignedInEmail();
   const exportData = useExportMyData();
   const { showToast } = useToast();
+  const { rows: unsynced, clearAccount, isStoreUnavailable } = useOutbox();
   const signOutThisPhone = useSignOutThisPhone(({ message, variant }) => showToast(message, variant));
   const [isSigningOut, setIsSigningOut] = useState(false);
 
-  async function signOut(): Promise<void> {
+  // `isUnchecked`: the confirm said the phone's visits couldn't be checked, and the user chose to sign out anyway.
+  async function signOut(isUnchecked: boolean): Promise<void> {
     setIsSigningOut(true);
     try {
+      try {
+        await clearAccount();
+      } catch {
+        // They were counted and couldn't be cleared: stay signed in, visits intact.
+        if (!isUnchecked) {
+          showToast(OUTBOX_COPY.signOutFailed, "error");
+          return;
+        }
+      }
       await signOutThisPhone();
     } finally {
       setIsSigningOut(false);
@@ -27,9 +46,10 @@ export default function MoreScreen() {
   }
 
   function confirmSignOut(): void {
-    askChoice(MORE_COPY.confirmTitle, MORE_COPY.confirmBody, [
+    const isUnchecked = isStoreUnavailable;
+    askChoice(MORE_COPY.confirmTitle, signOutConfirmBody(isUnchecked, unsynced.length), [
       { text: MORE_COPY.cancel, style: "cancel" },
-      { text: MORE_COPY.signOut, style: "destructive", onPress: () => void signOut() },
+      { text: MORE_COPY.signOut, style: "destructive", onPress: () => void signOut(isUnchecked) },
     ]);
   }
 

@@ -142,9 +142,31 @@ docker compose exec api python -m app.cli seed-operator
 ## Phone app
 
 `apps/myfoodlog/mobile` (Expo, `@platform/mobile`): sign-in and forgot-password, then three tabs (Now,
-Places, More). Now and Places show empty states. More holds sign out, Export my data (the share sheet)
-and Delete account (its own screen); `apps/myfoodlog/mobile/screen-map.yaml` maps the website routes to
-them.
+Places, More). `apps/myfoodlog/mobile/screen-map.yaml` maps the website routes to them; the Places tab and a
+place's page are phone-only. The API types and endpoints are in `apps/myfoodlog/api-client`, shared by both.
+
+- **Now** has Log a visit, what is still on the phone (with Try again and Delete once the server has refused it) and
+  the latest visits. **Log a visit** (`app/(app)/log-visit.tsx`) takes a place, how it was, dishes, photos, notes and
+  would-return, and saves at once on the phone; it needs no signal.
+- **Places** lists places (All / Go back / Skip) and searches dishes, notes and place names (`GET /search`). A
+  place's page (`app/(app)/place/[id].tsx`) holds its lists and visits.
+- **More** holds sign out, Export my data (the share sheet) and Delete account (its own screen). Both sign out and
+  delete clear what is waiting on the phone, and say how many items that is first.
+
+**Offline outbox.** A saved visit is rows in the shared outbox (`@platform/core/outbox`, SQLite on the phone): a
+place (only when new), the visit, then each dish and photo, each waiting for the row before it (`depends_on`). Server
+ids are made by the server, so a dish or photo row carries a recipe (the place ref and the visit's fields) and
+re-posts the place and visit, which the API answers idempotently on `client_id`, to learn the ids it needs. Deleting
+a row deletes the rows that wait for it. A photo is re-encoded on the phone (a JPEG with no metadata, so `taken_at`
+is null for a library photo), moved to `Paths.document/food-log-photos/<client_id>.jpg` and deleted once uploaded or
+discarded. A text field is stripped of control characters before it is queued, because the API refuses them and a
+refused row can never be sent. Photos left by a crash mid-form aren't swept yet.
+
+**Location.** When-In-Use only, asked at the first Find places tap, after the app's own explanation. The exact fix
+goes only to `GET /places/nearby` for that one request (the backend rounds it, and the lookups are RTK mutations so
+nothing is cached under the coordinates). The phone keeps a copy rounded to about 110 m in memory, only to place a
+typed-in place; it is never logged or stored apart from that place's own position. A typed-in place with no fix is
+saved at 0, 0 (the API requires a position): treat 0, 0 as "unknown".
 
 ## Food log API
 

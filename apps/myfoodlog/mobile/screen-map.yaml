@@ -1,5 +1,6 @@
 routes:
-  # The Now tab: an empty state until visits exist.
+  # The Now tab: Log a visit, what is waiting to sync and the latest visits. The Places tab and a place's page
+  # exist on the phone only, so they have no website route to list here.
   /:
     screen: (app)/(tabs)/index
   /forgot-password:
