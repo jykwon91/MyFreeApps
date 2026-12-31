@@ -11,15 +11,16 @@ function storageIn(container: Directory): SharedInboxStorage {
   const ownerFile = new File(container, SHARED_INBOX_PATHS.OWNER_FILE);
   const v1 = inboxDirectory(container, SHARED_INBOX_PATHS.INBOX_V1_DIR);
   return {
-    readOwnerId: async () => (ownerFile.exists ? (await ownerFile.text()).trim() : null),
-    writeOwnerId: async (ownerId) => {
+    readOwnerFile: async () => (ownerFile.exists ? ownerFile.text() : null),
+    writeOwnerFile: async (content) => {
       ownerFile.create({ overwrite: true, intermediates: true });
-      await ownerFile.write(ownerId);
+      await ownerFile.write(content);
     },
-    deleteOwnerId: async () => {
+    deleteOwnerFile: async () => {
       if (ownerFile.exists) ownerFile.delete();
     },
-    listFiles: async () => (v1.exists ? v1.list().filter((entry): entry is File => entry instanceof File).map((file) => file.name) : []),
+    listFiles: async () =>
+      v1.exists ? v1.list().filter((entry): entry is File => entry instanceof File).map((file) => ({ name: file.name, modifiedAt: file.info().modificationTime ?? null })) : [],
     readFile: async (name, maxBytes) => {
       const file = new File(v1, name);
       if (file.size > maxBytes) return { kind: "too_large" };

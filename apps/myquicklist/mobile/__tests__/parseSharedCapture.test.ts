@@ -27,6 +27,17 @@ describe("parseSharedCapture, version 1", () => {
     expect(parsed).toMatchObject({ kind: "ok", capture: { text: "ab\nc\rd\tefghi" } });
   });
 
+  it("strips DEL and the C1 controls, NEL included, as the server refuses them", () => {
+    const parsed = parseSharedCapture(v1({ text: "a\u007Fb\u0085c\u0080d\u009Fe\u00A0f" }));
+    // U+00A0, a no-break space, is not a control.
+    expect(parsed).toMatchObject({ kind: "ok", capture: { text: "abcde\u00A0f" } });
+  });
+
+  it("measures the length of the text the server will see, after stripping", () => {
+    const padded = "x".repeat(ENTRY_TEXT_MAX_LENGTH) + "\u0000".repeat(50);
+    expect(parseSharedCapture(v1({ text: padded })).kind).toBe("ok");
+  });
+
   it("accepts text of exactly the limit and refuses one unit more, counting UTF-16 units", () => {
     expect(parseSharedCapture(v1({ text: "x".repeat(ENTRY_TEXT_MAX_LENGTH) })).kind).toBe("ok");
     expect(parseSharedCapture(v1({ text: "x".repeat(ENTRY_TEXT_MAX_LENGTH + 1) }))).toEqual({ kind: "invalid", code: SHARED_INBOX_ERROR.TOO_LONG });

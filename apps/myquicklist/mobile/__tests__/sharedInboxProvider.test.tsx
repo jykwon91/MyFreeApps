@@ -1,4 +1,6 @@
 import { GROCERIES, UNSORTED } from "@myquicklist/api-client/__tests__/fixtures/quickListFixtures";
+import { newEntryRow } from "@myquicklist/api-client/utils/entryOutbox";
+import { memoryOutboxRows, memoryOutboxStore } from "@platform/core/__tests__/support/memoryOutboxStore";
 import { serve } from "@platform/mobile/test-support/fakeServer";
 import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { act, fireEvent, screen } from "@testing-library/react-native";
@@ -6,11 +8,13 @@ import { AppState, Pressable, Text, type AppStateStatus } from "react-native";
 import CaptureScreen from "../src/features/capture/CaptureScreen";
 import { useOutbox } from "../src/features/outbox/useOutbox";
 import { entryPage } from "./support/entryPage";
-import { memoryDropBox, type MemoryDropBox } from "./support/memorySharedInbox";
+import { memoryDropBox, ownerFileOf, type MemoryDropBox } from "./support/memorySharedInbox";
 import { resetMockParams } from "./support/mockRouter";
 import { renderScreen, resetScreenStore } from "./support/renderScreen";
 
 jest.mock("expo-router", () => jest.requireActual("./support/mockRouter").MOCK_ROUTER);
+const mockReport = jest.fn();
+jest.mock("@platform/mobile", () => ({ ...jest.requireActual("@platform/mobile"), reportClientError: (...args: unknown[]) => mockReport(...args) }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 let mockIds = 0;
 jest.mock("expo-crypto", () => ({ randomUUID: () => `owner-${++mockIds}` }));
@@ -33,7 +37,7 @@ const CLIENT_ID = "3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b";
 const OTHER_ID = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
 
 function shared(clientId: string, text: string): string {
-  return JSON.stringify({ v: 1, client_id: clientId, captured_at: "2026-12-30T10:00:00.000Z", ownerId: mockBox.ownerId, text });
+  return JSON.stringify({ v: 1, client_id: clientId, captured_at: "2026-12-30T10:00:00.000Z", ownerId: "owner-0", text });
 }
 
 function ClearProbe() {
@@ -48,7 +52,7 @@ function ClearProbe() {
 beforeEach(() => {
   mockIds = 0;
   mockBox = memoryDropBox();
-  mockBox.ownerId = "owner-0";
+  mockBox.ownerFile = ownerFileOf("owner-0", "a@example.com");
   resetMockParams();
   // Offline, so notes stay in the outbox where "Just captured" shows them.
   jest.mocked(NetInfo.addEventListener).mockImplementation((listener) => {
@@ -94,6 +98,19 @@ describe("the Share extension's notes in the provider", () => {
     });
     expect(mockBox.log).toEqual(["delete owner", "clear files"]);
     expect(mockBox.files.size).toBe(0);
-    expect(mockBox.ownerId).toBeNull();
+    expect(mockBox.ownerFile).toBeNull();
+  });
+
+  it("still clears the account's notes from the outbox when the drop box won't clear", async () => {
+    const rows = memoryOutboxRows();
+    const outbox = memoryOutboxStore(rows);
+    await outbox.add(newEntryRow("a@example.com", "c1", "kept?", "2026-12-30T10:00:00.000Z"));
+    mockBox.ownerUndeletable = true;
+    await renderScreen(<ClearProbe />, outbox);
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId("clear"));
+    });
+    expect(rows.rows.size).toBe(0);
+    expect(mockReport).toHaveBeenCalledWith(expect.objectContaining({ code: "shared_inbox_clear_failed:Error" }));
   });
 });

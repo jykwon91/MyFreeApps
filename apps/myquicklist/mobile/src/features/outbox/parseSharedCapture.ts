@@ -1,19 +1,18 @@
 import { ENTRY_TEXT_MAX_LENGTH } from "@myquicklist/api-client/constants/entryLimits";
 import { ISO_TIMESTAMP_PATTERN, SHARED_CAPTURE_VERSION, SHARED_INBOX_ERROR, UUID_PATTERN } from "../../constants/sharedInbox";
+import type { JsonFields } from "../../types/JsonFields";
 import type { SharedCaptureParse } from "../../types/SharedCaptureParse";
 import { stripControlCharacters } from "../../utils/stripControlCharacters";
-
-type Fields = Record<string, unknown>;
 
 function invalid(code: string): SharedCaptureParse {
   return { kind: "invalid", code };
 }
 
-function isFields(value: unknown): value is Fields {
+function isFields(value: unknown): value is JsonFields {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function parseV1(fields: Fields): SharedCaptureParse {
+function parseV1(fields: JsonFields): SharedCaptureParse {
   const { client_id: clientId, captured_at: capturedAt, ownerId, text } = fields;
   if (typeof clientId !== "string" || !UUID_PATTERN.test(clientId)) return invalid(SHARED_INBOX_ERROR.BAD_CLIENT_ID);
   if (typeof capturedAt !== "string" || !ISO_TIMESTAMP_PATTERN.test(capturedAt) || Number.isNaN(Date.parse(capturedAt))) {
@@ -21,9 +20,10 @@ function parseV1(fields: Fields): SharedCaptureParse {
   }
   if (typeof ownerId !== "string" || ownerId === "") return invalid(SHARED_INBOX_ERROR.BAD_OWNER_ID);
   if (typeof text !== "string") return invalid(SHARED_INBOX_ERROR.BAD_TEXT);
-  // Length is JavaScript's own, UTF-16 units, which is what the server counts too.
-  if (text.length > ENTRY_TEXT_MAX_LENGTH) return invalid(SHARED_INBOX_ERROR.TOO_LONG);
+  // What the server sees is the stripped text. It counts code points; this counts UTF-16 units, which is never
+  // fewer, so a note passing here passes there. (The extension must cap with text.utf16.count, not String.count.)
   const cleaned = stripControlCharacters(text);
+  if (cleaned.length > ENTRY_TEXT_MAX_LENGTH) return invalid(SHARED_INBOX_ERROR.TOO_LONG);
   if (cleaned.trim() === "") return invalid(SHARED_INBOX_ERROR.EMPTY);
   return {
     kind: "ok",
@@ -38,7 +38,7 @@ function parseV1(fields: Fields): SharedCaptureParse {
 }
 
 // One reader per version a shipped extension has written. Add one for a new version; never remove one.
-const READERS: Readonly<Record<number, (fields: Fields) => SharedCaptureParse>> = {
+const READERS: Readonly<Record<number, (fields: JsonFields) => SharedCaptureParse>> = {
   [SHARED_CAPTURE_VERSION.V1]: parseV1,
 };
 

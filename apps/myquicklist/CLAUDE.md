@@ -221,10 +221,24 @@ control characters stripped, then added to the outbox and only then deleted: a c
 doubles nothing (the outbox ignores a known `client_id`). An unreadable file stays, a full outbox leaves the rest, an
 unknown `v` stays for a newer app, and one that can never be read is deleted. Reports carry a code, never a note's words.
 
-`ownerId` is a random id the app writes into the container (`owner-id`) on the first import after a sign-in, not the
-email. A file under any other id is deleted. Signing out, deleting the account and `onAccountLeft` (the backstop, since
-the delete screen ignores a failed clear) delete the id first and then the files, so a note written during the clear is
-dropped, never adopted. A session the server ended clears nothing, and nothing is imported while signed out.
+`owner-id` is a JSON file `{ownerId, account}` the app writes at sign-in (`watchSharedInbox.ts`, no outbox needed):
+`ownerId` is random (not the email) and `account` is the outbox key it was made for. The extension writes under
+`ownerId` only. The importer makes a NEW id whenever the file is for another account, empty, cut short or unreadable, so
+a clear that failed can't hand one account's notes to the next. A file under any other id is deleted. Signing out,
+deleting the account and `onAccountLeft` (the backstop, since the delete screen ignores a failed clear) delete the id
+first and then the files, so a note written during the clear is dropped, never adopted. A drop box that won't clear is
+reported by code and never blocks signing out or clearing the outbox. A session the server ended clears nothing, and
+nothing is imported while signed out.
+
+Text rules: the server's `control_characters.py` is mirrored exactly (C0 but tab, newline and carriage return, DEL, C1
+including U+0085), and length is measured on the stripped text in UTF-16 units, which is never below the server's
+code-point count. **The Swift extension must cap a note at 10,000 with `text.utf16.count`, not `String.count`.** Over
+length means a bug or a hostile file, so the app deletes it.
+
+Order and stuck files: files import oldest first (modification time, then name); a file an earlier run left
+(unknown version, unreadable) is tried after all the others, so it can't keep new ones out of the 200-file run. A
+failed read never deletes; a file the phone has failed to read and that is over 14 days old is deleted (code only). An
+unknown version is kept for a newer app.
 
 ## Phone releases (`mobile_release: true`)
 

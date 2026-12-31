@@ -3,12 +3,13 @@ import { newEntryRow } from "@myquicklist/api-client/utils/entryOutbox";
 import { OUTBOX_STATUS } from "@platform/core/constants/outbox";
 import { memoryOutboxRows, memoryOutboxStore } from "@platform/core/__tests__/support/memoryOutboxStore";
 import { createMutex } from "@platform/core/utils/createMutex";
-import { SHARED_INBOX_ERROR, SHARED_INBOX_MAX_FILES_PER_RUN } from "../src/constants/sharedInbox";
-import { clearSharedInbox, importSharedInbox } from "../src/features/outbox/importSharedInbox";
-import { memoryDropBox, memorySharedInbox, type MemoryDropBox } from "./support/memorySharedInbox";
+import { SHARED_INBOX_ERROR, SHARED_INBOX_MAX_FILES_PER_RUN, SHARED_INBOX_UNREADABLE_MAX_AGE_MS } from "../src/constants/sharedInbox";
+import { clearSharedInbox, ensureSharedInboxOwner, importSharedInbox } from "../src/features/outbox/importSharedInbox";
+import { memoryDropBox, memorySharedInbox, ownerFileOf, type MemoryDropBox } from "./support/memorySharedInbox";
 
 const ACCOUNT = "a@example.com";
 const OWNER = "owner-1";
+const NOW = 1_800_000_000_000;
 
 function id(n: number): string {
   return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -20,11 +21,13 @@ function file(n: number, overrides: Record<string, unknown> = {}): string {
 
 function setup(account: string | null = ACCOUNT) {
   const box: MemoryDropBox = memoryDropBox();
-  box.ownerId = OWNER;
+  box.ownerFile = ownerFileOf(OWNER, ACCOUNT);
   const rows = memoryOutboxRows();
   const store = memoryOutboxStore(rows);
   const reports: string[] = [];
   let currentAccount = account;
+  let clock = NOW;
+  const stuck = new Set<string>();
   const run = (storage = memorySharedInbox(box)) =>
     importSharedInbox({
       storage,
@@ -32,9 +35,21 @@ function setup(account: string | null = ACCOUNT) {
       saveLock: createMutex(),
       accountId: () => currentAccount,
       newOwnerId: () => "fresh-owner",
+      now: () => clock,
+      stuck,
       report: (code) => reports.push(code),
     });
-  return { box, rows, store, reports, run, signOut: () => (currentAccount = null) };
+  return {
+    box,
+    rows,
+    store,
+    reports,
+    run,
+    stuck,
+    signOut: () => (currentAccount = null),
+    signInAs: (next: string) => (currentAccount = next),
+    advance: (ms: number) => (clock += ms),
+  };
 }
 
 describe("importSharedInbox", () => {
@@ -110,10 +125,10 @@ describe("importSharedInbox", () => {
 
   it("makes an owner id when there is none, and drops what was written before it", async () => {
     const { box, rows, run } = setup();
-    box.ownerId = null;
+    box.ownerFile = null;
     box.files.set(`${id(1)}.json`, file(1));
     expect(await run()).toBe(0);
-    expect(box.ownerId).toBe("fresh-owner");
+    expect(box.ownerFile).toBe(ownerFileOf("fresh-owner", ACCOUNT));
     expect(rows.rows.size).toBe(0);
     expect(box.files.size).toBe(0);
   });
@@ -219,7 +234,9 @@ describe("importSharedInbox", () => {
     const add = store.add;
     store.add = async (entry) => {
       const added = await add(entry);
-      await clearSharedInbox(memorySharedInbox(box));
+      // What a clear does, without waiting on the lock this run holds.
+      await memorySharedInbox(box).deleteOwnerFile();
+      await memorySharedInbox(box).clearInbox();
       return added;
     };
     expect(await run()).toBe(1);
@@ -234,7 +251,7 @@ describe("clearSharedInbox", () => {
     box.files.set(`${id(1)}.json`, file(1));
     await clearSharedInbox(memorySharedInbox(box));
     expect(box.log).toEqual(["delete owner", "clear files"]);
-    expect(box.ownerId).toBeNull();
+    expect(box.ownerFile).toBeNull();
     expect(box.files.size).toBe(0);
   });
 
@@ -245,11 +262,150 @@ describe("clearSharedInbox", () => {
     box.files.set(`${id(1)}.json`, file(1));
     expect(await run()).toBe(0);
     expect(rows.rows.size).toBe(0);
-    expect(box.ownerId).toBe("fresh-owner");
+    expect(box.ownerFile).toBe(ownerFileOf("fresh-owner", ACCOUNT));
+    expect(box.files.size).toBe(0);
+  });
+
+  it("still clears the files when the owner id won't delete, and then says so", async () => {
+    const { box } = setup();
+    box.ownerUndeletable = true;
+    box.files.set(`${id(1)}.json`, file(1));
+    await expect(clearSharedInbox(memorySharedInbox(box))).rejects.toThrow("read-only");
     expect(box.files.size).toBe(0);
   });
 
   it("does nothing where there is no drop box", async () => {
     await expect(clearSharedInbox(null)).resolves.toBeUndefined();
+  });
+});
+
+describe("one account's notes never reach the next", () => {
+  it("makes a new owner id for another account even when the clear that should have deleted the old one failed", async () => {
+    const { box, rows, run, signInAs } = setup();
+    box.ownerUndeletable = true;
+    box.files.set(`${id(1)}.json`, file(1, { text: "alice's note" }));
+    // Alice leaves: the owner id won't delete (the files do).
+    await expect(clearSharedInbox(memorySharedInbox(box))).rejects.toThrow();
+    // The extension was still writing under her id, and a late file lands.
+    box.files.set(`${id(2)}.json`, file(2, { text: "alice's late note" }));
+    signInAs("b@example.com");
+    expect(await run()).toBe(0);
+    expect(rows.rows.size).toBe(0);
+    expect(box.files.size).toBe(0);
+    expect(box.ownerFile).toBe(ownerFileOf("fresh-owner", "b@example.com"));
+  });
+
+  it("makes a new owner id when the file belongs to another account, with the old notes dropped", async () => {
+    const { box, rows, run, signInAs } = setup();
+    box.files.set(`${id(1)}.json`, file(1));
+    signInAs("b@example.com");
+    expect(await run()).toBe(0);
+    expect(rows.rows.size).toBe(0);
+    expect(box.ownerFile).toBe(ownerFileOf("fresh-owner", "b@example.com"));
+  });
+
+  it.each([["empty", ""], ["cut short", '{"ownerId":"owner-1","acc'], ["a bare id", OWNER], ["wrong shape", '{"ownerId":7}']])(
+    "treats an owner id file that is %s as no id",
+    async (_name, content) => {
+      const { box, run } = setup();
+      box.ownerFile = content;
+      await run();
+      expect(box.ownerFile).toBe(ownerFileOf("fresh-owner", ACCOUNT));
+    },
+  );
+
+  it("makes the account's owner id at sign-in, and keeps it on the next", async () => {
+    const { box } = setup();
+    box.ownerFile = null;
+    const ids = ["first", "second"];
+    await ensureSharedInboxOwner(memorySharedInbox(box), ACCOUNT, () => ids.shift() ?? "none");
+    await ensureSharedInboxOwner(memorySharedInbox(box), ACCOUNT, () => ids.shift() ?? "none");
+    expect(box.ownerFile).toBe(ownerFileOf("first", ACCOUNT));
+  });
+
+  it("does nothing at sign-in where there is no drop box", async () => {
+    await expect(ensureSharedInboxOwner(null, ACCOUNT, () => "x")).resolves.toBeUndefined();
+  });
+});
+
+describe("files that stay behind", () => {
+  it("imports the oldest first", async () => {
+    const { box, rows, run } = setup();
+    for (const [n, at] of [[1, 300], [2, 100], [3, 200]] as const) {
+      box.files.set(`${id(n)}.json`, file(n));
+      box.modified.set(`${id(n)}.json`, NOW - at);
+    }
+    // Undated files go last.
+    box.files.set(`${id(4)}.json`, file(4));
+    await run();
+    expect([...rows.rows.keys()]).toEqual([id(1), id(3), id(2), id(4)]);
+  });
+
+  it("takes files that stayed behind in an earlier run after the others, so they can't keep new ones out", async () => {
+    const { box, rows, run, stuck } = setup();
+    const limit = SHARED_INBOX_MAX_FILES_PER_RUN;
+    for (let n = 1; n <= limit; n += 1) {
+      box.files.set(`${id(n)}.json`, file(n, { v: 2 }));
+      box.modified.set(`${id(n)}.json`, NOW - 1000 - n);
+    }
+    await run();
+    expect(stuck.size).toBe(limit);
+    box.files.set(`${id(900)}.json`, file(900));
+    box.modified.set(`${id(900)}.json`, NOW);
+    expect(await run()).toBe(1);
+    expect(rows.rows.has(id(900))).toBe(true);
+    expect(box.files.size).toBe(limit);
+  });
+
+  it("forgets a file once it's gone", async () => {
+    const { box, run, stuck } = setup();
+    box.files.set(`${id(1)}.json`, file(1, { v: 2 }));
+    await run();
+    expect(stuck.has(`${id(1)}.json`)).toBe(true);
+    box.files.clear();
+    await run();
+    expect(stuck.size).toBe(0);
+  });
+
+  it("never deletes a file on a failed read, however often it fails, until it is a fortnight old", async () => {
+    const { box, run, advance, stuck } = setup();
+    box.files.set(`${id(1)}.json`, file(1));
+    box.modified.set(`${id(1)}.json`, NOW);
+    box.unreadable.add(`${id(1)}.json`);
+    for (let attempt = 0; attempt < 5; attempt += 1) await run();
+    expect(box.files.size).toBe(1);
+    advance(SHARED_INBOX_UNREADABLE_MAX_AGE_MS - 1);
+    await run();
+    expect(box.files.size).toBe(1);
+    expect(stuck.has(`${id(1)}.json`)).toBe(true);
+  });
+
+  it("gives up on a file the phone has never been able to read once it is over a fortnight old, reporting a code", async () => {
+    const { box, run, advance, reports } = setup();
+    box.files.set(`${id(1)}.json`, file(1, { text: "secret words" }));
+    box.modified.set(`${id(1)}.json`, NOW);
+    box.unreadable.add(`${id(1)}.json`);
+    advance(SHARED_INBOX_UNREADABLE_MAX_AGE_MS + 1);
+    await run();
+    expect(box.files.size).toBe(0);
+    expect(reports).toEqual([SHARED_INBOX_ERROR.READ_EXPIRED]);
+  });
+
+  it("keeps an unreadable file the phone can't date, whatever its age", async () => {
+    const { box, run, advance } = setup();
+    box.files.set(`${id(1)}.json`, file(1));
+    box.unreadable.add(`${id(1)}.json`);
+    advance(SHARED_INBOX_UNREADABLE_MAX_AGE_MS * 10);
+    await run();
+    expect(box.files.size).toBe(1);
+  });
+
+  it("keeps an old file of an unknown version, since a newer app can read it", async () => {
+    const { box, run, advance } = setup();
+    box.files.set(`${id(1)}.json`, file(1, { v: 2 }));
+    box.modified.set(`${id(1)}.json`, NOW);
+    advance(SHARED_INBOX_UNREADABLE_MAX_AGE_MS * 10);
+    await run();
+    expect(box.files.size).toBe(1);
   });
 });

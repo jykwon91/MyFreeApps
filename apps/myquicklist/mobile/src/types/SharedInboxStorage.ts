@@ -1,3 +1,5 @@
+import type { SharedInboxFile } from "./SharedInboxFile";
+
 /** What reading a file from the drop box gave. */
 export type SharedInboxRead = { kind: "text"; text: string } | { kind: "too_large" };
 
@@ -6,12 +8,12 @@ export type SharedInboxRead = { kind: "text"; text: string } | { kind: "too_larg
  * memory. Every method throws when the phone won't do it, which is never a reason to delete anything.
  */
 export interface SharedInboxStorage {
-  /** The id the app wrote for the signed-in account, or null if there is none. */
-  readOwnerId: () => Promise<string | null>;
-  writeOwnerId: (ownerId: string) => Promise<void>;
-  deleteOwnerId: () => Promise<void>;
-  /** File names waiting in the drop box, oldest first when the phone can say. */
-  listFiles: () => Promise<string[]>;
+  /** The owner-id file's text, or null if there is none. */
+  readOwnerFile: () => Promise<string | null>;
+  writeOwnerFile: (content: string) => Promise<void>;
+  deleteOwnerFile: () => Promise<void>;
+  /** The files waiting in the drop box, in no particular order. */
+  listFiles: () => Promise<SharedInboxFile[]>;
   /** A file's text, or "too_large" for one over maxBytes, which is never read into memory. */
   readFile: (name: string, maxBytes: number) => Promise<SharedInboxRead>;
   /** Deletes a file; one already gone is fine. */

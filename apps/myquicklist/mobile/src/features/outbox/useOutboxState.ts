@@ -17,12 +17,12 @@ import { randomUUID } from "expo-crypto";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useDispatch } from "react-redux";
+import { SHARED_INBOX_ERROR } from "../../constants/sharedInbox";
 import { session } from "../../lib/session";
 import type { AppDispatch } from "../../lib/store";
 import type { Outbox } from "../../types/Outbox";
 import { errorName } from "../../utils/errorName";
 import { isForeground } from "../../utils/isForeground";
-import { SHARED_INBOX_ERROR } from "../../constants/sharedInbox";
 import { outboxAccount, signedInAccount } from "../../utils/outboxAccount";
 import { clearSharedInbox, importSharedInbox } from "./importSharedInbox";
 import { sendCaptureWith } from "./sendCapture";
@@ -54,8 +54,8 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
   const [exclusive] = useState(createMutex);
   // Saves take turns among themselves only, for the cap: a save never waits for a send.
   const [saveLock] = useState(createMutex);
-  // Imports of the Share extension's notes take turns, so two drains never read the same files at once.
-  const [importLock] = useState(createMutex);
+  // Files an import has left in the drop box (unknown version, unreadable), so later runs take the others first.
+  const stuckSharedFiles = useRef(new Set<string>());
   // Each kind of file problem is reported once per launch: drains are frequent and the file stays.
   const reportedImportCodes = useRef(new Set<string>());
   // The first opener: a new function each render never restarts the outbox.
@@ -183,15 +183,22 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
         reportClientError({ description: "Couldn't import a note shared to this phone", code: error === undefined ? code : `${code}:${errorName(error)}` });
       };
       try {
-        const imported = await importLock(() =>
-          importSharedInbox({ storage: openSharedInbox(), store, saveLock, accountId: outboxAccount, newOwnerId: randomUUID, report }),
-        );
+        const imported = await importSharedInbox({
+          storage: openSharedInbox(),
+          store,
+          saveLock,
+          accountId: outboxAccount,
+          newOwnerId: randomUUID,
+          now: Date.now,
+          stuck: stuckSharedFiles.current,
+          report,
+        });
         if (imported > 0) refreshSafely();
       } catch (error) {
         report(SHARED_INBOX_ERROR.IMPORT_FAILED, error);
       }
     },
-    [importLock, saveLock, refreshSafely],
+    [saveLock, refreshSafely],
   );
 
   const drain = useCallback(
@@ -299,7 +306,11 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
   const clearAccount = useCallback(async (accountEmail?: string): Promise<void> => {
     const accountId = accountEmail === undefined ? outboxAccount() : outboxAccountKey(accountEmail);
     // First, and whoever the account is: a shared note must not outlive the sign-out, even if the store is out of order.
-    await clearSharedInbox(openSharedInbox());
+    // A drop box that won't clear never keeps the account on the phone or the outbox from clearing: it's reported,
+    // and the owner id (made per account) keeps the next account from taking what's left.
+    await clearSharedInbox(openSharedInbox()).catch((error: unknown) =>
+      reportClientError({ description: "Couldn't clear the notes shared to this phone", code: `${SHARED_INBOX_ERROR.CLEAR_FAILED}:${errorName(error)}` }),
+    );
     if (accountId === null) return;
     const store = await ready();
     await exclusive(() => store.clearAccount(accountId));
