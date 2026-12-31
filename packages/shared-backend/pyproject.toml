@@ -65,6 +65,10 @@ dev = [
     # the real JWTStrategy write/read paths. Runtime apps that authenticate
     # pull fastapi-users in via their own pyproject.toml.
     "fastapi-users[sqlalchemy]>=15.0,<16.0",
+    # Required for tests of platform_shared.core.image_cleaning. Runtime apps that clean uploaded
+    # images pull these in via their own pyproject.toml deps.
+    "pillow>=13.0.0",
+    "pillow-heif>=1.9.0",
     # Required by platform_shared.testing.models_match_migrations (compare_metadata); the apps pin their own.
     "alembic>=1.13",
 ]

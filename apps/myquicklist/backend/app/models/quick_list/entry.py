@@ -18,6 +18,7 @@ removes both.
 import uuid
 from datetime import datetime, timezone
 
+from platform_shared.core.sql_check import in_values_sql, length_between_sql
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -41,7 +42,6 @@ from app.core.auto_retry_sql import auto_retryable_where_sql
 from app.core.category_status import CategoryStatus
 from app.core.consume_tag import ConsumeTag
 from app.core.quick_list_constants import ENTRY_TEXT_MAX_LENGTH
-from app.core.sql_check import in_values_sql, length_between_sql
 from app.db.base import Base
 
 

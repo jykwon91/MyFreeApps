@@ -1,4 +1,4 @@
-"""Pixel-level helpers for `image_processor`: ICC normalisation and alpha flattening."""
+"""Pixel-level helpers for `image_cleaning`: ICC normalisation and alpha flattening."""
 from __future__ import annotations
 
 import io
