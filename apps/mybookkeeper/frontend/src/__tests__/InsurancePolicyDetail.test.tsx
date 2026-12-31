@@ -68,7 +68,7 @@ const POLICY: PolicyDetailType = {
   user_id: "user-1",
   organization_id: "org-1",
   property_id: "property-1",
-  property_name: "6734 Peerless St",
+  property_name: "102 Example St",
   source_document_id: null,
   policy_name: "Landlord Insurance",
   carrier: "State Farm",

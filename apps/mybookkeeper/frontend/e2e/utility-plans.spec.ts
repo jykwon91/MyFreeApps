@@ -72,7 +72,7 @@ test.describe("Utility Plans", () => {
     try {
       const property = await createProperty(api, {
         name: propertyName,
-        address: `${runId} Peerless St, Houston, TX 77021`,
+        address: `${runId} Example St, Houston, TX 00000`,
       });
       propertyId = property.id;
 
@@ -228,7 +228,7 @@ test.describe("Utility Plans", () => {
     authedPage: page,
     api,
   }) => {
-    // The seeded Peerless plans carry a minimum-usage clause and a provenance
+    // The seeded Example plans carry a minimum-usage clause and a provenance
     // note that this dialog has no fields for. Because PATCH applies exactly
     // the keys it is sent, a save that emitted them as null would silently
     // erase both — so the plan is created with them set and asserted intact

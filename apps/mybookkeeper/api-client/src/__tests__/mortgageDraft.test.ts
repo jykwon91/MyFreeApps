@@ -61,7 +61,7 @@ describe.each([
 
 describe("applyMortgageDraftToForm", () => {
   it("fills the form from a fully read statement", () => {
-    // 6734 Peerless, as its TDECU statement reads.
+    // 102 Example, as its TDECU statement reads.
     const values = applyDot(EMPTY_MORTGAGE_FORM, {
       ...EMPTY_DRAFT,
       lender: "TDECU",
@@ -114,7 +114,7 @@ describe("applyMortgageDraftToForm", () => {
   });
 
   it("carries an adjustable loan's reset date across", () => {
-    // 6732 Peerless: "Interest Rate Until February, 2035".
+    // 100 Example: "Interest Rate Until February, 2035".
     const values = applyDot(EMPTY_MORTGAGE_FORM, {
       ...EMPTY_DRAFT,
       rate_type: "arm",

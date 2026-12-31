@@ -19,7 +19,7 @@ from app.services.mortgage.mortgage_service import _to_response
 
 
 def _row() -> Mortgage:
-    """6734 Peerless as its statement reads, as an unsaved ORM row.
+    """102 Example as its statement reads, as an unsaved ORM row.
 
     Timestamps are set by hand because the columns are server-defaulted and
     this row never reaches the database — the response schema requires them.
@@ -54,7 +54,7 @@ class TestMortgageResponseMapping:
     def test_maps_a_stored_row_without_raising(self):
         row = _row()
 
-        response = _to_response(row, "6734 Peerless")
+        response = _to_response(row, "102 Example")
 
         assert response.id == row.id
         assert response.property_id == row.property_id
@@ -65,9 +65,9 @@ class TestMortgageResponseMapping:
         # The name is joined in by the service; the loan itself does not carry
         # it. Losing it here is what turns every row in the list into "this
         # property".
-        response = _to_response(_row(), "6734 Peerless")
+        response = _to_response(_row(), "102 Example")
 
-        assert response.property_name == "6734 Peerless"
+        assert response.property_name == "102 Example"
 
     def test_leaves_the_name_empty_when_the_property_is_unknown(self):
         response = _to_response(_row(), None)
@@ -77,7 +77,7 @@ class TestMortgageResponseMapping:
     def test_carries_the_figures_across_unrounded(self):
         # Cents and the rate's trailing digit are the two things a statement is
         # transcribed for; a lossy mapping here is silent.
-        response = _to_response(_row(), "6734 Peerless")
+        response = _to_response(_row(), "102 Example")
 
         assert response.current_balance_cents == 33_613_735
         assert response.interest_rate == Decimal("7.125")
@@ -89,6 +89,6 @@ class TestMortgageResponseMapping:
         # ``account_number`` is an ``EncryptedString`` column. The encryption
         # happens at bind time, so the mapper must see — and pass through — the
         # plaintext the caller set.
-        response = _to_response(_row(), "6734 Peerless")
+        response = _to_response(_row(), "102 Example")
 
         assert response.account_number == "240224944"

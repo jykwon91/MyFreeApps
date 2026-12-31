@@ -436,19 +436,19 @@ describe("bulk approve", () => {
 });
 
 describe("split across properties", () => {
-  const properties = [aProperty({ id: "p1", name: "6732 Peerless" }), aProperty({ id: "p2", name: "6734 Peerless" })];
+  const properties = [aProperty({ id: "p1", name: "100 Example" }), aProperty({ id: "p2", name: "102 Example" })];
   const split = aTransaction({ property_id: null, property_splits: HALVES });
 
   it("reads Split N ways on a row, and the property's name otherwise", () => {
     const nameOf = (id: string) => properties.find((property) => property.id === id)?.name ?? null;
     expect(rowPropertyName(split, nameOf)).toBe("Split 2 ways");
-    expect(rowPropertyName(aTransaction({ property_id: "p2" }), nameOf)).toBe("6734 Peerless");
+    expect(rowPropertyName(aTransaction({ property_id: "p2" }), nameOf)).toBe("102 Example");
     expect(rowPropertyName(aTransaction({ property_id: null }), nameOf)).toBeNull();
   });
 
   it("lists each share on the detail", () => {
-    expect(transactionPropertyLabel(split, properties)).toBe("Split 2 ways: 6732 Peerless $50.00, 6734 Peerless $50.00");
-    expect(transactionPropertyLabel(aTransaction({ property_id: "p1" }), properties)).toBe("6732 Peerless");
+    expect(transactionPropertyLabel(split, properties)).toBe("Split 2 ways: 100 Example $50.00, 102 Example $50.00");
+    expect(transactionPropertyLabel(aTransaction({ property_id: "p1" }), properties)).toBe("100 Example");
   });
 
   it("stays split while editing until a property is picked", () => {

@@ -35,10 +35,10 @@ test.describe("Button loading states", () => {
       // Fill the form
       const section = page.locator("section").first();
       await section.locator("input").first().fill(name);
-      await page.getByPlaceholder(/6738 Peerless St/i).fill("123 Test St");
+      await page.getByPlaceholder(/106 Example St/i).fill("123 Test St");
       await page.getByPlaceholder("Houston").fill("Austin");
       await page.getByPlaceholder("TX").fill("TX");
-      await page.getByPlaceholder("77023").fill("78701");
+      await page.getByPlaceholder("00001").fill("78701");
       await section.getByRole("radio", { name: "Investment Property" }).click();
 
       const addBtn = page.getByRole("button", { name: /add property|adding/i });
@@ -61,10 +61,10 @@ test.describe("Button loading states", () => {
       const name = `E2E DelLoad ${RUN_ID}`;
       const section = page.locator("section").first();
       await section.locator("input").first().fill(name);
-      await page.getByPlaceholder(/6738 Peerless St/i).fill("999 Loading Test Ln");
+      await page.getByPlaceholder(/106 Example St/i).fill("999 Loading Test Ln");
       await page.getByPlaceholder("Houston").fill("Austin");
       await page.getByPlaceholder("TX").fill("TX");
-      await page.getByPlaceholder("77023").fill("78701");
+      await page.getByPlaceholder("00001").fill("78701");
       await section.getByRole("radio", { name: "Investment Property" }).click();
       await page.getByRole("button", { name: /add property/i }).click();
       await expect(toastRegion(page).getByText("Property created")).toBeVisible({ timeout: 10000 });

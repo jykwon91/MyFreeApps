@@ -7,7 +7,7 @@ Separating the two needs to know which form a policy is written on.
 
 Nothing in the schema records that today: ``policy_name`` is free text the
 operator typed or a declarations-page reader extracted, and the form code lives
-inside it ("Dwelling Fire DP-3, 6738 Peerless St", "Homeowners Policy (HO-3)").
+inside it ("Dwelling Fire DP-3, 106 Example St", "Homeowners Policy (HO-3)").
 So this reads it back out.
 
 That is a presentation-layer inference, and it is deliberately not treated as
@@ -83,7 +83,7 @@ def strip_property_from_name(
     """The policy name with the property address removed.
 
     A declarations-page reader fills ``policy_name`` with the whole descriptor
-    off the page — "Dwelling Fire DP-3, 6738 Peerless St, Houston, TX 77021" —
+    off the page — "Dwelling Fire DP-3, 106 Example St, Houston, TX 00000" —
     and the card heading already names the property, so rendering both prints
     the address twice in one line.
     """
@@ -93,7 +93,7 @@ def strip_property_from_name(
     # Matched as a token sequence rather than as a literal substring. The two
     # fields come from different places — the property record and whatever a
     # declarations-page reader pulled off the PDF — so they disagree on
-    # punctuation constantly ("Peerless St," vs "Peerless St."). Comparing
+    # punctuation constantly ("Example St," vs "Example St."). Comparing
     # token-by-token with a permissive separator absorbs that; comparing
     # normalised strings by index does not, and mis-slices the moment the two
     # differ in length.

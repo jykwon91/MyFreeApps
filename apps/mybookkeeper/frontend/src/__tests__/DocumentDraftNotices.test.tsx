@@ -19,7 +19,7 @@ import { render, screen, within } from "@testing-library/react";
 import DocumentDraftNotices from "@/app/features/documents/DocumentDraftNotices";
 import type { DraftNoticeSource } from "@/app/features/documents/DocumentDraftNotices";
 
-/** Verbatim from the operator's 2026 Peerless renewal, trimmed to three paragraphs. */
+/** Verbatim from the operator's 2026 Example renewal, trimmed to three paragraphs. */
 const REAL_NOTES = `Carrier is Certain Underwriters at Lloyd's of London; coverholder is Wilson Smith Group LLC. Mortgagee: Texas Dow Employees Credit Union, Loan# 240225216.
 
 Premium breakdown from dec page: Premium $2,591.00 (annual term). Fees and taxes itemised: Inspection Fee $65.00, Policy Fee $160.00, Agent Policy Fee $30.00, Surplus Lines Tax $138.03, Stamping Fee $1.14. Total fees and taxes = $394.17. Arithmetic check: $2,591.00 + $394.17 = $2,985.17 — confirmed.

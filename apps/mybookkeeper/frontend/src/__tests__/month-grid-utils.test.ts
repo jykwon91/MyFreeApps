@@ -15,7 +15,7 @@ function makeEvent(overrides: Partial<CalendarEvent> & Pick<CalendarEvent, "id">
     listing_id: "listing-1",
     listing_name: "Room A",
     property_id: "property-1",
-    property_name: "Peerless St",
+    property_name: "Example St",
     starts_on: "2026-09-03",
     ends_on: "2026-09-06",
     source: "airbnb",

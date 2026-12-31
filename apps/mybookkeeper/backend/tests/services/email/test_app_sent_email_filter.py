@@ -111,7 +111,7 @@ async def test_discovery_excludes_app_sent_message_ids(
         user_id=request_ctx.user_id,
         message_id=sent_receipt_id,
         from_address="host@example.com",
-        subject="Rent receipt RCPT-2026-0001 — July 1–31, 2026 — 6734 Peerless St",
+        subject="Rent receipt RCPT-2026-0001 — July 1–31, 2026 — 102 Example St",
         reason=APP_SENT_RECEIPT_FILTER_REASON,
     )
     await db.commit()

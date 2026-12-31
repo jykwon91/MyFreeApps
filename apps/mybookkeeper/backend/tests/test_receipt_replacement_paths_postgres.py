@@ -24,7 +24,7 @@ from tests.transaction_postgres_support import POSTGRES_URL, requires_postgres
 pytestmark = requires_postgres
 
 _VENDOR = "Sam Rivera"
-_ADDRESS = "6732 Peerless St"
+_ADDRESS = "100 Example St"
 
 
 @pytest_asyncio.fixture()

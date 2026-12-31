@@ -26,7 +26,7 @@ function makeLinkedLease(overrides: Partial<CalendarEvent> = {}): CalendarEvent 
     listing_id: "listing-1",
     listing_name: "Private suite",
     property_id: "prop-1",
-    property_name: "6734 Peerless St",
+    property_name: "102 Example St",
     starts_on: "2026-08-03",
     ends_on: "2026-08-20",
     source: "lease",
@@ -99,7 +99,7 @@ describe("timeline grid", () => {
 
     const headers = screen.getAllByTestId("calendar-property-header");
     expect(headers.map((h) => h.textContent)).toEqual([
-      "6734 Peerless St",
+      "102 Example St",
       CALENDAR_UNASSIGNED_PROPERTY_LABEL,
     ]);
   });
@@ -139,7 +139,7 @@ describe("mobile agenda", () => {
 
     const row = screen.getByTestId("calendar-agenda-event");
     expect(row).toHaveTextContent("Private suite");
-    expect(row).toHaveTextContent("6734 Peerless St");
+    expect(row).toHaveTextContent("102 Example St");
     expect(row).toHaveTextContent("Airbnb");
   });
 });
@@ -159,6 +159,6 @@ describe("detail dialog", () => {
       <CalendarEventDetail event={makeLinkedLease()} onClose={() => {}} />,
     );
 
-    expect(screen.getByText("Private suite · 6734 Peerless St")).toBeInTheDocument();
+    expect(screen.getByText("Private suite · 102 Example St")).toBeInTheDocument();
   });
 });

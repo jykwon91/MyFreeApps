@@ -21,7 +21,7 @@ from app.services.insurance._policy_form import (
 @pytest.mark.parametrize(
     "name",
     [
-        "Dwelling Fire DP-3, 6738 Peerless St, Houston, TX 77021",
+        "Dwelling Fire DP-3, 106 Example St, Houston, TX 00000",
         "DP-1 Basic Form",
         "dp 2 landlord",
         "Landlord dwelling policy",
@@ -35,7 +35,7 @@ def test_reads_the_dwelling_forms(name: str) -> None:
 @pytest.mark.parametrize(
     "name",
     [
-        "Homeowners Policy (HO-3) – 6734 Peerless St, Houston, TX 77021",
+        "Homeowners Policy (HO-3) – 102 Example St, Houston, TX 00000",
         "HO-5 Comprehensive",
         "ho8 modified coverage",
         "Homeowner's policy",
@@ -72,8 +72,8 @@ class TestStripPropertyFromName:
     def test_removes_the_address_the_heading_already_shows(self) -> None:
         assert (
             strip_property_from_name(
-                "Dwelling Fire DP-3, 6738 Peerless St, Houston, TX 77021",
-                "6738 Peerless St, Houston, TX 77021",
+                "Dwelling Fire DP-3, 106 Example St, Houston, TX 00000",
+                "106 Example St, Houston, TX 00000",
             )
             == "Dwelling Fire DP-3"
         )
@@ -83,22 +83,22 @@ class TestStripPropertyFromName:
         # index past the first comma, so the slice cuts in the wrong place.
         assert (
             strip_property_from_name(
-                "Dwelling Fire DP-3, 6738 Peerless St., Houston, TX 77021, renewal",
-                "6738 Peerless St, Houston, TX 77021",
+                "Dwelling Fire DP-3, 106 Example St., Houston, TX 00000, renewal",
+                "106 Example St, Houston, TX 00000",
             )
             == "Dwelling Fire DP-3 renewal"
         )
 
     def test_leaves_a_name_that_does_not_contain_the_address(self) -> None:
         assert (
-            strip_property_from_name("Dwelling Fire DP-3", "6738 Peerless St")
+            strip_property_from_name("Dwelling Fire DP-3", "106 Example St")
             == "Dwelling Fire DP-3"
         )
 
     def test_keeps_the_name_when_stripping_would_empty_it(self) -> None:
         assert (
-            strip_property_from_name("6738 Peerless St", "6738 Peerless St")
-            == "6738 Peerless St"
+            strip_property_from_name("106 Example St", "106 Example St")
+            == "106 Example St"
         )
 
     def test_no_property_name_is_a_no_op(self) -> None:

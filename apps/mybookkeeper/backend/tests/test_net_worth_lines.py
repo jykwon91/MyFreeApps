@@ -50,7 +50,7 @@ def _mortgage(**overrides: object) -> Mortgage:
 
 def _property(**overrides: object) -> Property:
     values: dict[str, object] = {
-        "id": uuid.uuid4(), "name": "6734 Peerless", "address": "6734 Peerless St",
+        "id": uuid.uuid4(), "name": "102 Example", "address": "102 Example St",
         "is_active": True, "estimated_value_cents": None, "estimated_value_as_of": None,
         "purchase_price": None,
     }

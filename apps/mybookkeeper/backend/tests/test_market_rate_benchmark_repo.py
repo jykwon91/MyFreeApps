@@ -40,7 +40,7 @@ async def _upsert(
     service_type: str = SERVICE_TYPE_ELECTRICITY,
     rate_cents_per_kwh: Decimal | None = Decimal("11.1000"),
     monthly_cents: int | None = None,
-    source: str | None = "Power to Choose, 77021",
+    source: str | None = "Power to Choose, 00000",
     observed_on: _dt.date = OBSERVED,
     notes: str | None = None,
 ):

@@ -23,7 +23,7 @@ function policy(id: string, name: string, expirationDate: string): InsurancePoli
   return {
     id,
     property_id: PROPERTY_ID,
-    property_name: "E2E Peerless",
+    property_name: "E2E Example",
     policy_name: name,
     carrier: null,
     effective_date: null,
@@ -55,7 +55,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/transactions/attribution-review-queue*", (route) =>
     route.fulfill(json({ items: [], total: 0, pending_count: 0 } satisfies AttributionReviewQueueResponse)),
   );
-  await page.route("**/api/properties", (route) => route.fulfill(json([{ id: PROPERTY_ID, name: "E2E Peerless" }])));
+  await page.route("**/api/properties", (route) => route.fulfill(json([{ id: PROPERTY_ID, name: "E2E Example" }])));
   await page.route("**/api/insurance-benchmarks?*", (route) => route.fulfill({ status: 404, contentType: "application/json", body: "{}" }));
   await page.route("**/api/insurance-policies?*", (route) =>
     route.fulfill(json({ items: POLICIES, total: POLICIES.length, has_more: false })),

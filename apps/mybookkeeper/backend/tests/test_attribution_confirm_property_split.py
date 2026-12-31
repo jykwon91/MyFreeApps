@@ -20,7 +20,7 @@ async def test_confirming_a_property_ends_the_split(db: AsyncSession) -> None:
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
     houses = [
         Property(id=uuid.uuid4(), organization_id=org_id, user_id=user_id, name=name, address=name)
-        for name in ("6732 Peerless", "6734 Peerless", "6738 Peerless")
+        for name in ("100 Example", "102 Example", "106 Example")
     ]
     db.add_all(houses)
     txn = Transaction(

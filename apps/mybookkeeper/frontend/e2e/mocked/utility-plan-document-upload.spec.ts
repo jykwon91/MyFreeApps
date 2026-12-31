@@ -80,7 +80,7 @@ const DRAFT = {
 async function stubShell(page: Page): Promise<void> {
   await stubWorkspaceShell(page, "owner");
   await page.route("**/api/properties", (route) =>
-    route.fulfill(json([{ id: PROPERTY_ID, name: "6734 Peerless St" }])),
+    route.fulfill(json([{ id: PROPERTY_ID, name: "102 Example St" }])),
   );
 }
 

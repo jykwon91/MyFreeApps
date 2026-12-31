@@ -92,7 +92,7 @@ async def _evaluate(
 async def test_same_payer_already_attributed_to_property_skips(db, user, org):
     """The reported bug: first copy got a property via attribution; the second
     notification (no property) must still dedup against it."""
-    prop = Property(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, name="6734 Peerless")
+    prop = Property(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, name="102 Example")
     db.add(prop)
     await db.commit()
     await _existing(db, org, user, payer_name="Parker Example", txn_date=_BASE_DATE, property_id=prop.id)

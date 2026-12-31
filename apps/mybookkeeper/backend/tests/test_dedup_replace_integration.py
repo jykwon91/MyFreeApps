@@ -48,7 +48,7 @@ async def org(db: AsyncSession, owner: User) -> Organization:
 async def houses(db: AsyncSession, org: Organization, owner: User) -> list[Property]:
     props = [
         Property(id=uuid.uuid4(), organization_id=org.id, user_id=owner.id, name=name, address=name)
-        for name in ("6732 Peerless", "6734 Peerless")
+        for name in ("100 Example", "102 Example")
     ]
     db.add_all(props)
     await db.commit()

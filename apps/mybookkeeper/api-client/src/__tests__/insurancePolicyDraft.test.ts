@@ -68,7 +68,7 @@ describe("applyDraftToForm — filling the form from a dec page", () => {
     const values = applyDot(
       form(),
       draft({
-        policy_name: "Landlord Protection — 6734 Peerless St",
+        policy_name: "Landlord Protection — 102 Example St",
         carrier: "Texas Mutual",
         policy_number: "TXM-4471902",
         effective_date: "2026-03-01",
@@ -82,7 +82,7 @@ describe("applyDraftToForm — filling the form from a dec page", () => {
     );
 
     expect(values).toMatchObject({
-      policyName: "Landlord Protection — 6734 Peerless St",
+      policyName: "Landlord Protection — 102 Example St",
       carrier: "Texas Mutual",
       policyNumber: "TXM-4471902",
       effectiveDate: "2026-03-01",

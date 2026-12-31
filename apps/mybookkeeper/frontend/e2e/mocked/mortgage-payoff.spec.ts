@@ -16,7 +16,7 @@ const LOAN: Mortgage = {
   user_id: "00000000-0000-0000-0000-000000000001",
   organization_id: ORG_ID,
   property_id: "00000000-0000-0000-0000-0000000000e1",
-  property_name: "E2E Peerless with a rather long property name that has to truncate",
+  property_name: "E2E Example with a rather long property name that has to truncate",
   source_document_id: null,
   lender: "E2E Credit Union",
   account_number: null,

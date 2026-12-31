@@ -62,7 +62,7 @@ class TestPropertyNames:
         assert mapper.advisor_property_names([prop])[prop.id] == "Test Property 1"
 
     def test_house_number_name_gets_an_alias(self) -> None:
-        prop = _prop(name="6738 Test Peerless")
+        prop = _prop(name="106 Test Example")
         assert mapper.advisor_property_names([prop])[prop.id] == "Property 1"
 
     def test_name_equal_to_the_street_gets_an_alias(self) -> None:
@@ -102,12 +102,12 @@ class TestPropertyNames:
             description="Property 1 and Property 10", action="Review Property 1",
             confidence="high", affected_properties=["Property 1"],
         )])
-        out = mapper.restore_property_names(reply, {"Property 1": "6738 Test Peerless"})
+        out = mapper.restore_property_names(reply, {"Property 1": "106 Test Example"})
         s = out.suggestions[0]
-        assert s.affected_properties == ["6738 Test Peerless"]
-        assert s.title == "Check 6738 Test Peerless"
-        assert s.description == "6738 Test Peerless and Property 10"
-        assert s.action == "Review 6738 Test Peerless"
+        assert s.affected_properties == ["106 Test Example"]
+        assert s.title == "Check 106 Test Example"
+        assert s.description == "106 Test Example and Property 10"
+        assert s.action == "Review 106 Test Example"
 
     def test_reply_without_aliases_is_untouched(self) -> None:
         reply = TaxAdvisorResponse(disclaimer="d", suggestions=[])

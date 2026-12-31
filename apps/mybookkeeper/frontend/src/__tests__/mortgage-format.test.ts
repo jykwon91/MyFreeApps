@@ -31,7 +31,7 @@ describe("formatMoneyCents", () => {
   });
 
   it("renders a real zero as $0, not as unrecorded", () => {
-    // A paid-ahead loan genuinely bills $0 this month — 6732 Peerless does.
+    // A paid-ahead loan genuinely bills $0 this month — 100 Example does.
     expect(formatMoneyCents(0)).toBe("$0");
   });
 
@@ -105,7 +105,7 @@ describe("formatMoneyBand", () => {
 
 describe("formatMonths", () => {
   it("spells a remaining term out in years and months", () => {
-    // 343 months is what 6734 Peerless's payment implies.
+    // 343 months is what 102 Example's payment implies.
     expect(formatMonths(343)).toBe("28 years, 7 months");
   });
 

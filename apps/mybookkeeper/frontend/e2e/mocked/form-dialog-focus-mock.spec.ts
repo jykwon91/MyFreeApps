@@ -23,8 +23,8 @@ import type { AttributionReviewQueueResponse } from "@mybookkeeper/api-client/ty
 const PROPERTIES = [
   {
     id: "00000000-0000-0000-0000-0000000000e1",
-    name: "E2E Peerless",
-    address: "1 Peerless St",
+    name: "E2E Example",
+    address: "1 Example St",
     classification: "investment",
     type: "long_term",
     is_active: true,

@@ -25,7 +25,7 @@ const PROPERTY_ID = "00000000-0000-0000-0000-0000000000c2";
 /** Writes the page sent, so a test can assert that a blocked save sent none. */
 async function stubInsuranceApi(page: Page): Promise<string[]> {
   const writes: string[] = [];
-  await page.route("**/api/properties", (route) => route.fulfill(json([{ id: PROPERTY_ID, name: "E2E Peerless" }])));
+  await page.route("**/api/properties", (route) => route.fulfill(json([{ id: PROPERTY_ID, name: "E2E Example" }])));
   await page.route("**/api/insurance-policies?*", (route) => route.fulfill(json({ items: [], total: 0, has_more: false })));
   await page.route("**/api/insurance-policies", async (route) => {
     if (route.request().method() === "GET") return route.fulfill(json({ items: [], total: 0, has_more: false }));

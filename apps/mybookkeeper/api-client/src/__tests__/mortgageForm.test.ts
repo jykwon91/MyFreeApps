@@ -20,7 +20,7 @@ const MORTGAGE: Mortgage = {
   user_id: "22222222-2222-2222-2222-222222222222",
   organization_id: "33333333-3333-3333-3333-333333333333",
   property_id: "44444444-4444-4444-4444-444444444444",
-  property_name: "6738 Peerless",
+  property_name: "106 Example",
   source_document_id: null,
   lender: "Chase",
   account_number: "1395862051",

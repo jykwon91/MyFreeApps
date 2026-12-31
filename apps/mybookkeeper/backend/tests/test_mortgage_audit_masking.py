@@ -39,7 +39,7 @@ async def _property(db: AsyncSession, user: User, org: Organization) -> Property
         id=uuid.uuid4(),
         organization_id=org.id,
         user_id=user.id,
-        name="6734 Peerless",
+        name="102 Example",
     )
     db.add(prop)
     await db.flush()

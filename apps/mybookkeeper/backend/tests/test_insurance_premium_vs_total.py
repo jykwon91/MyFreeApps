@@ -13,7 +13,7 @@ wrongly without saying so. These tests pin the split, the arithmetic over it,
 and the one thing most likely to be got wrong later — that fees are levied per
 policy term and must not be annualised alongside a monthly premium.
 
-The figures throughout are the real 2026 renewal for 6732 Peerless St, because
+The figures throughout are the real 2026 renewal for 100 Example St, because
 a fabricated dec page is exactly what failed to catch this in the first place.
 """
 from __future__ import annotations
@@ -47,7 +47,7 @@ def _summary(**overrides) -> InsurancePolicySummary:
     fields = {
         "id": uuid.uuid4(),
         "property_id": uuid.uuid4(),
-        "policy_name": "Lloyd's Certificate TDP 3 — 6732 Peerless St",
+        "policy_name": "Lloyd's Certificate TDP 3 — 100 Example St",
         "premium_cents": PREMIUM,
         "premium_frequency": "annual",
         "fees_and_taxes_cents": FEES_AND_TAXES,

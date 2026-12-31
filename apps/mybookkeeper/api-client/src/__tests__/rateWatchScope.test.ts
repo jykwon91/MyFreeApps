@@ -16,9 +16,9 @@ function outlook(
 ): InsurancePolicyRateOutlook {
   return {
     policy_id: "policy-1",
-    policy_name: "Dwelling Fire DP-3, 6738 Peerless St",
+    policy_name: "Dwelling Fire DP-3, 106 Example St",
     policy_label: "Dwelling Fire DP-3",
-    property_name: "6738 Peerless St",
+    property_name: "106 Example St",
     carrier: "SafePoint",
     is_checkable: true,
     expiration_date: "2026-09-24",

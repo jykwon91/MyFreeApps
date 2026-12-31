@@ -43,7 +43,7 @@ const DOCUMENT_ID = "00000000-0000-0000-0000-0000000000d1";
 const IPHONE = { width: 390, height: 844 };
 
 const DEC_PAGE_FILE = {
-  name: "peerless-dec-page.pdf",
+  name: "example-dec-page.pdf",
   mimeType: "application/pdf",
   buffer: Buffer.from("%PDF-1.4 declarations page"),
 };
@@ -51,7 +51,7 @@ const DEC_PAGE_FILE = {
 /** Every key, as the endpoint serializes it — the form reads optional ones too. */
 const DRAFT = {
   source_document_id: DOCUMENT_ID,
-  policy_name: "Landlord Protection — 6734 Peerless St",
+  policy_name: "Landlord Protection — 102 Example St",
   carrier: "Texas Mutual",
   policy_number: "TXM-4471902",
   effective_date: "2026-03-01",
@@ -70,7 +70,7 @@ const DRAFT = {
 async function stubShell(page: Page): Promise<void> {
   await stubWorkspaceShell(page, "owner");
   await page.route("**/api/properties", (route) =>
-    route.fulfill(json([{ id: PROPERTY_ID, name: "6734 Peerless St" }])),
+    route.fulfill(json([{ id: PROPERTY_ID, name: "102 Example St" }])),
   );
   // The attribution-review badge reads an object, not the list the catch-all
   // answers with, so it gets its real (empty) shape here.
@@ -145,7 +145,7 @@ test.describe("Adding an insurance policy from a document on the phone", () => {
     await page.getByTestId("insurance-policy-file-input").setInputFiles(DEC_PAGE_FILE);
 
     await expect(page.getByTestId("insurance-policy-chosen-document")).toContainText(
-      "peerless-dec-page.pdf",
+      "example-dec-page.pdf",
     );
     // Picking is the whole interaction — nothing else to press.
     await expect(page.getByTestId("insurance-policy-read-document-button")).toHaveCount(

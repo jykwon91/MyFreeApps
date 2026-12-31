@@ -22,7 +22,7 @@ function makeDetail(overrides: Partial<UtilityPlanDetail> = {}): UtilityPlanDeta
     user_id: "user-1",
     organization_id: "org-1",
     property_id: "prop-1",
-    property_name: "6734 Peerless St",
+    property_name: "102 Example St",
     service_type: "electricity",
     provider_name: "Constellation",
     account_number: "204430810",
