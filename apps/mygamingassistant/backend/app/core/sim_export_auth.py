@@ -1,10 +1,10 @@
 """The bearer token guarding the sim export (env: SIM_EXPORT_TOKEN)."""
 from __future__ import annotations
 
-import hmac
-
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from platform_shared.core.constant_time import constant_time_equals
 
 from app.core.config import settings
 
@@ -17,7 +17,7 @@ def require_sim_export_token(
     """404 while no token is configured (the export is off), 401 without the right one."""
     if not settings.sim_export_token:
         raise HTTPException(status.HTTP_404_NOT_FOUND)
-    if credentials is None or not hmac.compare_digest(
-        credentials.credentials.encode(), settings.sim_export_token.encode(),
+    if credentials is None or not constant_time_equals(
+        credentials.credentials, settings.sim_export_token,
     ):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, headers={"WWW-Authenticate": "Bearer"})

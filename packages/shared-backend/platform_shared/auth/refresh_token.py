@@ -14,6 +14,8 @@ import hmac
 import secrets
 import uuid
 
+from platform_shared.core.constant_time import constant_time_equals
+
 _SECRET_BYTES = 32
 
 
@@ -26,7 +28,7 @@ def hash_refresh_secret(secret: str) -> str:
 
 
 def refresh_secret_matches(secret: str, stored_hash: str | None) -> bool:
-    return stored_hash is not None and hmac.compare_digest(
+    return stored_hash is not None and constant_time_equals(
         hash_refresh_secret(secret), stored_hash,
     )
 
@@ -52,7 +54,7 @@ def parse_refresh_token(token: str, signing_key: str) -> tuple[uuid.UUID, str] |
         # One spelling per token, so a token is a stable thing to rate limit or log.
         if str(session_id) != raw_session_id:
             return None
-        if not hmac.compare_digest(signature.encode(), expected.encode()):
+        if not constant_time_equals(signature, expected):
             return None
     except (ValueError, UnicodeError):
         return None

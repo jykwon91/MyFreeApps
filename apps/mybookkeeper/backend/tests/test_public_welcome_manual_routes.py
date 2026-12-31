@@ -522,8 +522,7 @@ class TestUnlockAttemptLimits:
 
     @pytest.mark.parametrize("pin", ["é", "12ab", "１２３４５６", "", "1234567890123"])
     def test_a_pin_that_is_not_1_to_12_digits_is_refused_and_not_counted(self, pin: str) -> None:
-        """Only ASCII digits reach the service: ``hmac.compare_digest`` raises on
-        non-ASCII text, so "é" was a 500. Neither the network limit nor the
+        """Only ASCII digits reach the service. Neither the network limit nor the
         service counts the refused body."""
         limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=900)
         client = TestClient(app)

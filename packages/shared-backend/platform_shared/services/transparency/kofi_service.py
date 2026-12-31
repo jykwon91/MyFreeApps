@@ -29,13 +29,13 @@ fee is 0% on the free tier.
 """
 from __future__ import annotations
 
-import hmac
 import json
 import logging
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from urllib.parse import parse_qs
 
+from platform_shared.core.constant_time import constant_time_equals
 from platform_shared.schemas.transparency_donation_record import DonationRecord
 from platform_shared.services.transparency import donation_store, transparency_store
 from platform_shared.services.transparency.donation_outcome import DonationOutcome
@@ -136,7 +136,7 @@ def verify_kofi_token(payload: KofiPayload, *, expected_token: str) -> bool:
     """
     if not expected_token:
         return False
-    return hmac.compare_digest(payload.verification_token, expected_token)
+    return constant_time_equals(payload.verification_token, expected_token)
 
 
 def _already_counted(settings: SharedStorageSettings, month: str, message_id: str) -> bool:

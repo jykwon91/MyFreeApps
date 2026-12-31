@@ -96,6 +96,12 @@ class TestVerifyToken:
         payload = KofiPayload(_payload(verification_token="wrong"))
         assert verify_kofi_token(payload, expected_token="secret") is False
 
+    @pytest.mark.parametrize("token", ["sécret", "\ud800"], ids=["accented", "half a character"])
+    def test_a_token_that_isnt_ascii_fails_not_an_error(self, token: str) -> None:
+        body = parse_kofi_form_body(_form_body(_payload(verification_token=token)))
+        assert body is not None
+        assert verify_kofi_token(KofiPayload(body), expected_token="secret") is False
+
     def test_empty_expected_token_always_fails(self) -> None:
         """A writer with no configured token must reject everything."""
         payload = KofiPayload(_payload(verification_token=""))
