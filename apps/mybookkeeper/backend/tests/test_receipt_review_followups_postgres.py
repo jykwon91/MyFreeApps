@@ -1,8 +1,7 @@
 """Receipt refresh details a review found, on the real database.
 
 Leases are read as the receipt's user, whoever edited the payment; a claimed receipt released after a
-tenant change keeps the new tenant; a payee rule that splits a payment refreshes its receipt; the
-admin reassign hands the refresh only rows that have a pending receipt. Needs Postgres:
+tenant change keeps the new tenant; a payee rule that splits a payment refreshes its receipt. Needs Postgres:
 ``MBK_TEST_POSTGRES_URL`` set to an asyncpg URL of a database migrated with ``alembic upgrade head``.
 """
 import uuid
@@ -18,9 +17,7 @@ from app.models.classification.classification_rule import ClassificationRule
 from app.models.classification.classification_rule_split_property import ClassificationRuleSplitProperty
 from app.models.transactions.transaction import Transaction
 from app.models.user.user import User
-from app.repositories import db_admin_repo
 from app.services.classification import rule_actions
-from app.services.leases import receipt_refresh
 from app.services.leases.receipt_refresh import realign_claimed_receipt, refresh_open_receipt
 from platform_shared.testing.audit_erasure import TEST_ACCOUNT_PASSWORD_HASH
 from tests.receipt_postgres_support import Seeded, add_second_tenant, claim, open_seeded, receipt_of as _receipt
@@ -106,46 +103,3 @@ async def test_a_payee_rule_that_splits_the_payment_refreshes_its_receipt(seeded
 
     refresh.assert_awaited_once()
     assert (await _receipt(seeded)).signed_lease_id in {seeded.earlier_lease, seeded.later_lease}
-
-
-async def _reassign(seeded: Seeded) -> list[uuid.UUID]:
-    ws = seeded.ws
-    async with ws.sessions() as db, db.begin():
-        counts = await db_admin_repo.bulk_update_property(
-            db, str(ws.org_id), "rivera", "centerpoint-aug", str(ws.new_house),
-        )
-    return counts.updated_ids
-
-
-@pytest.mark.asyncio
-async def test_the_admin_reassign_hands_the_refresh_only_rows_with_a_pending_receipt(seeded: Seeded) -> None:
-    ws = seeded.ws
-    async with ws.sessions() as db, db.begin():
-        await db.execute(update(Transaction).where(Transaction.id == seeded.transaction_id).values(
-            vendor="Sam Rivera", extraction_id=ws.extraction_id,
-        ))
-    assert await _reassign(seeded) == [seeded.transaction_id]
-
-
-@pytest.mark.asyncio
-async def test_the_admin_reassign_skips_rows_with_no_pending_receipt(seeded: Seeded) -> None:
-    ws = seeded.ws
-    async with ws.sessions() as db, db.begin():
-        await db.execute(update(Transaction).where(Transaction.id == seeded.transaction_id).values(
-            vendor="Sam Rivera", extraction_id=ws.extraction_id, applicant_id=None,
-        ))
-    assert await _reassign(seeded) == []
-
-
-@pytest.mark.asyncio
-async def test_a_reassign_of_more_rows_than_one_chunk_locks_in_chunks_and_refreshes_the_last(seeded: Seeded) -> None:
-    """Over a thousand ids are locked in chunks, so a bulk reassign stays under the driver's bind limit."""
-    ws = seeded.ws
-    ids = [*(uuid.uuid4() for _ in range(receipt_refresh._REFRESH_CHUNK + 5)), seeded.transaction_id]
-    async with ws.sessions() as db, db.begin():
-        await db.execute(update(Transaction).where(Transaction.id == seeded.transaction_id).values(property_id=ws.new_house))
-        with patch.object(receipt_refresh.transaction_repo, "lock_live_transactions", wraps=receipt_refresh.transaction_repo.lock_live_transactions) as lock:
-            await receipt_refresh.refresh_open_receipts_of(db, transaction_ids=ids, organization_id=ws.org_id)
-
-    assert [len(call.args[1]) for call in lock.call_args_list] == [receipt_refresh._REFRESH_CHUNK, 6]
-    assert (await _receipt(seeded)).signed_lease_id == seeded.later_lease

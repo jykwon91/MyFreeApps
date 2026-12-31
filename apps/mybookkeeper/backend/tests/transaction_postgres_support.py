@@ -1,7 +1,7 @@
 """A committed workspace on the real database, for the Postgres-only transaction tests.
 
-SQLite has neither ``ILIKE`` nor constraint triggers, so tests of the raw-SQL
-admin update and of the split-consistency triggers run against a Postgres
+SQLite has no constraint triggers or row locks, so tests of the split-consistency
+triggers and of concurrent writes run against a Postgres
 migrated with ``alembic upgrade head`` (``MBK_TEST_POSTGRES_URL``, an asyncpg
 URL). Rows are committed, so ``open_workspace`` deletes them again on exit.
 """

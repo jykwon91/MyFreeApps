@@ -88,7 +88,6 @@ __all__ = [
     "utility_offer_search_limiter",
     "lease_placeholder_suggest_limiter",
     "document_re_extract_limiter",
-    "admin_db_key_failure_limiter",
     "sms_signup_limiter",
     "sms_signup_link_check_limiter",
     "welcome_manual_email_user_limiter",
@@ -166,12 +165,6 @@ document_re_extract_limiter = RateLimiter(max_attempts=60, window_seconds=3600)
 # row-locked and exact, and share tokens are 192-bit, so the extra guesses
 # can't be aimed at an unknown guide.
 welcome_manual_unlock_limiter = ClientNetworkLimiter(max_attempts=20, window_seconds=900)
-# Wrong X-Admin-Api-Key attempts on /admin/db/*, per client network. Only failures
-# are recorded, so the operator's tooling is never slowed by correct requests.
-# One operator never needs a neighbour's budget, so the /48 gets only 4x.
-admin_db_key_failure_limiter = ClientNetworkLimiter(
-    max_attempts=10, window_seconds=900, wide_max_attempts=40,
-)
 # The public text sign-up page (``POST /sms-consents/public``), per client network.
 sms_signup_limiter = ClientNetworkLimiter(
     max_attempts=SMS_SIGNUP_RATE_LIMIT_MAX,

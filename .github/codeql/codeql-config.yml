@@ -23,14 +23,8 @@ paths-ignore:
   - "**/.venv/**"
   # Third-party source kept as published; fixes go upstream or into its patches/.
   - "apps/mygamingassistant/sim/vendor/**"
-  # Two MyBookkeeper files with intentional design choices that CodeQL flags as
-  # high-severity but are by-design. Documented per file:
-  #
-  # apps/mybookkeeper/backend/app/repositories/db_admin_repo.py — admin-only ad-hoc
-  # SELECT runner. User-provided SQL is the design contract. Safety controls in code:
-  # SELECT-only first-token check, forbidden-keyword regex, READ ONLY transaction
-  # wrapping, Role.ADMIN gate at the route. CodeQL cannot see these runtime guards.
-  - "apps/mybookkeeper/backend/app/repositories/db_admin_repo.py"
+  # A MyBookkeeper file with an intentional design choice that CodeQL flags as
+  # high-severity but is by design:
   #
   # apps/mybookkeeper/backend/app/services/user/hibp_service.py — SHA1 is the
   # wire-format mandated by HIBP's k-anonymity range API protocol. Plaintext password
