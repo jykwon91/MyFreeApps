@@ -4,5 +4,4 @@ export type ExtractionErrorCode =
   | "extraction_rate_limited"
   | "extraction_unavailable"
   | "extraction_not_configured"
-  | "transcript_rejected"
   | "extraction_bad_reply";

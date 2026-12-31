@@ -17,7 +17,8 @@ from platform_shared.core.review_user_refused_error import ReviewUserRefusedErro
 from platform_shared.core.tracked_task import drain_tracked
 from platform_shared.repositories import review_account_repo
 from platform_shared.repositories.daily_quota_repo import get_daily_usage
-from quick_list_support import FakeClaude, SignedIn, api_error, capture
+from platform_shared.testing.fake_anthropic import FakeAnthropic, api_error
+from quick_list_support import SignedIn, capture
 from sqlalchemy import delete, func, select, text
 
 from app import cli
@@ -102,7 +103,7 @@ async def test_create_refuses_a_breached_password(email: str, monkeypatch: pytes
     assert await _load(email) is None
 
 
-async def test_create_seeds_sorted_sample_notes_and_twice_adds_nothing(email: str, claude: FakeClaude) -> None:
+async def test_create_seeds_sorted_sample_notes_and_twice_adds_nothing(email: str, claude: FakeAnthropic) -> None:
     await review_user_service.create_review_user(email, _throwaway_password())
     user = await _load(email)
     assert user is not None
@@ -160,7 +161,7 @@ async def test_disable_blocks_sign_in_and_a_live_token(http: AsyncClient, email:
 
 
 async def test_delete_removes_the_account_everything_it_owns_and_its_counter(
-    http: AsyncClient, email: str, claude: FakeClaude,
+    http: AsyncClient, email: str, claude: FakeAnthropic,
 ) -> None:
     password = _throwaway_password()
     await review_user_service.create_review_user(email, password)

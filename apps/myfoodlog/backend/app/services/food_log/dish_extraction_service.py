@@ -5,7 +5,8 @@ the reply (only error codes, statuses, token counts and the number of dishes). T
 phone is waiting on the answer, and it confirms each suggested dish itself before saving anything.
 
 Each call first spends one of the day's ``extract`` units (committed on its own, so concurrent requests count).
-A call that gives the owner no result (a provider error, an unreadable reply) gives the unit back.
+The unit is given back only when Anthropic did not bill the call (no key, held back by the shared throttle,
+or an error status); an unreadable reply, a cut-off reply and a timeout stay charged.
 """
 import logging
 import uuid
@@ -51,12 +52,9 @@ async def extract(user_id: uuid.UUID, request: DishExtractionRequest) -> DishExt
         )
         result = parse_reply(response.data)
     except (ExtractionNotConfiguredError, ExtractionError, ExtractionReplyError) as exc:
-        await _refund(user_id, day)
+        if extraction_failure.is_unbilled(exc):
+            await _refund(user_id, day)
         raise extraction_failure.to_error(exc, user_id) from exc
-    except Exception:
-        # Anything unexpected (a failed read, a crash): the owner got nothing, so the unit goes back.
-        await _refund(user_id, day)
-        raise
     logger.info(
         "dish extraction ok: user_id=%s dishes=%d input_tokens=%d output_tokens=%d",
         user_id, len(result.dishes), response.input_tokens, response.output_tokens,

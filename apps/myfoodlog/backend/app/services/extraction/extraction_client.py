@@ -4,8 +4,6 @@ The shared service owns the Anthropic client, the process-wide 429 throttle, JSO
 classification + logging of Anthropic's documented ``error.type``. Production refuses to boot without
 ``ANTHROPIC_API_KEY`` (``anthropic_required=True`` in ``app.main``).
 """
-import logging
-
 from platform_shared.extraction import ExtractionResponse, ExtractionService
 
 from app.core.config import settings
@@ -15,10 +13,6 @@ from app.core.extraction_constants import (
     EXTRACTION_MODEL,
     EXTRACTION_TIMEOUT_SECONDS,
 )
-
-# The SDK logs each request's options, which hold the transcript, at DEBUG. A transcript is never logged,
-# so this logger stays at WARNING whatever LOG_LEVEL says.
-logging.getLogger("anthropic").setLevel(logging.WARNING)
 
 _extraction = ExtractionService(
     api_key=settings.anthropic_api_key,

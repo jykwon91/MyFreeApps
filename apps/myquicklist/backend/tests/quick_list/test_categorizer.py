@@ -11,17 +11,8 @@ import httpx2
 import pytest
 from httpx import AsyncClient
 from platform_shared.core.tracked_task import drain_tracked
-from quick_list_support import (
-    FakeClaude,
-    SignedIn,
-    api_error,
-    capture,
-    choose,
-    list_named,
-    load_entry,
-    message_response,
-    note_of,
-)
+from platform_shared.testing.fake_anthropic import FakeAnthropic, api_error, message_response, user_text_of
+from quick_list_support import SignedIn, capture, choose, list_named, load_entry
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,7 +43,7 @@ async def _capture_and_wait(http: AsyncClient, who: SignedIn, note: str) -> Entr
 
 
 async def test_a_confident_reply_sorts_the_entry_into_that_list(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
@@ -71,14 +62,14 @@ async def test_a_confident_reply_sorts_the_entry_into_that_list(
 
     sent = claude.requests[0]
     assert sent["model"] == CATEGORIZER_MODEL
-    assert "oat milk and eggs" in claude.note()
+    assert "oat milk and eggs" in claude.user_text()
     prompt = claude.system_prompt()
     assert str(groceries.id) in prompt
     assert "Food and household items" in prompt
 
 
 async def test_the_consume_tag_is_kept_only_on_a_consume_list(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     watch = await list_named(owner.user.id, _WATCH)
@@ -96,7 +87,7 @@ async def test_the_consume_tag_is_kept_only_on_a_consume_list(
 
 
 async def test_low_confidence_leaves_the_entry_in_unsorted_and_the_sweep_skips_it(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
@@ -116,7 +107,7 @@ async def test_low_confidence_leaves_the_entry_in_unsorted_and_the_sweep_skips_i
 
 
 async def test_an_unsure_pick_is_kept_as_a_suggestion_the_owner_confirms_in_one_tap(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
@@ -137,7 +128,7 @@ async def test_an_unsure_pick_is_kept_as_a_suggestion_the_owner_confirms_in_one_
 
 
 async def test_an_unsure_pick_of_unsorted_is_no_suggestion(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     unsorted = await list_named(owner.user.id, UNSORTED_LIST_NAME)
@@ -149,7 +140,7 @@ async def test_an_unsure_pick_of_unsorted_is_no_suggestion(
 
 
 async def test_a_confident_re_sort_clears_the_old_suggestion(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
@@ -169,7 +160,7 @@ async def test_a_confident_re_sort_clears_the_old_suggestion(
 
 
 async def test_an_api_error_leaves_the_entry_in_unsorted_and_logs_the_error_type(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude, caplog: pytest.LogCaptureFixture,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic, caplog: pytest.LogCaptureFixture,
 ) -> None:
     claude.reply = lambda _body: api_error(529, "overloaded_error")
     caplog.set_level(logging.WARNING)
@@ -190,7 +181,7 @@ async def test_an_api_error_leaves_the_entry_in_unsorted_and_logs_the_error_type
 
 
 async def test_a_connection_failure_is_a_failed_entry_not_a_lost_one(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     def refuse(_body: dict[str, object]) -> httpx2.Response:
         raise httpx2.ConnectError("connection refused")
@@ -212,7 +203,7 @@ async def test_a_connection_failure_is_a_failed_entry_not_a_lost_one(
     ids=["not-json", "bad-shape", "unknown-list"],
 )
 async def test_an_unusable_reply_leaves_the_entry_in_unsorted(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude, reply_text: str, error: CategorizerErrorCode,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic, reply_text: str, error: CategorizerErrorCode,
 ) -> None:
     claude.reply = lambda _body: message_response(reply_text)
     entry = await _capture_and_wait(http, owner, "something")
@@ -229,7 +220,7 @@ async def test_without_an_api_key_the_entry_is_saved_and_marked_not_configured(
 
 
 async def test_a_correction_is_shown_to_the_next_call_as_an_example(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     app_ideas = await list_named(owner.user.id, "App ideas")
@@ -249,7 +240,7 @@ async def test_a_correction_is_shown_to_the_next_call_as_an_example(
 
 
 async def test_a_users_prompt_holds_only_their_lists_and_corrections(
-    http: AsyncClient, owner: SignedIn, stranger: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, stranger: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=stranger.headers)
     their_groceries = await list_named(stranger.user.id, _GROCERIES)
@@ -272,7 +263,7 @@ async def test_a_users_prompt_holds_only_their_lists_and_corrections(
 
 
 async def test_the_sweep_on_listing_retries_a_failed_entry(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     claude.reply = lambda _body: api_error(500, "api_error")
     entry = await _capture_and_wait(http, owner, "milk")
@@ -295,7 +286,7 @@ async def test_the_sweep_on_listing_retries_a_failed_entry(
 
 
 async def test_a_manual_retry_runs_at_once_and_returns_pending(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     claude.reply = lambda _body: api_error(500, "api_error")
     entry = await _capture_and_wait(http, owner, "eggs")
@@ -312,7 +303,7 @@ async def test_a_manual_retry_runs_at_once_and_returns_pending(
 
 
 async def test_a_manual_retry_waits_for_a_slot_before_claiming(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     claude.reply = lambda _body: api_error(500, "api_error")
     failed = await _capture_and_wait(http, owner, "queued retry")
@@ -342,7 +333,7 @@ async def test_a_manual_retry_waits_for_a_slot_before_claiming(
 
 
 async def test_repeated_retry_taps_queue_one_call(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # One call slot, so queued retries run one after another. Each tap spawns a task, but
     # only the queued state can be claimed, so the later ones find FAILED and make no call.
@@ -385,7 +376,7 @@ async def test_a_crashing_call_settles_the_entry_as_failed(
 
 
 async def test_a_failed_result_write_settles_the_entry_as_failed(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
@@ -412,7 +403,7 @@ async def test_a_failed_result_write_settles_the_entry_as_failed(
 
 
 async def test_a_lost_retry_on_an_entry_past_the_cap_is_picked_up_by_the_sweep(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     claude.reply = lambda _body: api_error(500, "api_error")
     entry = await _capture_and_wait(http, owner, "retry lost to a restart")
@@ -434,7 +425,7 @@ async def test_a_lost_retry_on_an_entry_past_the_cap_is_picked_up_by_the_sweep(
 
 
 async def test_a_retried_unsure_entry_reads_pending_without_its_old_guess(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
@@ -456,7 +447,7 @@ async def test_a_retried_unsure_entry_reads_pending_without_its_old_guess(
 
 
 async def test_a_manual_retry_leaves_a_sorted_entry_alone(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
@@ -479,7 +470,7 @@ async def test_a_manual_retry_of_another_users_entry_is_not_found(
 
 
 async def test_an_overlong_error_type_is_cut_to_fit_and_cleaned(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     claude.reply = lambda _body: api_error(500, "Weird Error Type! " + "x" * 200)
     entry = await _capture_and_wait(http, owner, "anything")
@@ -490,7 +481,7 @@ async def test_an_overlong_error_type_is_cut_to_fit_and_cleaned(
 
 
 async def test_an_entry_deleted_mid_call_stays_deleted(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude, caplog: pytest.LogCaptureFixture,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic, caplog: pytest.LogCaptureFixture,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
@@ -508,14 +499,14 @@ async def test_an_entry_deleted_mid_call_stays_deleted(
 
 
 async def test_an_edit_made_mid_call_is_sorted_from_the_new_text(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
     apps = await list_named(owner.user.id, "App ideas")
 
     def by_text(body: dict[str, object]) -> httpx2.Response:
-        if "kale" in note_of(body):
+        if "kale" in user_text_of(body):
             return choose(groceries.id, 0.95)
         return choose(apps.id, 0.95)
 
@@ -536,13 +527,13 @@ async def test_an_edit_made_mid_call_is_sorted_from_the_new_text(
     assert entry.category_status == CategoryStatus.SORTED
     assert entry.list_id == groceries.id
     assert entry.category_attempts == 1
-    assert [claude.note(0), claude.note(1)] == ["Document:\nkael app", "Document:\nkale"]
+    assert [claude.user_text(0), claude.user_text(1)] == ["Document:\nkael app", "Document:\nkale"]
     # The fresh attempt waited for the old call instead of running beside it.
     assert claude.peak_in_flight == 1
 
 
 async def test_new_text_on_a_sorted_entry_sorts_it_again(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
@@ -561,7 +552,7 @@ async def test_new_text_on_a_sorted_entry_sorts_it_again(
 
 
 async def test_a_re_sort_onto_a_plain_list_clears_the_consume_tag(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     await http.get("/lists", headers=owner.headers)
     watch = await list_named(owner.user.id, _WATCH)
@@ -578,7 +569,7 @@ async def test_a_re_sort_onto_a_plain_list_clears_the_consume_tag(
     assert resorted.consume_tag is None
 
 
-async def test_text_edits_stop_at_their_budget(http: AsyncClient, owner: SignedIn, claude: FakeClaude) -> None:
+async def test_text_edits_stop_at_their_budget(http: AsyncClient, owner: SignedIn, claude: FakeAnthropic) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
     claude.reply = lambda _body: choose(groceries.id, 0.9)
@@ -601,7 +592,7 @@ async def test_text_edits_stop_at_their_budget(http: AsyncClient, owner: SignedI
 
 
 async def test_new_text_on_a_corrected_entry_keeps_the_owners_list(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     entry = await _capture_and_wait(http, owner, "tarp")
     camping = await list_named(owner.user.id, "Car camping ideas")
@@ -616,7 +607,7 @@ async def test_new_text_on_a_corrected_entry_keeps_the_owners_list(
 
 
 async def test_a_corrections_example_uses_the_entrys_current_text(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic,
 ) -> None:
     entry = await _capture_and_wait(http, owner, "old wording")
     apps = await list_named(owner.user.id, "App ideas")
@@ -629,7 +620,7 @@ async def test_a_corrections_example_uses_the_entrys_current_text(
     assert "old wording" not in prompt
 
 
-async def test_concurrent_calls_are_capped(http: AsyncClient, owner: SignedIn, claude: FakeClaude) -> None:
+async def test_concurrent_calls_are_capped(http: AsyncClient, owner: SignedIn, claude: FakeAnthropic) -> None:
     await http.get("/lists", headers=owner.headers)
     groceries = await list_named(owner.user.id, _GROCERIES)
     claude.reply = lambda _body: choose(groceries.id, 0.95)

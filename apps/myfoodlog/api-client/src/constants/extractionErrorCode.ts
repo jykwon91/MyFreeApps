@@ -5,13 +5,15 @@ export const EXTRACTION_ERROR_CODE = {
   RATE_LIMITED: "extraction_rate_limited",
   UNAVAILABLE: "extraction_unavailable",
   NOT_CONFIGURED: "extraction_not_configured",
-  TRANSCRIPT_REJECTED: "transcript_rejected",
   BAD_REPLY: "extraction_bad_reply",
 } as const satisfies Record<string, ExtractionErrorCode>;
 
-/** Codes where the same transcript can succeed on a later try; the others won't change by waiting. */
+/**
+ * Codes where the same transcript can succeed on a later try without costing another daily unit. Not
+ * `extraction_bad_reply`: that call was billed and its unit stays spent, so the screen offers the owner a
+ * manual retry (or typing the dishes) rather than retrying on its own.
+ */
 export const RETRYABLE_EXTRACTION_ERRORS: readonly ExtractionErrorCode[] = [
   EXTRACTION_ERROR_CODE.RATE_LIMITED,
   EXTRACTION_ERROR_CODE.UNAVAILABLE,
-  EXTRACTION_ERROR_CODE.BAD_REPLY,
 ];

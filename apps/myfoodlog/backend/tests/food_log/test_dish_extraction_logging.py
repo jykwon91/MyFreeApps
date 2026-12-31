@@ -5,8 +5,9 @@ import logging
 
 import httpx2
 import pytest
-from extraction_support import FakeClaude, api_error, message_response, reply_with
+from extraction_support import reply_with
 from food_log_support import SignedIn
+from platform_shared.testing.fake_anthropic import FakeAnthropic, api_error, message_response
 from httpx import AsyncClient
 
 TRANSCRIPT_MARKER = "TRANSCRIPTSECRET9137"
@@ -31,7 +32,7 @@ def _assert_clean(caplog: pytest.LogCaptureFixture) -> None:
 
 
 async def test_a_successful_call_logs_counts_and_no_content(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude, caplog: pytest.LogCaptureFixture,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic, caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.DEBUG)
     claude.reply = reply_with(
@@ -54,16 +55,16 @@ async def test_a_successful_call_logs_counts_and_no_content(
         api_error(529, "overloaded_error"),
         api_error(400, "invalid_request_error"),
     ],
-    ids=["prose", "wrong-shape", "overloaded", "rejected"],
+    ids=["prose", "wrong-shape", "overloaded", "request-refused"],
 )
 async def test_a_failed_call_logs_codes_and_no_content(
-    http: AsyncClient, owner: SignedIn, claude: FakeClaude, caplog: pytest.LogCaptureFixture, answer: httpx2.Response,
+    http: AsyncClient, owner: SignedIn, claude: FakeAnthropic, caplog: pytest.LogCaptureFixture, answer: httpx2.Response,
 ) -> None:
     caplog.set_level(logging.DEBUG)
     claude.reply = lambda _body: answer
 
     response = await _extract(http, owner)
 
-    assert response.status_code in (422, 503)
+    assert response.status_code == 503
     assert "dish extraction failed" in caplog.text
     _assert_clean(caplog)

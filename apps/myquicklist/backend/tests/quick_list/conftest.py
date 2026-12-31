@@ -6,20 +6,18 @@ hand (``auth_events.user_id`` is not a foreign key).
 """
 from __future__ import annotations
 
-import functools
 import uuid
 from collections.abc import AsyncIterator
 
-import anthropic
-import httpx2
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from platform_shared.core.tracked_task import drain_tracked
 from platform_shared.extraction import ExtractionService
 from platform_shared.repositories import review_account_repo
+from platform_shared.testing.fake_anthropic import FakeAnthropic, use_fake_anthropic
 from platform_shared.testing.factories import hash_test_password
-from quick_list_support import PASSWORD, FakeClaude, SignedIn
+from quick_list_support import PASSWORD, SignedIn
 from sqlalchemy import delete, text
 
 from app.core.categorizer_constants import CATEGORIZER_MODEL
@@ -30,12 +28,10 @@ from app.services.categorizer import categorizer_client, daily_cap_service
 
 
 @pytest.fixture()
-def claude(monkeypatch: pytest.MonkeyPatch) -> FakeClaude:
+def claude(monkeypatch: pytest.MonkeyPatch) -> FakeAnthropic:
     """The categorizer talks to this fake through the real SDK and shared ExtractionService."""
-    fake = FakeClaude()
-    real_client = anthropic.AsyncAnthropic
-    mocked_http = httpx2.AsyncClient(transport=httpx2.MockTransport(fake.handle))
-    monkeypatch.setattr(anthropic, "AsyncAnthropic", functools.partial(real_client, http_client=mocked_http))
+    fake = FakeAnthropic(model=CATEGORIZER_MODEL)
+    use_fake_anthropic(monkeypatch, fake)
     monkeypatch.setattr(
         categorizer_client,
         "_extraction",

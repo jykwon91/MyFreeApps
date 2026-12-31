@@ -25,9 +25,10 @@ describe("extractionErrorCodeOf", () => {
 });
 
 describe("isRetryableExtractionError", () => {
-  it("retries what a later try can fix, and nothing else", () => {
+  it("retries only what a later try can fix for free: a bad reply was billed, so it is not retried", () => {
     const retryable = Object.values(EXTRACTION_ERROR_CODE).filter(isRetryableExtractionError);
 
-    expect(retryable.sort()).toEqual(["extraction_bad_reply", "extraction_rate_limited", "extraction_unavailable"]);
+    expect(retryable.sort()).toEqual(["extraction_rate_limited", "extraction_unavailable"]);
+    expect(isRetryableExtractionError(EXTRACTION_ERROR_CODE.BAD_REPLY)).toBe(false);
   });
 });

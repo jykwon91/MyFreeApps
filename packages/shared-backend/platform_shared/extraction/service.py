@@ -35,6 +35,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from platform_shared.core.http_client_logging import quiet_anthropic_logger
 from platform_shared.core.model_output_log import describe_model_output
 from platform_shared.extraction.backoff import OnRateLimit, create_with_backoff
 from platform_shared.extraction.errors import (
@@ -87,6 +88,7 @@ class ExtractionService:
         if self._client is None:
             import anthropic
 
+            quiet_anthropic_logger()
             self._client = anthropic.AsyncAnthropic(
                 api_key=self.api_key,
                 timeout=anthropic.Timeout(self.timeout_seconds, connect=30.0),

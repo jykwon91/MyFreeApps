@@ -6,19 +6,16 @@ key to the user).
 """
 from __future__ import annotations
 
-import functools
 import uuid
 from collections.abc import AsyncIterator, Callable, Awaitable, Iterator
 
-import anthropic
-import httpx2
 import pytest
 import pytest_asyncio
-from extraction_support import FakeClaude
 from food_log_support import PASSWORD, FakeStorage, SignedIn
 from httpx import ASGITransport, AsyncClient
 from platform_shared.extraction import ExtractionService
 from platform_shared.extraction.backoff import throttle
+from platform_shared.testing.fake_anthropic import FakeAnthropic, use_fake_anthropic
 from platform_shared.testing.factories import hash_test_password
 from sqlalchemy import delete, text
 
@@ -41,12 +38,10 @@ def storage() -> FakeStorage:
 
 
 @pytest.fixture()
-def claude(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeClaude]:
+def claude(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeAnthropic]:
     """The extractor talks to this fake through the real SDK and the shared ExtractionService."""
-    fake = FakeClaude()
-    real_client = anthropic.AsyncAnthropic
-    mocked_http = httpx2.AsyncClient(transport=httpx2.MockTransport(fake.handle))
-    monkeypatch.setattr(anthropic, "AsyncAnthropic", functools.partial(real_client, http_client=mocked_http))
+    fake = FakeAnthropic(model=EXTRACTION_MODEL)
+    use_fake_anthropic(monkeypatch, fake)
     monkeypatch.setattr(
         extraction_client,
         "_extraction",

@@ -4,7 +4,8 @@
 
 Nothing is saved: the transcript is read once and dropped, and the owner confirms the suggestions through
 ``POST /dishes`` and ``PATCH /visits/{id}``. Each call spends one of the user's daily ``extract`` units; a call
-that fails gives it back. Failures carry a stable ``detail.code`` (``ExtractionErrorCode``).
+that Anthropic did not bill (no key, throttled, an error status) gives it back; an unreadable reply or a
+timeout does not. Failures carry a stable ``detail.code`` (``ExtractionErrorCode``).
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -25,7 +26,6 @@ _FAILURES: dict[ExtractionErrorCode, tuple[int, str]] = {
     ExtractionErrorCode.RATE_LIMITED: (status.HTTP_429_TOO_MANY_REQUESTS, "Dish extraction is busy, try again shortly"),
     ExtractionErrorCode.UNAVAILABLE: (status.HTTP_503_SERVICE_UNAVAILABLE, "Dish extraction is unavailable right now"),
     ExtractionErrorCode.NOT_CONFIGURED: (status.HTTP_503_SERVICE_UNAVAILABLE, "Dish extraction is not available"),
-    ExtractionErrorCode.TRANSCRIPT_REJECTED: (status.HTTP_422_UNPROCESSABLE_CONTENT, "This transcript can't be read"),
     ExtractionErrorCode.BAD_REPLY: (status.HTTP_503_SERVICE_UNAVAILABLE, "Dish extraction gave no usable answer"),
 }
 

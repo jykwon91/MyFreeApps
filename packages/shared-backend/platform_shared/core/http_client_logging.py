@@ -20,3 +20,13 @@ HTTP_CLIENT_LOGGER_NAMES = ("httpx", "httpx2", "httpcore", "httpcore2")
 def quiet_http_client_loggers() -> None:
     for name in HTTP_CLIENT_LOGGER_NAMES:
         logging.getLogger(name).setLevel(logging.WARNING)
+
+
+def quiet_anthropic_logger() -> None:
+    """Keep the Anthropic SDK from logging request bodies.
+
+    The SDK logs each request's options, which hold the system prompt and the whole user message (an invoice, a
+    resume, a spoken review), at DEBUG. The logger stays at WARNING whatever LOG_LEVEL says. ``ExtractionService``
+    and ``ResearchService`` call this when they build their client, so every app that calls Claude through them has it.
+    """
+    logging.getLogger("anthropic").setLevel(logging.WARNING)
