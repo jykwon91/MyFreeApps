@@ -231,10 +231,10 @@ All AI-facing UI (extraction feedback, status messages, error states) should fee
 
 **MinIO storage (self-hosted, see `deploy/MINIO_SETUP.md`):**
 - Default bucket: `mybookkeeper-files`. Object keys are partitioned by domain prefix: `listings/`, future `applicants/`, `expenses/`, etc. (`StorageClient.generate_key()` in `core/storage.py`).
-- The backend talks to MinIO over the docker-network endpoint (`minio:9000`) for puts/gets/deletes; presigned URLs are signed against the public endpoint (`https://storage.<domain>`) so the browser can fetch directly. The `_DualEndpointStorageClient` in `core/storage.py` keeps these separate.
+- The backend talks to MinIO over the docker-network endpoint (`myfreeapps-minio:9000`, one MinIO shared by every app) for puts/gets/deletes; presigned URLs are signed against the public endpoint (`https://storage.<domain>`) so the browser can fetch directly. The `_DualEndpointStorageClient` in `core/storage.py` keeps these separate.
 - Photo serving: `GET /api/listings/{id}` returns each `ListingPhotoResponse` with a `presigned_url` valid for 1 hour (TTL configurable via `PRESIGNED_URL_TTL_SECONDS`). The bucket is private — no anonymous reads.
 - All presigned-URL injection goes through `services/listings/photo_response_builder.py:attach_presigned_urls()`. Never mint a presigned URL elsewhere — keep the seam single.
-- SSE-S3 auto-encryption is enabled at the MinIO level (`MINIO_KMS_AUTO_ENCRYPTION=on`). Every object is encrypted at rest with a per-object data key, sealed by the master key in `MINIO_KMS_SECRET_KEY`. Verify with `mc admin kms key status local`.
+- SSE-S3 auto-encryption is enabled at the MinIO level (`MINIO_KMS_AUTO_ENCRYPTION=on`). Every object is encrypted at rest with a per-object data key, sealed by the master key in `MINIO_KMS_SECRET_KEY` (in `infra/.env`, never in an app's env file). Verify with `mc admin kms key status local`.
 - Bucket initialization is idempotent — `services/storage/bucket_initializer.py` is wired into the FastAPI lifespan and creates the bucket on every backend start. Safe to call repeatedly.
 - Graceful degradation: if MinIO is unconfigured or unreachable, listing reads still succeed with `presigned_url=null`; photo upload returns 503. Listing reads must never crash on a storage outage.
 

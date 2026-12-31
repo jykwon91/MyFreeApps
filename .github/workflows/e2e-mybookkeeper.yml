@@ -73,6 +73,8 @@ jobs:
           MINIO_ROOT_USER: ${{ env.MINIO_ACCESS_KEY }}
           MINIO_ROOT_PASSWORD: ${{ env.MINIO_SECRET_KEY }}
         run: |
+          MINIO_KMS_SECRET_KEY="e2e:$(openssl rand -base64 32)"
+          export MINIO_KMS_SECRET_KEY
           if ! docker compose -f infra/docker-compose.yml up -d --wait --wait-timeout 120 minio; then
             docker compose -f infra/docker-compose.yml logs; exit 1
           fi

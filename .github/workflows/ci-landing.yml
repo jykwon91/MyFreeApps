@@ -25,6 +25,9 @@ on:
       # Not landing files: the deploy is what moves the server's checkout, which
       # the backup timers run these from.
       - 'infra/backup/**'
+      # Run by hand from the same checkout.
+      - 'infra/bootstrap-app-minio.sh'
+      - 'infra/minio/**'
       # Also run from the checkout: deploy-landing.yml updates the log stack.
       - 'infra/logging/**'
       - '.github/workflows/ci-landing.yml'
