@@ -40,7 +40,6 @@ _TWO_TIER_LIMITERS: dict[str, frozenset[tuple[str, str]]] = {
         (_CORE_LIMITS, "password_reset_limiter"),
         (_CORE_LIMITS, "password_reset_submit_limiter"),
         (_CORE_LIMITS, "health_limiter"),
-        (_CORE_LIMITS, "admin_db_key_failure_limiter"),
         (_CORE_LIMITS, "welcome_manual_unlock_limiter"),
         (_CORE_LIMITS, "sms_signup_limiter"),
         ("app.api.public_inquiries", "public_inquiry_limiter"),

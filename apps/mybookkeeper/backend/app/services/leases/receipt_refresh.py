@@ -5,13 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.leases.pending_rent_receipt import PendingRentReceipt
 from app.models.transactions.transaction import Transaction
-from app.repositories import transaction_repo
 from app.repositories.leases import pending_rent_receipt_repo
 from app.services.leases.receipt_period_resolver import resolve_lease_and_period
-
-
-# Rows locked per query: a bind parameter per id must stay under the driver's 32,767 limit.
-_REFRESH_CHUNK = 1000
 
 
 async def refresh_open_receipt(db: AsyncSession, *, txn: Transaction, organization_id: uuid.UUID) -> None:
@@ -41,16 +36,6 @@ async def refresh_open_receipt(db: AsyncSession, *, txn: Transaction, organizati
         db, receipt_id=receipt.id, organization_id=organization_id, applicant_id=txn.applicant_id,
         signed_lease_id=lease_id, period_start_date=start, period_end_date=end,
     )
-
-
-async def refresh_open_receipts_of(
-    db: AsyncSession, *, transaction_ids: list[uuid.UUID], organization_id: uuid.UUID,
-) -> None:
-    """``refresh_open_receipt`` for payments a bulk write re-placed; the rows are locked first, as an edit locks its row."""
-    for start in range(0, len(transaction_ids), _REFRESH_CHUNK):
-        chunk = transaction_ids[start:start + _REFRESH_CHUNK]
-        for txn in await transaction_repo.lock_live_transactions(db, chunk, organization_id):
-            await refresh_open_receipt(db, txn=txn, organization_id=organization_id)
 
 
 async def realign_claimed_receipt(

@@ -42,7 +42,6 @@ from app.api import (
     classification_rules,
     client_errors,
     costs,
-    db_admin,
     demo,
     documents,
     exports,
@@ -344,7 +343,6 @@ app.include_router(
 # webhook). Resource-level paths; host Caddy strips the /api prefix.
 app.include_router(build_transparency_router(settings))
 app.include_router(admin.router)
-app.include_router(db_admin.router)
 app.include_router(prompts.router)
 app.include_router(organizations.router)
 app.include_router(attribution.router)

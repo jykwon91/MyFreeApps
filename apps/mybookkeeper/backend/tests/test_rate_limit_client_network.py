@@ -22,7 +22,6 @@ from app.api.public_inquiries import public_inquiry_limiter
 from app.core import rate_limit
 from app.core.config import settings
 from app.core.rate_limit import (
-    admin_db_key_failure_limiter,
     check_password_reset_rate_limit,
     check_register_rate_limit,
     check_welcome_manual_unlock_not_blocked,
@@ -313,7 +312,6 @@ def test_the_sign_in_and_anonymous_public_limits_also_cap_the_48() -> None:
             "password_reset_limiter": password_reset_limiter,
             "password_reset_submit_limiter": rate_limit.password_reset_submit_limiter,
             "health_limiter": rate_limit.health_limiter,
-            "admin_db_key_failure_limiter": admin_db_key_failure_limiter,
             "welcome_manual_unlock_limiter": welcome_manual_unlock_limiter,
             "public_inquiry_limiter": public_inquiry_limiter,
             "sms_signup_limiter": sms_signup_limiter,

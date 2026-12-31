@@ -69,4 +69,3 @@ from app.repositories.user import user_repo  # noqa: F401
 from app.repositories.classification import classification_rule_repo  # noqa: F401
 from app.repositories.demo import demo_repo  # noqa: F401
 from app.repositories.analytics import utility_trends_repo  # noqa: F401
-from app.repositories import db_admin_repo  # noqa: F401

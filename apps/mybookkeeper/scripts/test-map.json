@@ -6,10 +6,7 @@
         "backend/app/repositories/system/admin_repo.py",
         "backend/app/api/admin.py",
         "backend/app/cli/inspect.py",
-        "backend/app/api/db_admin.py",
-        "backend/app/services/system/db_admin_service.py",
         "frontend/src/admin/pages/UserActivity.tsx",
-        "backend/app/repositories/db_admin_repo.py",
         "backend/app/test_helpers/"
       ],
       "backend_tests": [
@@ -29,12 +26,10 @@
         "test_vendor_seed_routes.py",
         "test_blackout_seed_routes.py",
         "test_signed_lease_seed_routes.py",
-        "test_db_admin.py",
-        "test_db_admin_service.py",
         "test_seed_applicant_request.py",
         "test_seed_lease_template.py",
         "test_cleanup_seed_routes.py",
-        "test_personal_no_property_postgres.py"
+        "test_retired_admin_db_api.py"
       ],
       "frontend_tests": [
         "UserActivity.test.tsx"
@@ -42,8 +37,7 @@
       "e2e_specs": [
         "admin-skeleton.spec.ts",
         "admin.spec.ts",
-        "user-activity.spec.ts",
-        "admin-db.spec.ts"
+        "user-activity.spec.ts"
       ]
     },
     "analytics": {
