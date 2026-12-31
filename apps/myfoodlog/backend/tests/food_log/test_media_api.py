@@ -2,16 +2,39 @@
 from __future__ import annotations
 
 import io
+import struct
+import threading
+import time
 import uuid
+import zlib
+import asyncio
 
 import pytest
-from food_log_support import FakeStorage, SignedIn, has_exif_or_gps, jpeg_with_gps, make_dish, make_place, make_visit, png_bytes
+from food_log_support import (
+    FakeStorage,
+    SignedIn,
+    has_exif_or_gps,
+    heic_with_gps,
+    jpeg_with_gps,
+    jpeg_with_xmp_and_iptc,
+    make_dish,
+    make_place,
+    make_visit,
+    png_bytes,
+    png_with_gps_and_xmp,
+)
 from httpx import AsyncClient
 from PIL import Image
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
-from app.core.food_log_constants import MEDIA_FULL_MAX_EDGE, MEDIA_THUMB_MAX_EDGE, MEDIA_URL_TTL_SECONDS
+from app.core.food_log_constants import (
+    MAX_UPLOAD_PIXELS,
+    MEDIA_FULL_MAX_EDGE,
+    MEDIA_THUMB_MAX_EDGE,
+    MEDIA_URL_TTL_SECONDS,
+)
+from app.services.food_log import media_service, photo_processing
 from app.db.session import unit_of_work
 from app.models.food_log.visit_media import VisitMedia
 
@@ -182,7 +205,7 @@ async def test_files_that_are_not_photos_or_are_too_large_are_refused(
     pdf = await _upload(http, owner, visit["id"], b"%PDF-1.4 fake", content_type="application/pdf")
     empty = await _upload(http, owner, visit["id"], b"")
     monkeypatch.setattr("app.api.media.MAX_UPLOAD_BYTES", 1000)
-    monkeypatch.setattr("app.services.food_log.media_service.MAX_UPLOAD_BYTES", 1000)
+    monkeypatch.setattr("app.services.food_log.photo_processing.MAX_UPLOAD_BYTES", 1000)
     too_large = await _upload(http, owner, visit["id"], jpeg_with_gps((800, 600)))
 
     assert text_file.status_code == 415
@@ -264,3 +287,116 @@ async def test_the_database_refuses_a_photo_naming_a_dish_of_another_visit(http:
                 text("UPDATE visit_media SET dish_id = :dish WHERE id = :id"),
                 {"dish": uuid.UUID(dish["id"]), "id": uuid.UUID(upload.json()["id"])},
             )
+
+
+@pytest.mark.parametrize(
+    ("content", "content_type", "stored_type"),
+    [
+        (jpeg_with_xmp_and_iptc(), "image/jpeg", "image/jpeg"),
+        (png_with_gps_and_xmp(), "image/png", "image/png"),
+        (heic_with_gps(), "image/heic", "image/jpeg"),
+    ],
+    ids=["jpeg-xmp-iptc", "png-exif-xmp", "heic-exif-xmp"],
+)
+async def test_xmp_iptc_and_heic_gps_are_stripped_from_both_stored_sizes(
+    http: AsyncClient, owner: SignedIn, storage: FakeStorage, content: bytes, content_type: str, stored_type: str,
+) -> None:
+    assert has_exif_or_gps(content), "the fixture must carry metadata for this test to mean anything"
+    visit = await _visit(http, owner)
+
+    response = await _upload(http, owner, visit["id"], content, content_type=content_type)
+
+    assert response.status_code == 201, response.text
+    row = (await _rows(owner.user.id))[0]
+    assert row.content_type == stored_type
+    for key in (row.storage_key, row.thumb_key):
+        assert not has_exif_or_gps(storage.objects[key])
+
+
+def _png_header_declaring(width: int, height: int) -> bytes:
+    """A few dozen bytes that say the image is ``width`` x ``height``: the pixel cap must refuse it before any decode."""
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", b"") + chunk(b"IEND", b"")
+
+
+async def test_an_image_one_pixel_over_the_cap_is_refused_with_the_stable_error_before_decoding(
+    http: AsyncClient, owner: SignedIn, storage: FakeStorage,
+) -> None:
+    visit = await _visit(http, owner)
+    width = 10_000
+    over = _png_header_declaring(width, MAX_UPLOAD_PIXELS // width + 1)
+    assert width * (MAX_UPLOAD_PIXELS // width + 1) > MAX_UPLOAD_PIXELS
+
+    response = await _upload(http, owner, visit["id"], over, content_type="image/png")
+
+    assert response.status_code == 413
+    assert response.json()["detail"] == f"image dimensions exceed {MAX_UPLOAD_PIXELS} pixels"
+    assert storage.objects == {}
+    assert await _rows(owner.user.id) == []
+
+
+async def test_a_48_megapixel_phone_photo_is_accepted(http: AsyncClient, owner: SignedIn, storage: FakeStorage) -> None:
+    visit = await _visit(http, owner)
+    out = io.BytesIO()
+    Image.new("L", (8064, 6048), 128).save(out, format="JPEG", quality=60)
+
+    response = await _upload(http, owner, visit["id"], out.getvalue())
+
+    assert response.status_code == 201, response.text
+    row = (await _rows(owner.user.id))[0]
+    with Image.open(io.BytesIO(storage.objects[row.storage_key])) as full:
+        assert max(full.size) == MEDIA_FULL_MAX_EDGE
+
+
+async def test_photos_are_processed_one_at_a_time_and_off_the_event_loop(
+    http: AsyncClient, owner: SignedIn, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two uploads at once never decode side by side: that is what bounds the memory a burst of big photos can take."""
+    visit = await _visit(http, owner)
+    lock = threading.Lock()
+    state = {"active": 0, "peak": 0}
+    real = photo_processing._clean_and_resize
+    loop_thread = threading.get_ident()
+    threads: list[int] = []
+
+    def watched(content: bytes, declared: str | None):
+        with lock:
+            state["active"] += 1
+            state["peak"] = max(state["peak"], state["active"])
+            threads.append(threading.get_ident())
+        try:
+            time.sleep(0.05)  # stands in for the decode, long enough for an overlap to show
+            return real(content, declared)
+        finally:
+            with lock:
+                state["active"] -= 1
+
+    monkeypatch.setattr(photo_processing, "_clean_and_resize", watched)
+
+    responses = await asyncio.gather(*(_upload(http, owner, visit["id"], jpeg_with_gps((600, 400))) for _ in range(4)))
+
+    assert [response.status_code for response in responses] == [201, 201, 201, 201]
+    assert state["peak"] == 1
+    assert loop_thread not in threads
+
+
+async def test_a_visit_or_dish_deleted_between_the_check_and_the_insert_is_a_404_not_a_500(
+    http: AsyncClient, owner: SignedIn, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    visit = await _visit(http, owner)
+    gone = uuid.uuid4()
+
+    async def checks_pass(*_: object, **__: object) -> None:
+        return None
+
+    monkeypatch.setattr(media_service, "_check_targets", checks_pass)
+
+    no_visit = await _upload(http, owner, gone, jpeg_with_gps((200, 200)))
+    no_dish = await _upload(http, owner, visit["id"], jpeg_with_gps((200, 200)), dish_id=gone)
+
+    assert no_visit.status_code == 404
+    assert no_dish.status_code == 404
+    assert await _rows(owner.user.id) == []

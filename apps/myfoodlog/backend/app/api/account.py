@@ -7,9 +7,8 @@ Mounted BEFORE the fastapi-users users router in ``app.main`` so that
 ``DELETE /users/me`` is matched here rather than fastapi-users'
 ``DELETE /users/{id}``.
 """
-from collections.abc import Iterator
 from datetime import datetime, timezone
-from typing import IO, Literal
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -21,12 +20,11 @@ from platform_shared.api.account_deletion_router import (
 )
 
 from app.core.auth import current_active_user, get_user_manager
-from app.core.food_log_constants import EXPORT_STREAM_CHUNK_BYTES
 from app.core.rate_limit import check_export_rate_limit
 from app.core.storage import get_storage
 from app.db.session import get_db, unit_of_work
 from app.models.user.user import User
-from app.services.user import account_service
+from app.services.user import account_service, export_archive
 from app.services.user import totp_service
 
 router = APIRouter(tags=["account"])
@@ -50,14 +48,6 @@ router.include_router(
 )
 
 
-def _stream_and_close(archive: IO[bytes]) -> Iterator[bytes]:
-    try:
-        while chunk := archive.read(EXPORT_STREAM_CHUNK_BYTES):
-            yield chunk
-    finally:
-        archive.close()
-
-
 @router.get("/users/me/export", response_model=None, dependencies=[Depends(check_export_rate_limit)])
 async def export_user_data(
     user: User = Depends(current_active_user),
@@ -69,9 +59,9 @@ async def export_user_data(
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     filename = f"myfoodlog-export-{timestamp}"
     if export_format == "zip":
-        archive = await account_service.build_export_archive(db, user, storage)
+        plan = await account_service.prepare_export_archive(db, user)
         return StreamingResponse(
-            _stream_and_close(archive),
+            export_archive.stream_archive(plan, storage),
             media_type="application/zip",
             headers={"Content-Disposition": f"attachment; filename={filename}.zip"},
         )

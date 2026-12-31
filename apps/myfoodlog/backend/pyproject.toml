@@ -28,6 +28,7 @@ dependencies = [
     # Photo cleaning (platform_shared.core.image_cleaning): decode, strip EXIF/GPS, re-encode, resize.
     "pillow==13.0.0",
     "pillow-heif==1.9.0",
+    "stream-zip==0.0.84",
 ]
 
 [tool.uv]

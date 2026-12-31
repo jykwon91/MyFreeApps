@@ -10,6 +10,7 @@ from platform_shared.core.storage import StorageClient
 from platform_shared.services.storage.stored_object_cleanup import delete_stored_files
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.deleted_entity import DeletedEntity
 from app.core.invalid_visit_times_error import InvalidVisitTimesError
 from app.core.page_cursor import PageCursor
 from app.core.place_list_state import PlaceListState
@@ -17,12 +18,12 @@ from app.core.visit_not_found_error import VisitNotFoundError
 from app.db.session import unit_of_work
 from app.mappers import visit_mapper
 from app.models.food_log.visit import Visit
-from app.repositories.food_log import media_repository, place_repository, visit_repository
+from app.repositories.food_log import deleted_record_repository, media_repository, place_repository, visit_repository
 from app.schemas.food_log.visit_create_request import VisitCreateRequest
 from app.schemas.food_log.visit_list_page import VisitListPage
 from app.schemas.food_log.visit_response import VisitResponse
 from app.schemas.food_log.visit_update_request import VisitUpdateRequest
-from app.services.food_log import place_service
+from app.services.food_log import deleted_record_service, place_service
 
 _PLAIN_FIELDS = ("visited_at", "local_tz", "left_at", "reaction", "would_return", "notes")
 
@@ -37,7 +38,8 @@ async def _follow_would_return(db: AsyncSession, user_id: uuid.UUID, place_id: u
 async def create(user_id: uuid.UUID, request: VisitCreateRequest) -> tuple[VisitResponse, bool]:
     """Save the visit; returns it and whether it is new. The same ``client_id`` returns the first visit unchanged.
 
-    A ``place_id`` of a place merged away since resolves to the surviving place.
+    A ``place_id`` of a place merged away since resolves to the surviving place. Raises ``RecordDeletedError``
+    for a ``client_id`` of a visit the owner deleted.
     """
     async with unit_of_work() as db:
         place = await place_service.resolve_place(db, user_id, request.place_id)
@@ -45,6 +47,7 @@ async def create(user_id: uuid.UUID, request: VisitCreateRequest) -> tuple[Visit
             db, visit_mapper.new_visit_values(user_id, place.id, request),
         )
         if created:
+            await deleted_record_service.refuse_if_deleted(db, user_id, DeletedEntity.VISIT, request.client_id)
             await _follow_would_return(db, user_id, place.id, visit.would_return)
         return visit_mapper.to_response(visit), created
 
@@ -97,5 +100,6 @@ async def delete(user_id: uuid.UUID, visit_id: uuid.UUID, storage: StorageClient
     async with unit_of_work() as db:
         visit = await _get(db, user_id, visit_id)
         keys = await media_repository.keys_for_visit(db, user_id, visit.id)
+        await deleted_record_repository.add(db, user_id, DeletedEntity.VISIT, [visit.client_id])
         await visit_repository.delete_for_user(db, user_id, visit.id)
     await delete_stored_files(storage, keys)

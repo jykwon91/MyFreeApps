@@ -44,6 +44,9 @@ def upgrade() -> None:
         sa.Column("lng", sa.Float(), nullable=False),
         sa.Column("list_state", sa.String(16), nullable=True),
         sa.Column("never_nudge", sa.Boolean(), server_default=sa.text("false"), nullable=False),
+        sa.Column(
+            "search", postgresql.TSVECTOR(), sa.Computed("to_tsvector('english', name)", persisted=True), nullable=False,
+        ),
         *_timestamps(),
         sa.CheckConstraint("provider IN ('osm', 'manual')", name="ck_place_provider"),
         sa.CheckConstraint("list_state IS NULL OR list_state IN ('go_back', 'skip')", name="ck_place_list_state"),
@@ -60,7 +63,7 @@ def upgrade() -> None:
         "uq_place_user_provider_ref", "place", ["user_id", "provider", "provider_ref"], unique=True,
         postgresql_where=sa.text("provider_ref IS NOT NULL"),
     )
-    op.create_index("ix_place_user_lat_lng", "place", ["user_id", "lat", "lng"])
+    op.create_index("ix_place_search", "place", ["search"], postgresql_using="gin")
     op.create_index(
         "ix_place_user_list_state", "place", ["user_id", "list_state"],
         postgresql_where=sa.text("list_state IS NOT NULL"),

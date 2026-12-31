@@ -43,11 +43,21 @@ EARTH_RADIUS_METERS: Final = 6_371_000
 # Half-width in degrees of the box a typed search prefers results inside (about 11 km); others still come back.
 NOMINATIM_BIAS_DEGREES: Final = 0.1
 
+# The full-text configuration of the generated tsvector columns (place name, visit notes, dish name) and of the
+# search query: English word forms, so "pancake" finds "pancakes".
+SEARCH_TEXT_CONFIG: Final = "english"
+
+# A place typed in by the owner is stored with its coordinates rounded to this many decimals (about 11 m).
+MANUAL_PLACE_COORDINATE_DECIMALS: Final = 4
+
 # Photos.
 MAX_UPLOAD_BYTES: Final = 10 * 1024 * 1024
 MEDIA_FULL_MAX_EDGE: Final = 1_600
 MEDIA_THUMB_MAX_EDGE: Final = 400
 MEDIA_STORED_CONTENT_TYPES: Final = ("image/jpeg", "image/png")
+# Largest accepted ``width * height``: a 48 MP phone photo fits (8064 x 6048), the library default of
+# 144 MP does not. Decoding costs about 3 bytes a pixel, and the API runs two workers in a 1 GB container.
+MAX_UPLOAD_PIXELS: Final = 50_000_000
 MEDIA_JPEG_QUALITY: Final = 85
 MEDIA_STORAGE_KEY_MAX_LENGTH: Final = 512
 MEDIA_URL_TTL_SECONDS: Final = 15 * 60
@@ -58,8 +68,9 @@ MEDIA_SWEEP_INTERVAL_SECONDS: Final = 24 * 60 * 60
 # Keys looked up per query while the sweep checks which objects some row names.
 SWEEP_KEY_LOOKUP_BATCH: Final = 500
 
-# The export zip: built in a spooled temporary file that stays in memory up to this size, then streamed.
-EXPORT_SPOOL_BYTES: Final = 32 * 1024 * 1024
+# The export zip is streamed as the photos are read: each read has its own time, and the whole export has a budget.
+EXPORT_TIMEOUT_SECONDS: Final = 600
+EXPORT_PHOTO_TIMEOUT_SECONDS: Final = 30
 EXPORT_STREAM_CHUNK_BYTES: Final = 1024 * 1024
 EXPORT_ATTEMPTS_PER_USER: Final = 6
 EXPORT_WINDOW_SECONDS: Final = 3600

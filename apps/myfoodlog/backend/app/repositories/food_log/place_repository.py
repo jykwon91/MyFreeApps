@@ -1,6 +1,6 @@
 """Data access for places. Every read and write is scoped to one user."""
 import uuid
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from sqlalchemy import delete, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,9 +32,27 @@ async def insert_idempotent(db: AsyncSession, values: Mapping[str, object]) -> t
     return await insert_or_get(db, Place, values, find=find)
 
 
-async def get_for_user(db: AsyncSession, user_id: uuid.UUID, place_id: uuid.UUID) -> Place | None:
-    result = await db.execute(select(Place).where(Place.id == place_id, Place.user_id == user_id))
+async def get_for_user(
+    db: AsyncSession, user_id: uuid.UUID, place_id: uuid.UUID, *, lock_key_share: bool = False,
+) -> Place | None:
+    """The user's place. ``lock_key_share`` also takes a ``FOR KEY SHARE`` lock held to the end of the transaction.
+
+    The lock is what a visit insert would take on the place anyway (its foreign key), taken first: it waits for
+    a merge or delete that holds the row, and then finds the row gone, instead of inserting a visit that the
+    merge's delete would cascade away.
+    """
+    stmt = select(Place).where(Place.id == place_id, Place.user_id == user_id)
+    if lock_key_share:
+        stmt = stmt.with_for_update(key_share=True)
+    result = await db.execute(stmt)
     return result.scalar_one_or_none()
+
+
+async def lock_for_update(db: AsyncSession, user_id: uuid.UUID, place_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, Place]:
+    """The user's places among ``place_ids``, locked ``FOR UPDATE`` in id order (the same order for every caller, so two merges can't deadlock)."""
+    stmt = select(Place).where(Place.user_id == user_id, Place.id.in_(place_ids)).order_by(Place.id).with_for_update()
+    result = await db.execute(stmt.execution_options(populate_existing=True))
+    return {place.id: place for place in result.scalars().all()}
 
 
 async def list_page(

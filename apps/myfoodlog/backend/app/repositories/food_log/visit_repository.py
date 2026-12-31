@@ -6,6 +6,7 @@ from sqlalchemy import delete, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.page_cursor import PageCursor
+from app.core.place_not_found_error import PlaceNotFoundError
 from app.models.food_log.visit import Visit
 from app.repositories.food_log.idempotent_insert import insert_or_get
 
@@ -17,7 +18,10 @@ async def insert_idempotent(db: AsyncSession, values: Mapping[str, object]) -> t
         query = select(Visit).where(Visit.user_id == values["user_id"], Visit.client_id == values["client_id"])
         return (await db.execute(query.execution_options(populate_existing=True))).scalar_one_or_none()
 
-    return await insert_or_get(db, Visit, values, find=find, constraint="uq_visit_user_client_id")
+    return await insert_or_get(
+        db, Visit, values, find=find, constraint="uq_visit_user_client_id",
+        parent_missing={"fk_visit_place_user": PlaceNotFoundError},
+    )
 
 
 async def get_for_user(db: AsyncSession, user_id: uuid.UUID, visit_id: uuid.UUID) -> Visit | None:

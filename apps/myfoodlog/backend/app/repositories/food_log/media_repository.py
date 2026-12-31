@@ -6,7 +6,9 @@ from datetime import datetime
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.dish_not_found_error import DishNotFoundError
 from app.core.media_status import MediaStatus
+from app.core.visit_not_found_error import VisitNotFoundError
 from app.models.food_log.visit import Visit
 from app.models.food_log.visit_media import VisitMedia
 from app.repositories.food_log.idempotent_insert import insert_or_get
@@ -19,7 +21,10 @@ async def insert_idempotent(db: AsyncSession, values: Mapping[str, object]) -> t
         query = select(VisitMedia).where(VisitMedia.user_id == values["user_id"], VisitMedia.client_id == values["client_id"])
         return (await db.execute(query.execution_options(populate_existing=True))).scalar_one_or_none()
 
-    return await insert_or_get(db, VisitMedia, values, find=find, constraint="uq_visit_media_user_client_id")
+    return await insert_or_get(
+        db, VisitMedia, values, find=find, constraint="uq_visit_media_user_client_id",
+        parent_missing={"fk_visit_media_visit_user": VisitNotFoundError, "fk_visit_media_dish_visit_user": DishNotFoundError},
+    )
 
 
 async def get_for_user(db: AsyncSession, user_id: uuid.UUID, media_id: uuid.UUID) -> VisitMedia | None:
@@ -59,10 +64,10 @@ async def list_for_user(db: AsyncSession, user_id: uuid.UUID) -> list[VisitMedia
     return list(result.scalars().all())
 
 
-async def mark_ready(db: AsyncSession, media_id: uuid.UUID, *, size_bytes: int) -> None:
+async def mark_ready(db: AsyncSession, user_id: uuid.UUID, media_id: uuid.UUID, *, size_bytes: int) -> None:
     await db.execute(
         update(VisitMedia)
-        .where(VisitMedia.id == media_id)
+        .where(VisitMedia.id == media_id, VisitMedia.user_id == user_id)
         .values(status=MediaStatus.READY.value, size_bytes=size_bytes),
     )
 

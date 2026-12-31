@@ -45,7 +45,7 @@ def upgrade() -> None:
         sa.Column("order_again", sa.Boolean(), nullable=True),
         sa.Column("source", sa.String(16), nullable=False),
         sa.Column(
-            "search", postgresql.TSVECTOR(), sa.Computed("to_tsvector('simple', name)", persisted=True), nullable=False,
+            "search", postgresql.TSVECTOR(), sa.Computed("to_tsvector('english', name)", persisted=True), nullable=False,
         ),
         *_timestamps(),
         sa.CheckConstraint("reaction IS NULL OR reaction IN ('loved', 'fine', 'skip')", name="ck_dish_reaction"),
@@ -96,6 +96,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("user_id", "client_id", name="uq_visit_media_user_client_id"),
         sa.UniqueConstraint("storage_key", name="uq_visit_media_storage_key"),
+        sa.UniqueConstraint("thumb_key", name="uq_visit_media_thumb_key"),
     )
     op.create_index("ix_visit_media_visit_user", "visit_media", ["visit_id", "user_id"])
     op.create_index(

@@ -3,8 +3,16 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
 from food_log_support import ARRIVED, LEFT, SignedIn, make_place, make_visit, visit_body
 from httpx import AsyncClient
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+
+from app.core.food_log_constants import VISIT_NOTES_MAX_LENGTH
+from app.db.session import unit_of_work
+from app.models.food_log.place import Place
+from app.services.food_log import visit_service
 
 
 async def _place_state(http: AsyncClient, who: SignedIn, place_id: object) -> str | None:
@@ -181,3 +189,27 @@ async def test_arrival_time_is_stored_as_the_instant_sent(http: AsyncClient, own
 
     assert visit["visited_at"].startswith("2026-12-27T18:30:00")
     assert ARRIVED.startswith("2026-12-27T18:30")
+
+
+async def test_a_place_deleted_between_the_check_and_the_insert_is_a_404_not_a_500(
+    http: AsyncClient, owner: SignedIn, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def place_still_there(*_: object, **__: object) -> Place:
+        return Place(id=uuid.uuid4())
+
+    monkeypatch.setattr(visit_service.place_service, "resolve_place", place_still_there)
+
+    response = await http.post("/visits", json=visit_body(uuid.uuid4()), headers=owner.headers)
+
+    assert response.status_code == 404
+
+
+async def test_the_database_refuses_notes_over_the_limit(http: AsyncClient, owner: SignedIn) -> None:
+    visit = await make_visit(http, owner, (await make_place(http, owner))["id"])
+
+    with pytest.raises(IntegrityError):
+        async with unit_of_work() as db:
+            await db.execute(
+                text("UPDATE visit SET notes = repeat('a', :n) WHERE id = :id"),
+                {"n": VISIT_NOTES_MAX_LENGTH + 1, "id": uuid.UUID(visit["id"])},
+            )

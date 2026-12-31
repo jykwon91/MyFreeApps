@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import uuid
 
-from food_log_support import SignedIn, make_dish, make_place, make_visit, place_body, visit_body
+from food_log_support import SignedIn, make_dish, make_place, make_visit, osm_place_body, place_body, visit_body
 from httpx import AsyncClient
 
 
@@ -122,3 +122,27 @@ async def test_a_delayed_delete_or_edit_of_the_merged_place_does_not_touch_the_s
     survivor = await http.get(f"/places/{target['id']}", headers=owner.headers)
     assert survivor.json()["name"] == "New"
     assert (await http.get(f"/visits/{visit['id']}", headers=owner.headers)).status_code == 200
+
+
+async def test_the_merged_away_osm_place_does_not_come_back_under_a_new_client_id(http: AsyncClient, owner: SignedIn) -> None:
+    source = (await http.post("/places", json=osm_place_body("node/9", name="Pizzeria"), headers=owner.headers)).json()
+    target = await make_place(http, owner, name="Pizza Place")
+    await _merge(http, owner, source, target)
+
+    another_phone = await http.post("/places", json=osm_place_body("node/9", name="Pizzeria"), headers=owner.headers)
+
+    assert another_phone.status_code == 200
+    assert another_phone.json()["id"] == target["id"]
+    assert len((await http.get("/places", headers=owner.headers)).json()["items"]) == 1
+
+
+async def test_deleting_the_survivor_also_refuses_the_creates_of_the_places_merged_into_it(http: AsyncClient, owner: SignedIn) -> None:
+    source = await make_place(http, owner, name="Old")
+    target = await make_place(http, owner, name="New")
+    await _merge(http, owner, source, target)
+    await http.delete(f"/places/{target['id']}", headers=owner.headers)
+
+    replay = await http.post("/places", json=place_body(client_id=source["client_id"], name="Old"), headers=owner.headers)
+
+    assert replay.status_code == 410
+    assert replay.json()["detail"]["code"] == "record_deleted"

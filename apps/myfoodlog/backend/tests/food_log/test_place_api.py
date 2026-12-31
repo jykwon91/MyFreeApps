@@ -191,3 +191,14 @@ async def test_deleting_a_place_removes_its_visits(http: AsyncClient, owner: Sig
 
     assert (await http.get(f"/places/{place['id']}", headers=owner.headers)).status_code == 404
     assert (await http.get(f"/visits/{visit['id']}", headers=owner.headers)).status_code == 404
+
+
+async def test_a_manual_places_coordinates_are_rounded_to_about_eleven_metres_and_an_osm_places_are_kept(
+    http: AsyncClient, owner: SignedIn,
+) -> None:
+    manual = await http.post("/places", json=place_body(lat=30.267249999, lng=-97.743149999), headers=owner.headers)
+    osm = await http.post("/places", json=osm_place_body("node/55", lat=30.267249999, lng=-97.743149999), headers=owner.headers)
+
+    assert (manual.json()["lat"], manual.json()["lng"]) == (30.2672, -97.7431)
+    assert (osm.json()["lat"], osm.json()["lng"]) == (30.267249999, -97.743149999)
+    assert (await http.get(f"/places/{manual.json()['id']}", headers=owner.headers)).json()["lat"] == 30.2672

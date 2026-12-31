@@ -42,6 +42,7 @@ class VisitMedia(TimestampMixin, Base):
         CheckConstraint("size_bytes >= 0", name="ck_visit_media_size"),
         UniqueConstraint("user_id", "client_id", name="uq_visit_media_user_client_id"),
         UniqueConstraint("storage_key", name="uq_visit_media_storage_key"),
+        UniqueConstraint("thumb_key", name="uq_visit_media_thumb_key"),
         ForeignKeyConstraint(
             ["visit_id", "user_id"],
             ["visit.id", "visit.user_id"],

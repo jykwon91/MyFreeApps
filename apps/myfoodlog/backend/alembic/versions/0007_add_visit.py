@@ -40,12 +40,13 @@ def upgrade() -> None:
         sa.Column("nudge_dismissed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
             "search", postgresql.TSVECTOR(),
-            sa.Computed("to_tsvector('simple', coalesce(notes, ''))", persisted=True), nullable=False,
+            sa.Computed("to_tsvector('english', coalesce(notes, ''))", persisted=True), nullable=False,
         ),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.CheckConstraint("reaction IS NULL OR reaction IN ('loved', 'fine', 'skip')", name="ck_visit_reaction"),
         sa.CheckConstraint("left_at IS NULL OR left_at >= visited_at", name="ck_visit_left_after_arrival"),
+        sa.CheckConstraint("notes IS NULL OR char_length(notes) <= 4000", name="ck_visit_notes_length"),
         sa.ForeignKeyConstraint(["user_id"], ["user.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(
             ["place_id", "user_id"], ["place.id", "place.user_id"], name="fk_visit_place_user", ondelete="CASCADE",
@@ -57,7 +58,9 @@ def upgrade() -> None:
     op.create_index(
         "ix_visit_user_visited", "visit", ["user_id", sa.text("visited_at DESC"), sa.text("id DESC")],
     )
-    op.create_index("ix_visit_place_user", "visit", ["place_id", "user_id"])
+    op.create_index(
+        "ix_visit_place_user", "visit", ["place_id", "user_id", sa.text("visited_at DESC"), sa.text("id DESC")],
+    )
     op.create_index("ix_visit_search", "visit", ["search"], postgresql_using="gin")
 
 

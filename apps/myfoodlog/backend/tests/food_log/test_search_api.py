@@ -1,8 +1,12 @@
 """Search over dish names, visit notes and place names, with the reaction filter and isolation."""
 from __future__ import annotations
 
+import pytest
 from food_log_support import SignedIn, make_dish, make_place, make_visit
 from httpx import AsyncClient
+from sqlalchemy import text
+
+from app.db.session import unit_of_work
 
 
 async def _search(http: AsyncClient, who: SignedIn, **params: object) -> dict:
@@ -96,3 +100,57 @@ async def test_a_bad_cursor_and_a_missing_query_are_refused(http: AsyncClient, o
     assert (await http.get("/search", params={"q": "x", "cursor": "junk"}, headers=owner.headers)).status_code == 400
     assert (await http.get("/search", headers=owner.headers)).status_code == 422
     assert (await http.get("/search", params={"q": "x"})).status_code == 401
+
+
+async def test_a_visit_with_no_dish_is_found_by_its_notes_and_by_its_place_name(http: AsyncClient, owner: SignedIn) -> None:
+    place = await make_place(http, owner, name="Blue Door Bistro")
+    visit = await make_visit(http, owner, place["id"], notes="Anniversary dinner")
+
+    by_notes = await _search(http, owner, q="anniversary")
+    by_place = await _search(http, owner, q="bistro")
+
+    for page in (by_notes, by_place):
+        assert len(page["items"]) == 1
+        hit = page["items"][0]
+        assert hit["visit_id"] == visit["id"]
+        assert hit["dish_id"] is None and hit["dish_name"] is None and hit["dish_reaction"] is None
+        assert hit["place_name"] == "Blue Door Bistro"
+
+
+async def test_a_dish_matching_by_name_notes_and_place_is_one_hit_and_dishless_visits_page_with_dishes(
+    http: AsyncClient, owner: SignedIn,
+) -> None:
+    place = await make_place(http, owner, name="Ramen House")
+    visit = await make_visit(http, owner, place["id"], notes="best ramen in town", visited_at="2026-12-02T12:00:00Z")
+    dish = await make_dish(http, owner, visit["id"], name="Spicy ramen")
+    bare = await make_visit(http, owner, place["id"], notes="ramen again", visited_at="2026-12-01T12:00:00Z")
+
+    first = await _search(http, owner, q="ramen", limit=1)
+    second = await _search(http, owner, q="ramen", limit=1, cursor=first["next_cursor"])
+
+    assert [row["dish_id"] for row in first["items"]] == [dish["id"]]
+    assert [(row["visit_id"], row["dish_id"]) for row in second["items"]] == [(bare["id"], None)]
+    assert second["has_more"] is False
+
+
+async def test_word_forms_match(http: AsyncClient, owner: SignedIn) -> None:
+    visit = await make_visit(http, owner, (await make_place(http, owner))["id"])
+    dish = await make_dish(http, owner, visit["id"], name="Blueberry pancakes")
+
+    assert [row["dish_id"] for row in (await _search(http, owner, q="pancake"))["items"]] == [dish["id"]]
+    assert [row["dish_id"] for row in (await _search(http, owner, q="blueberries"))["items"]] == [dish["id"]]
+
+
+@pytest.mark.parametrize(
+    ("table", "index"), [("dish", "ix_dish_search"), ("visit", "ix_visit_search"), ("place", "ix_place_search")],
+)
+async def test_each_search_branch_filters_on_a_column_its_gin_index_serves(table: str, index: str) -> None:
+    """The branch's predicate is the bare generated tsvector column, so the planner can use its GIN index."""
+    async with unit_of_work() as db:
+        await db.execute(text("SET LOCAL enable_seqscan = off"))
+        plan = "\n".join(
+            row[0] for row in await db.execute(
+                text(f"EXPLAIN SELECT id FROM {table} WHERE search @@ websearch_to_tsquery('english', 'x')"),
+            )
+        )
+    assert index in plan

@@ -5,29 +5,29 @@ GPS, re-encode) and cuts two sizes; the row is saved ``pending`` and committed; 
 turns ``ready``. A row left ``pending`` and any object without a row are removed by the nightly sweep
 (``media_sweep_service``). The same ``client_id`` again returns the first photo and writes nothing twice.
 """
-import asyncio
 import logging
 import uuid
 from datetime import datetime
 
-from platform_shared.core.image_cleaning import filename_for_content_type, process_image
+from platform_shared.core.image_cleaning import filename_for_content_type
 from platform_shared.core.storage import StorageClient, storage_error_code
 from platform_shared.schemas.storage.new_stored_object import NewStoredObject
 from platform_shared.services.storage.object_upload import upload_objects
 from platform_shared.services.storage.stored_object_cleanup import delete_stored_files
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.deleted_entity import DeletedEntity
 from app.core.dish_not_found_error import DishNotFoundError
-from app.core.food_log_constants import MAX_UPLOAD_BYTES, MEDIA_STORAGE_PREFIX
+from app.core.food_log_constants import MEDIA_STORAGE_PREFIX
 from app.core.media_not_found_error import MediaNotFoundError
 from app.core.media_storage_unavailable_error import MediaStorageUnavailableError
 from app.core.media_status import MediaStatus
 from app.core.visit_not_found_error import VisitNotFoundError
 from app.db.session import unit_of_work
 from app.mappers import media_mapper
-from app.repositories.food_log import dish_repository, media_repository, visit_repository
+from app.repositories.food_log import deleted_record_repository, dish_repository, media_repository, visit_repository
 from app.schemas.food_log.media_response import MediaResponse
-from app.services.food_log import image_variants
+from app.services.food_log import deleted_record_service, photo_processing
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +59,7 @@ async def upload(
     retry of a photo whose first try never finished writing completes it and counts as new. Raises
     ``VisitNotFoundError`` and ``DishNotFoundError`` for ids that aren't the user's (a dish must belong to the
     same visit), ``ImageRejected`` for a file that isn't a photo we accept, and
-    ``MediaStorageUnavailableError`` when the files can't be written (the row stays pending for the retry or
+    ``RecordDeletedError`` for a ``client_id`` of a photo the owner deleted, and ``MediaStorageUnavailableError`` when the files can't be written (the row stays pending for the retry or
     the sweep).
     """
     async with unit_of_work() as db:
@@ -68,8 +68,7 @@ async def upload(
         if existing is not None and existing.status == MediaStatus.READY.value:
             return media_mapper.to_response(existing, storage), False
 
-    cleaned = await asyncio.to_thread(process_image, content, declared_content_type, max_bytes=MAX_UPLOAD_BYTES)
-    variants = await asyncio.to_thread(image_variants.make_variants, cleaned)
+    variants = await photo_processing.clean_and_resize(content, declared_content_type)
     prefix = f"{MEDIA_STORAGE_PREFIX}/{user_id}"
     new_values = {
         "id": uuid.uuid4(),
@@ -85,7 +84,9 @@ async def upload(
         "status": MediaStatus.PENDING.value,
     }
     async with unit_of_work() as db:
-        media, _ = await media_repository.insert_idempotent(db, new_values)
+        media, inserted = await media_repository.insert_idempotent(db, new_values)
+        if inserted:
+            await deleted_record_service.refuse_if_deleted(db, user_id, DeletedEntity.MEDIA, client_id)
         if media.status == MediaStatus.READY.value:
             return media_mapper.to_response(media, storage), False
         # A pending row from an earlier try keeps its own keys: write there, so no object is left unnamed.
@@ -103,7 +104,7 @@ async def upload(
         logger.error("photo upload failed: media_id=%s code=%s", media_id, storage_error_code(exc))
         raise MediaStorageUnavailableError from exc
     async with unit_of_work() as db:
-        await media_repository.mark_ready(db, media_id, size_bytes=len(variants.full))
+        await media_repository.mark_ready(db, user_id, media_id, size_bytes=len(variants.full))
         ready = await media_repository.get_fresh_for_user(db, user_id, media_id)
         if ready is None:
             # The photo or its visit was deleted while the files were being written.
@@ -126,5 +127,6 @@ async def delete(user_id: uuid.UUID, media_id: uuid.UUID, storage: StorageClient
         if media is None:
             raise MediaNotFoundError
         keys = [media.storage_key, media.thumb_key]
+        await deleted_record_repository.add(db, user_id, DeletedEntity.MEDIA, [media.client_id])
         await media_repository.delete_for_user(db, user_id, media_id)
     await delete_stored_files(storage, keys)

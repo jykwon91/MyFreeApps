@@ -124,7 +124,9 @@ pwdlib==0.3.0
 pycparser==3.12 ; implementation_name != 'PyPy'
     # via cffi
 pycryptodome==4.8.1
-    # via minio
+    # via
+    #   minio
+    #   stream-zip
 pydantic==2.14.4
     # via
     #   fastapi
@@ -178,6 +180,8 @@ sqlalchemy==2.0.59
     #   platform-shared
 starlette==1.11.2
     # via fastapi
+stream-zip==0.0.84
+    # via myfoodlog-backend
 typing-extensions==4.16.0
     # via
     #   alembic

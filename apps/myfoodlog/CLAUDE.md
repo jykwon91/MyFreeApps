@@ -147,17 +147,19 @@ them.
 ## Food log API
 
 All routes need the signed-in user and answer 404 (never 403) for another user's row. Every offline-created
-row has `UNIQUE(user_id, client_id)` and an idempotent create (201 new, 200 replay, the first row unchanged).
+row has `UNIQUE(user_id, client_id)` and an idempotent create (201 new, 200 replay, the first row unchanged). A create for a place, visit, dish or photo the owner has since
+deleted is `410` with `detail.code = "record_deleted"`: the `client_id` of a record deleted on its own is kept in
+`deleted_record` (ids only, no content; cascades with the user, not exported) so a stale offline write can't bring it back.
 
 | Route | Purpose |
 |---|---|
-| `POST/GET /places`, `GET/PATCH/DELETE /places/{id}` | Places; `?list_state=go_back\|skip` is the go-back / skip list. A place is unique per user by `client_id` and by OpenStreetMap element |
-| `POST /places/{id}/merge` | Moves the visits to `into_place_id`, removes the place, keeps a `place_merge` row so a delayed write for the old id or `client_id` lands on the survivor |
-| `GET /places/nearby`, `GET /places/search` | OpenStreetMap lookups (Overpass, Nominatim) through the backend: signed-in, capped by the `places` daily bucket, Nominatim at 1 request/s per process, coordinates rounded to 3 decimals, no user id sent, generic User-Agent, results mapped to our place shape, nothing saved. Only error codes are logged (the httpx request log is filtered for these hosts) |
+| `POST/GET /places`, `GET/PATCH/DELETE /places/{id}` | Places; `?list_state=go_back\|skip` is the go-back / skip list. A place is unique per user by `client_id` and by OpenStreetMap element. A place typed in by the owner (`manual`) is stored with its coordinates rounded to 4 decimals (about 11 m), since it is usually saved where the phone stands; an OpenStreetMap place keeps its element's position |
+| `POST /places/{id}/merge` | Moves the visits to `into_place_id`, removes the place, keeps a `place_merge` row (id, `client_id` and OpenStreetMap element of the old place) so a delayed write for it lands on the survivor, and a delayed edit or delete of the old id is a 404. Both places are locked `FOR UPDATE` in id order, and a visit create takes `FOR KEY SHARE` on its place first, so a visit saved during a merge ends on the survivor and is never cascaded away |
+| `GET /places/nearby`, `GET /places/search` | OpenStreetMap lookups (Overpass, Nominatim) through the backend: signed-in, capped by the `places` daily bucket, Nominatim spaced so the whole app (2 workers) stays at 1 request/s, a failed lookup refunds its daily unit, coordinates rounded to 3 decimals, no user id sent, generic User-Agent, results mapped to our place shape, nothing saved. Only error codes are logged (the httpx request log is filtered for these hosts) |
 | `POST/GET /visits`, `GET/PATCH/DELETE /visits/{id}` | A visit stores the confirmed place and the times, never the device's position. Setting `would_return` sets the place's list state (true: go_back, false: skip) |
 | `POST/GET /dishes`, `PATCH/DELETE /dishes/{id}` | Dishes of a visit (`source` is `manual` here; `extracted` is for the voice-memo extractor, not built yet) |
-| `POST/GET /visits/{id}/media`, `DELETE /media/{id}` | Photos: the server decodes and re-encodes (no EXIF, no GPS), writes ~1600 px and ~400 px sizes under `food-log/<user id>/`, row `pending` then `ready`; reads return 15-minute signed URLs |
-| `GET /search?q=&reaction=` | tsvector over dish names, visit notes and place names; hits are dishes with place and date |
+| `POST/GET /visits/{id}/media`, `DELETE /media/{id}` | Photos: the server decodes and re-encodes (no EXIF, no GPS), writes ~1600 px and ~400 px sizes under `food-log/<user id>/`, row `pending` then `ready`; reads return 15-minute signed URLs. Up to 10 MiB and 50 megapixels (a 48 MP phone photo fits; over that is `413`), one photo processed at a time per process, on a thread |
+| `GET /search?q=&reaction=` | tsvector (`english`, so word forms match) over dish names, visit notes and place names, as a `UNION` of three GIN-backed branches; a hit is a dish with its visit and place, or, for a visit with no dish, the visit alone (`dish_id` null) |
 
 **Daily caps.** `daily_usage_counters` buckets `myfoodlog:user:<id>:places` and `:extract` (`DAILY_PLACES_CAP`,
 `DAILY_EXTRACT_CAP`; review accounts get `REVIEW_USER_DAILY_PLACES_CAP` / `REVIEW_USER_DAILY_EXTRACT_CAP`).
@@ -171,7 +173,8 @@ The `extract` bucket is charged by the extractor, which is not built yet.
 the shared `ReviewUserService`, seeding one sample place, visit and dish.
 
 `GET /users/me/export` is the JSON of the profile, places, visits, dishes, place merges and the photo list;
-`?format=zip` is a zip of `export.json` plus every finished photo in both sizes (the website downloads the zip,
+`?format=zip` is a streamed zip of `export.json`, every finished photo in both sizes and `export-manifest.json`
+(a photo that can't be read in time is left out and listed there, `complete: false`; the website downloads the zip,
 the phone still downloads the JSON). Which user-owned tables it carries, and why each other one stays out,
 is `app/core/export_coverage.py`; `tests/test_account_export_coverage.py` fails for a table with a foreign
 key to `user` (directly or through another table) that is in neither list. Account deletion: every foreign

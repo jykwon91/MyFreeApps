@@ -6,27 +6,23 @@ a row that does) with ON DELETE CASCADE, so deleting the user row removes them. 
 reaches are handled here: the daily usage counters (keyed by a string holding the user id) are deleted, and
 every stored photo key is collected so the files are removed once the deletion commits.
 
-build_export / build_export_archive: a per-user data export. ``build_export`` is the JSON (profile, places,
-visits, dishes, place merges, photo list); ``build_export_archive`` is a zip of that JSON as ``export.json``
-plus every finished photo in both sizes, which the JSON then names under ``file`` and ``thumb_file``.
+build_export / prepare_export_archive: a per-user data export. ``build_export`` is the JSON (profile, places,
+visits, dishes, place merges, photo list); ``prepare_export_archive`` reads the same for the zip, which
+``export_archive.stream_archive`` then streams with every finished photo in both sizes (the JSON names them under
+``file`` and ``thumb_file``). The ``deleted_record`` table is not exported: it holds ids only.
 """
-import asyncio
 import json
 import logging
-import tempfile
-import zipfile
 from collections.abc import Callable
 from datetime import datetime, timezone
 from functools import partial
-from typing import IO
 
-from platform_shared.core import async_storage
-from platform_shared.core.storage import StorageClient
-from platform_shared.db.session import release_connection
 from platform_shared.services.stored_file_removal import remove_stored_files
+from platform_shared.db.session import release_connection
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.food_log_constants import EXPORT_SPOOL_BYTES
+from app.core.export_archive_plan import ExportArchivePlan
+from app.core.export_photo import ExportPhoto
 from app.core.media_status import MediaStatus
 from app.core.storage import get_storage
 from app.mappers import dish_mapper, media_mapper, place_mapper, visit_mapper
@@ -40,10 +36,10 @@ from app.repositories.food_log import (
     visit_repository,
 )
 from app.services.food_log import daily_cap_service
+from app.services.user.export_archive import photo_path
 
 logger = logging.getLogger(__name__)
 
-EXPORT_JSON_NAME = "export.json"
 
 
 async def prepare_deletion(db: AsyncSession, user: User) -> Callable[[], None]:
@@ -55,11 +51,6 @@ async def prepare_deletion(db: AsyncSession, user: User) -> Callable[[], None]:
     await daily_cap_service.delete_for_user(db, user.id)
     logger.info("prepare_deletion: counters removed, photo files=%d, domain rows cascade user_id=%s", len(storage_keys), user.id)
     return partial(remove_stored_files, get_storage, storage_keys)
-
-
-def _photo_path(media_id: object, name: str, content_type: str) -> str:
-    extension = "png" if content_type == "image/png" else "jpg"
-    return f"media/{media_id}/{name}.{extension}"
 
 
 async def _finished_photos(db: AsyncSession, user: User) -> list[VisitMedia]:
@@ -87,8 +78,8 @@ async def _export_payload(db: AsyncSession, user: User, photos: list[VisitMedia]
         "visit_media": [
             media_mapper.to_export_row(
                 row,
-                file=_photo_path(row.id, "photo", row.content_type) if with_files else None,
-                thumb_file=_photo_path(row.id, "thumb", row.content_type) if with_files else None,
+                file=photo_path(row.id, "photo", row.content_type) if with_files else None,
+                thumb_file=photo_path(row.id, "thumb", row.content_type) if with_files else None,
             ).model_dump(mode="json")
             for row in photos
         ],
@@ -104,25 +95,16 @@ async def build_export(db: AsyncSession, user: User) -> dict[str, object]:
     return await _export_payload(db, user, await _finished_photos(db, user), with_files=False)
 
 
-async def build_export_archive(db: AsyncSession, user: User, storage: StorageClient) -> IO[bytes]:
-    """The export as a zip (a spooled temporary file, rewound), so a large library isn't held in memory.
+async def prepare_export_archive(db: AsyncSession, user: User) -> ExportArchivePlan:
+    """Read everything the zip holds that comes from the database, then hand the connection back.
 
-    Everything is read from the database first and the connection handed back, so the (slow) photo downloads
-    don't hold it. Zip writes run off the event loop, and photos are stored as they are (a JPEG doesn't
-    compress). A finished photo whose file can't be read fails the export loudly: a silent gap in "all my
-    data" is worse.
+    The photos themselves are fetched later, while the zip streams (``export_archive.stream_archive``).
     """
     photos = await _finished_photos(db, user)
     payload = await _export_payload(db, user, photos, with_files=True)
-    files = [(photo.id, photo.content_type, photo.storage_key, photo.thumb_key) for photo in photos]
+    plan = ExportArchivePlan(
+        export_json=json.dumps(payload, indent=2),
+        photos=[ExportPhoto(row.id, row.content_type, row.storage_key, row.thumb_key) for row in photos],
+    )
     await release_connection(db)
-
-    archive = tempfile.SpooledTemporaryFile(max_size=EXPORT_SPOOL_BYTES)  # noqa: SIM115 -- closed by the response
-    with zipfile.ZipFile(archive, "w") as zipped:
-        await asyncio.to_thread(zipped.writestr, EXPORT_JSON_NAME, json.dumps(payload, indent=2), zipfile.ZIP_DEFLATED)
-        for media_id, content_type, full_key, thumb_key in files:
-            for key, name in ((full_key, "photo"), (thumb_key, "thumb")):
-                content = await async_storage.download_file(storage, key)
-                await asyncio.to_thread(zipped.writestr, _photo_path(media_id, name, content_type), content, zipfile.ZIP_STORED)
-    archive.seek(0)
-    return archive
+    return plan

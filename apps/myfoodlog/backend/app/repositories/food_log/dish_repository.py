@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.visit_not_found_error import VisitNotFoundError
 from app.models.food_log.dish import Dish
 from app.repositories.food_log.idempotent_insert import insert_or_get
 
@@ -16,7 +17,10 @@ async def insert_idempotent(db: AsyncSession, values: Mapping[str, object]) -> t
         query = select(Dish).where(Dish.user_id == values["user_id"], Dish.client_id == values["client_id"])
         return (await db.execute(query.execution_options(populate_existing=True))).scalar_one_or_none()
 
-    return await insert_or_get(db, Dish, values, find=find, constraint="uq_dish_user_client_id")
+    return await insert_or_get(
+        db, Dish, values, find=find, constraint="uq_dish_user_client_id",
+        parent_missing={"fk_dish_visit_user": VisitNotFoundError},
+    )
 
 
 async def get_for_user(db: AsyncSession, user_id: uuid.UUID, dish_id: uuid.UUID) -> Dish | None:

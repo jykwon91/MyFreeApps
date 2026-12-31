@@ -25,7 +25,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.food_log_constants import LOCAL_TZ_MAX_LENGTH
+from app.core.food_log_constants import LOCAL_TZ_MAX_LENGTH, VISIT_NOTES_MAX_LENGTH
 from app.core.reaction import Reaction
 from app.db.base import Base
 from app.models.timestamp_mixin import TimestampMixin
@@ -41,7 +41,7 @@ class Visit(TimestampMixin, Base):
         ForeignKeyConstraint(
             ["place_id", "user_id"], ["place.id", "place.user_id"], name="fk_visit_place_user", ondelete="CASCADE",
         ),
-        Index("ix_visit_place_user", "place_id", "user_id"),
+        CheckConstraint(f"notes IS NULL OR char_length(notes) <= {VISIT_NOTES_MAX_LENGTH}", name="ck_visit_notes_length"),
         Index("ix_visit_search", "search", postgresql_using="gin"),
     )
 
@@ -63,9 +63,11 @@ class Visit(TimestampMixin, Base):
     nudge_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     nudge_dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     search: Mapped[str] = mapped_column(
-        TSVECTOR, Computed("to_tsvector('simple', coalesce(notes, ''))", persisted=True), nullable=False,
+        TSVECTOR, Computed("to_tsvector('english', coalesce(notes, ''))", persisted=True), nullable=False,
     )
 
 
 # The newest-first visit list of one user; written after the class so it can name the columns descending.
 Index("ix_visit_user_visited", Visit.user_id, Visit.visited_at.desc(), Visit.id.desc())
+# One index for a place's newest-first visit list, the merge's move of its visits and the cascade of a place delete.
+Index("ix_visit_place_user", Visit.place_id, Visit.user_id, Visit.visited_at.desc(), Visit.id.desc())

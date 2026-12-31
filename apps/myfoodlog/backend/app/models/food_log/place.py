@@ -7,14 +7,15 @@ The coordinates are the place's, never the device's.
 
 ``client_id`` is the id the phone made when it created the place, unique per user, so an offline phone that
 sends the same place twice gets one row. ``(id, user_id)`` is unique so visits can reference a place of their
-own user with a composite foreign key.
+own user with a composite foreign key. ``search`` is a generated tsvector over the name. The coordinates are
+not indexed: nothing queries the stored places by position (nearby asks OpenStreetMap).
 """
 import uuid
 
 from platform_shared.core.sql_check import in_values_sql, length_between_sql
-from sqlalchemy import Boolean, CheckConstraint, Float, ForeignKey, Index, String, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, Computed, Float, ForeignKey, Index, String, UniqueConstraint, func
 from sqlalchemy import text as sql_text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.food_log_constants import (
@@ -50,8 +51,7 @@ class Place(TimestampMixin, Base):
             unique=True,
             postgresql_where=sql_text("provider_ref IS NOT NULL"),
         ),
-        # Places near a point, for the owner's own places.
-        Index("ix_place_user_lat_lng", "user_id", "lat", "lng"),
+        Index("ix_place_search", "search", postgresql_using="gin"),
         Index("ix_place_user_list_state", "user_id", "list_state", postgresql_where=sql_text("list_state IS NOT NULL")),
     )
 
@@ -72,4 +72,7 @@ class Place(TimestampMixin, Base):
     list_state: Mapped[str | None] = mapped_column(String(16), nullable=True)
     never_nudge: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=sql_text("false"),
+    )
+    search: Mapped[str] = mapped_column(
+        TSVECTOR, Computed("to_tsvector('english', name)", persisted=True), nullable=False,
     )

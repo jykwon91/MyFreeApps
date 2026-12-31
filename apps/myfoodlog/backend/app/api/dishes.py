@@ -11,8 +11,10 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
+from app.api.record_deleted_http_error import record_deleted_http_error
 from app.core.auth import current_active_user
 from app.core.dish_not_found_error import DishNotFoundError
+from app.core.record_deleted_error import RecordDeletedError
 from app.core.rate_limit import check_read_rate_limit, check_write_rate_limit
 from app.core.visit_not_found_error import VisitNotFoundError
 from app.models.user.user import User
@@ -37,6 +39,8 @@ async def create_dish(
         dish, created = await dish_service.create(user.id, body)
     except VisitNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_VISIT_NOT_FOUND) from exc
+    except RecordDeletedError as exc:
+        raise record_deleted_http_error("dish") from exc
     if not created:
         response.status_code = status.HTTP_200_OK
     return dish

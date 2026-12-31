@@ -6,6 +6,7 @@ from app.models.user.refresh_session import RefreshSession  # noqa: F401
 from app.models.system.client_error_report import ClientErrorReport  # noqa: F401
 from app.models.food_log.place import Place  # noqa: F401
 from app.models.food_log.visit import Visit  # noqa: F401
+from app.models.food_log.deleted_record import DeletedRecord  # noqa: F401
 from app.models.food_log.dish import Dish  # noqa: F401
 from app.models.food_log.visit_media import VisitMedia  # noqa: F401
 from app.models.food_log.place_merge import PlaceMerge  # noqa: F401

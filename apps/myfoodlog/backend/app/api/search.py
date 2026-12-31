@@ -1,6 +1,7 @@
 """Search what the owner ate.
 
-    GET /search?q=&reaction=&cursor=&limit=   dishes whose name, visit notes or place name match, with place and date
+    GET /search?q=&reaction=&cursor=&limit=   dishes whose name matches, and visits whose notes or place name match (a dish where
+                                           there is one, the visit alone otherwise), with place and date
 
 Every route needs the signed-in user (router-level dependency).
 """

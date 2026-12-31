@@ -17,6 +17,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from platform_shared.core.storage import StorageClient
 
+from app.api.record_deleted_http_error import record_deleted_http_error
 from app.core.auth import current_active_user
 from app.core.daily_cap_reached_error import DailyCapReachedError
 from app.core.food_log_constants import (
@@ -29,6 +30,7 @@ from app.core.food_log_constants import (
     PLACE_NAME_MAX_LENGTH,
 )
 from app.core.invalid_cursor_error import InvalidCursorError
+from app.core.record_deleted_error import RecordDeletedError
 from app.core.place_list_state import PlaceListState
 from app.core.place_not_found_error import PlaceNotFoundError
 from app.core.rate_limit import check_lookup_rate_limit, check_read_rate_limit, check_write_rate_limit
@@ -63,7 +65,10 @@ def _lookup_failure(exc: OsmLookupError) -> HTTPException:
 async def create_place(
     body: PlaceCreateRequest, response: Response, user: User = Depends(current_active_user),
 ) -> PlaceResponse:
-    place, created = await place_service.create(user.id, body)
+    try:
+        place, created = await place_service.create(user.id, body)
+    except RecordDeletedError as exc:
+        raise record_deleted_http_error("place") from exc
     if not created:
         response.status_code = status.HTTP_200_OK
     return place

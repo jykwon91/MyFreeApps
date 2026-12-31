@@ -59,5 +59,5 @@ class Dish(TimestampMixin, Base):
     order_again: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     source: Mapped[str] = mapped_column(String(16), nullable=False, default=DishSource.MANUAL.value)
     search: Mapped[str] = mapped_column(
-        TSVECTOR, Computed("to_tsvector('simple', name)", persisted=True), nullable=False,
+        TSVECTOR, Computed("to_tsvector('english', name)", persisted=True), nullable=False,
     )

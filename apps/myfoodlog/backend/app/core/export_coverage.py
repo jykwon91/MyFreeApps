@@ -18,6 +18,7 @@ EXPORTED_TABLES: dict[str, str] = {
 # table name -> why its rows are not part of the export.
 NOT_EXPORTED_TABLES: dict[str, str] = {
     "refresh_sessions": "Sign-in sessions of the owner's phones: credentials, not data the owner entered",
+    "deleted_record": "The ids of records the owner deleted, kept so a stale offline create can't bring them back: bookkeeping, no content",
     "review_account": "A marker for the App Review account, set by the operator's CLI: not data the owner entered",
     "client_error_reports": "Crash and error reports the apps sent about themselves: diagnostics, not the owner's data",
 }

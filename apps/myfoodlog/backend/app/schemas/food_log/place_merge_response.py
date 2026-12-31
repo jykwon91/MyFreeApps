@@ -11,5 +11,7 @@ class PlaceMergeResponse(BaseModel):
     id: uuid.UUID
     from_place_id: uuid.UUID
     from_client_id: uuid.UUID
+    from_provider: str
+    from_provider_ref: str | None
     into_place_id: uuid.UUID
     created_at: datetime

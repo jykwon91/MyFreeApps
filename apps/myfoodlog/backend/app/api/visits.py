@@ -14,11 +14,13 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from platform_shared.core.storage import StorageClient
 
+from app.api.record_deleted_http_error import record_deleted_http_error
 from app.core.auth import current_active_user
 from app.core.food_log_constants import DEFAULT_PAGE_SIZE, MAX_CURSOR_LENGTH, MAX_PAGE_SIZE
 from app.core.invalid_cursor_error import InvalidCursorError
 from app.core.invalid_visit_times_error import InvalidVisitTimesError
 from app.core.place_not_found_error import PlaceNotFoundError
+from app.core.record_deleted_error import RecordDeletedError
 from app.core.rate_limit import check_read_rate_limit, check_write_rate_limit
 from app.core.storage import get_storage
 from app.core.visit_not_found_error import VisitNotFoundError
@@ -45,6 +47,8 @@ async def create_visit(
         visit, created = await visit_service.create(user.id, body)
     except PlaceNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_PLACE_NOT_FOUND) from exc
+    except RecordDeletedError as exc:
+        raise record_deleted_http_error("visit") from exc
     if not created:
         response.status_code = status.HTTP_200_OK
     return visit

@@ -1,6 +1,7 @@
 """Exporting and deleting an account that owns places, visits, dishes, photos, merges and counters."""
 from __future__ import annotations
 
+import asyncio
 import io
 import json
 import uuid
@@ -13,10 +14,12 @@ from httpx import AsyncClient
 from platform_shared.repositories.daily_quota_repo import get_daily_usage
 from sqlalchemy import func, select, text
 
+from app.core.export_archive_plan import ExportArchivePlan
 from app.core.export_coverage import EXPORTED_TABLES
 from app.core.food_log_constants import EXPORT_ATTEMPTS_PER_USER
 from app.core.usage_bucket import UsageBucket
 from app.db.session import unit_of_work
+from app.models.food_log.deleted_record import DeletedRecord
 from app.models.food_log.dish import Dish
 from app.models.food_log.place import Place
 from app.models.food_log.place_merge import PlaceMerge
@@ -24,7 +27,7 @@ from app.models.food_log.visit import Visit
 from app.models.food_log.visit_media import VisitMedia
 from app.models.user.user import User
 from app.services.food_log import daily_cap_service
-from app.services.user import account_service
+from app.services.user import account_service, export_archive
 
 
 async def _populate(http: AsyncClient, who: SignedIn) -> dict[str, object]:
@@ -78,7 +81,10 @@ async def test_the_export_is_a_zip_with_every_table_and_every_photo_in_both_size
         row = (await _media_rows(owner.user.id))[0]
         assert archive.read(photo["file"]) == storage.objects[row.storage_key]
         assert archive.read(photo["thumb_file"]) == storage.objects[row.thumb_key]
-        assert sorted(archive.namelist()) == sorted(["export.json", photo["file"], photo["thumb_file"]])
+        assert sorted(archive.namelist()) == sorted(["export.json", "export-manifest.json", photo["file"], photo["thumb_file"]])
+        manifest = json.loads(archive.read("export-manifest.json"))
+        assert manifest["complete"] is True
+        assert sorted(manifest["included_files"]) == sorted([photo["file"], photo["thumb_file"]])
     assert "storage_key" not in json.dumps(payload)
 
 
@@ -96,15 +102,92 @@ async def test_the_export_of_an_empty_account_holds_the_profile_and_empty_lists(
     assert datetime.fromisoformat(payload["exported_at"]).tzinfo == timezone.utc
 
 
-async def test_a_finished_photo_whose_file_is_missing_fails_the_export_loudly(
+async def test_a_finished_photo_whose_file_is_missing_is_left_out_and_named_in_the_manifest(
     http: AsyncClient, owner: SignedIn, storage: FakeStorage,
 ) -> None:
-    await _populate(http, owner)
+    mine = await _populate(http, owner)
     row = (await _media_rows(owner.user.id))[0]
     del storage.objects[row.thumb_key]
 
-    with pytest.raises(KeyError):
-        await http.get("/users/me/export", params={"format": "zip"}, headers=owner.headers)
+    response = await http.get("/users/me/export", params={"format": "zip"}, headers=owner.headers)
+
+    assert response.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        manifest = json.loads(archive.read("export-manifest.json"))
+        photo = json.loads(archive.read("export.json"))["visit_media"][0]
+        assert manifest["complete"] is False
+        assert manifest["missing_files"] == [{"path": photo["thumb_file"], "reason": "KeyError"}]
+        assert manifest["included_files"] == [photo["file"]]
+        assert photo["thumb_file"] not in archive.namelist()
+        assert archive.testzip() is None
+    assert photo["id"] == mine["photo"]["id"]
+
+
+async def _archive_bytes(plan: ExportArchivePlan, storage: FakeStorage) -> bytes:
+    return b"".join([chunk async for chunk in export_archive.stream_archive(plan, storage)])
+
+
+async def _plan(http: AsyncClient, owner: SignedIn) -> ExportArchivePlan:
+    await _populate(http, owner)
+    async with unit_of_work() as db:
+        user = await db.get(User, owner.user.id)
+        return await account_service.prepare_export_archive(db, user)
+
+
+async def test_a_photo_that_takes_too_long_is_left_out_and_named_in_the_manifest(
+    http: AsyncClient, owner: SignedIn, storage: FakeStorage, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    plan = await _plan(http, owner)
+
+    async def never_answers(*_: object, **__: object) -> bytes:
+        await asyncio.sleep(3600)
+        return b""
+
+    monkeypatch.setattr(export_archive.async_storage, "download_file", never_answers)
+    monkeypatch.setattr(export_archive, "EXPORT_PHOTO_TIMEOUT_SECONDS", 0.05)
+
+    with zipfile.ZipFile(io.BytesIO(await _archive_bytes(plan, storage))) as archive:
+        manifest = json.loads(archive.read("export-manifest.json"))
+        assert manifest["complete"] is False
+        assert {entry["reason"] for entry in manifest["missing_files"]} == {"timeout"}
+        assert len(manifest["missing_files"]) == 2
+        assert archive.testzip() is None
+
+
+async def test_when_the_whole_export_is_out_of_time_the_rest_is_listed_not_dropped(
+    http: AsyncClient, owner: SignedIn, storage: FakeStorage, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    plan = await _plan(http, owner)
+    monkeypatch.setattr(export_archive, "EXPORT_TIMEOUT_SECONDS", 0)
+
+    with zipfile.ZipFile(io.BytesIO(await _archive_bytes(plan, storage))) as archive:
+        manifest = json.loads(archive.read("export-manifest.json"))
+        assert manifest["included_files"] == []
+        assert len(manifest["missing_files"]) == 2
+        assert "export.json" in archive.namelist()
+
+
+async def test_the_zip_streams_bytes_before_the_next_photo_is_read(
+    http: AsyncClient, owner: SignedIn, storage: FakeStorage, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Memory holds one photo at a time: by the time a photo is fetched, the bytes before it have already been handed on."""
+    plan = await _plan(http, owner)
+    produced = 0
+    seen_when_fetched: list[int] = []
+    real = export_archive.async_storage.download_file
+
+    async def recording(client: FakeStorage, key: str) -> bytes:
+        seen_when_fetched.append(produced)
+        return await real(client, key)
+
+    monkeypatch.setattr(export_archive.async_storage, "download_file", recording)
+
+    async for chunk in export_archive.stream_archive(plan, storage):
+        produced += len(chunk)
+
+    assert len(seen_when_fetched) == 2
+    assert all(count > 0 for count in seen_when_fetched)
+    assert seen_when_fetched[1] > seen_when_fetched[0]
 
 
 async def test_an_unfinished_photo_is_not_in_the_export(http: AsyncClient, owner: SignedIn, storage: FakeStorage) -> None:
@@ -121,7 +204,7 @@ async def test_an_unfinished_photo_is_not_in_the_export(http: AsyncClient, owner
 
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
         assert json.loads(archive.read("export.json"))["visit_media"] == []
-        assert archive.namelist() == ["export.json"]
+        assert archive.namelist() == ["export.json", "export-manifest.json"]
 
 
 async def test_the_default_export_is_the_json_alone_with_the_photos_listed_but_not_attached(
@@ -231,3 +314,18 @@ async def test_exports_are_limited_per_user(http: AsyncClient, owner: SignedIn, 
 
     assert refused.status_code == 429
     assert (await http.get("/users/me/export", headers=stranger.headers)).status_code == 200
+
+
+async def test_deleting_the_account_removes_the_remembered_deletions_too(http: AsyncClient, new_user) -> None:
+    doomed = await new_user()
+    place = await make_place(http, doomed)
+    await http.delete(f"/places/{place['id']}", headers=doomed.headers)
+    assert await _count(DeletedRecord, doomed.user.id) == 1
+
+    async with unit_of_work() as db:
+        user = await db.get(User, doomed.user.id)
+        after_commit = await account_service.prepare_deletion(db, user)
+        await db.delete(user)
+    after_commit()
+
+    assert await _count(DeletedRecord, doomed.user.id) == 0

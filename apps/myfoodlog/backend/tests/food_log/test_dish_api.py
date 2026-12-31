@@ -3,8 +3,11 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
 from food_log_support import SignedIn, dish_body, make_dish, make_place, make_visit
 from httpx import AsyncClient
+
+from app.services.food_log import dish_service
 
 
 async def _visit(http: AsyncClient, who: SignedIn) -> dict[str, object]:
@@ -75,3 +78,16 @@ async def test_deleting_a_visit_deletes_its_dishes(http: AsyncClient, owner: Sig
     await http.delete(f"/visits/{visit['id']}", headers=owner.headers)
 
     assert (await http.patch(f"/dishes/{dish['id']}", json={"name": "x"}, headers=owner.headers)).status_code == 404
+
+
+async def test_a_visit_deleted_between_the_check_and_the_insert_is_a_404_not_a_500(
+    http: AsyncClient, owner: SignedIn, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def visit_still_there(*_: object, **__: object) -> object:
+        return object()
+
+    monkeypatch.setattr(dish_service.visit_repository, "get_for_user", visit_still_there)
+
+    response = await http.post("/dishes", json=dish_body(uuid.uuid4()), headers=owner.headers)
+
+    assert response.status_code == 404

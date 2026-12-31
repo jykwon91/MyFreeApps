@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 
 from httpx import AsyncClient
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
+from pillow_heif import register_heif_opener
 
 from app.models.user.user import User
 
@@ -142,7 +144,64 @@ def png_bytes(size: tuple[int, int] = (300, 200)) -> bytes:
     return out.getvalue()
 
 
+_XMP_PACKET = (
+    b'<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/">'
+    b'<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+    b'<rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/">'
+    b"<exif:GPSLatitude>40,26.760N</exif:GPSLatitude><exif:GPSLongitude>79,58.920W</exif:GPSLongitude>"
+    b"</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end='w'?>"
+)
+# What marks a metadata block in the bytes of an image file.
+_METADATA_MARKERS = (b"Exif", b"xmpmeta", b"ns.adobe.com", b"Photoshop 3.0", b"8BIM", b"GPSLatitude", b"eXIf", b"iTXt")
+
+
+def _gps_exif() -> Image.Exif:
+    exif = Image.Exif()
+    exif[0x010F] = "TestCam"
+    gps = exif.get_ifd(0x8825)
+    gps[1] = "N"
+    gps[2] = _degrees(GPS_LAT)
+    gps[3] = "W"
+    gps[4] = _degrees(abs(GPS_LNG))
+    return exif
+
+
+def _jpeg_segment(marker: int, payload: bytes) -> bytes:
+    return bytes([0xFF, marker]) + (len(payload) + 2).to_bytes(2, "big") + payload
+
+
+def jpeg_with_xmp_and_iptc(size: tuple[int, int] = (400, 300)) -> bytes:
+    """A JPEG with no EXIF at all, but an XMP packet holding a GPS position (APP1) and an IPTC block (APP13)."""
+    plain = io.BytesIO()
+    Image.new("RGB", size, (200, 120, 40)).save(plain, format="JPEG")
+    body = plain.getvalue()
+    iptc = b"Photoshop 3.0\x00" + b"8BIM\x04\x04\x00\x00\x00\x00\x00\x0c" + b"\x1c\x02\x5a\x00\x04Austin"
+    segments = _jpeg_segment(0xE1, b"http://ns.adobe.com/xap/1.0/\x00" + _XMP_PACKET) + _jpeg_segment(0xED, iptc)
+    return body[:2] + segments + body[2:]
+
+
+def png_with_gps_and_xmp(size: tuple[int, int] = (300, 200)) -> bytes:
+    """A PNG with an eXIf block holding GPS and an iTXt XMP packet."""
+    info = PngInfo()
+    info.add_itxt("XML:com.adobe.xmp", _XMP_PACKET.decode())
+    out = io.BytesIO()
+    Image.new("RGB", size, (10, 90, 160)).save(out, format="PNG", exif=_gps_exif(), pnginfo=info)
+    return out.getvalue()
+
+
+def heic_with_gps(size: tuple[int, int] = (400, 300)) -> bytes:
+    """A HEIC photo whose EXIF holds GPS and which carries an XMP packet."""
+    register_heif_opener()
+    out = io.BytesIO()
+    Image.new("RGB", size, (90, 160, 10)).save(out, format="HEIF", exif=_gps_exif().tobytes(), xmp=_XMP_PACKET)
+    return out.getvalue()
+
+
 def has_exif_or_gps(content: bytes) -> bool:
+    """Whether the image still carries EXIF, GPS, XMP, IPTC or any other metadata block (any format, HEIC included)."""
+    register_heif_opener()
     with Image.open(io.BytesIO(content)) as image:
         exif = image.getexif()
-        return bool(dict(exif)) or bool(exif.get_ifd(0x8825)) or b"Exif" in content[:64]
+        if dict(exif) or exif.get_ifd(0x8825) or image.info.get("xmp") or image.info.get("XML:com.adobe.xmp"):
+            return True
+    return any(marker in content for marker in _METADATA_MARKERS)
