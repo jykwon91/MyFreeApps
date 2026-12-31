@@ -8,6 +8,7 @@
  *   2. `describeExtractError` — picks a user-friendly sentence based on
  *      the status code, with a sensible fallback.
  */
+import { AI_REFUSAL_MESSAGES } from "../constants/aiRefusalMessages";
 import { JOB_ANALYSIS_NO_CONNECTION } from "../constants/jobAnalysis";
 import { RATE_LIMITED_MESSAGES } from "../constants/rateLimitedMessages";
 import { describe, it, expect } from "vitest";
@@ -71,6 +72,23 @@ describe("describeExtractError", () => {
 
   it("explains 429 as a rate-limit hit", () => {
     expect(describeExtractError({ status: 429, data: "" })).toBe(RATE_LIMITED_MESSAGES.jobPosting);
+  });
+
+  it("says AI isn't open to this user on a 403 refusal, not that the URL couldn't be fetched", () => {
+    const refused = { status: 403, data: { detail: { code: "ai_not_enabled" } } };
+    expect(describeExtractError(refused)).toBe(AI_REFUSAL_MESSAGES.ai_not_enabled);
+    expect(describeExtractError({ status: 403, data: { detail: { code: "ai_disabled" } } })).toBe(
+      AI_REFUSAL_MESSAGES.ai_disabled,
+    );
+  });
+
+  it("uses the server's own words on a refusal, since they name the reset time", () => {
+    const capped = { status: 403, data: { detail: { code: "ai_daily_limit_reached", reason: "Resets at 00:00 UTC." } } };
+    expect(describeExtractError(capped)).toBe("Resets at 00:00 UTC.");
+  });
+
+  it("keeps the generic wording for a 403 that is not an AI refusal", () => {
+    expect(describeExtractError({ status: 403, data: { detail: "Forbidden" } })).toMatch(/couldn't fetch/i);
   });
 
   it("explains 400 as a malformed URL", () => {
