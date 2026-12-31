@@ -65,7 +65,6 @@ from platform_shared.services.totp_account_locked_error import TotpAccountLocked
 from platform_shared.services.totp_already_enabled_error import TotpAlreadyEnabledError
 from platform_shared.services.totp_setup_not_started_error import TotpSetupNotStartedError
 from platform_shared.services.totp_service import (
-    TOTP_DIGITS,
     DEFAULT_TOTP_ALGORITHM,
     TOTP_DIGITS,
     TOTP_PERIOD_SECONDS,
