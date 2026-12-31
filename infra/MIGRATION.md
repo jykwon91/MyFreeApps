@@ -22,12 +22,16 @@ cd /srv/myfreeapps
 #    out of MBK's compose env — MUST reuse the same MINIO_ROOT_USER /
 #    PASSWORD / KMS_SECRET_KEY so the existing data + signing keys
 #    decode correctly under the new container.
+#    `set -C` refuses to replace a file that exists: once MBK's env no longer
+#    holds the KMS key, this would blank the only copy on the server.
+set -C
 cat > infra/.env <<EOF
 MINIO_ROOT_USER=$(grep '^MINIO_ROOT_USER=' apps/mybookkeeper/.env | cut -d= -f2-)
 MINIO_ROOT_PASSWORD=$(grep '^MINIO_ROOT_PASSWORD=' apps/mybookkeeper/.env | cut -d= -f2-)
 MINIO_KMS_SECRET_KEY=$(grep '^MINIO_KMS_SECRET_KEY=' apps/mybookkeeper/.env | cut -d= -f2-)
 MINIO_BROWSER_URL=http://localhost:9001
 EOF
+set +C
 chmod 600 infra/.env
 
 # 2. Stop MBK so its MinIO container releases the volume.

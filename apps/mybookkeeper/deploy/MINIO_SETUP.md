@@ -65,7 +65,8 @@ was recreated (step 5) after the env was written.
 
 These steps come before the app's first deploy: its containers don't start without
 `MINIO_ACCESS_KEY` and `MINIO_SECRET_KEY`. If another app already uses the shared
-MinIO, `infra/.env` exists and MinIO is running: skip steps 1, 2 and 5.
+MinIO, `infra/.env` exists and MinIO is running: skip steps 1 and 5, and in step 2 write
+only the app's settings. A new KMS key there would make every stored file unreadable.
 
 ### 1. Generate a KMS master key (locally)
 
@@ -202,10 +203,23 @@ them: the "Seed VPS env files" workflow would write the old key back.
 
 There is no in-place way. MinIO's built-in KMS holds exactly one key: it doesn't start
 with two in `MINIO_KMS_SECRET_KEY`, and with a different one it can't read a single
-file stored before. Changing the key means starting an empty MinIO on the new key and
-restoring every app's bucket into it from a backup, whose copies aren't encrypted under
-the old key (see above). Keep the old volume and the old key until each app has been
-checked.
+file stored before. Changing the key means starting an empty MinIO on the new key, on a
+new volume, and restoring every app's bucket into it from a backup, whose copies aren't
+encrypted under the old key (see above). In this order, or files are lost:
+
+1. Stop the backup timers: `sudo systemctl stop 'myfreeapps-backup@*.timer'`. A backup of
+   a half-filled bucket moves the missing files out of the mirror you restore from.
+2. Stop every app's containers except Postgres, then back each app up by hand
+   (`sudo systemctl start myfreeapps-backup@<app>`), so today's uploads are in the mirror.
+3. Copy out what no backup holds: the `myfreeapps-shared` bucket, and the bucket of any
+   app whose `app.yaml` says `backup: false`.
+4. Start MinIO on the new key and the new volume. Leave the old volume alone.
+5. The apps' keys were stored in the old MinIO, so the new one knows none of them. For each
+   app run `sudo bash infra/bootstrap-app-minio.sh <app>`, start the app (it creates its
+   bucket), then `sudo bash infra/backup/restore.sh <app> files`. Put back step 3's copies.
+6. Check old files in each app, then start the timers again.
+
+Keep the old volume and the old key until every app has been checked.
 
 ## Tech reference
 

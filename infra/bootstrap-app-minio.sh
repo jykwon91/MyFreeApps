@@ -108,6 +108,7 @@ done
 # set that value.
 other_apps_with() {
   local dir file
+  [ -n "$2" ] || return 0
   for dir in "$REPO_ROOT"/apps/*/; do
     [ "$(basename "$dir")" != "$APP_SLUG" ] || continue
     for file in "$dir/.env" "$dir/backend/.env.docker" "$dir/backend/.env.docker.example"; do
@@ -146,10 +147,38 @@ find_key() {
   [[ "$ANSWER" =~ XMinioInvalidIAMCredentials|XMinioAdminServiceAccountNotFound ]] || die "couldn't look up the key $1 in MinIO: $ANSWER"
 }
 
-remove_key() {
+# containers_with <access-key> [<app to leave out>]: the running containers started with
+# the key, under whatever name they hold it.
+containers_with() {
+  local ids settings name app setting
+  # `set -e` is off inside $( ), and no answer from docker must not read as "none".
+  ids="$(docker ps -q)" || return 1
+  # shellcheck disable=SC2086  # one id per word
+  settings="$(docker inspect --format '{{$from := printf "%s [%s]" .Name (index .Config.Labels "com.docker.compose.project")}}{{range .Config.Env}}{{println $from .}}{{end}}' $ids)" || return 1
+  while read -r name app setting; do
+    if [ "${setting#*=}" = "$1" ] && [ "$app" != "[${2:--}]" ]; then printf '%s\n' "${name#/}"; fi
+  done <<< "$settings"
+}
+
+# check_no_other_app_uses <access-key>: its env files say what it starts on next, its
+# containers what it runs on now.
+check_no_other_app_uses() {
   local users
   users="$(other_apps_with MINIO_ACCESS_KEY "$1")"
   [ -z "$users" ] || die "the key $1 is also the key of" $users "- rotate theirs, then run this again"
+  users="$(containers_with "$1" "$APP_SLUG")"
+  [ -z "$users" ] || die "another app's containers still run on the key $1:" $users
+}
+
+remove_key() {
+  local users
+  [ -n "$1" ] || return 0
+  check_no_other_app_uses "$1"
+  # --rollback takes the key away from this app while it runs; nothing else may.
+  if [ "$MODE" != rollback ]; then
+    users="$(containers_with "$1")"
+    [ -z "$users" ] || die "these containers still run on the old key $1:" $users
+  fi
   find_key "$1"
   case "$KEY_KIND" in
     user) mc_admin user remove local "$1" || die "couldn't remove the key $1: $ANSWER" ;;
@@ -161,8 +190,14 @@ remove_key() {
 
 noted_keys() { [ ! -f "$KEYS_FILE" ] || cat "$KEYS_FILE"; }
 
-note_key() {
-  grep -qxF -- "$1" <<< "$(noted_keys)" || (umask 077; printf '%s\n' "$1" >> "$KEYS_FILE")
+# note_keys <old key, or nothing> <new key>: in one write. The old key alone at the end
+# of the list would read as a rotation that only has to be finished.
+note_keys() {
+  local key added=""
+  for key in "$@"; do
+    [ -z "$key" ] || grep -qxF -- "$key" <<< "$(noted_keys)" || added+="$key"$'\n'
+  done
+  (umask 077; printf '%s' "$added" >> "$KEYS_FILE")
 }
 
 # remove_noted_keys [<key to keep>]
@@ -202,23 +237,12 @@ recreate_containers() {
   IMAGE_TAG="${image##*:}" docker compose --project-directory "$APP_DIR" -f "$APP_COMPOSE" up -d --wait
 }
 
-# Fails when a running container, of any app, was started with a key about to go.
-check_no_container_uses_noted_keys() {
-  local ids started_with key
-  ids="$(docker ps -q)"
-  # shellcheck disable=SC2086  # one id per word
-  started_with="$(docker inspect --format '{{$name := .Name}}{{range .Config.Env}}{{println $name .}}{{end}}' $ids)"
-  for key in $(noted_keys); do
-    [ "$key" != "$1" ] || continue
-    ! grep -E " MINIO_ACCESS_KEY=$key\$" <<< "$started_with" >&2 || die "the container above still runs on the old key"
-  done
-}
-
 case "$MODE" in
   scope)
     find_key "$EXISTING_KEY"
     [ "$KEY_KIND" = user ] \
       || die "the key in $APP_ENV_FILE is missing, unknown to MinIO, or has the root login's own access, so it can't be limited. Replace it: $0 $APP_SLUG --rotate"
+    check_no_other_app_uses "$EXISTING_KEY"
     scope_app_user "$MINIO_CONTAINER" "$APP_SLUG" "$EXISTING_KEY" "$BUCKET" "$SHARED_BUCKET" "$WRITES_SHARED"
     say "$APP_SLUG's key now reaches only $BUCKET and $SHARED_BUCKET (writes to $SHARED_BUCKET: $WRITES_SHARED)."
     [ ! -f "$KEYS_FILE" ] || say "WARNING: an earlier --rotate didn't finish, so an older key may still work. Finish it: $0 $APP_SLUG --rotate" >&2
@@ -246,8 +270,9 @@ if [ "$KEY_KIND" = user ] && [ "$(noted_keys | tail -n 1)" = "$EXISTING_KEY" ]; 
 else
   ACCESS_KEY="$(openssl rand -hex 8)"
   SECRET_KEY="$(openssl rand -hex 20)"
-  [ "$KEY_KIND" = none ] || note_key "$EXISTING_KEY"
-  note_key "$ACCESS_KEY"
+  OLD_KEY=""
+  [ "$KEY_KIND" = none ] || OLD_KEY="$EXISTING_KEY"
+  note_keys "$OLD_KEY" "$ACCESS_KEY"
 
   say "Step 1/3: creating the MinIO user, limited to $BUCKET and $SHARED_BUCKET"
   docker exec "$MINIO_CONTAINER" mc admin user add local "$ACCESS_KEY" "$SECRET_KEY" >/dev/null
@@ -271,7 +296,6 @@ fi
 
 say "Step 3/3: recreating $APP_SLUG's containers with the new key, then removing the old one"
 recreate_containers
-check_no_container_uses_noted_keys "$ACCESS_KEY"
 remove_noted_keys "$ACCESS_KEY"
 trap - EXIT
 say "Done. Check an upload and a download in the app; the bucket is created when the app starts."

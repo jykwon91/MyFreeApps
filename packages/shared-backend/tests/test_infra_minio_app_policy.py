@@ -48,7 +48,7 @@ class Server:
         self.set_env("MINIO_BUCKET", BUCKET)
         self.save(
             root=["root", "pa$$word"], users={}, root_children=[], policies={}, recreated_on=[], log=[],
-            app_is_unhealthy=False, fails="", not_recreated=[],
+            app_is_unhealthy=False, fails="", docker_fails="", not_recreated=[],
             containers={
                 f"{APP}-api-1": {"image": f"ghcr.io/owner/{APP}-backend:abc123", "key": ""},
                 f"{APP}-postgres-1": {"image": "postgres:16", "key": ""},
@@ -336,6 +336,63 @@ def test_a_key_another_app_also_uses_is_kept(tmp_path: Path, mode: str) -> None:
     assert done.returncode != 0
     assert "otherapp" in done.stderr
     assert "current" in server.working_keys
+
+
+@pytest.mark.parametrize("mode", ["--scope", "--rotate", "--rollback"])
+@pytest.mark.parametrize("held_as", ["env file", "MINIO_ACCESS_KEY", "S3_ACCESS_KEY_ID"])
+def test_no_mode_takes_a_key_from_another_app(tmp_path: Path, mode: str, held_as: str) -> None:
+    server = Server(tmp_path)
+    server.with_key("current", ["readwrite"])
+    if held_as == "env file":
+        server.add_app("otherapp", MINIO_ACCESS_KEY="current")
+    else:
+        other = {"image": "x-backend:1", "key": "current", "key_name": held_as}
+        server.change(containers={**server.state["containers"], "otherapp-api-1": other})
+
+    done = server.run(mode)
+
+    assert done.returncode != 0
+    assert "otherapp" in done.stderr
+    assert server.state["users"]["current"] == ["readwrite"]
+
+
+@pytest.mark.parametrize("key", ["a+b", "a(b", "a.b"])
+def test_a_key_is_compared_literally(tmp_path: Path, key: str) -> None:
+    server = Server(tmp_path)
+    server.with_key(key, ["readwrite"])
+    server.change(not_recreated=[f"{APP}-api-1"])
+
+    assert server.run("--rotate").returncode != 0
+    assert key in server.working_keys
+
+
+@pytest.mark.parametrize("question", [r"ps -q$", r"inspect --format \{\{\$from"])
+def test_no_answer_from_docker_isnt_no_container(tmp_path: Path, question: str) -> None:
+    server = Server(tmp_path)
+    server.with_key("current", ["readwrite"])
+    server.change(docker_fails=question)
+
+    assert server.run("--rotate").returncode != 0
+    assert "current" in server.working_keys
+
+    server.change(docker_fails="")
+    assert server.run("--rotate").returncode == 0
+    assert server.working_keys == {server.env("MINIO_ACCESS_KEY")} != {"current"}
+
+
+def test_rollback_cleans_up_a_first_run_that_stopped(tmp_path: Path) -> None:
+    server = Server(tmp_path)
+    # It has no key either. That isn't a key the two share.
+    server.add_app("otherapp", MINIO_BUCKET="otherapp-uploads")
+    server.change(fails="policy attach")
+    assert server.run().returncode != 0
+    assert server.working_keys != set()
+    server.change(fails="")
+
+    done = server.run("--rollback")
+
+    assert done.returncode == 0, done.stderr
+    assert server.working_keys == set()
 
 
 def test_rollback_removes_the_keys_of_a_rotation_that_stopped(tmp_path: Path) -> None:

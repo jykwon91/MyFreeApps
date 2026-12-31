@@ -66,6 +66,8 @@ def _key_in_env_files(app: Path) -> str:
 
 
 def _docker(state: dict[str, Any], args: list[str]) -> int:
+    if state["docker_fails"] and re.match(state["docker_fails"], " ".join(args)):
+        return 1
     match args:
         case ["ps", "--format", "{{.Names}}"]:
             print("myfreeapps-minio")
@@ -78,7 +80,9 @@ def _docker(state: dict[str, Any], args: list[str]) -> int:
             print("\n".join(state["containers"][name]["image"] for name in names))
         case ["inspect", "--format", _, *names]:
             for name in names:
-                print(f"/{name} PATH=/bin\n/{name} MINIO_ACCESS_KEY={state['containers'][name]['key']}")
+                container = state["containers"][name]
+                start = f"/{name} [{name.rsplit('-', 2)[0]}]"
+                print(f"{start} PATH=/bin\n{start} {container.get('key_name', 'MINIO_ACCESS_KEY')}={container['key']}")
         case ["compose", "--project-directory", app, *_, "up", "-d", "--wait"]:
             if state["app_is_unhealthy"]:
                 return 1
