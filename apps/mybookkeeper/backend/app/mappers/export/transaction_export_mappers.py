@@ -3,6 +3,7 @@ from typing import Final
 
 from app.mappers.export.table_export_mapper import TableExportMapper
 from app.models.documents.document import Document
+from app.models.email.email_payment_proof import EmailPaymentProof
 from app.models.transactions.booking_statement import BookingStatement
 from app.models.transactions.reconciliation_match import ReconciliationMatch
 from app.models.transactions.reconciliation_source import ReconciliationSource
@@ -105,6 +106,36 @@ TRANSACTION_DOCUMENTS_EXPORT: Final = TableExportMapper(
     ),
 )
 
+EMAIL_PAYMENT_PROOFS_EXPORT: Final = TableExportMapper(
+    EmailPaymentProof,
+    (
+        "id",
+        "organization_id",
+        "user_id",
+        "document_id",
+        "extraction_id",
+        "duplicate_of_transaction_id",
+        "email_message_id",
+        "amount",
+        "transaction_date",
+        "direction",
+        "proof_kind",
+        "vendor",
+        "payer_name",
+        "payer_handle",
+        "sender_domain",
+        "category",
+        "property_id",
+        "usage_quantity",
+        "usage_unit",
+        "service_period_start",
+        "service_period_end",
+        "dismissed_at",
+        "created_at",
+        "updated_at",
+    ),
+)
+
 TRANSACTION_PROPERTY_SPLITS_EXPORT: Final = TableExportMapper(
     TransactionPropertySplit,
     (
@@ -175,6 +206,7 @@ TRANSACTION_EXPORT_MAPPERS: Final[tuple[TableExportMapper, ...]] = (
     DOCUMENTS_EXPORT,
     TRANSACTIONS_EXPORT,
     TRANSACTION_DOCUMENTS_EXPORT,
+    EMAIL_PAYMENT_PROOFS_EXPORT,
     TRANSACTION_PROPERTY_SPLITS_EXPORT,
     BOOKING_STATEMENTS_EXPORT,
     RECONCILIATION_SOURCES_EXPORT,

@@ -7,18 +7,14 @@ from typing import cast
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.parsers import safe_date, safe_decimal
-from app.core.tags import transaction_type_for_category
 from app.core.trusted_email_senders import is_trusted_sender
 from app.mappers.booking_statement_mapper import build_booking_statement_from_line_item
 from app.mappers.document_type_mapper import has_recordable_expense, normalize_document_type
-from app.mappers.extraction_mapper import (
-    derive_category,
-    derive_transaction_type,
-    sanitize_extraction_tags,
-)
+from app.mappers.extraction_mapper import sanitize_extraction_tags
 from app.mappers.transaction_mapper import build_transaction_from_extraction_data
 from app.models.documents.document import Document
 from app.models.email.email_types import Attachment
+from app.models.email.proof_candidate import ProofCandidate
 from app.models.extraction.email_extraction_outcome import EmailExtractionOutcome
 from app.models.extraction.extraction import Extraction
 from app.models.extraction.extraction_types import ExtractionData, ExtractionResult
@@ -29,14 +25,14 @@ from app.repositories import (
     processed_email_repo,
     usage_log_repo,
 )
-from app.services.classification.rule_engine import classify
 from app.services.documents.document_mime_constants import EMAIL_FILE_TYPE
 from app.services.documents.document_mime_type import stored_document_mime_type
 from app.services.documents.document_query_service import _extract_renderable_from_eml
 from app.services.extraction.dedup_resolution_service import resolve_and_link
 from app.services.extraction.dedup_service import evaluate_dedup
+from app.services.extraction.email_payment_proof_service import record_email_payment_proofs
+from app.services.extraction.filing_suggestion_service import suggest_filing
 from app.services.extraction.property_matcher_service import resolve_property_id
-from app.services.extraction.sender_category_service import match_sender_category
 from app.services.extraction.utility_account_service import sender_domain_from_email
 from app.services.transactions.attribution_service import maybe_attribute_payment
 
@@ -64,6 +60,9 @@ async def save_email_extraction(
     Shared extraction logic (tag sanitization, property matching, dedup)
     is delegated to helper functions. Email-specific concerns (message dedup,
     low-confidence skip, .eml unwrapping, source="email") are handled here.
+
+    A dated, nonzero item that is booked, or dropped as a duplicate, also gets
+    an email payment proof. Proofs never change what is booked.
 
     Invariant: a document carrying a valid transaction_date AND a positive
     amount is a real expense and must never be silently dropped — not by the
@@ -103,6 +102,7 @@ async def save_email_extraction(
     records_added = 0
     ext_record: Extraction | None = None
     skip_reason: str | None = None
+    proof_candidates: list[ProofCandidate] = []
 
     # Payment confirmations: skip entirely — they duplicate the original invoice.
     # Two carve-outs prevent silently dropping real money:
@@ -169,6 +169,14 @@ async def save_email_extraction(
         )
 
         if decision.action == "skip":
+            if doc_date and amount is not None and abs(amount) > 0:
+                proof_candidates.append(ProofCandidate(
+                    data=data, doc_date=doc_date, amount=amount, tags=doc_tags, property_id=property_id,
+                    extraction_id=ext_record.id if ext_record else None,
+                    duplicate_of_transaction_id=(
+                        decision.existing_transaction.id if decision.existing_transaction else None
+                    ),
+                ))
             skip_reason = skip_reason or "Duplicate of an already-imported document"
             continue
 
@@ -211,28 +219,18 @@ async def save_email_extraction(
                 "no transaction created"
             )
         if doc_date and amount is not None and abs(amount) > 0:
-            category = derive_category(doc_tags)
-            if category == "uncategorized" and vendor:
-                sender_category = match_sender_category(vendor)
-                if sender_category:
-                    category = sender_category
-                    if category not in doc_tags:
-                        doc_tags.append(category)
-            rule_override = await classify(
-                db, organization_id, vendor, category,
-                address=data.get("address"),
-                email_sender=data.get("sender"),
-                filename=data.get("file_name"),
+            filing = await suggest_filing(
+                db, data,
+                organization_id=organization_id, tags=doc_tags, property_id=property_id,
+                count_rule_use=True,
             )
-            activity_id = None
-            if rule_override:
-                category = rule_override[0]
-                if rule_override[1] and not property_id:
-                    property_id = rule_override[1]
-                activity_id = rule_override[2]
-            txn_type = derive_transaction_type(doc_tags)
-            if rule_override:
-                txn_type = transaction_type_for_category(category)
+            category, property_id = filing.category, filing.property_id
+            proof_candidates.append(ProofCandidate(
+                data=data, doc_date=doc_date, amount=amount, tags=filing.tags, property_id=property_id,
+                document_id=doc.id,
+                extraction_id=ext_record.id if ext_record else None,
+                filing=filing,
+            ))
             txn = build_transaction_from_extraction_data(
                 data,
                 organization_id=organization_id,
@@ -243,9 +241,9 @@ async def save_email_extraction(
                 amount=amount,
                 vendor=vendor,
                 category=category,
-                tags=doc_tags,
-                txn_type=txn_type,
-                activity_id=activity_id,
+                tags=filing.tags,
+                txn_type=filing.txn_type,
+                activity_id=filing.activity_id,
             )
 
             # Email body extractions (no PDF attachment) are less reliable —
@@ -304,6 +302,12 @@ async def save_email_extraction(
                         logger.warning("Skipped duplicate booking statement %s during email extraction", bs.res_code)
                         continue
                     await booking_statement_repo.create(db, bs)
+
+    await record_email_payment_proofs(
+        db, proof_candidates,
+        organization_id=organization_id, user_id=user_id,
+        email_message_id=message_id, sender_email=sender_email,
+    )
 
     return EmailExtractionOutcome(
         records_added=records_added,

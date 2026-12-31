@@ -17,6 +17,8 @@ way in, so a stored row always matches its source document. ``USAGE_UNIT_FAMILY`
 is what makes them comparable after the fact.
 """
 
+from platform_shared.core.sql_in_list import sql_in_list
+
 USAGE_UNIT_KWH = "kwh"
 USAGE_UNIT_THERM = "therm"
 USAGE_UNIT_CCF = "ccf"
@@ -36,6 +38,8 @@ USAGE_UNITS: frozenset[str] = frozenset({
     USAGE_UNIT_GALLON,
     USAGE_UNIT_KGAL,
 })
+
+USAGE_UNITS_SQL = sql_in_list(tuple(sorted(USAGE_UNITS)))
 
 # Units that may be aggregated together. Summing a quantity across families
 # produces a confident, meaningless number — 900 kWh plus 40 therms is not 940
