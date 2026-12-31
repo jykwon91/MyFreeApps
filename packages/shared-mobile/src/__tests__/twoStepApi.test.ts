@@ -79,6 +79,8 @@ describe("requestTwoStepDisable", () => {
   it.each([
     [400, "Invalid code", "wrong_code"],
     [400, TWO_STEP_DETAILS.alreadyOff, "already_off"],
+    // A recovery code mistyped with a letter that isn't in any code.
+    [422, "not a code", "wrong_code"],
     [429, "locked", "rate_limited"],
     [502, "boom", "unknown"],
   ])("%i %s is %s", async (status, detail, result) => {

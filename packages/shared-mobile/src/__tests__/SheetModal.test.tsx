@@ -197,9 +197,9 @@ describe("the shared sheets close on the escape gesture", () => {
     let settle: (result: TwoStepDisableResult) => void = () => undefined;
     disable.mockReturnValue(new Promise((resolve) => (settle = resolve)));
     const onClose = jest.fn();
-    await render(<TwoStepTurnOffSheet onClose={onClose} onSettled={jest.fn()} />);
+    await render(<TwoStepTurnOffSheet offersRecoveryCode onClose={onClose} onSettled={jest.fn()} />);
 
-    await fireEvent.changeText(screen.getByLabelText(TWO_STEP_MESSAGES.turnOffCodeLabel), "123456");
+    await fireEvent.changeText(screen.getByLabelText("Authentication code"), "123456");
     await fireEvent.press(screen.getByRole("button", { name: TWO_STEP_MESSAGES.confirmTurnOff }));
     await escape();
     expect(onClose).not.toHaveBeenCalled();

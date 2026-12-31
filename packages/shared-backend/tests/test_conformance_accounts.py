@@ -334,3 +334,27 @@ class TestPasswordResetUsesTheSharedHook:
         source = _read("infra", "templates", "scaffold", "backend", "app", "core", "auth.py")
         assert "async def send_password_reset_email(self, email: str, token: str)" in source
         assert "def on_after_forgot_password" not in source
+
+
+class TestPasswordResetLeaves2faOn:
+    """A reset proves control of the mailbox only: no app may turn 2FA off for it, or
+    replace the shared step that keeps a 2FA account's lockout in place."""
+
+    @pytest.mark.parametrize(
+        "backend",
+        [("apps", app, "backend") for app in _ALL_APPS] + [("infra", "templates", "scaffold", "backend")],
+        ids="/".join,
+    )
+    def test_the_manager_does_not_touch_2fa_on_reset(self, backend: tuple[str, ...]) -> None:
+        source = _read(*backend, "app", "core", "auth.py")
+        manager = next(
+            node for node in ast.parse(source).body if isinstance(node, ast.ClassDef) and node.name == "UserManager"
+        )
+        methods = {node.name: node for node in manager.body if isinstance(node, ast.AsyncFunctionDef)}
+        assert not {"reset_password", "_update"} & set(methods), (
+            f"{'/'.join(backend)} replaces the shared password reset"
+        )
+        hook = methods.get("on_after_reset_password")
+        assert hook is None or "totp" not in ast.unparse(hook), (
+            f"{'/'.join(backend)} on_after_reset_password must leave 2FA alone"
+        )

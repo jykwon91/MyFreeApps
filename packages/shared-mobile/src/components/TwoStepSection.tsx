@@ -96,7 +96,7 @@ export default function TwoStepSection({ status, whatItProtects, confirmOwner, o
           <LoadingButton onPress={turnOn}>{MESSAGES.turnOn}</LoadingButton>
         </>
       )}
-      {isTurningOff ? <TwoStepTurnOffSheet onClose={() => setIsTurningOff(false)} onSettled={turnOffSettled} /> : null}
+      {isTurningOff ? <TwoStepTurnOffSheet offersRecoveryCode onClose={() => setIsTurningOff(false)} onSettled={turnOffSettled} /> : null}
     </View>
   );
 }

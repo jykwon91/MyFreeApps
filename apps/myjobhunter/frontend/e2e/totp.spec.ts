@@ -2,8 +2,6 @@ import { test, expect } from "@playwright/test";
 import { totpCode } from "@platform/ui/test-support/totpCode";
 import { createTestUser, deleteTestUser, loginViaUI, resetRateLimit } from "./fixtures/auth";
 
-const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8002";
-
 /**
  * End-to-end TOTP enrollment + login challenge.
  *
@@ -15,7 +13,7 @@ const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8002";
  *   4. Sign out, then sign back in. Verify the TOTP challenge step appears.
  *   5. Submit the challenge with a fresh 6-digit code from the same secret;
  *      assert the dashboard renders.
- *   6. (Cleanup) Sign back in once more with a recovery code to confirm
+ *   6. Sign back in once more with a recovery code to confirm
  *      they are accepted in place of TOTP. The recovery code is consumed
  *      after this — it can't be reused.
  *
@@ -133,31 +131,6 @@ test.describe("MyJobHunter TOTP 2FA", () => {
         { timeout: 10_000 },
       );
     } finally {
-      // Reset the user back to no-2FA state so test cleanup (and re-runs)
-      // don't trip over a half-enrolled record. Use the backend API directly
-      // since the UI flow requires a fresh TOTP code that may have rolled.
-      // If recoveryCodes is non-empty, use one to log in then disable via
-      // the API. This is best-effort — failures here shouldn't fail the test.
-      if (recoveryCodes.length > 1) {
-        try {
-          const loginResp = await request.post(
-            `${BACKEND_URL}/api/auth/totp/login`,
-            {
-              data: {
-                email: user.email,
-                password: user.password,
-                totp_code: recoveryCodes[1],
-              },
-            },
-          );
-          if (loginResp.ok()) {
-            // No "disable via recovery code" endpoint — the cleanup is the
-            // user-delete script run periodically. Document the limitation.
-          }
-        } catch {
-          // Cleanup best-effort.
-        }
-      }
       await deleteTestUser(request, user);
     }
   });

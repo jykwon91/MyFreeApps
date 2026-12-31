@@ -20,7 +20,8 @@ from fastapi.security.utils import get_authorization_scheme_param
 from fastapi_users.authentication import AuthenticationBackend, Authenticator, BearerTransport
 from fastapi_users.db import SQLAlchemyBaseUserTableUUID, SQLAlchemyUserDatabase
 from fastapi_users.jwt import generate_jwt
-from fastapi_users.router import get_auth_router
+from fastapi_users.router import get_auth_router, get_reset_password_router
+from fastapi_users.schemas import BaseUserUpdate as UserUpdate
 from sqlalchemy import Boolean, DateTime, ForeignKey, SmallInteger, String, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -127,6 +128,7 @@ class RealAuthStack:
             get_auth_router(jwt_backend, get_user_manager, Authenticator([jwt_backend], get_user_manager)),
             prefix="/auth/jwt",
         )
+        app.include_router(get_reset_password_router(get_user_manager), prefix="/auth")
         app.include_router(
             build_totp_router(
                 current_active_user=current_active_user,
@@ -223,6 +225,25 @@ class RealAuthStack:
         async with self.unit_of_work() as db:
             (await db.get(StackUser, user.id)).failed_login_count = failed_login_count
         return user, secret, recovery_codes
+
+    async def reset_token_for(self, user_id: uuid.UUID) -> str:
+        """The token the reset email would carry, from the manager's own forgot-password."""
+        sent: list[str] = []
+
+        async def capture(_user: Any, token: str, _request: Any = None) -> None:
+            sent.append(token)
+
+        async with self.sessions() as db:
+            manager = _Manager(SQLAlchemyUserDatabase(db, StackUser))
+            manager.on_after_forgot_password = capture  # type: ignore[method-assign]
+            await manager.forgot_password(await db.get(StackUser, user_id))
+        return sent[0]
+
+    async def change_password(self, user_id: uuid.UUID, password: str) -> None:
+        """What ``PATCH /users/me`` does with a new password."""
+        async with self.sessions() as db:
+            manager = _Manager(SQLAlchemyUserDatabase(db, StackUser))
+            await manager.update(UserUpdate(password=password), await db.get(StackUser, user_id))
 
     async def make_code_usable_again(self, user_id: uuid.UUID) -> None:
         """A test can't wait 30 seconds for the authenticator's next code."""

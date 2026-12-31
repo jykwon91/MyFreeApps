@@ -9,6 +9,7 @@ import LoadingRegion from "../ui/LoadingRegion";
 import TotpPasswordStep from "./TotpPasswordStep";
 import { showSuccess } from "../../lib/toast-store";
 import { TOTP_STEP } from "../../constants/totp-step";
+import { TWO_FACTOR_CODE_MAX_LENGTH, TWO_FACTOR_CODE_PATTERN } from "../../constants/two-factor-step";
 import type { TotpStep } from "../../types/totp-step";
 import { extractErrorMessage } from "../../utils/errorMessage";
 import {
@@ -26,7 +27,8 @@ import {
  *   2. verify   — show QR code + manual secret + 6-digit code input
  *   3. recovery — show 8 recovery codes + "I've saved them" gate
  *
- * Disable: separate "disable" step requiring a current TOTP code.
+ * Disable: separate "disable" step requiring a current TOTP code or a
+ * recovery code.
  *
  * Import it from this path, not the package index: loading it injects the
  * two-factor endpoints into baseApi.
@@ -231,8 +233,8 @@ export default function TwoFactorSetup() {
               Save your recovery codes
             </p>
             <p className="text-xs text-amber-700 dark:text-amber-300 mb-3">
-              If you lose access to your authenticator app, you can use these codes to sign in.
-              Each code can only be used once.
+              If you lose access to your authenticator app, you can use these codes to sign in,
+              or to turn 2FA off. Each code can only be used once.
             </p>
             <div className="grid grid-cols-2 gap-2 mb-3">
               {recoveryCodes.map((c) => (
@@ -266,21 +268,23 @@ export default function TwoFactorSetup() {
       {step === TOTP_STEP.DISABLE ? (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Enter a code from your authenticator app to disable 2FA.
+            Enter a code from your authenticator app, or a recovery code, to disable 2FA.
           </p>
           <label className="sr-only" htmlFor="totp-disable-code">
-            6-digit authenticator code
+            Authenticator or recovery code
           </label>
           <input
             id="totp-disable-code"
             type="text"
-            inputMode="numeric"
+            autoCapitalize="characters"
             autoComplete="one-time-code"
+            spellCheck={false}
             value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            onChange={(e) =>
+              setCode(e.target.value.replace(/[^0-9a-f]/gi, "").toUpperCase().slice(0, TWO_FACTOR_CODE_MAX_LENGTH))
+            }
             className="w-full border rounded-md px-3 py-2 text-sm font-mono text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-primary min-h-[44px]"
             placeholder="000000"
-            maxLength={6}
             autoFocus
           />
           {error ? <p className="text-destructive text-sm">{error}</p> : null}
@@ -289,7 +293,7 @@ export default function TwoFactorSetup() {
               onClick={handleDisable}
               isLoading={isDisabling}
               loadingText="Disabling..."
-              disabled={code.length !== 6}
+              disabled={!TWO_FACTOR_CODE_PATTERN.test(code)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Disable 2FA

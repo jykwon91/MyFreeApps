@@ -8,7 +8,8 @@ Three enrollment endpoints (require an authenticated user):
                                Wrong codes count toward the lockout too: an enrollment
                                left unfinished stays open, and a stolen token could
                                otherwise guess its code without limit.
-    POST /auth/totp/disable  — disable 2FA, requires a current TOTP code (not just a password).
+    POST /auth/totp/disable  — disable 2FA, requires a current TOTP code or a recovery
+                               code (not just a password).
                                Wrong codes count toward the same lockout as login,
                                or a stolen token could guess them here without limit.
 
@@ -179,7 +180,7 @@ def build_totp_router(
         user_manager: PlatformBaseUserManager = Depends(get_user_manager),
         token: str = Depends(bearer_token),
     ) -> TotpDisableResponse:
-        """Disable 2FA after verifying a current code."""
+        """Disable 2FA after verifying a current code or a recovery code."""
         if not user.totp_enabled:
             raise HTTPException(400, "2FA is not enabled")
         guard = user_manager.account_guard
@@ -194,7 +195,11 @@ def build_totp_router(
         except SessionEndedError:
             refuse_as_signed_out()
         if cutoff is not None:
-            await guard.record_success(user.id, events=(AuthEventType.TOTP_DISABLED,), request=request)
+            events = [AuthEventType.TOTP_DISABLED]
+            # Only a recovery code is longer than an authenticator's, and the two are logged apart.
+            if len(body.code) > TOTP_DIGITS:
+                events.append(AuthEventType.TOTP_RECOVERY_USED)
+            await guard.record_success(user.id, events=tuple(events), request=request)
             return TotpDisableResponse(
                 disabled=True, access_token=await strategy.reissue(user, token, cutoff=cutoff),
             )

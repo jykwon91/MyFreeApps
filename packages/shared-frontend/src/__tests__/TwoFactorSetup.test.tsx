@@ -310,7 +310,7 @@ describe("TwoFactorSetup — code input constraints", () => {
     expect(input).toHaveValue("123456");
   });
 
-  it("Verify and Enable button is disabled until 6 digits are entered", async () => {
+  it("Verify and Enable button is disabled until a whole code is entered", async () => {
     const user = userEvent.setup();
 
     renderComponent();
@@ -551,7 +551,7 @@ describe("TwoFactorSetup — disable flow", () => {
     renderComponent();
     await user.click(screen.getByText("Disable 2FA"));
 
-    expect(screen.getByLabelText("6-digit authenticator code")).toBe(
+    expect(screen.getByLabelText("Authenticator or recovery code")).toBe(
       screen.getByPlaceholderText("000000"),
     );
   });
@@ -564,25 +564,29 @@ describe("TwoFactorSetup — disable flow", () => {
 
     expect(
       screen.getByText(
-        "Enter a code from your authenticator app to disable 2FA."
+        "Enter a code from your authenticator app, or a recovery code, to disable 2FA."
       )
     ).toBeInTheDocument();
     expect(screen.getByPlaceholderText("000000")).toBeInTheDocument();
   });
 
-  it("only allows digits in the disable code input", async () => {
+  it("takes a recovery code, typed with spaces in any case", async () => {
     const user = userEvent.setup();
+    mockDisableTotp.mockReturnValue({ unwrap: () => Promise.resolve() });
 
     renderComponent();
     await user.click(screen.getByText("Disable 2FA"));
+    await user.type(screen.getByPlaceholderText("000000"), "a1b2 c3d4");
+    expect(screen.getByPlaceholderText("000000")).toHaveValue("A1B2C3D4");
+    const allButtons = screen.getAllByRole("button", { name: /Disable 2FA/i });
+    await user.click(allButtons[allButtons.length - 1]);
 
-    const input = screen.getByPlaceholderText("000000");
-    await user.type(input, "abc123def");
-
-    expect(input).toHaveValue("123");
+    await waitFor(() => {
+      expect(mockDisableTotp).toHaveBeenCalledWith({ code: "A1B2C3D4" });
+    });
   });
 
-  it("caps disable code input at 6 characters", async () => {
+  it("caps disable code input at a recovery code's 8 characters", async () => {
     const user = userEvent.setup();
 
     renderComponent();
@@ -591,10 +595,21 @@ describe("TwoFactorSetup — disable flow", () => {
     const input = screen.getByPlaceholderText("000000");
     await user.type(input, "1234567890");
 
-    expect(input).toHaveValue("123456");
+    expect(input).toHaveValue("12345678");
   });
 
-  it("Disable 2FA confirm button is disabled until 6 digits are entered", async () => {
+  it.each(["1234567", "ABCDEF"])("won't send %s, which is neither kind of code", async (typed) => {
+    const user = userEvent.setup();
+
+    renderComponent();
+    await user.click(screen.getByText("Disable 2FA"));
+    await user.type(screen.getByPlaceholderText("000000"), typed);
+
+    const allButtons = screen.getAllByRole("button", { name: /Disable 2FA/i });
+    expect(allButtons[allButtons.length - 1]).toBeDisabled();
+  });
+
+  it("Disable 2FA confirm button is disabled until a whole code is entered", async () => {
     const user = userEvent.setup();
 
     renderComponent();
