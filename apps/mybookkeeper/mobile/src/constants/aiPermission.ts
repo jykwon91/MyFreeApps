@@ -23,7 +23,8 @@ export const AI_PERMISSION_ALLOWED_STATE =
   "This is allowed on this phone. If you stop, I won't send anything new from this phone, and that doesn't take back what I've already sent. It doesn't stop Gmail: disconnect that in Integrations.";
 export const AI_PERMISSION_NOT_COVERED =
   "Savings research is separate: it has its own switch in Savings. Messages from your public inquiry form also get a spam check by Claude, with email addresses and phone numbers removed.";
-export const AI_PERMISSION_STOPPED = "I've stopped sending anything new to Claude from this phone. Gmail is still read daily until you disconnect it.";
+export const AI_PERMISSION_STOPPED = "I've stopped sending anything new to Claude from this phone.";
+export const AI_PERMISSION_STOPPED_GMAIL = `${AI_PERMISSION_STOPPED} Gmail is still read daily until you disconnect it.`;
 export const AI_PERMISSION_GMAIL_STILL_READ =
   "Gmail is connected, so it is still read every day, and sent to Claude, until you disconnect it in Integrations.";
 export const AI_PERMISSION_OPEN_INTEGRATIONS = "Open Integrations";

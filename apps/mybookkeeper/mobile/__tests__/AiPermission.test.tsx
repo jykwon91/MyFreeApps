@@ -8,10 +8,19 @@ import type { AxiosAdapter } from "axios";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
 import CameraRoute from "../app/(app)/camera";
-import { AI_PERMISSION_ASK_TITLE, AI_PERMISSION_GMAIL_STILL_READ, AI_PERMISSION_STOPPED, AI_PERMISSION_ASKED_AGAIN, AI_PERMISSION_DATA_KINDS, AI_PERMISSION_FILE, AI_PERMISSION_VERSION } from "../src/constants/aiPermission";
-import { requireAiPermission, whenAiPermitted } from "../src/features/aiPermission/requireAiPermission";
+import {
+  AI_PERMISSION_ASK_TITLE,
+  AI_PERMISSION_ASKED_AGAIN,
+  AI_PERMISSION_DATA_KINDS,
+  AI_PERMISSION_FILE,
+  AI_PERMISSION_GMAIL_STILL_READ,
+  AI_PERMISSION_STOPPED,
+  AI_PERMISSION_STOPPED_GMAIL,
+  AI_PERMISSION_VERSION,
+} from "../src/constants/aiPermission";
 import { allowAi, hasAiPermission, stopAi } from "../src/features/aiPermission/aiPermission";
 import AiPermissionPanel from "../src/features/aiPermission/AiPermissionPanel";
+import { requireAiPermission, whenAiPermitted } from "../src/features/aiPermission/requireAiPermission";
 import { drainUploadQueue } from "../src/features/capture/drainUploadQueue";
 import { addToQueue, pendingUploads } from "../src/features/capture/uploadQueueFiles";
 import { uploadsReset } from "../src/features/capture/uploadsSlice";
@@ -19,7 +28,6 @@ import UploadStatus from "../src/features/capture/UploadStatus";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
-import { aGmail, startIntegrationsServer } from "../test-support/integrationsServer";
 import { Directory, fakeFiles, File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 
 jest.mock("@platform/mobile", () => ({
@@ -84,8 +92,16 @@ function wrapped(ui: React.ReactNode) {
   );
 }
 
-const connectedGmailAdapter: AxiosAdapter = (config) =>
-  Promise.resolve({ data: [{ provider: "gmail", connected: true, last_synced_at: null, needs_reauth: false, gmail_label: null }], status: 200, statusText: "", headers: {}, config });
+type ListedIntegration = { provider: string; connected: boolean; last_synced_at: null; needs_reauth: boolean; gmail_label: null };
+
+const listed = (provider: string, over: Partial<ListedIntegration> = {}): ListedIntegration => ({ provider, connected: true, last_synced_at: null, needs_reauth: false, gmail_label: null, ...over });
+
+/** Shows the panel once the integration list has come back, so what it says about Gmail is settled. */
+async function showPanelWithIntegrations(integrations: ListedIntegration[]): Promise<void> {
+  api.defaults.adapter = (config) => Promise.resolve({ data: integrations, status: 200, statusText: "", headers: {}, config });
+  await render(wrapped(<AiPermissionPanel onNotNow={jest.fn()} />));
+  await waitFor(() => expect(integrationsApi.endpoints.getIntegrations.select()(store.getState() as never).isSuccess).toBe(true));
+}
 
 const drain = () => store.dispatch(drainUploadQueue());
 
@@ -306,27 +322,43 @@ describe("the panel", () => {
   });
 
   it("says Gmail is still read daily and links to Integrations, when Gmail is connected and Claude isn't allowed", async () => {
-    startIntegrationsServer({ integrations: [aGmail()] });
-    await render(wrapped(<AiPermissionPanel onNotNow={jest.fn()} />));
-    expect(await screen.findByText(AI_PERMISSION_GMAIL_STILL_READ)).toBeTruthy();
+    await showPanelWithIntegrations([listed("gmail")]);
+    expect(screen.getByText(AI_PERMISSION_GMAIL_STILL_READ)).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: "Open Integrations" }));
     expect(mockPush).toHaveBeenCalledWith("/integrations");
   });
 
-  it("says nothing about Gmail when it isn't connected", async () => {
-    startIntegrationsServer({ integrations: [] });
-    await render(wrapped(<AiPermissionPanel onNotNow={jest.fn()} />));
-    await act(async () => undefined);
+  it.each([
+    ["nothing is connected", []],
+    ["only another integration is connected, and Gmail is not", [listed("other"), listed("gmail", { connected: false })]],
+    ["Gmail's sign-in has expired, so it can't be read", [listed("gmail", { needs_reauth: true })]],
+  ])("says nothing about Gmail when %s", async (_why, integrations) => {
+    await showPanelWithIntegrations(integrations);
     expect(screen.queryByText(AI_PERMISSION_GMAIL_STILL_READ)).toBeNull();
   });
 
   it("says nothing about Gmail while Claude is allowed, because the screen already says what stopping does", async () => {
     allowAi();
-    api.defaults.adapter = connectedGmailAdapter;
-    await render(wrapped(<AiPermissionPanel onNotNow={jest.fn()} />));
-    await waitFor(() => expect(integrationsApi.endpoints.getIntegrations.select()(store.getState() as never).data).toHaveLength(1));
-    await act(async () => undefined);
+    await showPanelWithIntegrations([listed("gmail")]);
     expect(screen.queryByText(AI_PERMISSION_GMAIL_STILL_READ)).toBeNull();
+  });
+
+  it("says Gmail is still read when stopping while Gmail is connected", async () => {
+    allowAi();
+    await showPanelWithIntegrations([listed("gmail")]);
+    await fireEvent.press(screen.getByRole("button", { name: "Stop sending" }));
+    expect(await screen.findByText(AI_PERMISSION_STOPPED_GMAIL)).toBeTruthy();
+  });
+
+  it.each([
+    ["Gmail was never connected", []],
+    ["Gmail's sign-in has expired", [listed("gmail", { needs_reauth: true })]],
+  ])("doesn't mention Gmail when stopping and %s", async (_why, integrations) => {
+    allowAi();
+    await showPanelWithIntegrations(integrations);
+    await fireEvent.press(screen.getByRole("button", { name: "Stop sending" }));
+    expect(await screen.findByText(AI_PERMISSION_STOPPED)).toBeTruthy();
+    expect(screen.queryByText(AI_PERMISSION_STOPPED_GMAIL)).toBeNull();
   });
 
   it("says it's still on when turning it off fails", async () => {

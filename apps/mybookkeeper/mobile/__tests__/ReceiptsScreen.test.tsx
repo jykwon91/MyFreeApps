@@ -313,6 +313,17 @@ describe("what the list shows", () => {
     expect(screen.queryByRole("button", { name: GMAIL_CONNECT_MESSAGES.reconnect })).toBeNull();
   });
 
+  it.each([
+    [true, GMAIL_CONNECT_MESSAGES.opensGoogle],
+    [false, GMAIL_CONNECT_MESSAGES.asksPermissionFirst],
+  ])("says what the connect button does when Claude is allowed: %s", async (isAllowed, hint) => {
+    permitAi().mockReturnValue(isAllowed);
+    const server = startReceiptServer([aReceipt()]);
+    server.gmailState = "not_connected";
+    await showScreen();
+    expect(screen.getByRole("button", { name: GMAIL_CONNECT_MESSAGES.connect }).props.accessibilityHint).toBe(hint);
+  });
+
   it("says an earlier send is being checked, keeps Send, and offers no Dismiss", async () => {
     startReceiptServer([aReceipt({ status: "sending" })]);
     await showScreen();

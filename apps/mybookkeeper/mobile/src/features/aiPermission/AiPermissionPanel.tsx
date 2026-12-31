@@ -10,11 +10,12 @@ import {
   AI_PERMISSION_ASKED_AGAIN,
   AI_PERMISSION_DATA_KINDS,
   AI_PERMISSION_GMAIL_STILL_READ,
-  AI_PERMISSION_OPEN_INTEGRATIONS,
   AI_PERMISSION_LIMITS,
   AI_PERMISSION_NOT_ALLOWED_STATE,
   AI_PERMISSION_NOT_COVERED,
+  AI_PERMISSION_OPEN_INTEGRATIONS,
   AI_PERMISSION_STOPPED,
+  AI_PERMISSION_STOPPED_GMAIL,
   AI_PERMISSION_WHAT_IS_SENT,
 } from "../../constants/aiPermission";
 import { INTEGRATIONS_LINK } from "../../constants/home";
@@ -23,6 +24,7 @@ import type { AppDispatch, RootState } from "../../lib/store";
 import { drainUploadQueue } from "../capture/drainUploadQueue";
 import { pendingUploads } from "../capture/uploadQueueFiles";
 import { allowAi, stopAi } from "./aiPermission";
+import { isGmailBeingRead } from "./isGmailBeingRead";
 import { useAiPermissionState } from "./useAiPermissionState";
 import { waitingFilesMessage } from "./waitingFilesMessage";
 
@@ -39,7 +41,7 @@ export default function AiPermissionPanel({ onAllowed, onNotNow }: AiPermissionP
   const permission = useAiPermissionState();
   const isAllowed = permission === "allowed";
   const { data: integrations } = useGetIntegrationsQuery();
-  const isGmailConnected = integrations?.some((integration) => integration.provider === "gmail" && integration.connected) ?? false;
+  const isGmailRead = isGmailBeingRead(integrations);
   const waitingCount = workspaceId && !isAllowed ? pendingUploads(workspaceId).length : 0;
 
   function allow(): void {
@@ -56,7 +58,7 @@ export default function AiPermissionPanel({ onAllowed, onNotNow }: AiPermissionP
   function stop(): void {
     try {
       stopAi();
-      showToast(AI_PERMISSION_STOPPED, "success");
+      showToast(isGmailRead ? AI_PERMISSION_STOPPED_GMAIL : AI_PERMISSION_STOPPED, "success");
     } catch {
       showToast("I couldn't change that, so it's still on. Want to try again?", "error");
     }
@@ -91,7 +93,7 @@ export default function AiPermissionPanel({ onAllowed, onNotNow }: AiPermissionP
             {paragraph}
           </Text>
         ))}
-        {isGmailConnected && !isAllowed ? (
+        {isGmailRead && !isAllowed ? (
           <>
             <Text style={{ color: colors.foreground, fontSize: fontSize.md }}>{AI_PERMISSION_GMAIL_STILL_READ}</Text>
             <InAppLink label={AI_PERMISSION_OPEN_INTEGRATIONS} onPress={() => router.push(INTEGRATIONS_LINK)} />

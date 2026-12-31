@@ -11,7 +11,6 @@ import { aGmail, startIntegrationsServer, writesMade } from "../test-support/int
 import { permitAi } from "../test-support/permitAi";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
-
 jest.mock("expo-router", () => ({
   useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
