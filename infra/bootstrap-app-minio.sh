@@ -69,6 +69,14 @@ else
   APP_ENV_FILE="$APP_DIR/backend/.env.docker"
 fi
 
+# A deploy running at the same time could start containers on the key removed here.
+# Opened for reading, and never created: the deploy user must stay its owner.
+DEPLOY_LOCK=/tmp/myfreeapps-deploy.lock
+if [ "$MODE" != scope ] && [ -e "$DEPLOY_LOCK" ]; then
+  exec 9< "$DEPLOY_LOCK"
+  flock -w 900 9 || die "a deploy is holding the deploy lock; try again after it"
+fi
+
 docker ps --format '{{.Names}}' | grep -qx "$MINIO_CONTAINER" \
   || die "$MINIO_CONTAINER is not running: docker compose -f infra/docker-compose.yml up -d"
 
@@ -86,6 +94,12 @@ BUCKET="$(env_value "$APP_ENV_FILE" MINIO_BUCKET)"
 [ -n "$BUCKET" ] || die "MINIO_BUCKET is not set in $APP_ENV_FILE. Set it to the bucket $APP_SLUG uses; guessing it would cut the app off from its files."
 SHARED_BUCKET="$(env_value "$APP_DIR/backend/.env.docker" TRANSPARENCY_SHARED_BUCKET)"
 SHARED_BUCKET="${SHARED_BUCKET:-$DEFAULT_SHARED_BUCKET}"
+# Compose drops a trailing `# comment` from .env and env_value doesn't. A policy for
+# the longer name would attach cleanly and cut the app off from its files.
+for name in "$BUCKET" "$SHARED_BUCKET"; do
+  [[ "$name" =~ ^[a-z0-9][a-z0-9.-]+[a-z0-9]$ ]] || die "not a bucket name: '$name'. Put only the name on its line in the env file."
+done
+[[ ! "$EXISTING_KEY" =~ [[:space:]#] ]] || die "MINIO_ACCESS_KEY in $APP_ENV_FILE has a space or a comment after it. Put only the key on that line."
 WRITES_SHARED=no
 [[ "$(env_value "$APP_DIR/backend/.env.docker" TRANSPARENCY_PRIMARY)" =~ ^([Tt][Rr][Uu][Ee]|1|[Yy][Ee][Ss]|[Oo][Nn])$ ]] && WRITES_SHARED=yes
 
@@ -174,7 +188,17 @@ LINES
 } | replace_env_file
 
 say "Step 3/3: recreating $APP_SLUG's containers with the new key"
+# Running this again would only replace the new key, so say what is left to do.
+case "$(key_kind "$EXISTING_KEY")" in
+  user) REMOVE_OLD="user remove" ;;
+  child) REMOVE_OLD="user svcacct rm" ;;
+  *) REMOVE_OLD="" ;;
+esac
+if [ -n "$REMOVE_OLD" ]; then
+  trap 'printf "ERROR: %s did not come up on its new key. The old key still works. Once the app is healthy, remove it: docker exec %s mc admin %s local %s\n" "$APP_SLUG" "$MINIO_CONTAINER" "$REMOVE_OLD" "$EXISTING_KEY" >&2' EXIT
+fi
 recreate_containers
+trap - EXIT
 
 remove_key "$EXISTING_KEY"
 say "Done. Check an upload and a download in the app; the bucket is created when the app starts."

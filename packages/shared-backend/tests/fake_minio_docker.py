@@ -55,6 +55,8 @@ def _docker(state: dict[str, Any], args: list[str]) -> int:
         case ["inspect", "--format", "{{.Config.Image}}", "api-container-id"]:
             print("ghcr.io/owner/app-backend:abc123")
         case ["compose", *_, "up", "-d", "--wait"]:
+            if state["app_is_unhealthy"]:
+                return 1
             state["recreated_on"].append(os.environ["IMAGE_TAG"])
         case ["exec", "-i", "myfreeapps-minio", "mc", *rest] | ["exec", "myfreeapps-minio", "mc", *rest]:
             return _mc(state, rest)

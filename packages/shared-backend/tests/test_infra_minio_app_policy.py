@@ -46,7 +46,10 @@ class Server:
         self.compose_env.write_text("DB_PASSWORD=kept\n")
         self.key_file = self.compose_env if compose_sets_the_key else self.backend_env
         self.set_env("MINIO_BUCKET", BUCKET)
-        self.save(root=["root", "pa$$word"], users={}, root_children=[], policies={}, recreated_on=[], log=[])
+        self.save(
+            root=["root", "pa$$word"], users={}, root_children=[], policies={}, recreated_on=[], log=[],
+            app_is_unhealthy=False,
+        )
         shim = root / "shims" / "docker"
         shim.parent.mkdir()
         shim.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(FAKE_DOCKER))} "$@"\n')
@@ -197,6 +200,42 @@ def test_rotate_removes_the_old_key_only_once_the_app_runs_on_the_new_one(
     recreated = next(i for i, line in enumerate(state["log"]) if line.startswith("compose"))
     removed = next(i for i, line in enumerate(state["log"]) if re.search(r"(remove|rm) local current", line))
     assert recreated < removed
+
+
+@pytest.mark.parametrize(
+    ("policies", "removal"),
+    [(["readwrite"], "user remove local current"), (None, "user svcacct rm local current")],
+    ids=["user", "made under root"],
+)
+def test_rotate_keeps_the_old_key_and_names_it_when_the_app_doesnt_come_up(
+    tmp_path: Path, policies: list[str] | None, removal: str,
+) -> None:
+    server = Server(tmp_path)
+    server.with_key("current", policies)
+    server.save(**{**server.state, "app_is_unhealthy": True})
+
+    done = server.run("--rotate")
+
+    assert done.returncode != 0
+    assert "current" in [*server.state["users"], *server.state["root_children"]]
+    assert removal in done.stderr
+
+
+@pytest.mark.parametrize("mode", ["--scope", "--rotate"])
+@pytest.mark.parametrize("name", ["MINIO_BUCKET", "MINIO_ACCESS_KEY"])
+def test_it_refuses_a_value_with_a_comment_after_it(tmp_path: Path, mode: str, name: str) -> None:
+    """Compose drops the comment, so the app runs on a value this script would misread."""
+    server = Server(tmp_path, compose_sets_the_key=True)
+    server.with_key("current", ["readwrite"])
+    text = server.key_file.read_text()
+    server.key_file.write_text(re.sub(rf"^({name}=.*)$", r"\1   # note", text, flags=re.MULTILINE))
+    before = server.key_file.read_text()
+
+    done = server.run(mode)
+
+    assert done.returncode != 0
+    assert server.key_file.read_text() == before
+    assert server.state["users"] == {"current": ["readwrite"]}
 
 
 def test_the_key_goes_where_the_containers_read_it(tmp_path: Path) -> None:

@@ -54,7 +54,7 @@ JSON
 # attached_policies <container> <access-key>: one name per line.
 attached_policies() {
   docker exec "$1" mc --json admin user info local "$2" \
-    | sed -n 's/.*"policyName":"\([^"]*\)".*/\1/p' | tr ',' '\n'
+    | sed -n 's/.*"policyName": *"\([^"]*\)".*/\1/p' | tr ',' '\n'
 }
 
 # scope_app_user <container> <app-slug> <access-key> <bucket> <shared-bucket> <yes|no>
