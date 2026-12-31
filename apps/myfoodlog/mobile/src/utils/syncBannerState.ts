@@ -1,9 +1,5 @@
 import { OUTBOX_COPY } from "../constants/outbox";
-
-export interface SyncBannerState {
-  message: string;
-  tone: "info" | "warning";
-}
+import type { SyncBannerState } from "../types/SyncBannerState";
 
 /**
  * What the Now tab says about visits on the phone, or null for nothing: offline, they stay here (and how many wait); back

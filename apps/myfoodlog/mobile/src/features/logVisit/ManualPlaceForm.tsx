@@ -5,7 +5,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { MANUAL_PLACE_COPY } from "../../constants/logVisit";
 import { TEST_IDS } from "../../constants/testIds";
-import type { ManualPlaceInput } from "../../utils/placeCandidateRequest";
+import type { ManualPlaceInput } from "../../types/ManualPlaceInput";
 import { singleLine } from "../../utils/controlCharacters";
 
 interface ManualPlaceFormProps {

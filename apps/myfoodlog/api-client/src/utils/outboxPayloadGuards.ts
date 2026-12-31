@@ -12,6 +12,12 @@ const isTextOrNull = (value: unknown): value is string | null => value === null 
 const isBooleanOrNull = (value: unknown): value is boolean | null => value === null || typeof value === "boolean";
 const isReactionOrNull = (value: unknown): value is Reaction | null => value === null || (isText(value) && REACTIONS.some((reaction) => reaction === value));
 
+/** Both numbers, or (for a place typed in) neither. */
+function isPosition(provider: unknown, lat: unknown, lng: unknown): boolean {
+  if (typeof lat === "number" && typeof lng === "number") return true;
+  return provider === "manual" && lat === null && lng === null;
+}
+
 /**
  * What a row's payload must be to be sent: a row from a build with other shapes, or one a bug wrote, is refused for
  * good (poison) rather than sent as something the server would take for a different thing.
@@ -25,8 +31,7 @@ export function isPlaceRequest(value: unknown): value is PlaceCreateRequest {
     isText(value.name) &&
     isTextOrNull(value.address) &&
     isTextOrNull(value.cuisine) &&
-    typeof value.lat === "number" &&
-    typeof value.lng === "number"
+    isPosition(value.provider, value.lat, value.lng)
   );
 }
 

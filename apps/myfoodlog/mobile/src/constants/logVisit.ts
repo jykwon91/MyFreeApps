@@ -82,3 +82,6 @@ export const WOULD_RETURN_COPY = {
   no: "No, skip it",
   label: "Would you go back?",
 } as const;
+
+/** How many of the owner's places are offered at once in the place step. */
+export const OWN_PLACES_SHOWN = 5;

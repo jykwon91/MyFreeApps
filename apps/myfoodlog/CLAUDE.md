@@ -160,13 +160,14 @@ re-posts the place and visit, which the API answers idempotently on `client_id`,
 a row deletes the rows that wait for it. A photo is re-encoded on the phone (a JPEG with no metadata, so `taken_at`
 is null for a library photo), moved to `Paths.document/food-log-photos/<client_id>.jpg` and deleted once uploaded or
 discarded. A text field is stripped of control characters before it is queued, because the API refuses them and a
-refused row can never be sent. Photos left by a crash mid-form aren't swept yet.
+refused row can never be sent. When the store opens, held photos no row (of any account) refers to, and a day old, are deleted (a crash or
+force-quit mid-form leaves them). The outbox engine itself (`useOutboxEngine`) is shared with MyQuickList; `useOutboxState` is
+only what MyFoodLog saves, retries and deletes on top of it.
 
 **Location.** When-In-Use only, asked at the first Find places tap, after the app's own explanation. The exact fix
 goes only to `GET /places/nearby` for that one request (the backend rounds it, and the lookups are RTK mutations so
-nothing is cached under the coordinates). The phone keeps a copy rounded to about 110 m in memory, only to place a
-typed-in place; it is never logged or stored apart from that place's own position. A typed-in place with no fix is
-saved at 0, 0 (the API requires a position): treat 0, 0 as "unknown".
+nothing is cached under the coordinates). The phone keeps no copy. A place typed in has no position (null lat/lng, which the API allows for a manual place):
+the fix is for the one lookup only. Find places gives up on a fix after 10 s.
 
 ## Food log API
 

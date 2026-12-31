@@ -1,0 +1,43 @@
+# Logs a visit with the backend unreachable, then checks it waits on the phone. SCRATCH backend only, with neutral sample data.
+#
+# Setup (scratch only): a local backend on a scratch database with a throwaway account, the phone app started with
+# EXPO_PUBLIC_API_BASE_URL=<that backend> and signed in as the throwaway account. STOP the scratch backend before running
+# this, so nothing can sync. Then start it again and run log-visit-synced.yaml.
+# Not covered here: the photo (it needs a picture in the simulator's library; the jest suite covers the photo rows).
+#
+# maestro test apps/myfoodlog/mobile/.maestro/log-visit-offline.yaml
+# Drive it with scripts/agent/maestro-flow.sh, which caps what is read from stdin.
+appId: org.myfreeapps.myfoodlog
+---
+- launchApp
+- tapOn:
+    id: now-log-visit
+- tapOn:
+    id: log-add-place
+- tapOn:
+    id: log-manual-name
+- inputText: "Sample Corner Cafe"
+- tapOn:
+    id: log-manual-use
+- tapOn:
+    id: log-visit-reaction-loved
+- tapOn:
+    id: log-dish-name
+- inputText: "Sample noodles"
+- hideKeyboard
+- tapOn:
+    id: log-add-dish
+- tapOn:
+    id: log-notes
+- inputText: "Busy at noon"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: log-save-visit
+- tapOn:
+    id: log-save-visit
+# Back on Now, still on the phone and not synced.
+- assertVisible: "Waiting to sync"
+- assertVisible: "Sample Corner Cafe"
+- assertVisible:
+    id: now-sync-banner

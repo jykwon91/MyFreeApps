@@ -8,3 +8,6 @@ export const LOCATION_COPY = {
   denied: "Location is off for MyFoodLog, so it can't suggest places near you. You can search by name or add the place yourself.",
   unavailable: "Couldn't find where you are. Try again, search by name, or add the place yourself.",
 } as const;
+
+/** How long Find places waits for the phone to say where it is before it gives up and offers the other ways to pick a place. */
+export const LOCATION_FIX_TIMEOUT_MS = 10_000;

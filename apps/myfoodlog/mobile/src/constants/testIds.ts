@@ -10,7 +10,6 @@ export const TEST_IDS = {
   retryRow: (key: string) => `retry-row-${key}`,
   discardRow: (key: string) => `discard-row-${key}`,
   findPlaces: "log-find-places",
-  placeSearch: "log-place-search",
   addPlaceYourself: "log-add-place",
   manualName: "log-manual-name",
   manualAddress: "log-manual-address",

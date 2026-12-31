@@ -4,6 +4,7 @@ import type { PlaceCandidate } from "@myfoodlog/api-client/types/place/place-can
 import type { VisitDraft } from "../src/types/VisitDraft";
 import { noteText, singleLine } from "../src/utils/controlCharacters";
 import { draftToSubmission } from "../src/utils/draftToSubmission";
+import { OWN_PLACES_SHOWN } from "../src/constants/logVisit";
 import { matchingPlaces } from "../src/utils/matchingPlaces";
 import { candidateRequest, manualRequest } from "../src/utils/placeCandidateRequest";
 import { EMPTY_VISIT_DRAFT, isDraftStarted, visitDraftReducer } from "../src/utils/visitDraftReducer";
@@ -80,15 +81,15 @@ describe("places the owner can pick", () => {
     expect(candidateRequest(CANDIDATE, "place-1")).toMatchObject({ provider: "osm", provider_ref: "node/1", lat: 10.123, lng: 20.456 });
   });
 
-  it("saves a typed-in place where the phone was, or at 0, 0 (unknown) when it was never asked", () => {
+  it("saves a typed-in place with no position: the phone's is never attached to it", () => {
     const input = { name: " Corner Cafe ", address: "", cuisine: "cafe" };
-    expect(manualRequest(input, { lat: 10.123, lng: 20.456 }, "place-2")).toMatchObject({ provider: "manual", name: "Corner Cafe", address: null, lat: 10.123, lng: 20.456 });
-    expect(manualRequest(input, null, "place-2")).toMatchObject({ lat: 0, lng: 0 });
+    expect(manualRequest(input, "place-2")).toMatchObject({ provider: "manual", name: "Corner Cafe", address: null, lat: null, lng: null });
   });
 
   it("finds the owner's own places by name, ignoring case", () => {
     const places = ["Sample Noodle House", "Corner Cafe", "Noodle Bar"].map((name) => ({ id: name, name }) as Place);
     expect(matchingPlaces(places, " NOODLE ").map((place) => place.name)).toEqual(["Sample Noodle House", "Noodle Bar"]);
     expect(matchingPlaces(places, "")).toHaveLength(3);
+    expect(matchingPlaces(Array.from({ length: 9 }, (_, index) => ({ name: `Place ${index}` })), "place")).toHaveLength(OWN_PLACES_SHOWN);
   });
 });

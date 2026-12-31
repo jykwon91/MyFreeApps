@@ -1,10 +1,7 @@
-import type { Place } from "@myfoodlog/api-client/types/place/place";
+import { OWN_PLACES_SHOWN } from "../constants/logVisit";
 
-/** How many of the owner's places are offered before they type anything. */
-export const OWN_PLACES_SHOWN = 5;
-
-/** The places whose name contains what was typed, ignoring case; the newest few when nothing was typed. */
-export function matchingPlaces(places: readonly Place[], query: string): Place[] {
+/** The places whose name contains what was typed, ignoring case; the first few when nothing was typed. */
+export function matchingPlaces<T extends { name: string }>(places: readonly T[], query: string): T[] {
   const wanted = query.trim().toLowerCase();
   if (wanted === "") return places.slice(0, OWN_PLACES_SHOWN);
   return places.filter((place) => place.name.toLowerCase().includes(wanted)).slice(0, OWN_PLACES_SHOWN);

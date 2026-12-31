@@ -10,8 +10,9 @@ export interface Place {
   name: string;
   address: string | null;
   cuisine: string | null;
-  lat: number;
-  lng: number;
+  /** Null for a place typed in. */
+  lat: number | null;
+  lng: number | null;
   list_state: ListState | null;
   never_nudge: boolean;
   created_at: string;

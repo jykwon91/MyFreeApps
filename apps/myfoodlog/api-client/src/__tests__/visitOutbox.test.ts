@@ -95,9 +95,11 @@ describe("payload readers", () => {
   });
 
   it("are null for a payload that isn't the kind's, however it came to be", () => {
-    for (const payload of [null, undefined, "x", 3, {}, { ...NEW_PLACE, lat: "10" }, { ...NEW_PLACE, provider: "google" }]) {
+    for (const payload of [null, undefined, "x", 3, {}, { ...NEW_PLACE, lat: "10" }, { ...NEW_PLACE, provider: "google" }, { ...NEW_PLACE, lat: 1, lng: null }, { ...NEW_PLACE, provider: "osm", provider_ref: "node/1", lat: null, lng: null }]) {
       expect(placePayloadOf({ ...stored(planned[0], 1), payload })).toBeNull();
     }
+    // A place typed in has no position, both null.
+    expect(placePayloadOf({ ...stored(planned[0], 1), payload: { ...NEW_PLACE, provider: "manual", provider_ref: null, lat: null, lng: null } })).not.toBeNull();
     expect(visitPayloadOf({ ...stored(planned[1], 2), payload: { place: { kind: "queued" }, visit: VISIT } })).toBeNull();
     expect(visitPayloadOf({ ...stored(planned[1], 2), payload: { place: { kind: "server", place_id: "p" }, visit: { ...VISIT, reaction: "great" } } })).toBeNull();
     expect(dishPayloadOf({ ...stored(planned[2], 3), payload: { recipe: recipeOf(submission()), dish: { ...DISH, name: 3 } } })).toBeNull();

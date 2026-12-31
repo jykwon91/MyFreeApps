@@ -132,6 +132,39 @@ describe("logging a visit", () => {
   });
 });
 
+describe("picking one of your own places", () => {
+  it("searches every page of the saved places, not just the first, and offers a place still waiting on the phone", async () => {
+    const savedPlace = (name: string) => ({ id: `srv-${name}`, client_id: `c-${name}`, provider: "manual", provider_ref: null, name, address: null, cuisine: null, lat: null, lng: null });
+    sent = serve({
+      "GET /places": (_body, params) =>
+        params.cursor === undefined
+          ? { status: 200, data: { items: [savedPlace("First Page Diner")], next_cursor: "page-2" } }
+          : { status: 200, data: { items: [savedPlace("Hidden Gem Bistro")], next_cursor: null } },
+    });
+    const store = memoryOutboxStore(data);
+    await store.add({
+      client_id: "pending-place",
+      account_id: "a@example.com",
+      kind: "place",
+      payload: { client_id: "pending-place", provider: "manual", provider_ref: null, name: "Gem Waiting Cafe", address: null, cuisine: null, lat: null, lng: null },
+      file_uri: null,
+      depends_on: null,
+      attempts: 0,
+      next_attempt_at: 0,
+      status: "queued",
+      captured_at: "2026-01-01T00:00:00Z",
+    });
+    await setNetwork(false);
+    await renderScreen(<LogVisitScreen />, store);
+
+    await fireEvent.changeText(screen.getByLabelText("Search for a place"), "gem");
+
+    expect(await screen.findByText("Hidden Gem Bistro")).toBeTruthy();
+    expect(screen.getByText("Gem Waiting Cafe")).toBeTruthy();
+    expect(screen.queryByText("First Page Diner")).toBeNull();
+  });
+});
+
 describe("Find places", () => {
   it("explains before the phone asks, and asks for nothing when the owner says not now", async () => {
     jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue({ granted: false, canAskAgain: true } as Location.LocationPermissionResponse);
@@ -152,14 +185,14 @@ describe("Find places", () => {
     const lookup = sent.find((request) => request.route === "GET /places/nearby");
     expect(lookup?.params).toMatchObject({ lat: 10.1234567, lng: 20.7654321 });
     expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
-    // A place typed in afterwards is saved at the rounded position, never the exact fix.
+    // A place typed in afterwards has no position at all: the fix was for the lookup only.
     await fireEvent.press(screen.getByTestId(TEST_IDS.addPlaceYourself));
     await fireEvent.changeText(screen.getByTestId(TEST_IDS.manualName), "Corner Cafe");
     await fireEvent.press(screen.getByTestId(TEST_IDS.manualUse));
     await fireEvent.press(screen.getByTestId(TEST_IDS.saveVisit));
     await waitFor(() => expect(sent.some((request) => request.route === "POST /places")).toBe(true));
     const place = sent.find((request) => request.route === "POST /places");
-    expect(place?.body).toMatchObject({ lat: 10.123, lng: 20.765 });
+    expect(place?.body).toMatchObject({ lat: null, lng: null });
     // Nothing else the app sent or stored carries the exact fix.
     const everything = JSON.stringify([...sent.filter((request) => request.route !== "GET /places/nearby"), ...data.rows.values()]);
     expect(everything).not.toContain("10.1234567");

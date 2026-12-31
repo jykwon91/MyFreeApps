@@ -1,6 +1,7 @@
 import { PLACE_NAME_MAX_LENGTH, PLACE_SEARCH_MIN_LENGTH } from "@myfoodlog/api-client/constants/limits";
 import { useSearchPlacesMutation } from "@myfoodlog/api-client/store/placesApi";
 import type { Place } from "@myfoodlog/api-client/types/place/place";
+import type { PlaceCreateRequest } from "@myfoodlog/api-client/types/place/place-create-request";
 import type { PlaceCandidate } from "@myfoodlog/api-client/types/place/place-candidate";
 import type { PlaceLookupResponse } from "@myfoodlog/api-client/types/place/place-lookup-response";
 import { characterCount } from "@platform/core/utils/characterCount";
@@ -15,6 +16,7 @@ import OwnPlaceResults from "./OwnPlaceResults";
 
 interface PlaceSearchProps {
   onPickSaved: (place: Place) => void;
+  onPickPending: (request: PlaceCreateRequest) => void;
   onPickCandidate: (candidate: PlaceCandidate) => void;
 }
 
@@ -22,7 +24,7 @@ interface PlaceSearchProps {
  * Typed place search: the owner's own places filter as they type; OpenStreetMap is asked only when they press Search, since each
  * lookup spends one of the day's. It sends the words alone, never where the phone is.
  */
-export default function PlaceSearch({ onPickSaved, onPickCandidate }: PlaceSearchProps) {
+export default function PlaceSearch({ onPickSaved, onPickPending, onPickCandidate }: PlaceSearchProps) {
   const { spacing } = useTheme();
   const { isOnline } = useOutbox();
   const [search, lookup] = useSearchPlacesMutation();
@@ -67,7 +69,7 @@ export default function PlaceSearch({ onPickSaved, onPickCandidate }: PlaceSearc
         placeholder={lookup.isLoading ? PLACE_STEP_COPY.searching : PLACE_STEP_COPY.searchPlaceholder}
         value={query}
       />
-      <OwnPlaceResults onPick={onPickSaved} query={query} />
+      <OwnPlaceResults onPick={onPickSaved} onPickPending={onPickPending} query={query} />
       {failure === null ? null : <Banner message={failure} tone="warning" />}
       {found === null ? null : <CandidateResults attribution={found.attribution} heading={PLACE_STEP_COPY.searchResultsHeading} items={found.items} onPick={onPickCandidate} />}
     </View>
