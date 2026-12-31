@@ -212,5 +212,80 @@ class TestTheExtensionKeepsItsPromises:
         assert "container.tmp" in writer and "moveItem" in writer
 
 
+_TS_CONTROL_NAMES = {
+    "TAB": "tab",
+    "NEWLINE": "newline",
+    "CARRIAGE_RETURN": "carriageReturn",
+    "LAST_C0": "lastC0",
+    "DEL": "delete",
+    "LAST_C1": "lastC1",
+}
+
+
+def _ts_number(source: str, name: str) -> int:
+    match = re.search(rf"const {name}\s*=\s*(0x[0-9a-fA-F]+|\d+);", source)
+    assert match, f"stripControlCharacters.ts has no numeric `const {name}`."
+    return int(match.group(1), 0)
+
+
+def _swift_number(source: str, name: str) -> int:
+    match = re.search(rf"static let {name}: UInt32 = (0x[0-9a-fA-F]+|\d+)", source)
+    assert match, f"TextSanitizer.swift has no `static let {name}: UInt32 = <number>`."
+    return int(match.group(1), 0)
+
+
+@pytest.mark.parametrize("mobile", _MOBILES, ids=_IDS)
+class TestTheSwiftCleaningIsTheAppsCleaning:
+    """A note the extension calls saved but the app then drops as empty or invalid is a lost note."""
+
+    def test_control_character_bounds_equal_strip_control_characters_ts(self, mobile: Path) -> None:
+        ts = (mobile / "src" / "utils" / "stripControlCharacters.ts").read_text(encoding="utf-8")
+        swift = _swift(mobile)["TextSanitizer.swift"]
+        for ts_name, swift_name in _TS_CONTROL_NAMES.items():
+            assert _swift_number(swift, swift_name) == _ts_number(ts, ts_name), f"{swift_name} differs from {ts_name}."
+        # The same three comparisons in the same shape: C0 but tab/newline/CR, then DEL through the last C1.
+        assert "value <= lastC0" in swift and "value >= delete && value <= lastC1" in swift
+
+    def test_trim_removes_what_javascript_trim_removes(self, mobile: Path) -> None:
+        reader = (mobile / "src" / "features" / "outbox" / "parseSharedCapture.ts").read_text(encoding="utf-8")
+        assert re.search(r"stripControlCharacters\(text\)", reader) and 'cleaned.trim() === ""' in reader, (
+            "parseSharedCapture.ts no longer strips then trim()s; update TextSanitizer.noteText to match."
+        )
+        swift = _without_comments(_swift(mobile)["TextSanitizer.swift"])
+        # JS trim() = Unicode Zs, tab, LF, VT, FF, CR, U+2028, U+2029 and U+FEFF. Foundation's set has all but U+FEFF.
+        assert "CharacterSet.whitespacesAndNewlines" in swift
+        assert 'CharacterSet(charactersIn: "\\u{FEFF}")' in swift
+        assert "trimmingCharacters(in: trimmed)" in swift
+
+    def test_strip_runs_before_trim(self, mobile: Path) -> None:
+        swift = _without_comments(_swift(mobile)["TextSanitizer.swift"])
+        assert re.search(r"stripControlCharacters\(text\)\.trimmingCharacters", swift)
+
+
+@pytest.mark.parametrize("mobile", _MOBILES, ids=_IDS)
+class TestTheExtensionEndsCleanly:
+    def test_save_rechecks_who_is_signed_in(self, mobile: Path) -> None:
+        model = _without_comments(_swift(mobile)["ShareModel.swift"])
+        save = model[model.index("func save()") :]
+        assert "container.readOwner()?.ownerId == owner.ownerId" in save
+        assert save.index("readOwner()") < save.index("InboxWriter")
+
+    def test_the_request_ends_once_and_a_swipe_down_cannot_end_it(self, mobile: Path) -> None:
+        controller = _without_comments(_swift(mobile)["ShareViewController.swift"])
+        assert "isModalInPresentation = true" in controller
+        finish = controller[controller.index("func finish(") :]
+        assert "guard !closed else { return }" in finish and finish.index("closed = true") < finish.index("completeRequest")
+
+    def test_a_failed_write_and_old_tmp_files_leave_nothing_behind(self, mobile: Path) -> None:
+        writer = _without_comments(_swift(mobile)["InboxWriter.swift"])
+        attempt = writer[writer.index("do {") : writer.index("} catch")]
+        assert "data.write(" in attempt, "the write must sit inside the do/catch that removes the staged file."
+        assert "removeStaleStagedFiles" in writer and "staleAfter: TimeInterval = 60" in writer
+
+    def test_vision_runs_off_the_main_actor_on_its_own_queue(self, mobile: Path) -> None:
+        reader = _without_comments(_swift(mobile)["PhotoTextReader.swift"])
+        assert "DispatchQueue(label:" in reader and "queue.async" in reader
+
+
 def _without_comments(source: str) -> str:
     return re.sub(r"//[^\n]*", "", source)

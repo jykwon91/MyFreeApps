@@ -38,8 +38,13 @@ enum TextSanitizer {
     return (String(kept), true)
   }
 
+  /// What JavaScript's `trim()` removes (the app's reader trims with it): Unicode space separators, tab, line feed,
+  /// vertical tab, form feed, carriage return, U+2028, U+2029 and U+FEFF. Foundation's `.whitespacesAndNewlines` has all
+  /// of these but U+FEFF (and U+0085, which is stripped as a C1 control before any trim).
+  private static let trimmed: CharacterSet = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}"))
+
   /// What is saved: control characters out, ends trimmed. Empty means there is nothing to save.
   static func noteText(from text: String) -> String {
-    stripControlCharacters(text).trimmingCharacters(in: .whitespacesAndNewlines)
+    stripControlCharacters(text).trimmingCharacters(in: trimmed)
   }
 }

@@ -36,18 +36,23 @@ struct NoteEditorView: View {
     .onAppear { focused = model.focusesEditor }
   }
 
+  @ViewBuilder private var failureButtons: some View {
+    Button(ShareCopy.copy) { model.copyText() }
+      .buttonStyle(.bordered)
+      .controlSize(.large)
+    Button(ShareCopy.done) { model.done() }
+      .buttonStyle(.bordered)
+      .controlSize(.large)
+  }
+
   private var failureBanner: some View {
     VStack(alignment: .leading, spacing: 8) {
       Text(ShareCopy.cannotSave)
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(.red)
-      HStack {
-        Button(ShareCopy.copy) { model.copyText() }
-          .buttonStyle(.bordered)
-          .controlSize(.large)
-        Button(ShareCopy.done) { model.done() }
-          .buttonStyle(.bordered)
-          .controlSize(.large)
+      ViewThatFits(in: .horizontal) {
+        HStack { failureButtons }
+        VStack(alignment: .leading) { failureButtons }
       }
     }
     .accessibilityElement(children: .contain)

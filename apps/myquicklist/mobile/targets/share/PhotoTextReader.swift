@@ -8,8 +8,19 @@ enum PhotoTextReader {
   /// The photo's text, top to bottom; empty when it has none. Throws only when the photo can't be opened.
   static func text(in provider: NSItemProvider) async throws -> String {
     guard let image = try await thumbnail(of: provider) else { throw ShareError.encodingFailed }
-    // Vision and ImageIO autorelease their buffers; drain them per photo so five photos never pile up in memory.
-    return try autoreleasepool { try recognize(image) }
+    return try await recognizeOffMain(image)
+  }
+
+  /// Vision is slow work: it runs on its own queue, never on the main actor that draws the screen. Vision and ImageIO
+  /// autorelease their buffers; the pool is drained per photo so five photos never pile up in memory.
+  private static let queue = DispatchQueue(label: "org.myfreeapps.myquicklist.share.vision", qos: .userInitiated)
+
+  private static func recognizeOffMain(_ image: CGImage) async throws -> String {
+    try await withCheckedThrowingContinuation { continuation in
+      queue.async {
+        continuation.resume(with: Result { try autoreleasepool { try recognize(image) } })
+      }
+    }
   }
 
   private static func thumbnail(of provider: NSItemProvider) async throws -> CGImage? {

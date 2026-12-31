@@ -9,12 +9,11 @@ enum SharedItemLoader {
 
     if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }),
        let url = await loadURL(from: provider), isWebLink(url) {
-      return .text(linkText(url: url, title: pageTitle(in: items, url: url)))
+      // Messages and X send the words and the link as separate attachments: keep both.
+      let words = await sharedText(in: providers)
+      return .text(linkText(url: url, title: pageTitle(in: items, url: url), words: words))
     }
-    if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) }),
-       let text = await loadText(from: provider) {
-      return .text(text)
-    }
+    if let text = await sharedText(in: providers) { return .text(text) }
     let photos = providers.filter { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }
     if !photos.isEmpty { return .photos(Array(photos.prefix(ShareConstants.maxPhotos))) }
     return .unsupported
@@ -35,9 +34,20 @@ enum SharedItemLoader {
     return nil
   }
 
-  private static func linkText(url: URL, title: String?) -> String {
-    guard let title else { return url.absoluteString }
-    return title + "\n" + url.absoluteString
+  private static func sharedText(in providers: [NSItemProvider]) async -> String? {
+    guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) })
+    else { return nil }
+    return await loadText(from: provider)
+  }
+
+  /// The words that came with the link (or else the page title), a newline, then the link, unless the words already hold it.
+  private static func linkText(url: URL, title: String?, words: String?) -> String {
+    let link = url.absoluteString
+    let lead = [words, title]
+      .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .first { !$0.isEmpty && $0 != link }
+    guard let lead else { return link }
+    return lead.contains(link) ? lead : lead + "\n" + link
   }
 
   private static func loadURL(from provider: NSItemProvider) async -> URL? {
@@ -46,6 +56,7 @@ enum SharedItemLoader {
         switch item {
         case let url as URL: continuation.resume(returning: url)
         case let text as String: continuation.resume(returning: URL(string: text))
+        case let data as Data: continuation.resume(returning: String(data: data, encoding: .utf8).flatMap { URL(string: $0) })
         default: continuation.resume(returning: nil)
         }
       }

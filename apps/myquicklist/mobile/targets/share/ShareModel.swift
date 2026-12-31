@@ -67,6 +67,12 @@ final class ShareModel: ObservableObject {
 
   func save() {
     guard canSave, let container, let owner else { return }
+    // The account can change while the sheet is open (another window, a sign-out): a note written under the old id
+    // would be shown as saved and then dropped by the app, so write nothing unless the same account is still signed in.
+    guard container.readOwner()?.ownerId == owner.ownerId else {
+      phase = .signedOut
+      return
+    }
     let note = TextSanitizer.fit(TextSanitizer.noteText(from: text), maxUTF16: ShareConstants.textMaxUTF16).text
     let capture = SharedCapture(clientId: clientId, capturedAt: capturedAt, ownerId: owner.ownerId, text: note)
     do {
@@ -83,6 +89,11 @@ final class ShareModel: ObservableObject {
       try? await Task.sleep(for: .seconds(1))
       close(.saved)
     }
+  }
+
+  private var phaseMessage: String {
+    if case .noText(let message) = phase { return message }
+    return ""
   }
 
   private func load() async {
@@ -109,18 +120,29 @@ final class ShareModel: ObservableObject {
 
   private func read(_ photos: [NSItemProvider]) async {
     var found: [String] = []
+    var unreadable = 0
     for (index, photo) in photos.enumerated() {
       if Task.isCancelled { return }
       phase = .loading(photos.count > 1 ? ShareCopy.readingPhoto(index + 1, of: photos.count) : ShareCopy.readingText)
-      guard let words = try? await PhotoTextReader.text(in: photo) else { continue }
+      guard let words = try? await PhotoTextReader.text(in: photo) else {
+        unreadable += 1
+        continue
+      }
       let cleaned = TextSanitizer.noteText(from: words)
       if !cleaned.isEmpty { found.append(cleaned) }
     }
     if Task.isCancelled { return }
     if found.isEmpty {
-      phase = .noText(photos.count > 1 ? ShareCopy.noTextInPhotos : ShareCopy.noTextInPhoto)
+      let several = photos.count > 1
+      if unreadable > 0 {
+        phase = .noText(several ? ShareCopy.cannotReadPhotos : ShareCopy.cannotReadPhoto)
+      } else {
+        phase = .noText(several ? ShareCopy.noTextInPhotos : ShareCopy.noTextInPhoto)
+      }
+      AccessibilityNotification.Announcement(phaseMessage).post()
     } else {
       show(found.joined(separator: "\n\n"), focusing: false)
+      AccessibilityNotification.Announcement(ShareCopy.photoTextReady).post()
     }
   }
 

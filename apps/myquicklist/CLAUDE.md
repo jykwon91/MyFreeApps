@@ -386,8 +386,9 @@ in `Info.plist` is an explicit dictionary (text, one web URL, 5 images), never `
   `test_conformance_share_extension.py` holds the Swift constants (group, paths, version, 10,000 UTF-16 cap, note
   fields) equal to `constants/sharedInbox.ts` / `parseSharedCapture.ts`, the privacy manifest equal to the APIs
   the Swift calls, and bans network, keychain, logging, force unwraps and image writes in `targets/share/`.
-  `PrivacyInfo.xcprivacy` declares no required-reason API (none of file timestamps, UserDefaults, disk space or boot
-  time is called); add the reason code in the same change if one is ever called. Notes' words and image data are
+  `PrivacyInfo.xcprivacy` declares one required-reason API: file timestamps, reason C617.1 (the writer reads the
+  modification date of files in the App Group container to clear stale files from `inbox/tmp`); UserDefaults, disk
+  space and boot time are not called. A new call to one of those needs its reason code in the same change. Notes' words and image data are
   never logged. Swift keeps one type per file, strings in `ShareCopy.swift`.
 - The Share extension changes the native fingerprint: same hold as the widgets (merge after 1.0 is approved).
 - `sites/landing/public/myquicklist/privacy/` says shared photos are read on the phone, only the extracted text is
@@ -404,8 +405,9 @@ appears under "Just captured" and the file goes. Signed out, nothing is written.
 1. In the Apple Developer portal, register the identifier `org.myfreeapps.myquicklist.share` and the App Group
    `group.org.myfreeapps.myquicklist`, and add the App Group to both `org.myfreeapps.myquicklist` and the share
    identifier.
-2. Interactively, `$EAS credentials --platform ios` for the share bundle id, and refresh the app's own profile so it
-   includes the App Group. The release workflow passes `--freeze-credentials`, so without this the build fails at signing.
+2. Interactively, `$EAS credentials --platform ios`: select the main bundle id `org.myfreeapps.myquicklist` and
+   regenerate its provisioning profile (it now carries the App Group capability), then do the widget and share bundle
+   ids in the same session. The release workflow passes `--freeze-credentials`, so without this the build fails at signing.
 3. Then run "Release MyQuickList app". The App Store Connect review notes should say: "To test sharing, sign in with
    the review account, open Safari or Photos, tap Share, choose QuickList, and tap Save; the note appears under
    'Just captured' the next time the app opens."
