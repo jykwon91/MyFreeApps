@@ -334,10 +334,10 @@ if [[ -n "$MBK_ACCESS_KEY" && -n "$MBK_SECRET_KEY" ]]; then
     yellow "  user $MBK_ACCESS_KEY already exists — skipping create"
   else
     docker exec "$NEW_CONTAINER" mc admin user add local "$MBK_ACCESS_KEY" "$MBK_SECRET_KEY"
-    docker exec "$NEW_CONTAINER" mc admin policy attach local readwrite \
-      --user="$MBK_ACCESS_KEY" 2>/dev/null || true
-    green "  recreated MBK service account + readwrite policy"
+    green "  recreated MBK service account"
   fi
+  # Limits the key to MBK's own bucket.
+  bash "$REPO_ROOT/infra/bootstrap-app-minio.sh" mybookkeeper --scope
 else
   yellow "  no MINIO_ACCESS_KEY/SECRET_KEY in MBK env — skipping IAM recreation."
   yellow "  MBK is using root creds for API access; no service-account migration needed."

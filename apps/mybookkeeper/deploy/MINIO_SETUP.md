@@ -90,16 +90,9 @@ MINIO_KMS_SECRET_KEY=key1:<base64-from-step-1>
 # Browser console — only reachable via SSH tunnel (see "Access the console")
 MINIO_BROWSER_URL=http://localhost:9001
 
-# App-side credentials — scoped service-account access for the backend.
-# These will be REGISTERED as a service account in MinIO in step 6 below;
-# generating them here only sets the values, MinIO doesn't know them yet.
-#
-# IMPORTANT: MinIO service-account access keys must be 3-20 characters and
-# secret keys 8-40 characters. Generate with `openssl rand -hex 8` (16 chars)
-# and `openssl rand -hex 16` (32 chars) — NOT `openssl rand -hex 24` which
-# produces 48-char values that exceed MinIO's limits.
-MINIO_ACCESS_KEY=<openssl rand -hex 8>     # 16 chars
-MINIO_SECRET_KEY=<openssl rand -hex 16>    # 32 chars
+# App-side credentials. Leave both empty: step 6 creates them.
+MINIO_ACCESS_KEY=
+MINIO_SECRET_KEY=
 MINIO_ENDPOINT=minio:9000
 MINIO_PUBLIC_ENDPOINT=https://storage.<your-domain>
 MINIO_BUCKET=mybookkeeper-files
@@ -145,33 +138,19 @@ docker compose up -d minio
 docker compose ps minio   # should report (healthy) within ~30s
 ```
 
-### 6. Register the app's service account in MinIO
+### 6. Give the app its own key
 
-**This step is not optional.** MinIO does NOT auto-create a service account
-from the `MINIO_ACCESS_KEY`/`MINIO_SECRET_KEY` env vars — you have to register
-those values explicitly. Without this step, the api container will return
-`InvalidAccessKeyId` 500s on every photo upload.
+MinIO does NOT create a login from the `MINIO_ACCESS_KEY`/`MINIO_SECRET_KEY` env
+vars. This creates one limited to the app's bucket, writes it to the app's `.env`
+and recreates the app's containers:
 
 ```bash
-# Configure mc client with root credentials
-docker exec mybookkeeper-minio mc alias set local http://127.0.0.1:9000 \
-  "$(grep ^MINIO_ROOT_USER /srv/myfreeapps/apps/mybookkeeper/.env | cut -d= -f2)" \
-  "$(grep ^MINIO_ROOT_PASSWORD /srv/myfreeapps/apps/mybookkeeper/.env | cut -d= -f2)"
-
-# Create the service account using the access/secret keys from .env
-docker exec mybookkeeper-minio mc admin user svcacct add local \
-  "$(grep ^MINIO_ROOT_USER /srv/myfreeapps/apps/mybookkeeper/.env | cut -d= -f2)" \
-  --access-key "$(grep ^MINIO_ACCESS_KEY /srv/myfreeapps/apps/mybookkeeper/.env | cut -d= -f2)" \
-  --secret-key "$(grep ^MINIO_SECRET_KEY /srv/myfreeapps/apps/mybookkeeper/.env | cut -d= -f2)"
-
-# Verify the service account exists
-docker exec mybookkeeper-minio mc admin user svcacct list local \
-  "$(grep ^MINIO_ROOT_USER /srv/myfreeapps/apps/mybookkeeper/.env | cut -d= -f2)"
+sudo bash /srv/myfreeapps/infra/bootstrap-app-minio.sh mybookkeeper
 ```
 
-If the `svcacct add` step fails with "access key length should be between 3
-and 20", your `MINIO_ACCESS_KEY` is too long — regenerate per step 2 with
-`openssl rand -hex 8` (NOT `-hex 24`).
+Without it, every photo upload fails with `InvalidAccessKeyId`. Never use the root
+login or an account made under it (`mc admin user svcacct add`) for an app: either
+one reaches every app's files.
 
 ### 7. Verify SSE is active
 

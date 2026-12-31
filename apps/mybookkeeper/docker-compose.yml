@@ -87,8 +87,8 @@ services:
       # ``myfreeapps`` external network.
       MINIO_ENDPOINT: ${MINIO_ENDPOINT}
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-${MINIO_ROOT_USER}}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-${MINIO_ROOT_PASSWORD}}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?run infra/bootstrap-app-minio.sh}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?run infra/bootstrap-app-minio.sh}
       MINIO_BUCKET: ${MINIO_BUCKET}
       PRESIGNED_URL_TTL_SECONDS: ${PRESIGNED_URL_TTL_SECONDS}
     depends_on:
@@ -132,8 +132,8 @@ services:
       # StorageNotConfiguredError on every storage-backed document.
       MINIO_ENDPOINT: ${MINIO_ENDPOINT}
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-${MINIO_ROOT_USER}}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-${MINIO_ROOT_PASSWORD}}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?run infra/bootstrap-app-minio.sh}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?run infra/bootstrap-app-minio.sh}
       MINIO_BUCKET: ${MINIO_BUCKET}
     depends_on:
       migrate:
@@ -174,8 +174,8 @@ services:
       # StorageNotConfiguredError on every storage-backed document.
       MINIO_ENDPOINT: ${MINIO_ENDPOINT}
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-${MINIO_ROOT_USER}}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-${MINIO_ROOT_PASSWORD}}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?run infra/bootstrap-app-minio.sh}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?run infra/bootstrap-app-minio.sh}
       MINIO_BUCKET: ${MINIO_BUCKET}
     depends_on:
       migrate:

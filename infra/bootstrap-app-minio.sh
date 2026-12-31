@@ -1,179 +1,180 @@
 #!/usr/bin/env bash
-# One-shot: provision a per-app MinIO service-account on the shared
-# infra stack, then wire its credentials into the app's .env.docker so
-# the next deploy can use them.
+# Give an app its own MinIO access key on the shared infra stack, limited to the
+# app's own bucket, and wire it into the app's env file.
 #
 # Usage:
-#   sudo bash infra/bootstrap-app-minio.sh <app-slug>
-#   sudo bash infra/bootstrap-app-minio.sh myjobhunter
+#   sudo bash infra/bootstrap-app-minio.sh <app-slug>             # first key
+#   sudo bash infra/bootstrap-app-minio.sh <app-slug> --scope     # limit the key it has
+#   sudo bash infra/bootstrap-app-minio.sh <app-slug> --rotate    # replace the key it has
+#   sudo bash infra/bootstrap-app-minio.sh <app-slug> --rollback  # remove the key it has
 #
-# The app slug must:
-#   - have an apps/<slug>/backend/.env.docker file already in place
-#   - reference MINIO_ACCESS_KEY / MINIO_SECRET_KEY / MINIO_BUCKET in
-#     its config (most apps do via their .env.docker.example)
+# The app must already have apps/<slug>/backend/.env.docker, with MINIO_BUCKET set.
 #
-# What this script does:
-#   1. Pre-flight (myfreeapps-minio running, MBK env present, app dir
-#      present, no existing service account already provisioned).
-#   2. Generates fresh access_key + secret_key.
-#   3. Creates the user on the shared MinIO + attaches the readwrite
-#      policy.
-#   4. Writes MINIO_* env vars into the app's .env.docker (preserves
-#      existing values for keys other than MINIO_ACCESS_KEY /
-#      MINIO_SECRET_KEY / MINIO_ENDPOINT / MINIO_PUBLIC_ENDPOINT /
-#      MINIO_BUCKET — those are overwritten with the canonical
-#      shared-stack values).
-#   5. Restarts the app's api service so it picks up the new creds.
+# --scope changes what the app's current key may do and nothing else: same key, no
+# env change, no restart. Safe to repeat; run it after changing infra/minio/app-policy.sh.
 #
-# Idempotency: if the user already exists in MinIO, the script
-# refuses to proceed and asks the operator to run with --rotate to
-# regenerate credentials. Without --rotate, re-running is safe (no-op).
+# A new key (first run or --rotate) is written to the env file the app's containers
+# read it from, and the app's containers are recreated on the image they run now.
+# The old key is removed only after that, so files stay reachable throughout.
 #
-# Rollback: --rollback <slug> removes the service account from MinIO
-# and clears the MINIO_ACCESS_KEY / MINIO_SECRET_KEY lines from the
-# app's .env.docker. Object data on disk is NOT touched — the operator
-# must drop the bucket separately if they want.
+# --rollback removes the key from MinIO and the env file. Stored files are NOT
+# touched; drop the bucket separately if that is what you want.
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+INFRA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "$INFRA_DIR/.." && pwd)}"
+# shellcheck source=minio/app-policy.sh
+source "$INFRA_DIR/minio/app-policy.sh"
 
-red()    { printf '\033[31m%s\033[0m\n' "$*"; }
-green()  { printf '\033[32m%s\033[0m\n' "$*"; }
-yellow() { printf '\033[33m%s\033[0m\n' "$*"; }
-blue()   { printf '\033[34m%s\033[0m\n' "$*"; }
+MINIO_CONTAINER=myfreeapps-minio
+PUBLIC_ENDPOINT=https://storage.myfreeapps.org
+DEFAULT_SHARED_BUCKET=myfreeapps-shared
 
-ROTATE=0
-ROLLBACK=0
+say() { printf '%s\n' "$*"; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+MODE=create
 APP_SLUG=""
-
 for arg in "$@"; do
   case "$arg" in
-    --rotate)   ROTATE=1 ;;
-    --rollback) ROLLBACK=1 ;;
-    -h|--help)
-      sed -n '1,/^set -euo/p' "$0" | sed 's/^# \?//'
-      exit 0
-      ;;
-    *)
-      if [[ -z "$APP_SLUG" ]]; then
-        APP_SLUG="$arg"
-      else
-        red "extra arg: $arg"
-        exit 2
-      fi
-      ;;
+    --rotate|--rollback|--scope)
+      [ "$MODE" = create ] || die "use one of --scope, --rotate and --rollback"
+      MODE="${arg#--}" ;;
+    -h|--help) sed -n '2,/^set -euo/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'; exit 0 ;;
+    -*) die "unknown option: $arg" ;;
+    *) [ -z "$APP_SLUG" ] || die "extra argument: $arg"; APP_SLUG="$arg" ;;
   esac
 done
-
-[[ -n "$APP_SLUG" ]] || { red "missing <app-slug>"; echo "usage: sudo bash $0 <app-slug>" >&2; exit 2; }
-
-if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
-  red "Run as root: sudo bash $0 $APP_SLUG"
-  exit 1
-fi
+[[ "$APP_SLUG" =~ ^[a-z][a-z0-9_]*$ ]] || die "usage: sudo bash $0 <app-slug> [--scope | --rotate | --rollback]"
 
 APP_DIR="$REPO_ROOT/apps/$APP_SLUG"
-APP_ENV_FILE="$APP_DIR/backend/.env.docker"
 APP_COMPOSE="$APP_DIR/docker-compose.yml"
 INFRA_ENV="$REPO_ROOT/infra/.env"
-MINIO_CONTAINER="myfreeapps-minio"
-BUCKET="${APP_SLUG}-files"
-PUBLIC_ENDPOINT="https://storage.myfreeapps.org"
+for file in "$APP_COMPOSE" "$APP_DIR/backend/.env.docker" "$INFRA_ENV"; do
+  [ -f "$file" ] || die "missing: $file"
+done
 
-[[ -d "$APP_DIR" ]]      || { red "missing: $APP_DIR"; exit 1; }
-[[ -f "$APP_ENV_FILE" ]] || { red "missing: $APP_ENV_FILE"; exit 1; }
-[[ -f "$APP_COMPOSE" ]]  || { red "missing: $APP_COMPOSE"; exit 1; }
-[[ -f "$INFRA_ENV" ]]    || { red "missing: $INFRA_ENV — bring up infra stack first"; exit 1; }
+# env_value <file> <KEY>: read literally, never sourced (values hold `$`).
+env_value() {
+  [ -f "$1" ] || return 0
+  sed -n "s/^$2=//p" "$1" | tail -n 1 | tr -d '\r' | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
+}
 
-if ! docker ps --format '{{.Names}}' | grep -q "^${MINIO_CONTAINER}\$"; then
-  red "$MINIO_CONTAINER is not running."
-  red "Bring up the shared infra stack first: docker compose -f infra/docker-compose.yml --env-file infra/.env up -d"
-  exit 1
+# A compose file that sets MINIO_ACCESS_KEY under `environment:` takes it from the
+# app's .env, and that wins over backend/.env.docker. Writing a new key to the other
+# file would change nothing.
+if grep -qE '^ +MINIO_ACCESS_KEY:' "$APP_COMPOSE"; then
+  APP_ENV_FILE="$APP_DIR/.env"
+else
+  APP_ENV_FILE="$APP_DIR/backend/.env.docker"
 fi
 
-# Authenticate against the shared MinIO using its root credentials.
-ROOT_USER="$(grep '^MINIO_ROOT_USER=' "$INFRA_ENV" | cut -d= -f2-)"
-ROOT_PASS="$(grep '^MINIO_ROOT_PASSWORD=' "$INFRA_ENV" | cut -d= -f2-)"
-docker exec "$MINIO_CONTAINER" mc alias set local \
-  "http://127.0.0.1:9000" "$ROOT_USER" "$ROOT_PASS" >/dev/null
+docker ps --format '{{.Names}}' | grep -qx "$MINIO_CONTAINER" \
+  || die "$MINIO_CONTAINER is not running: docker compose -f infra/docker-compose.yml up -d"
 
-# ──────────────────────────────────────────────────────────────────────────
-# Rollback path
-# ──────────────────────────────────────────────────────────────────────────
-if [[ "$ROLLBACK" == "1" ]]; then
-  yellow "Rolling back ${APP_SLUG} MinIO bootstrap."
-  EXISTING_KEY="$(grep '^MINIO_ACCESS_KEY=' "$APP_ENV_FILE" | cut -d= -f2- | tr -d '\r' || true)"
-  if [[ -n "$EXISTING_KEY" ]]; then
-    docker exec "$MINIO_CONTAINER" mc admin user remove local "$EXISTING_KEY" 2>&1 \
-      | sed 's/^/    /' || true
-    sed -i.bak '/^MINIO_ACCESS_KEY=/d; /^MINIO_SECRET_KEY=/d' "$APP_ENV_FILE"
-    green "  removed user $EXISTING_KEY + cleared keys from $APP_ENV_FILE"
-  else
-    yellow "  no MINIO_ACCESS_KEY in $APP_ENV_FILE — nothing to roll back"
+ROOT_USER="$(env_value "$INFRA_ENV" MINIO_ROOT_USER)"
+ROOT_PASS="$(env_value "$INFRA_ENV" MINIO_ROOT_PASSWORD)"
+[ -n "$ROOT_USER" ] && [ -n "$ROOT_PASS" ] || die "MINIO_ROOT_USER / MINIO_ROOT_PASSWORD are not set in $INFRA_ENV"
+docker exec "$MINIO_CONTAINER" mc alias set local http://127.0.0.1:9000 "$ROOT_USER" "$ROOT_PASS" >/dev/null
+
+# `minio` is the container's service name on the same network.
+ENDPOINT="$(env_value "$APP_ENV_FILE" MINIO_ENDPOINT)"
+[[ -z "$ENDPOINT" || "$ENDPOINT" =~ ^(https?://)?($MINIO_CONTAINER|minio)(:|$) ]] \
+  || die "$APP_SLUG keeps its files at $ENDPOINT, not in the shared MinIO"
+EXISTING_KEY="$(env_value "$APP_ENV_FILE" MINIO_ACCESS_KEY)"
+BUCKET="$(env_value "$APP_ENV_FILE" MINIO_BUCKET)"
+[ -n "$BUCKET" ] || die "MINIO_BUCKET is not set in $APP_ENV_FILE. Set it to the bucket $APP_SLUG uses; guessing it would cut the app off from its files."
+SHARED_BUCKET="$(env_value "$APP_DIR/backend/.env.docker" TRANSPARENCY_SHARED_BUCKET)"
+SHARED_BUCKET="${SHARED_BUCKET:-$DEFAULT_SHARED_BUCKET}"
+WRITES_SHARED=no
+[[ "$(env_value "$APP_DIR/backend/.env.docker" TRANSPARENCY_PRIMARY)" =~ ^([Tt][Rr][Uu][Ee]|1|[Yy][Ee][Ss]|[Oo][Nn])$ ]] && WRITES_SHARED=yes
+
+in_minio() { docker exec "$MINIO_CONTAINER" mc admin "$@" >/dev/null 2>&1; }
+
+# user: a MinIO user, which a policy limits.
+# child: made under the root login (`svcacct add`), so it can do whatever root can.
+# none: no key, a key MinIO doesn't know, or the root login itself.
+key_kind() {
+  if [ -z "$1" ] || [ "$1" = "$ROOT_USER" ]; then echo none
+  elif in_minio user info local "$1"; then echo user
+  elif in_minio user svcacct info local "$1"; then echo child
+  else echo none
   fi
-  yellow "Bucket $BUCKET (and its data) is left intact. Drop manually if desired:"
-  yellow "  docker exec $MINIO_CONTAINER mc rb --force local/$BUCKET"
-  exit 0
-fi
+}
 
-# ──────────────────────────────────────────────────────────────────────────
-# Forward path
-# ──────────────────────────────────────────────────────────────────────────
-blue "Bootstrapping MinIO service account for app: $APP_SLUG"
+remove_key() {
+  case "$(key_kind "$1")" in
+    user) docker exec "$MINIO_CONTAINER" mc admin user remove local "$1" >/dev/null ;;
+    child) docker exec "$MINIO_CONTAINER" mc admin user svcacct rm local "$1" >/dev/null ;;
+  esac
+}
 
-# Idempotency: if the env already has working credentials, refuse.
-EXISTING_KEY="$(grep '^MINIO_ACCESS_KEY=' "$APP_ENV_FILE" | cut -d= -f2- | tr -d '\r' || true)"
-if [[ -n "$EXISTING_KEY" ]] && [[ "$ROTATE" != "1" ]]; then
-  if docker exec "$MINIO_CONTAINER" mc admin user info local "$EXISTING_KEY" >/dev/null 2>&1; then
-    yellow "Service account $EXISTING_KEY already exists for $APP_SLUG."
-    yellow "  This is a no-op. To regenerate credentials, run with --rotate."
-    yellow "  To remove credentials, run with --rollback."
-    exit 0
+without_keys() { sed -E '/^MINIO_(ACCESS_KEY|SECRET_KEY)=/d' "$APP_ENV_FILE"; }
+
+# Same directory, so the rename is atomic and the file is never half written. Copied
+# first to keep its owner and mode: under sudo a new file would be root's, and a
+# deploy that runs as another user could no longer read it.
+replace_env_file() {
+  local fresh="$APP_ENV_FILE.new"
+  cp -p "$APP_ENV_FILE" "$fresh"
+  cat > "$fresh"
+  mv "$fresh" "$APP_ENV_FILE"
+}
+
+# `docker compose restart` keeps a container's old environment, so the containers
+# are recreated, on the image they run now rather than on :latest.
+recreate_containers() {
+  local api image
+  api="$(docker ps -q --filter "label=com.docker.compose.project=$APP_SLUG" --filter "label=com.docker.compose.service=api")"
+  if [ -z "$api" ]; then
+    say "  $APP_SLUG is not running; its next deploy picks the key up"
+    return 0
   fi
-fi
+  image="$(docker inspect --format '{{.Config.Image}}' "$api")"
+  IMAGE_TAG="${image##*:}" docker compose --project-directory "$APP_DIR" -f "$APP_COMPOSE" up -d --wait
+}
 
-if [[ "$ROTATE" == "1" && -n "$EXISTING_KEY" ]]; then
-  yellow "  --rotate: removing existing user $EXISTING_KEY"
-  docker exec "$MINIO_CONTAINER" mc admin user remove local "$EXISTING_KEY" 2>&1 \
-    | sed 's/^/    /' || true
-fi
+case "$MODE" in
+  scope)
+    [ "$(key_kind "$EXISTING_KEY")" = user ] \
+      || die "the key in $APP_ENV_FILE is missing, unknown to MinIO, or has the root login's own access, so it can't be limited. Replace it: $0 $APP_SLUG --rotate"
+    scope_app_user "$MINIO_CONTAINER" "$APP_SLUG" "$EXISTING_KEY" "$BUCKET" "$SHARED_BUCKET" "$WRITES_SHARED"
+    say "$APP_SLUG's key now reaches only $BUCKET and $SHARED_BUCKET (writes to $SHARED_BUCKET: $WRITES_SHARED)."
+    exit 0 ;;
+  rollback)
+    remove_key "$EXISTING_KEY"
+    without_keys | replace_env_file
+    say "Removed $APP_SLUG's key from MinIO and $APP_ENV_FILE. Bucket $BUCKET is untouched."
+    exit 0 ;;
+  create)
+    [ "$(key_kind "$EXISTING_KEY")" = none ] \
+      || die "$APP_SLUG already has a key. Use --scope to limit it, or --rotate to replace it." ;;
+esac
 
-# Generate fresh credentials.
-ACCESS_KEY="$(openssl rand -hex 16)"
-SECRET_KEY="$(openssl rand -hex 32)"
+ACCESS_KEY="$(openssl rand -hex 8)"
+SECRET_KEY="$(openssl rand -hex 20)"
 
-blue "Step 1/3: provisioning user + policy on shared MinIO"
-docker exec "$MINIO_CONTAINER" mc admin user add local "$ACCESS_KEY" "$SECRET_KEY"
-docker exec "$MINIO_CONTAINER" mc admin policy attach local readwrite --user="$ACCESS_KEY"
-green "  user $ACCESS_KEY created + readwrite policy attached"
+say "Step 1/3: creating the MinIO user, limited to $BUCKET and $SHARED_BUCKET"
+docker exec "$MINIO_CONTAINER" mc admin user add local "$ACCESS_KEY" "$SECRET_KEY" >/dev/null
+scope_app_user "$MINIO_CONTAINER" "$APP_SLUG" "$ACCESS_KEY" "$BUCKET" "$SHARED_BUCKET" "$WRITES_SHARED"
 
-blue "Step 2/3: writing credentials into $APP_ENV_FILE"
-# Strip any existing MINIO_* lines so the rewrite is clean.
-sed -i.bak '/^MINIO_ENDPOINT=/d; /^MINIO_PUBLIC_ENDPOINT=/d; /^MINIO_ACCESS_KEY=/d; /^MINIO_SECRET_KEY=/d; /^MINIO_BUCKET=/d; /^MINIO_SECURE=/d' "$APP_ENV_FILE"
-# Append canonical values.
+say "Step 2/3: writing the key to $APP_ENV_FILE (previous version: $APP_ENV_FILE.bak)"
+cp -p "$APP_ENV_FILE" "$APP_ENV_FILE.bak"
 {
-  echo ""
-  echo "# MinIO storage — managed by infra/bootstrap-app-minio.sh"
-  echo "MINIO_ENDPOINT=${MINIO_CONTAINER}:9000"
-  echo "MINIO_PUBLIC_ENDPOINT=${PUBLIC_ENDPOINT}"
-  echo "MINIO_ACCESS_KEY=${ACCESS_KEY}"
-  echo "MINIO_SECRET_KEY=${SECRET_KEY}"
-  echo "MINIO_BUCKET=${BUCKET}"
-  echo "MINIO_SECURE=false"
-} >> "$APP_ENV_FILE"
-chmod 600 "$APP_ENV_FILE"
-green "  wrote MINIO_* keys (backup at ${APP_ENV_FILE}.bak)"
+  without_keys | sed -E '/^MINIO_(ENDPOINT|PUBLIC_ENDPOINT|BUCKET|SECURE)=/d; /^# MinIO storage -- managed by/d'
+  cat <<LINES
+# MinIO storage -- managed by infra/bootstrap-app-minio.sh
+MINIO_ENDPOINT=$MINIO_CONTAINER:9000
+MINIO_PUBLIC_ENDPOINT=$PUBLIC_ENDPOINT
+MINIO_ACCESS_KEY=$ACCESS_KEY
+MINIO_SECRET_KEY=$SECRET_KEY
+MINIO_BUCKET=$BUCKET
+MINIO_SECURE=false
+LINES
+} | replace_env_file
 
-blue "Step 3/3: restarting $APP_SLUG api so it picks up the new credentials"
-docker compose -f "$APP_COMPOSE" restart api
-sleep 12
-docker compose -f "$APP_COMPOSE" ps
+say "Step 3/3: recreating $APP_SLUG's containers with the new key"
+recreate_containers
 
-green ""
-green "Done. $APP_SLUG can now read/write s3://$BUCKET on the shared MinIO."
-green ""
-yellow "Next steps:"
-yellow "  - Smoke-test the app's upload feature in a browser."
-yellow "  - Bucket $BUCKET is created automatically on backend boot via the"
-yellow "    lifespan bucket-initializer (no manual mc mb needed)."
-yellow "  - Rotate creds in the future with: sudo bash $0 $APP_SLUG --rotate"
+remove_key "$EXISTING_KEY"
+say "Done. Check an upload and a download in the app; the bucket is created when the app starts."

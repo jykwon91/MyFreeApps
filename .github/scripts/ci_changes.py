@@ -84,6 +84,8 @@ PATH_RULES: dict[str, list[str]] = {
         "infra/logging/**",
         # Its deploy runs for these too, and only what a pull request tested may deploy.
         "infra/backup/**",
+        "infra/bootstrap-app-minio.sh",
+        "infra/minio/**",
         "infra/sync-host-caddyfile.sh",
         ".github/workflows/deploy-landing.yml",
         "scripts/logs.py",

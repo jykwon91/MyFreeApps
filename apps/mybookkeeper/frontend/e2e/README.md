@@ -16,7 +16,9 @@ Playwright tests under this directory split into two configs:
 # Required for storage-touching tests (notably lease-import.spec.ts test 3):
 #   - MinIO running and reachable from the backend.
 
-# Bring up the shared infra MinIO (covers all monorepo apps):
+# Bring up the shared infra MinIO (covers all monorepo apps). It reads infra/.env, and
+# won't start until that sets MINIO_ROOT_USER, MINIO_ROOT_PASSWORD and MINIO_KMS_SECRET_KEY
+# (apps/mybookkeeper/scripts/generate-minio-kms-key.sh prints the last one):
 docker compose -f infra/docker-compose.yml up -d minio
 
 # Then from apps/mybookkeeper/frontend:
