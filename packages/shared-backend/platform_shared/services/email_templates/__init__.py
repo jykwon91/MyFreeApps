@@ -9,10 +9,12 @@ string. The caller picks how to send (raise on failure, return bool, etc.).
 """
 from .branding import Branding
 from .password_reset import build_password_reset_html
+from .totp_disabled import build_totp_disabled_html
 from .verification import build_verification_html
 
 __all__ = [
     "Branding",
     "build_password_reset_html",
+    "build_totp_disabled_html",
     "build_verification_html",
 ]

@@ -200,9 +200,10 @@ def create_app_lifespan(
             ``check_email_configured()`` so the app fails loud in
             production if the SMTP host or creds are missing, the creds
             aren't ASCII, or console mode is set. Set
-            False for an app/mode that sends no transactional email (e.g.
-            MGA's serve_only deployment has no auth → no verify / reset /
-            login email). MBK / MJH leave this True.
+            False for an app/mode that has no verify or reset email (MGA's
+            serve_only deployment; its one email, the two-step-turned-off
+            notice, logs an ERROR if it can't be sent). MBK / MJH leave this
+            True.
         sms_required: When True, the lifespan also runs
             ``check_sms_configured()`` so the app fails loud in
             production if Twilio credentials are missing or console mode

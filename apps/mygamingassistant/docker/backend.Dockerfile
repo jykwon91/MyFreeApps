@@ -35,4 +35,4 @@ ENTRYPOINT ["/entrypoint.sh"]
 # until OOM). Per-worker, so the effective ceiling is 2x this number.
 # --no-access-log: uvicorn's access line prints the raw path, and some paths carry
 # tokens; RequestAuditMiddleware logs every request with the route template instead.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8004", "--workers", "2", "--limit-concurrency", "64", "--no-access-log"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8004", "--workers", "2", "--limit-concurrency", "64", "--no-access-log", "--timeout-graceful-shutdown", "15"]

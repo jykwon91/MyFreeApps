@@ -361,7 +361,9 @@ def create_app(settings: Settings = settings) -> FastAPI:
     serve_only clone to build the alternate app without mutating the global.
     """
     # Login itself has no CAPTCHA (only full-auth's forgot-password does) and
-    # sends no email, so serve_only's operator sign-in needs neither guard.
+    # sends no email, so serve_only's operator sign-in needs neither guard. The
+    # one email there, "two-step sign-in was turned off", logs an ERROR if it
+    # can't be sent.
     turnstile_required = not settings.serve_only
     email_required = not settings.serve_only
 

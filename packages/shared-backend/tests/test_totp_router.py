@@ -23,6 +23,7 @@ from platform_shared.services.totp_service import (
     generate_secret,
     matching_time_step,
 )
+from tests.real_auth_stack import BRANDING, EMAIL_SETTINGS
 
 LOGIN = {"email": "a@example.com", "password": "correct-password"}
 
@@ -92,6 +93,8 @@ class _Harness:
                 get_jwt_strategy=lambda: self.strategy,
                 totp_service=self.service,
                 login_dependencies=list(login_dependencies),
+                email_settings=EMAIL_SETTINGS,
+                email_branding=BRANDING,
             )
         )
         self.client = TestClient(app, headers={"Authorization": f"Bearer {CALLER_TOKEN}"})

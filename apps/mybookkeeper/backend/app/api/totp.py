@@ -3,6 +3,8 @@ from fastapi import Depends
 from platform_shared.api.totp_router import build_totp_router
 
 from app.core.auth import current_active_user, get_jwt_strategy, get_user_manager
+from app.core.branding import MBK_BRANDING
+from app.core.config import settings
 from app.core.rate_limit import (
     check_login_rate_limit,
     check_totp_account_not_locked,
@@ -22,4 +24,6 @@ router = build_totp_router(
         Depends(check_totp_rate_limit),
         Depends(check_totp_account_not_locked),
     ],
+    email_settings=settings,
+    email_branding=MBK_BRANDING,
 )

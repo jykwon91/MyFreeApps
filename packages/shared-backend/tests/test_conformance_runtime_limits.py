@@ -109,10 +109,6 @@ class TestContainerResourceLimits:
         )
 
 
-# MyGamingAssistant is single-user and not yet on the shared password-reset
-# flow; its api service keeps compose's default grace period.
-_SHUTDOWN_DRAIN_EXEMPT = {"mygamingassistant"}
-_DRAIN_APPS = [a for a in _ALL_APPS if a not in _SHUTDOWN_DRAIN_EXEMPT]
 _SECONDS = {"ms": 0.001, "s": 1, "m": 60, "h": 3600}
 
 
@@ -133,7 +129,7 @@ class TestApiShutdownWindowCoversTheDrain:
             UVICORN_GRACEFUL_SHUTDOWN_SECONDS + SHUTDOWN_DRAIN_TIMEOUT_SECONDS + SHUTDOWN_MARGIN_SECONDS
         )
 
-    @pytest.mark.parametrize("app", _DRAIN_APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_api_stop_grace_period_covers_the_drain(self, app: str) -> None:
         needed = SHUTDOWN_DRAIN_TIMEOUT_SECONDS + SHUTDOWN_MARGIN_SECONDS
         assert _api_stop_grace_seconds(app) >= needed + UVICORN_GRACEFUL_SHUTDOWN_SECONDS, (
@@ -141,7 +137,7 @@ class TestApiShutdownWindowCoversTheDrain:
             f"set drain_on_shutdown: true in app.yaml and re-render"
         )
 
-    @pytest.mark.parametrize("app", _DRAIN_APPS)
+    @pytest.mark.parametrize("app", _ALL_APPS)
     def test_uvicorn_bounds_in_flight_requests(self, app: str) -> None:
         dockerfile = _read("apps", app, "docker", "backend.Dockerfile")
         assert f'"--timeout-graceful-shutdown", "{UVICORN_GRACEFUL_SHUTDOWN_SECONDS}"' in dockerfile, (

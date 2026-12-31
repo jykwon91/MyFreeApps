@@ -1,7 +1,10 @@
 """Tests for the shared email-template builders."""
+from datetime import datetime, timezone
+
 from platform_shared.services.email_templates import (
     Branding,
     build_password_reset_html,
+    build_totp_disabled_html,
     build_verification_html,
 )
 
@@ -172,3 +175,14 @@ class TestBuildPasswordResetHtml:
             branding=_MBK_BRANDING,
         )
         assert "didn't request" in html
+
+
+class TestBuildTotpDisabledHtml:
+    def test_escapes_the_url_and_brand(self):
+        html = build_totp_disabled_html(
+            disabled_at=datetime(2026, 1, 2, 3, 4, tzinfo=timezone.utc),
+            reset_url="https://example.com/forgot-password?a=<b>",
+            branding=Branding(app_name="A<i>", accent_color="#000000", tagline=""),
+        )
+        assert "<b>" not in html
+        assert "<i>" not in html
