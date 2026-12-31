@@ -88,7 +88,7 @@ backend/app/
   core/                Config, auth, rate limiting, storage
 
 alembic/versions/      DB migrations
-deploy/                Caddyfile, systemd units
+deploy/                MinIO setup and database recovery notes
 frontend/e2e/          Playwright specs
 backend/tests/         pytest suite
 ```
