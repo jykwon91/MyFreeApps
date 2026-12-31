@@ -1,4 +1,5 @@
 import { ENQUEUE_RESULT, OUTBOX_LIMIT, OUTBOX_SYNCING_WAIT_MS } from "@myfoodlog/api-client/constants/outbox";
+import type { FoodLogSent } from "@myfoodlog/api-client/types/outbox/food-log-sent";
 import type { EnqueueResult } from "@myfoodlog/api-client/types/outbox/enqueue-result";
 import type { VisitSubmission } from "@myfoodlog/api-client/types/outbox/visit-submission";
 import { createFoodLogSenders } from "@myfoodlog/api-client/utils/foodLogSenders";
@@ -8,7 +9,7 @@ import type { OutboxRow } from "@platform/core/types/outbox/outbox-row";
 import type { OutboxStore } from "@platform/core/types/outbox/outbox-store";
 import { outboxAccountKey } from "@platform/core/utils/outboxAccountKey";
 import { useOutboxEngine } from "@platform/mobile";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { session } from "../../lib/session";
 import type { AppDispatch } from "../../lib/store";
@@ -26,9 +27,13 @@ import { sendableRows } from "../../utils/sendableRows";
  */
 export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
   const dispatch = useDispatch<AppDispatch>();
-  const { rows, sendingId, isOnline, isWaitingToSync, isStoreUnavailable, ready, exclusive, saveLock, drain, refresh, resume } = useOutboxEngine<unknown>({
+  // Built once: its senders keep the ids of the places and visits they have learned.
+  const [senders] = useState(() => createFoodLogSenders({ dispatch, now: Date.now, photoForm: photoFormFor }));
+  // Once per launch, on the first open: a later reopen (after a failed open) could meet photos in a form that is open now.
+  const hasSwept = useRef(false);
+  const { rows, sendingId, isOnline, isWaitingToSync, isStoreUnavailable, ready, exclusive, saveLock, drain, refresh, resume } = useOutboxEngine<FoodLogSent>({
     openStore,
-    senders: createFoodLogSenders({ dispatch, now: Date.now, photoForm: photoFormFor }),
+    senders,
     accountId: outboxAccount,
     subscribeSession: session.subscribe,
     keepRow: isFoodLogRow,
@@ -36,7 +41,11 @@ export function useOutboxState(openStore: () => Promise<OutboxStore>): Outbox {
     isHeld: () => false,
     // Its photo is on the server: the copy on the phone has done its job.
     onSent: (row) => releasePhotosOf([row]),
-    onStoreOpened: sweepOrphanedPhotos,
+    onStoreOpened: async (store) => {
+      if (hasSwept.current) return;
+      hasSwept.current = true;
+      await sweepOrphanedPhotos(store);
+    },
     syncingWaitMs: OUTBOX_SYNCING_WAIT_MS,
     noun: "visits",
   });

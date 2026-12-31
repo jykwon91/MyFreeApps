@@ -2,6 +2,7 @@ import { OUTBOX_STATUS } from "@platform/core/constants/outbox";
 import { memoryOutboxRows, memoryOutboxStore } from "@platform/core/__tests__/support/memoryOutboxStore";
 import type { NewOutboxRow } from "@platform/core/types/outbox/new-outbox-row";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import * as errorReporter from "../errorReporting/errorReporter";
 import { useOutboxEngine } from "../outbox/useOutboxEngine";
 import type { OutboxEngineOptions } from "../types/OutboxEngineOptions";
 
@@ -63,6 +64,16 @@ describe("useOutboxEngine", () => {
     await waitFor(() => expect(result.current.isWaitingToSync).toBe(true));
   });
 
+  it("does not say waiting to sync for a row that has not been tried yet", async () => {
+    const store = memoryOutboxStore(memoryOutboxRows());
+    await store.add(row("fresh"));
+
+    const { result } = await renderHook(() => useOutboxEngine(options({ openStore: () => Promise.resolve(store) })));
+
+    await waitFor(() => expect(result.current.rows).toHaveLength(1));
+    expect(result.current.isWaitingToSync).toBe(false);
+  });
+
   it("runs the store's housekeeping once, each time it opens, and reports a failure instead of throwing", async () => {
     const onStoreOpened = jest.fn().mockResolvedValue(undefined);
     const { result } = await renderHook(() => useOutboxEngine(options({ onStoreOpened })));
@@ -73,9 +84,12 @@ describe("useOutboxEngine", () => {
 
     expect(onStoreOpened).toHaveBeenCalledTimes(1);
 
-    const failing = jest.fn().mockRejectedValue(new Error("disk"));
-    await renderHook(() => useOutboxEngine(options({ onStoreOpened: failing })));
-    await waitFor(() => expect(failing).toHaveBeenCalled());
+    const reported = jest.spyOn(errorReporter, "reportClientError").mockImplementation(() => undefined);
+    const throwing = jest.fn(() => {
+      throw new Error("disk");
+    });
+    await renderHook(() => useOutboxEngine(options({ onStoreOpened: throwing as unknown as OutboxEngineOptions<string>["onStoreOpened"] })));
+    await waitFor(() => expect(reported).toHaveBeenCalledWith(expect.objectContaining({ description: "Couldn't tidy up the notes kept on this phone" })));
   });
 
   it("marks the store unavailable when it won't open", async () => {

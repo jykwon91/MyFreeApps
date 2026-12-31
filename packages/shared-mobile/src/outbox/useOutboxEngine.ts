@@ -122,9 +122,12 @@ export function useOutboxEngine<S>(options: OutboxEngineOptions<S>): OutboxEngin
         openFailures.current = 0;
         if (isMounted.current) setIsStoreUnavailable(false);
         attach(store);
-        config.onStoreOpened?.(store).catch((error: unknown) => {
-          reportClientError({ description: `Couldn't tidy up the ${config.noun} kept on this phone`, code: errorName(error) });
-        });
+        // Run as a promise so housekeeping that throws at once is reported like one that rejects, and never breaks the open.
+        Promise.resolve()
+          .then(() => config.onStoreOpened?.(store))
+          .catch((error: unknown) => {
+            reportClientError({ description: `Couldn't tidy up the ${config.noun} kept on this phone`, code: errorName(error) });
+          });
         return store;
       },
       (error: unknown) => {
