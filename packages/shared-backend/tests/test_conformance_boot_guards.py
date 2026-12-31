@@ -272,7 +272,7 @@ _ANTHROPIC_REQUIRED = {
     "mygamingassistant": "settings.enable_classifier",
     "myrecipes": "True",
     "myquicklist": "True",
-    "myfoodlog": "False",
+    "myfoodlog": "True",
     "mypizzatracker": "False",
     "scaffold": "False",
 }

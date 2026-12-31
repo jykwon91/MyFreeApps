@@ -26,3 +26,9 @@ reject_control_characters_keeping_line_breaks = _rejecting(
     _BUT_LINE_BREAKS_AND_TAB, "only newlines, carriage returns and tabs are allowed"
 )
 reject_every_control_character = _rejecting(_ANY, "a single line of plain text is expected")
+
+
+def reject_blank(text: str) -> str:
+    if not text.strip():
+        raise ValueError("can't be blank")
+    return text

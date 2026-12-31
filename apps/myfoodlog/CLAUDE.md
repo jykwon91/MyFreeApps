@@ -28,6 +28,8 @@ Before adding any infrastructure feature, open the matching MBK file first.
 | Frontend | React 19, Vite, TypeScript, Tailwind, @platform/ui |
 | Shared infra | `packages/shared-backend/platform_shared`, `packages/shared-frontend/@platform/ui` |
 
+`apps/myfoodlog/api-client` (`@myfoodlog/api-client`, an npm workspace) holds the phone and web code's API types and endpoints: so far the dish extraction (`extractDishes`, its request and response types, the `extractionErrorCodeOf` reader of the failure code).
+
 ## Directory Map
 
 ```
@@ -157,13 +159,14 @@ deleted is `410` with `detail.code = "record_deleted"`: the `client_id` of a rec
 | `POST /places/{id}/merge` | Moves the visits to `into_place_id`, removes the place, keeps a `place_merge` row (id, `client_id` and OpenStreetMap element of the old place) so a delayed write for it lands on the survivor, and a delayed edit or delete of the old id is a 404. Both places are locked `FOR UPDATE` in id order, and a visit create takes `FOR KEY SHARE` on its place first, so a visit saved during a merge ends on the survivor and is never cascaded away |
 | `GET /places/nearby`, `GET /places/search` | OpenStreetMap lookups (Overpass, Nominatim) through the backend: signed-in, capped by the `places` daily bucket, Nominatim spaced so the whole app (2 workers) stays at 1 request/s, a failed lookup refunds its daily unit, coordinates rounded to 3 decimals, no user id sent, generic User-Agent, results mapped to our place shape, nothing saved. Only error codes are logged (the httpx request log is filtered for these hosts) |
 | `POST/GET /visits`, `GET/PATCH/DELETE /visits/{id}` | `GET /visits` returns each visit as a card: the visit plus `place_name`, `dishes` and `media` (signed thumbnail URLs), loaded for the whole page in three queries, so a list needs no request per visit. A visit stores the confirmed place and the times, never the device's position. Setting `would_return` sets the place's list state (true: go_back, false: skip) |
-| `POST/GET /dishes`, `PATCH/DELETE /dishes/{id}` | Dishes of a visit (`source` is `manual` here; `extracted` is for the voice-memo extractor, not built yet) |
+| `POST/GET /dishes`, `PATCH/DELETE /dishes/{id}` | Dishes of a visit (`source` is `manual` here; `extracted` is for the voice-memo extractor's dishes once the owner confirms them) |
+| `POST /visits/extract-dishes` | Reads dishes out of a voice transcript with Claude Haiku (`claude-haiku-5-5`, the shared `ExtractionService`): `{transcript (1-4000 characters, no control characters but line breaks and tabs), place_name?}` in, `{dishes (at most 20: name, reaction loved\|fine\|skip\|null, order_again bool\|null), would_return, notes}` out. The transcript reaches Claude only as a JSON-escaped field of the user message, and the system prompt treats it strictly as data; the reply is cleaned and typed field by field (control and zero-width characters dropped, names and notes cut, an unknown reaction becomes null, an entry that is not a dish is dropped) and refused only when it has no `dishes` list. Nothing is saved: no table holds a transcript or a reply (so `export_coverage` has nothing to add), and the route never touches dishes or visits; the phone confirms suggestions through `POST /dishes`. It is charged to the `extract` daily bucket (committed before the call, given back when the call yields no result) and to a per-user rate limit (20 per 10 minutes). Failures carry a stable `detail.code`: `daily_cap_reached` and `extraction_rate_limited` are `429`; `extraction_unavailable`, `extraction_not_configured` (no key, or Anthropic rejected the key, billing or model id) and `extraction_bad_reply` (not JSON, cut off, wrong shape) are `503`; `transcript_rejected` (Anthropic refused the input) is `422`. Anthropic's `error.type` and status are logged with the code, plus token counts on success; the transcript, the place name and the reply are never logged (the `anthropic` logger is held at WARNING, because the SDK logs request bodies at DEBUG) |
 | `POST/GET /visits/{id}/media`, `DELETE /media/{id}` | Photos: the server decodes and re-encodes (no EXIF, no GPS), writes ~1600 px and ~400 px sizes under `food-log/<user id>/`, row `pending` then `ready`; reads return 15-minute signed URLs. Up to 10 MiB and 50 megapixels (a 48 MP phone photo fits; over that is `413`), one photo processed at a time per process, on a thread |
 | `GET /search?q=&reaction=` | tsvector (`english`, so word forms match) over dish names, visit notes and place names, as a `UNION` of three GIN-backed branches; a hit is a dish with its visit and place, or, for a visit with no dish, the visit alone (`dish_id` null) |
 
 **Daily caps.** `daily_usage_counters` buckets `myfoodlog:user:<id>:places` and `:extract` (`DAILY_PLACES_CAP`,
 `DAILY_EXTRACT_CAP`; review accounts get `REVIEW_USER_DAILY_PLACES_CAP` / `REVIEW_USER_DAILY_EXTRACT_CAP`).
-The `extract` bucket is charged by the extractor, which is not built yet.
+The `extract` bucket is charged by `POST /visits/extract-dishes`.
 
 **Photo sweep.** `media_sweep_service` removes `pending` photo rows older than 24 hours and objects under
 `food-log/` that no row names. Every API process runs it once at boot and then daily (skipped when
@@ -250,6 +253,7 @@ then dispatch the "Seed VPS env files" workflow:
 | `SECRET_KEY` | Yes | JWT signing key -- generate with `openssl rand -hex 32` |
 | `ENCRYPTION_KEY` | Yes | Fernet key for PII -- generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
 | `DATABASE_URL` | Yes | Full async postgres URL |
+| `ANTHROPIC_API_KEY` | Yes (prod) | Claude API key for dish extraction (`sk-ant-api...`); production refuses to boot without it (`anthropic_required=True`) |
 | `TURNSTILE_SECRET_KEY` | Yes (prod) | /forgot-password is behind Turnstile and the boot guard refuses to start in production without it (empty only in dev/test) |
 
 The phone's `TURNSTILE_SITE_KEY` default (`mobile/src/constants/api.ts`) is MyQuickList's widget key for now, so the

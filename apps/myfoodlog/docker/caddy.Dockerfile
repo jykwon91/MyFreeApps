@@ -37,10 +37,12 @@ WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY packages/shared-core/package.json ./packages/shared-core/
 COPY packages/shared-frontend/package.json ./packages/shared-frontend/
+COPY apps/myfoodlog/api-client/package.json ./apps/myfoodlog/api-client/
 COPY apps/myfoodlog/frontend/package.json ./apps/myfoodlog/frontend/
 RUN npm ci --ignore-scripts
 COPY packages/shared-core ./packages/shared-core
 COPY packages/shared-frontend ./packages/shared-frontend
+COPY apps/myfoodlog/api-client ./apps/myfoodlog/api-client
 COPY apps/myfoodlog/frontend ./apps/myfoodlog/frontend
 
 # Frontend build-time public env. Vite inlines anything prefixed with

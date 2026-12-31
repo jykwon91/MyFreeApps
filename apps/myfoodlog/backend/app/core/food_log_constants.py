@@ -10,6 +10,8 @@ PLACE_PROVIDER_REF_MAX_LENGTH: Final = 64
 VISIT_NOTES_MAX_LENGTH: Final = 4_000
 LOCAL_TZ_MAX_LENGTH: Final = 64
 DISH_NAME_MAX_LENGTH: Final = 200
+# A spoken review as text: about 60 seconds of speech is under 1,000 characters, so this is generous.
+TRANSCRIPT_MAX_LENGTH: Final = 4_000
 
 SEARCH_QUERY_MAX_LENGTH: Final = 200
 DEFAULT_PAGE_SIZE: Final = 50
@@ -90,3 +92,6 @@ LOOKUP_ATTEMPTS_PER_USER: Final = 60
 LOOKUP_WINDOW_SECONDS: Final = 600
 UPLOAD_ATTEMPTS_PER_USER: Final = 120
 UPLOAD_WINDOW_SECONDS: Final = 3600
+# Each dish extraction is a Claude call, so it has a budget of its own on top of the daily cap.
+EXTRACT_ATTEMPTS_PER_USER: Final = 20
+EXTRACT_WINDOW_SECONDS: Final = 600

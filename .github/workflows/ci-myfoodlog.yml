@@ -144,8 +144,14 @@ jobs:
         # The build only typechecks src/, and Playwright runs TS unchecked.
         run: npm run typecheck:e2e --workspace=myfoodlog-frontend
 
-      - name: Test frontend
-        run: npm test --workspace=myfoodlog-frontend
+      - name: Check API client
+        # The frontend's tests include the one that proves its store and the client
+        # share a single baseApi.
+        run: |
+          npm run typecheck --workspace=@myfoodlog/api-client
+          npm run lint --workspace=@myfoodlog/api-client
+          npm test --workspace=@myfoodlog/api-client
+          npm test --workspace=myfoodlog-frontend
 
   frontend-layout-e2e:
     name: frontend-layout-e2e / myfoodlog

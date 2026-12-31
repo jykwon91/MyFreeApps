@@ -25,7 +25,7 @@ from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogat
 from platform_shared.core.logging_safety import install_crlf_safe_logging
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 
-from app.api import account, admin, client_errors, dishes, health, media, mobile_auth, places, search, totp, visits
+from app.api import account, admin, client_errors, dish_extraction, dishes, health, media, mobile_auth, places, search, totp, visits
 from app.core.version import GIT_COMMIT
 from app.core.audit import AUDIT_CONFIG
 from app.core.auth import auth_backend, fastapi_users
@@ -108,10 +108,8 @@ lifespan = create_app_lifespan(
     audit_config=AUDIT_CONFIG,
     init_sentry=init_sentry,
     bucket_init=ensure_bucket,
-    # Set True if the app calls Claude (BaseAppSettings already declares
-    # anthropic_api_key; set it in .env.docker): production then refuses to boot
-    # without the key.
-    anthropic_required=False,
+    # The dish extractor calls Claude Haiku: production refuses to boot without ANTHROPIC_API_KEY.
+    anthropic_required=True,
     prune_client_errors=client_errors.prune_on_startup,
     prune_daily_usage=build_daily_usage_prune_hook(unit_of_work_factory=unit_of_work),
     on_startup=_on_startup_hook,
@@ -226,6 +224,7 @@ app.include_router(client_errors.router)
 
 # The food log: every route needs the signed-in user.
 app.include_router(places.router)
+app.include_router(dish_extraction.router)
 app.include_router(visits.router)
 app.include_router(dishes.router)
 app.include_router(media.router)
