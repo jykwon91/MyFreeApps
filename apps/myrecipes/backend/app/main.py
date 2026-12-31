@@ -90,6 +90,7 @@ app = FastAPI(
     title="MyRecipes API",
     lifespan=lifespan,
     root_path=settings.backend_root_path,
+    redirect_slashes=False,
     **docs_kwargs(settings.environment),
 )
 
