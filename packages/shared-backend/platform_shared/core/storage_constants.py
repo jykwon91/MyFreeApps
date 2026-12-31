@@ -29,6 +29,11 @@ STORAGE_RETRY_STATUS_CODES: Final = (500, 502, 503, 504)
 # S3 error codes that mean the object isn't there.
 STORAGE_MISSING_OBJECT_CODES: Final = frozenset({"NoSuchKey", "NoSuchObject"})
 
+# S3 error code for creating a bucket this account already owns: the answer a
+# second process gets when two create the same bucket at once.
+# ``BucketAlreadyExists`` is someone else's bucket and stays an error.
+STORAGE_BUCKET_OWNED_CODE: Final = "BucketAlreadyOwnedByYou"
+
 # Pooled connections per host, as minio-py's default.
 STORAGE_POOL_MAXSIZE: Final = 10
 
