@@ -6,12 +6,12 @@ import { useSecondFactorCode } from "../hooks/useSecondFactorCode";
 import { useTheme } from "../theme/useTheme";
 import type { TwoStepTurnOffSheetProps } from "../types/TwoStepTurnOffSheetProps";
 import Banner from "./Banner";
-import FormField from "./FormField";
 import KeyboardAwareScroll from "./KeyboardAwareScroll";
 import LoadingButton from "./LoadingButton";
+import SecondFactorCodeField from "./SecondFactorCodeField";
 import SheetModal from "./SheetModal";
 
-export default function TwoStepTurnOffSheet({ onClose, onSettled }: TwoStepTurnOffSheetProps) {
+export default function TwoStepTurnOffSheet({ offersRecoveryCode, onClose, onSettled }: TwoStepTurnOffSheetProps) {
   const { colors, spacing, fontSize } = useTheme();
   const secondFactor = useSecondFactorCode();
   const [codeError, setCodeError] = useState<string | undefined>();
@@ -31,7 +31,7 @@ export default function TwoStepTurnOffSheet({ onClose, onSettled }: TwoStepTurnO
     switch (result) {
       case "wrong_code":
         secondFactor.clear();
-        setCodeError(MESSAGES.wrongTurnOffCode);
+        setCodeError(secondFactor.usesRecoveryCode ? MESSAGES.wrongTurnOffRecoveryCode : MESSAGES.wrongTurnOffCode);
         return;
       case "rate_limited":
         secondFactor.clear();
@@ -46,19 +46,16 @@ export default function TwoStepTurnOffSheet({ onClose, onSettled }: TwoStepTurnO
     <SheetModal isOpen onRequestClose={close}>
       <KeyboardAwareScroll contentContainerStyle={{ gap: spacing.md, padding: spacing.lg }} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: fontSize.lg, fontWeight: "600" }}>
-          {MESSAGES.turnOffCodeHeading}
+          {offersRecoveryCode ? MESSAGES.turnOffCodeHeading : MESSAGES.turnOffAppCodeHeading}
         </Text>
         {failure ? <Banner message={failure} /> : null}
-        <FormField
-          autoComplete="one-time-code"
+        <SecondFactorCodeField
           autoFocus
           editable={!isTurningOff}
           error={codeError}
-          keyboardType="number-pad"
-          label={MESSAGES.turnOffCodeLabel}
-          onChangeText={secondFactor.change}
-          textContentType="oneTimeCode"
-          value={secondFactor.code}
+          offersRecoveryCode={offersRecoveryCode}
+          onToggle={() => setCodeError(undefined)}
+          secondFactor={secondFactor}
         />
         <LoadingButton
           disabled={!secondFactor.isComplete}
@@ -72,7 +69,9 @@ export default function TwoStepTurnOffSheet({ onClose, onSettled }: TwoStepTurnO
         <LoadingButton disabled={isTurningOff} onPress={close} variant="ghost">
           {MESSAGES.cancel}
         </LoadingButton>
-        <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MESSAGES.turnOffNote}</Text>
+        {offersRecoveryCode ? (
+          <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MESSAGES.turnOffNote}</Text>
+        ) : null}
       </KeyboardAwareScroll>
     </SheetModal>
   );

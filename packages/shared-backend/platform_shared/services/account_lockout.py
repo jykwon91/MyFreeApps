@@ -131,9 +131,9 @@ def lock_duration_for(
     The schedule is keyed off ``failed_count - threshold``: at the
     threshold itself the first entry applies, the next failure picks
     the second entry, and so on. Counts above the schedule length clamp
-    to the last entry (which is 24h by default — caps the worst-case
-    lockout duration so an attacker tying up an account forever cannot
-    DoS the legitimate user indefinitely).
+    to the last entry (24h by default). That caps one lock, not how long an
+    account can be kept locked: someone who keeps guessing can lock it again
+    once a lock expires, and so keep the owner out.
 
     A ``failed_count`` BELOW the threshold raises ``ValueError`` —
     callers must check the threshold first; they should not be asking

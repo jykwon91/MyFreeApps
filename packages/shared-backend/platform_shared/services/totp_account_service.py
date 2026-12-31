@@ -131,8 +131,9 @@ class TotpAccountService:
     async def disable_totp(
         self, user_id: uuid.UUID, code: str, *, checked_user: Any, keep_session_id: uuid.UUID | None = None,
     ) -> datetime | None:
-        """Turn 2FA off if ``code`` is right and the account isn't locked. Returns the
-        session cutoff it set, or None if it refused.
+        """Turn 2FA off if ``code``, from the authenticator or a recovery code, is right
+        and the account isn't locked. Returns the session cutoff it set, or None if it
+        refused.
 
         Ends every session but ``keep_session_id``, and raises ``SessionEndedError`` if
         the caller's own has ended, as :meth:`confirm_totp` does. The
@@ -147,7 +148,7 @@ class TotpAccountService:
                 raise SessionEndedError
             if account_is_locked(user, now=datetime.now(tz=timezone.utc)):
                 return None
-            if not self._spend_time_code(user, code):
+            if not (self._spend_time_code(user, code) or self._spend_recovery_code(user, code)):
                 return None
             user.totp_enabled = False
             user.totp_secret = None

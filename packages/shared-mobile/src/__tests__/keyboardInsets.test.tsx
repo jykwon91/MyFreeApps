@@ -53,7 +53,7 @@ describe("keyboard insets", () => {
   it("the turn-off sheet lets its scroll view track the keyboard", async () => {
     await render(
       <ToastProvider bottomOffset={0}>
-        <TwoStepTurnOffSheet onClose={jest.fn()} onSettled={jest.fn()} />
+        <TwoStepTurnOffSheet offersRecoveryCode onClose={jest.fn()} onSettled={jest.fn()} />
       </ToastProvider>,
     );
     expectsScrollViewToTrackKeyboard();

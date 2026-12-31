@@ -87,12 +87,12 @@ export const TWO_STEP_MESSAGES = {
   cancel: "Cancel",
   confirmTurnOff: "Turn off",
   turningOff: "Turning off…",
-  turnOffCodeHeading: "Enter a code from your authenticator app.",
-  turnOffCodeLabel: "6-digit code",
-  turnOffNote:
-    "Lost your authenticator app? A recovery code still signs you in, but turning this off needs a code from the app.",
+  turnOffCodeHeading: "Enter a code from your authenticator app, or a recovery code.",
+  turnOffAppCodeHeading: "Enter a code from your authenticator app.",
+  turnOffNote: "Lost your authenticator app? A recovery code turns this off too.",
   turnedOff: "Two-step sign-in is off.",
   alreadyOff: "Two-step sign-in was already off.",
   wrongTurnOffCode: "That code didn't work. Each code works once, so wait for the next one.",
+  wrongTurnOffRecoveryCode: "That recovery code didn't work. Each one works once, so try another.",
   turnOffUnsure: "I'm not sure that worked. Pull down to refresh and check.",
 } as const;

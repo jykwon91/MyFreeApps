@@ -8,6 +8,7 @@ Needs Postgres, because SQLite drops the timezone a lockout is compared with: se
 ``MBK_TEST_POSTGRES_URL`` to an asyncpg URL of a database migrated with
 ``alembic upgrade head``. Skipped otherwise. Rows are committed, so they are deleted again.
 """
+import hashlib
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import datetime, timedelta, timezone
@@ -182,3 +183,30 @@ async def test_without_2fa_a_reset_lifts_the_lockout(
     response = await client.post(route, json={"email": user.email, "password": _NEW_PASSWORD})
     assert response.status_code == 200, response.text
     assert response.json()["access_token"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("route", _ROUTES)
+async def test_after_a_reset_a_lost_authenticator_can_be_replaced(
+    client: AsyncClient, db: AsyncSession, route: str,
+) -> None:
+    user, codes = await _user_with_lost_phone(db)
+    await _reset_password(client, db, user)
+    signed_in = await client.post(
+        route, json={"email": user.email, "password": _NEW_PASSWORD, "totp_code": codes[0]},
+    )
+    assert signed_in.status_code == 200, signed_in.text
+    headers = {"Authorization": f"Bearer {signed_in.json()['access_token']}"}
+
+    off = await client.post("/auth/totp/disable", json={"code": codes[1]}, headers=headers)
+
+    assert off.status_code == 200, off.text
+    headers = {"Authorization": f"Bearer {off.json()['access_token']}"}
+    setup = await client.post("/auth/totp/setup", json={"password": _NEW_PASSWORD}, headers=headers)
+    assert setup.status_code == 200, setup.text
+    code = pyotp.TOTP(setup.json()["secret"], digest=hashlib.sha256).now()
+    on = await client.post("/auth/totp/verify", json={"code": code}, headers=headers)
+    assert on.status_code == 200, on.text
+    assert set(on.json()["recovery_codes"]).isdisjoint(codes)
+    await db.refresh(user)
+    assert user.totp_enabled

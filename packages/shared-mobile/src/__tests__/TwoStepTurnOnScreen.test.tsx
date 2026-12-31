@@ -199,7 +199,11 @@ describe("a lost answer", () => {
     await openAddStep();
     await sendCode({ outcome: "already_on" });
     await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.startOver }));
-    await fireEvent.changeText(screen.getByLabelText(MESSAGES.turnOffCodeLabel), "654321");
+    // Someone here never got recovery codes, so the sheet doesn't ask for one.
+    expect(screen.getByText(MESSAGES.turnOffAppCodeHeading)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Use a recovery code instead" })).toBeNull();
+    expect(screen.queryByText(MESSAGES.turnOffNote)).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText("Authentication code"), "654321");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.confirmTurnOff }));
     expect(await screen.findByLabelText(MESSAGES.password)).toBeTruthy();
   });
