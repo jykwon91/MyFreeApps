@@ -78,6 +78,12 @@ Boolean flags (optional, all default false/disabled when absent):
                                  expo-updates, ``runtimeVersion`` policy fingerprint,
                                  ``updates.url`` and the eas.json channels
                                  (test_conformance_mobile_release.py::TestMobileReleaseConfigured).
+  automated_mobile_update bool   True (default) to publish an update on its own after each
+                                 main commit that passed the app's mobile CI (workflow_run
+                                 trigger). False renders mobile-update-<slug>.yml with only
+                                 the manual trigger: use it until the first store build
+                                 exists, since the fingerprint gate refuses every automatic
+                                 run before then. Only with ``mobile_release: true``.
 
 Permissions-Policy (optional):
   permissions_policy_self  list[str]   Features to allow for the app's own origin.
@@ -331,6 +337,16 @@ def has_mobile_release(config: dict[str, Any]) -> bool:
     return enabled
 
 
+def has_automated_mobile_update(config: dict[str, Any]) -> bool:
+    """Read ``automated_mobile_update``: true when absent; false needs ``mobile_release: true``."""
+    enabled = config.get("automated_mobile_update", True)
+    if not isinstance(enabled, bool):
+        raise ValueError(f"automated_mobile_update must be true/false, got {enabled!r}")
+    if "automated_mobile_update" in config and not has_mobile_release(config):
+        raise ValueError("automated_mobile_update is only for an app with mobile_release: true")
+    return enabled
+
+
 def _load_app_config(repo_root: Path, app_slug: str) -> dict[str, Any]:
     path = repo_root / "apps" / app_slug / "app.yaml"
     if not path.exists():
@@ -399,6 +415,7 @@ def render_app(repo_root: Path, app_slug: str, *, write: bool) -> dict[str, tupl
     # Apps that mount the shared ``POST /errors`` get its own body cap at the edge.
     ctx["has_client_errors"] = (repo_root / "apps" / app_slug / "backend" / "app" / "api" / "client_errors.py").is_file()
     ctx["client_errors_body_max_size"] = CLIENT_ERROR_BODY_MAX_SIZE
+    ctx["automated_mobile_update"] = has_automated_mobile_update(ctx)
 
     env = Environment(
         loader=FileSystemLoader(str(repo_root / "infra" / "templates")),

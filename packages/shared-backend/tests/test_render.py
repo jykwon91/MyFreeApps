@@ -20,6 +20,7 @@ from platform_shared.infra.render import (
     _build_permissions_policy,
     _list_apps,
     _load_app_config,
+    has_automated_mobile_update,
     has_mobile_release,
     has_phone_sign_in,
     has_rendered_ci,
@@ -279,6 +280,41 @@ class TestMobileRelease:
         assert update["env"]["RELEASE_WORKFLOW"] == release["name"] == "Release MyQuickList app"
         assert set(release[True]) == {"workflow_dispatch"}
         assert release[True]["workflow_dispatch"]["inputs"]["android"]["default"] is False
+
+    @pytest.mark.parametrize(
+        ("config", "expected"),
+        [({}, True), ({"mobile": True, "mobile_release": True}, True),
+         ({"mobile": True, "mobile_release": True, "automated_mobile_update": False}, False)],
+    )
+    def test_reads_the_automatic_update_flag(self, config: dict[str, object], expected: bool) -> None:
+        assert has_automated_mobile_update(config) is expected
+
+    def test_the_automatic_update_flag_must_be_a_bool(self) -> None:
+        with pytest.raises(ValueError, match="automated_mobile_update must be true/false"):
+            has_automated_mobile_update({"mobile": True, "mobile_release": True, "automated_mobile_update": "no"})
+
+    def test_the_automatic_update_flag_needs_mobile_release(self) -> None:
+        with pytest.raises(ValueError, match="only for an app with mobile_release: true"):
+            has_automated_mobile_update({"mobile": True, "automated_mobile_update": False})
+
+    def test_the_default_renders_the_checked_in_workflow_byte_for_byte(self) -> None:
+        """The flag changes nothing for an app that doesn't set it: MyQuickList's workflow is exactly what is committed."""
+        rendered, committed = render_app(_REAL_ROOT, "myquicklist", write=False)[self._UPDATE]
+        assert "automated_mobile_update" not in (_REAL_ROOT / "apps" / "myquicklist" / "app.yaml").read_text("utf-8")
+        assert rendered == committed == (_REAL_ROOT / self._UPDATE).read_text("utf-8")
+
+    def test_false_leaves_only_the_manual_trigger_and_changes_nothing_else(self, ci_repo: Path) -> None:
+        automatic = render_app(ci_repo, "myquicklist", write=False)[self._UPDATE][0]
+        app_yaml = ci_repo / "apps" / "myquicklist" / "app.yaml"
+        app_yaml.write_text(app_yaml.read_text("utf-8") + "automated_mobile_update: false\n", "utf-8")
+        manual = render_app(ci_repo, "myquicklist", write=False)[self._UPDATE][0]
+        parsed = yaml.safe_load(manual)
+        assert set(parsed[True]) == {"workflow_dispatch"}
+        # Everything but the trigger block (and its comment) is the same: gate, environment, steps.
+        assert yaml.safe_load(automatic)["jobs"] == parsed["jobs"]
+        assert {key: value for key, value in yaml.safe_load(automatic).items() if key != True} == {
+            key: value for key, value in parsed.items() if key != True
+        }
 
     def test_an_app_without_the_flag_renders_neither(self, ci_repo: Path) -> None:
         app_yaml = ci_repo / "apps" / "myquicklist" / "app.yaml"

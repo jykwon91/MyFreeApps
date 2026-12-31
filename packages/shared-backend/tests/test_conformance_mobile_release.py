@@ -52,6 +52,13 @@ _UPDATE_IF = (
     "(github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && "
     "github.event.workflow_run.head_branch == 'main')"
 )
+
+
+def _updates_on_its_own(app: str) -> bool:
+    """False when app.yaml sets `automated_mobile_update: false` (no first store build yet)."""
+    return yaml.safe_load(_read("apps", app, "app.yaml")).get("automated_mobile_update", True)
+
+
 _UNLOCKED_INSTALL = re.compile(r"npx\s+(--yes|-y)\b|npx\s+eas-cli|npm\s+(install|i)\s+(-g|--global)|eas-cli@")
 
 
@@ -115,11 +122,17 @@ class TestReleaseWorkflows:
         assert steps[published]["env"]["EXPECTED_RUNTIMES"] == "${{ steps.runtime.outputs.runtimes }}"
         assert "--channel production" in runs[publish] and "--json" in runs[publish]
 
-    @pytest.mark.parametrize("app", _RELEASE_APPS)
+    @pytest.mark.parametrize("app", [app for app in _RELEASE_APPS if _updates_on_its_own(app)])
     def test_the_update_follows_mobile_ci_on_main(self, app: str) -> None:
         workflow = yaml.safe_load(_read(".github", "workflows", f"mobile-update-{app}.yml"))
         ci_name = yaml.safe_load(_read(".github", "workflows", f"ci-mobile-{app}.yml"))["name"]
         assert workflow[True]["workflow_run"] == {"workflows": [ci_name], "types": ["completed"], "branches": ["main"]}
+
+    @pytest.mark.parametrize("app", [app for app in _RELEASE_APPS if not _updates_on_its_own(app)])
+    def test_an_app_set_to_manual_updates_has_no_automatic_trigger(self, app: str) -> None:
+        """`automated_mobile_update: false`: until the first store build exists, only a manual run (or the release's follow-up)."""
+        workflow = yaml.safe_load(_read(".github", "workflows", f"mobile-update-{app}.yml"))
+        assert set(workflow[True]) == {"workflow_dispatch"}
 
     @pytest.mark.parametrize("workflow", ["mobile-update", "mobile-release"])
     @pytest.mark.parametrize("app", _RELEASE_APPS)
