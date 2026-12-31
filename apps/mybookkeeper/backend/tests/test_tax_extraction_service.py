@@ -1,3 +1,4 @@
+import logging
 import uuid
 from contextlib import asynccontextmanager
 from decimal import Decimal
@@ -299,6 +300,40 @@ class TestProcessTaxDocument:
         )
 
         assert second.id == first.id
+
+    @pytest.mark.asyncio
+    async def test_dedup_skip_does_not_log_the_issuer_ein(
+        self,
+        db: AsyncSession,
+        test_user: User,
+        test_org: Organization,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """A tax id is PII: the skip log names the instance id, never the EIN."""
+        doc_id = uuid.uuid4()
+        ein = "12-3456789"
+        form_data = {
+            "issuer_name": "Acme Corp",
+            "issuer_ein": ein,
+            "tax_year": 2025,
+            "fields": {"box_1": 75000.00},
+        }
+        first = await process_tax_document(
+            db, organization_id=test_org.id, document_id=doc_id,
+            extraction_id=uuid.uuid4(), document_type="w2", tax_form_data=form_data,
+        )
+
+        with caplog.at_level(logging.DEBUG):
+            await process_tax_document(
+                db, organization_id=test_org.id, document_id=doc_id,
+                extraction_id=uuid.uuid4(), document_type="w2", tax_form_data=form_data,
+            )
+
+        skip_logs = [r.getMessage() for r in caplog.records if "duplicate" in r.getMessage()]
+        assert len(skip_logs) == 1
+        assert str(first.id) in skip_logs[0]
+        assert ein not in caplog.text
+        assert "123456789" not in caplog.text
 
     @pytest.mark.asyncio
     async def test_different_ein_creates_separate_instances(

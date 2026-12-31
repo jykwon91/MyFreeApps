@@ -64,8 +64,8 @@ async def process_tax_document(
     )
     if existing:
         logger.info(
-            "Skipping duplicate %s instance for EIN=%s (existing id=%s)",
-            document_type, issuer_ein, existing.id,
+            "Skipping duplicate %s instance (existing id=%s)",
+            document_type, existing.id,
         )
         return existing
 
