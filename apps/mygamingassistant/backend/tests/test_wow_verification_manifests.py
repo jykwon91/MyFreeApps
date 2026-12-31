@@ -65,3 +65,34 @@ def test_every_generated_file_is_checked_or_says_why_not() -> None:
 def test_no_reason_is_left_for_a_file_that_is_gone() -> None:
     used = {_listed(p) for p in _generated_files() if p not in _checked_files()}
     assert sorted(set(NOT_CHECKED) - used) == []
+
+
+# Rows of items.json built before the armor fix, from a newer game cache than the one the fix was regenerated
+# with: their armor still includes QualityModifier (106 equal the API's armor once it is taken off, 16 carry
+# a priced extra-armor line instead). The next Forever refresh, run with the current game cache, rebuilds
+# them; this set must then be emptied.
+PENDING_ARMOR_REFRESH = frozenset({
+    272498, 272499, 272500, 272501, 272504, 272505, 272506, 272507, 272508, 272510, 272513, 272514, 272515,
+    272516, 272517, 272519, 272520, 272523, 272525, 272526, 272527, 272528, 272529, 272530, 272531, 272532,
+    272533, 272534, 272536, 272539, 272554, 272558, 272559, 272560, 272561, 272570, 272572, 272574, 272575,
+    272576, 272577, 272746, 272749, 272750, 272751, 272752, 272753, 272755, 272757, 272758, 272759, 272760,
+    272761, 272762, 272763, 272764, 272765, 272766, 272768, 272771, 272772, 272774, 272775, 272776, 272777,
+    272786, 272787, 272788, 272792, 272793, 272802, 272803, 272804, 272805, 272807, 272818, 272819, 272820,
+    272821, 272823, 272824, 273337, 273345, 273391, 273392, 273393, 273394, 273395, 273396, 273399, 273400,
+    273401, 273402, 273403, 273404, 273405, 273406, 273407, 273408, 273410, 273411, 273413, 273414, 273415,
+    273416, 273418, 273419, 273421, 273422, 273423, 273424, 273426, 273427, 273429, 273431, 273433, 273434,
+    273435, 273436, 274184, 274199, 274207,
+})
+
+
+def test_armor_differences_are_only_the_rows_awaiting_a_refresh() -> None:
+    """Armor the site shows must equal the API's (``formula.armor_value`` is checked against it item by item in
+    ``test_wow_armor_formula_vs_api.py``). The only armor differences left are rows that predate the formula
+    fix; they stay flagged here until a refresh rebuilds them, and this list must then shrink to nothing."""
+    manifest = read_manifest(WOW_DATA_DIR, "items")
+    assert manifest is not None
+    differing = {int(item_id) for item_id, fields in manifest["differs"].items() if "armor" in fields}
+    assert differing == PENDING_ARMOR_REFRESH, (
+        f"armor differs for {sorted(differing - PENDING_ARMOR_REFRESH)} beyond the pending list; "
+        f"pending ids now matching the API: {sorted(PENDING_ARMOR_REFRESH - differing)}"
+    )

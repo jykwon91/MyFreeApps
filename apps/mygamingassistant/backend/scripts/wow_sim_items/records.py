@@ -19,10 +19,9 @@ from scripts.wow_items.client_ids import (
 from scripts.wow_items.formula import (
     BudgetTables,
     armor_value,
+    bonus_armor,
     damage_table,
     is_wand,
-    round_half_up,
-    stat_budget,
     stat_lines,
     stat_values,
     weapon_damage,
@@ -107,18 +106,9 @@ def build_record(
             missing.append(f"Client stat {stat_id} (+{amount}) has no engine stat.")
 
     armor = armor_value(dict(sparse), dict(item), context.budget)
-    bonus_percent = sum(p for stat_id, p in stat_lines(dict(sparse)) if stat_id == BONUS_ARMOR_STAT_ID)
-    modifier = as_int(sparse.get("QualityModifier"))
-    if bonus_percent and modifier:
-        armor = armor or modifier
-    elif bonus_percent:
-        # With no QualityModifier the total doesn't hold the bonus armor: the captured items with
-        # this shape show exactly this much more than the armor tables give.
-        budget = stat_budget(dict(sparse), context.budget)
-        if budget is None:
-            missing.append("The client has no stat budget for this item, so its bonus armor is unknown.")
-        else:
-            armor = (armor or 0) + round_half_up(budget * bonus_percent / 10000)
+    has_bonus_armor = any(stat_id == BONUS_ARMOR_STAT_ID for stat_id, _ in stat_lines(dict(sparse)))
+    if bonus_armor(dict(sparse), context.budget) is None:
+        missing.append("The client has no stat budget for this item, so its bonus armor is unknown.")
 
     is_shield = as_int(item["ClassID"]) == ITEM_CLASS_ARMOR and as_int(item["SubclassID"]) == ARMOR_SUBCLASS_SHIELD
     if is_shield:
@@ -146,7 +136,7 @@ def build_record(
         missing.append("Its stats come from a random suffix, which the item list doesn't hold.")
     elif (
         quality >= UNCOMMON and item_id not in context.classic_ids and not set_id
-        and not (values or effects or bonus_percent)
+        and not (values or effects or has_bonus_armor)
     ):
         missing.append("A new Forever item with no stats or effects: probably a random suffix.")
 
