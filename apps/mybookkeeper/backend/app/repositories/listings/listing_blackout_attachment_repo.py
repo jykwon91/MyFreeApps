@@ -11,6 +11,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.listings.listing_blackout import ListingBlackout
 from app.models.listings.listing_blackout_attachment import ListingBlackoutAttachment
 
 
@@ -51,6 +52,15 @@ async def list_by_blackout(
         .order_by(ListingBlackoutAttachment.uploaded_at.asc())
     )
     return list(result.scalars().all())
+
+
+async def list_storage_keys(db: AsyncSession, listing_id: uuid.UUID, source: str) -> set[str]:
+    """Stored files attached to this channel's bookings on a listing."""
+    return set((await db.scalars(
+        select(ListingBlackoutAttachment.storage_key)
+        .join(ListingBlackout, ListingBlackoutAttachment.listing_blackout_id == ListingBlackout.id)
+        .where(ListingBlackout.listing_id == listing_id, ListingBlackout.source == source),
+    )).all())
 
 
 async def get_by_id(

@@ -35,6 +35,7 @@ from platform_shared.core.capped_fetch import fetch_capped
 from platform_shared.core.capped_fetch_error import CappedFetchError
 from platform_shared.core.storable_exception_text import storable_exception_text
 from platform_shared.core.url_safety import UnsafeURLError
+from platform_shared.services.storage.stored_object_cleanup import delete_stored_files
 
 from app.core.config import settings
 from app.core.ical_feed_constants import (
@@ -43,10 +44,12 @@ from app.core.ical_feed_constants import (
     ICAL_FEED_PHASE_TIMEOUT_SECONDS,
     ICAL_FEED_TOTAL_TIMEOUT_SECONDS,
 )
+from app.core.storage import get_storage
 from app.core.url_redaction import redact_url, redact_urls_in_text
 from app.db.session import unit_of_work
 from app.models.listings.channel_listing import ChannelListing
 from app.repositories import channel_listing_repo, listing_blackout_repo
+from app.repositories.listings import listing_blackout_attachment_repo
 from app.services.listings.channel_import_failure_message import import_failure_message
 from app.services.listings.ical_parser import parse_ical_blackouts
 
@@ -195,6 +198,9 @@ async def poll_one(
                 feed_uids=seen_uids,
             )
 
+        files_before = await listing_blackout_attachment_repo.list_storage_keys(
+            db, channel_listing.listing_id, channel_listing.channel_id,
+        )
         # UIDs that disappeared from the feed are cancellations — drop them,
         # unless the stay is over: channels stop listing those.
         await listing_blackout_repo.delete_missing_uids(
@@ -204,6 +210,9 @@ async def poll_one(
             keep_uids=seen_uids,
             ending_after=datetime.now(timezone.utc).date(),
         )
+        files_after = await listing_blackout_attachment_repo.list_storage_keys(
+            db, channel_listing.listing_id, channel_listing.channel_id,
+        )
 
         await channel_listing_repo.mark_imported(
             db,
@@ -211,6 +220,9 @@ async def poll_one(
             last_imported_at=datetime.now(timezone.utc),
             last_import_error=None,
         )
+    removed_files = sorted(files_before - files_after)
+    if removed_files:
+        await delete_stored_files(get_storage(), removed_files)
 
 
 async def poll_all() -> int:

@@ -2,16 +2,20 @@ import logging
 import uuid
 from decimal import Decimal
 
+from platform_shared.services.storage.stored_object_cleanup import delete_stored_files
+
 from app.core.context import RequestContext
 from app.core.depreciation_input_constants import (
     DEPRECIATION_INPUT_FIELDS,
     LAND_VALUE_NEEDS_PRICE,
     LAND_VALUE_OVER_PRICE,
 )
+from app.core.storage import get_storage
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.properties.property import Property, PropertyType, reconcile_type
 from app.models.properties.property_classification import PropertyClassification
 from app.repositories import activity_repo, property_repo, tax_return_repo
+from app.repositories.properties import property_files_repo
 from app.repositories.transactions import property_transaction_repo
 from app.services.properties.property_has_tax_records_error import PropertyHasTaxRecordsError
 from app.services.tax import property_tax_figures
@@ -164,7 +168,10 @@ async def delete_property(
         figures = await property_tax_figures.find_tax_form_figures(db, prop)
         if figures:
             raise PropertyHasTaxRecordsError(0, figures.recompute_clears)
+        storage_keys = await property_files_repo.list_storage_keys(db, property_id)
         await property_repo.delete(db, prop)
         # Its rent and costs no longer have a rental to be reported under.
         await tax_return_repo.flag_unfiled_for_recompute(db, ctx.organization_id)
-        return True
+    if storage_keys:
+        await delete_stored_files(get_storage(), storage_keys)
+    return True
