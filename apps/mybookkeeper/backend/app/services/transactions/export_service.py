@@ -12,6 +12,7 @@ from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, 
 from reportlab.lib.styles import getSampleStyleSheet
 
 from app.core.context import RequestContext
+from app.core.spreadsheet_text import as_cell_text
 from app.core.tags import NON_DEDUCTIBLE_TAGS
 from app.core.tax_constants import SCHEDULE_E_EXPORT_LABELS
 from app.db.session import AsyncSessionLocal
@@ -47,13 +48,13 @@ async def export_transactions_csv(
         prop_name = transaction_property_label(txn, prop_names)
         writer.writerow([
             str(txn.transaction_date),
-            txn.vendor or "",
-            txn.description or "",
+            as_cell_text(txn.vendor or ""),
+            as_cell_text(txn.description or ""),
             f"{txn.amount:.2f}",
             txn.transaction_type,
             txn.category,
-            prop_name,
-            txn.payment_method or "",
+            as_cell_text(prop_name),
+            as_cell_text(txn.payment_method or ""),
             txn.status,
             "Yes" if txn.tax_relevant else "No",
             SCHEDULE_E_EXPORT_LABELS.get(txn.schedule_e_line or "", ""),
