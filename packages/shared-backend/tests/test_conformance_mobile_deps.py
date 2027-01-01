@@ -133,7 +133,7 @@ class TestReactVersionAlignment:
 
 
 class TestOptionalMobilePeersStayOffTheBarrel:
-    """An optional peer of @platform/mobile (react-native-webview) is a native module that
+    """An optional peer of @platform/mobile (react-native-webview, expo-sqlite) is a native module that
     breaks an app at launch when imported without it. So only a separate entry, such as
     @platform/mobile/captcha, may import it, never anything the main entry reaches; and an
     app that imports such an entry has to list the peer itself."""
@@ -144,6 +144,7 @@ class TestOptionalMobilePeersStayOffTheBarrel:
     _ENTRIES = {
         "@platform/mobile/captcha": ("captcha.ts", "react-native-webview"),
         "@platform/mobile/documentPicker": ("documentPicker.ts", "expo-document-picker"),
+        "@platform/mobile/outbox": ("outbox.ts", "expo-sqlite"),
     }
 
     def _resolve(self, importer: Path, spec: str) -> Path | None:

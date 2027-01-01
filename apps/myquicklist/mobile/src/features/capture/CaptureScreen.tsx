@@ -99,7 +99,7 @@ export default function CaptureScreen() {
   // The chips need the lists: until they load (or if they don't) the rows wait.
   const loaded = listsQuery.data === undefined ? undefined : recentQuery.data?.items;
   const unsortedId = lists.find((list) => list.is_system)?.id ?? "";
-  const waiting = useMemo(() => outbox.entries.map((entry) => outboxRowEntry(entry, unsortedId)), [outbox.entries, unsortedId]);
+  const waiting = useMemo(() => outbox.entries.flatMap((row) => outboxRowEntry(row, unsortedId) ?? []), [outbox.entries, unsortedId]);
   // Notes on the phone come from the phone, not the server: they show whether or not the server's notes and lists loaded.
   const shown = useMemo(() => {
     const rows = withOutboxRows(loaded ?? NO_ENTRIES, waiting).filter((entry) => !isHiddenEntry(entry, hiddenIds));

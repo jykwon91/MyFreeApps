@@ -173,13 +173,21 @@ rolls over the sweep sorts it. Deleting the account (any route) deletes the coun
 
 ## Phone outbox (offline saving)
 
-On the phone, Save writes the note to a SQLite outbox (`mobile/src/features/outbox/outboxDb.ts`, the only
-module with SQL) before anything is sent; `drainOutbox.ts` sends one note at a time, oldest first, always
-with the note's own `client_id` and `captured_at`, so the server dedupes a resend. Sent: the row goes. No
+On the phone, Save writes the note to a SQLite outbox before anything is sent. The outbox is shared code:
+the store (the only module with SQL, and the version 1 to 2 migration) is `openOutboxStore` in
+`@platform/mobile/outbox`, and the drainer, backoff and row types are in `@platform/core`
+(`outbox/createOutboxDrainer`, `types/outbox/*`). This app registers one row kind, `entry` (payload
+`{ text }`, see `api-client/src/utils/entryOutbox.ts`), whose sender is `features/outbox/sendCapture.ts`;
+`outboxDb.ts` opens the store with `legacyTextKind: "entry"`. The drainer sends one row at a time, oldest
+first, always with the note's own `client_id` and `captured_at`, so the server dedupes a resend, and holds
+back a row whose `depends_on` row is still in the outbox (none of this app's rows has one yet). Sent: the row goes. No
 answer, 5xx, 408, 429: exponential backoff (2 s doubling to 5 min, jittered, at least Retry-After); a
 reconnect sends at once. 401 with the sign-in over: pause until the next sign-in or the app's return to the
 foreground (a 401 the sign-in couldn't be renewed for, server unreachable, reads as no answer and backs off). Any other 4xx: the row
 is marked `failed` and only the owner's Try again sends it again. The cap is `OUTBOX_LIMIT` (500).
+The first launch of a build with the shared outbox migrates the phone's version 1 database (a `text` column) to
+version 2 in one transaction, keeping every row, state, attempt count and wait; the app build cannot be
+rolled back across it (an older build can no longer queue or read notes, though no row is lost).
 Edits (move, tick, tag) are never queued; a note still on the phone can only be deleted.
 
 **Privacy:** the outbox is the note text, unencrypted, in the app's private storage on the phone,
@@ -268,6 +276,11 @@ there is none), or `$EAS update:republish --group <good-group-id>` to republish 
 group. Group ids come from `$EAS update:list --branch production`. Then revert the bad PR right away:
 otherwise the next mobile CI run on main publishes the bad commit again. A bad binary can't be pulled
 from installed phones: expire it in TestFlight and release a fixed one.
+
+**Never roll back across the outbox migration** (the update that moved the phone outbox to `@platform/mobile`,
+database layout 2): a phone that has migrated and runs older JS (a rollback, republishing an older group, or
+expo-updates falling back to the store build's embedded bundle after a launch crash) can't open the outbox,
+so offline saving stops until a newer update arrives. Online saves still work, and no queued note is lost.
 
 ## Review account (App Store review)
 

@@ -1,12 +1,13 @@
 import { SessionProvider, type MobileSession } from "@platform/mobile";
 import { serve } from "@platform/mobile/test-support/fakeServer";
-import type { OutboxStore } from "@myquicklist/api-client/types/outbox/outbox-store";
+import { newEntryRow } from "@myquicklist/api-client/utils/entryOutbox";
+import type { OutboxStore } from "@platform/core/types/outbox/outbox-store";
 import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import DeleteAccountRoute from "../app/(app)/delete-account";
 import MoreScreen from "../src/features/more/MoreScreen";
 import { TEST_IDS } from "../src/constants/testIds";
-import { memoryOutboxRows, memoryOutboxStore } from "./support/memoryOutboxStore";
+import { memoryOutboxRows, memoryOutboxStore } from "@platform/core/__tests__/support/memoryOutboxStore";
 import { MOCK_ROUTER } from "./support/mockRouter";
 import { renderScreen, resetScreenStore } from "./support/renderScreen";
 
@@ -23,12 +24,12 @@ const SESSION = { start: async () => {}, accountDeleted, getState: () => state, 
 const DELETE = { name: "Delete my account forever" };
 
 function note(clientId: string) {
-  return { client_id: clientId, account_id: ALICE, text: clientId, captured_at: "2026-01-01T00:00:00Z", attempts: 0, next_attempt_at: null, state: "queued", seq: 0 };
+  return { ...newEntryRow(ALICE, clientId, clientId, "2026-01-01T00:00:00Z"), created_at: "2026-01-01T00:00:01Z" };
 }
 
 function seeded(count: number) {
   const data = memoryOutboxRows();
-  for (let i = 1; i <= count; i++) data.rows.set(`c${i}`, { ...note(`c${i}`), seq: i } as never);
+  for (let i = 1; i <= count; i++) data.rows.set(`c${i}`, { ...note(`c${i}`), id: i });
   return data;
 }
 

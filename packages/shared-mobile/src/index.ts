@@ -12,6 +12,7 @@ export { signedInEmail } from "./auth/signedInEmail";
 export { installErrorReporting, reportClientError, setReportedScreen } from "./errorReporting/errorReporter";
 export { assertSecureApiUrl } from "./utils/assertSecureApiUrl";
 export { refetchOnForeground } from "./utils/refetchOnForeground";
+export { watchNetwork } from "./utils/watchNetwork";
 export { clearDownloadCopies } from "./utils/clearDownloadCopies";
 export { clearFolder } from "./utils/clearFolder";
 export { clearDataExportFiles } from "./utils/dataExportFiles";
