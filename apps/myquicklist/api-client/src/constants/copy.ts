@@ -41,6 +41,9 @@ export const SORT_ANNOUNCE_COPY = {
 export const ENTRY_COPY = {
   moveMenuLabel: (chipLabel: string) => `${chipLabel}: move to another list`,
   moveFailed: "Couldn't move it. Try again.",
+  /** An Unsorted note's one-tap buttons on the phone: each files it in that list. */
+  quickPickLabel: (listName: string) => `Move to ${listName}`,
+  quickPickGroup: "Move to a list",
   moved: (listName: string) => `Moved to ${listName}.`,
   delete: "Delete…",
   deleteTitle: "Delete this note?",

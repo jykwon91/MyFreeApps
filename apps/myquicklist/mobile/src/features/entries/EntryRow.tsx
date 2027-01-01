@@ -14,9 +14,11 @@ import { ENTRY_SHEET } from "../../constants/entrySheet";
 import { ROW_ACTION } from "../../constants/rowAction";
 import { TEST_IDS } from "../../constants/testIds";
 import type { EntryRowContext } from "../../types/EntryRowContext";
+import { quickPickLists } from "../../utils/quickPickLists";
 import { rowAccessibilityActions } from "../../utils/rowAccessibilityActions";
 import EntryChipButton from "./EntryChipButton";
 import EntryDoneBox from "./EntryDoneBox";
+import QuickPickRow from "./QuickPickRow";
 import SwipeToDelete from "./SwipeToDelete";
 
 interface EntryRowProps {
@@ -35,7 +37,7 @@ interface EntryRowProps {
 function EntryRow({ entry, context }: EntryRowProps) {
   const { colors, spacing, fontSize } = useTheme();
   const isLargeText = useLargeText();
-  const { listsById, stalledIds, waitingStates, requestDelete, actions, openSheet } = context;
+  const { lists, listsById, stalledIds, waitingStates, requestDelete, actions, openSheet } = context;
   const isQueued = waitingStates.get(entry.client_id) === OUTBOX_STATE.QUEUED;
   const chip = isQueued ? queuedChip() : entryChip(entry, listsById, stalledIds.has(entry.client_id));
   const unsaved = isUnsaved(entry);
@@ -44,12 +46,16 @@ function EntryRow({ entry, context }: EntryRowProps) {
   const isConsume = kind === LIST_KIND.CONSUME;
   const confirm = chip.action !== null && chip.action.kind === CHIP_ACTION.CONFIRM ? chip.action : null;
   const retry = chip.action !== null && chip.action.kind === CHIP_ACTION.RETRY ? chip.action : null;
+  const quickPicks = isQueued || unsaved ? [] : quickPickLists(entry, lists, listsById, confirm === null ? null : confirm.listId);
   const isStalled = chip.tone === CHIP_TONE.STALLED;
   const tagLabel = entry.consume_tag === null ? ENTRY_COPY.addTag : CONSUME_TAG_LABELS[entry.consume_tag];
   const deleteEntry = () => requestDelete(entry.id);
   const openMove = () => openSheet(entry, ENTRY_SHEET.MOVE);
   const openTag = () => openSheet(entry, ENTRY_SHEET.TAG);
   const setDone = (done: boolean) => actions.setDone(entry.id, done);
+  const pickList = (listId: string) => {
+    if (listId !== entry.list_id) actions.move(entry.id, listId);
+  };
   const retrySort = () => actions.retrySort(entry.id);
   const textStyle: TextStyle = entry.done
     ? { fontSize: fontSize.md, color: colors.mutedForeground, textDecorationLine: "line-through" }
@@ -110,6 +116,7 @@ function EntryRow({ entry, context }: EntryRowProps) {
           <Text accessibilityActions={accessibilityActions} onAccessibilityAction={onAccessibilityAction} style={textStyle} testID={TEST_IDS.entryText}>
             {entry.text}
           </Text>
+          {quickPicks.length > 0 ? <QuickPickRow lists={quickPicks} onPick={pickList} /> : null}
           <View style={controlsStyle}>
             <EntryChipButton chip={chip} disabled={unsaved} onPress={openMove} />
             {confirm !== null ? (
