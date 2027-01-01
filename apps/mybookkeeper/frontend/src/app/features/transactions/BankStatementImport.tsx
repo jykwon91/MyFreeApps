@@ -9,7 +9,7 @@ import { selectableFinancialAccounts } from "@mybookkeeper/api-client/utils/grou
 import { TRANSACTION_ACCOUNT_MESSAGES as ACCOUNT_MSG } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
 import type { ImportResult } from "@mybookkeeper/api-client/types/transaction/ImportResult";
 import { bankImportFailure } from "@mybookkeeper/api-client/utils/bankImportFailure";
-import { bankImportSummary } from "@mybookkeeper/api-client/utils/bankImportSummary";
+import { bankImportSummary, unreadableRowsNote } from "@mybookkeeper/api-client/utils/bankImportSummary";
 import { Button, ModalDialog } from "@platform/ui";
 import Select from "@/shared/components/ui/Select";
 
@@ -52,6 +52,8 @@ export default function BankStatementImport({ properties, accounts, onClose, onS
       onError(bankImportFailure(err));
     }
   }, [file, propertyId, accountId, importBankCsv, onSuccess, onError]);
+
+  const unreadable = result ? unreadableRowsNote(result) : null;
 
   return (
     <ModalDialog
@@ -123,6 +125,7 @@ export default function BankStatementImport({ properties, accounts, onClose, onS
               <span className="font-medium">Format detected:</span>{" "}
               <span className="capitalize">{result.format_detected}</span>
             </div>
+            {unreadable ? <p className="text-sm">{unreadable}</p> : null}
             {result.preview.length > 0 ? (
               <div className="border rounded-lg overflow-hidden">
                 <table className="w-full text-xs">

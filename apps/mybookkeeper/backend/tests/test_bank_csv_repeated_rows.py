@@ -37,6 +37,18 @@ async def _import(org: Organization, user: User, *rows: str) -> ImportResult:
     )
 
 
+async def test_a_file_saved_by_excel_is_recognised_and_its_bad_rows_reported(
+    test_user: User, test_org: Organization,
+) -> None:
+    """Excel puts a byte-order mark in front of the first header."""
+    ctx = RequestContext(organization_id=test_org.id, user_id=test_user.id, org_role="owner")
+    content = ("\ufeff" + HEADER + COFFEE + "01/06/2026,Shop,twenty\n").encode()
+
+    result = await import_service.import_bank_csv_file(ctx, content, "statement.csv", None)
+
+    assert (result.imported, result.unreadable_rows) == (1, 1)
+
+
 async def _stored(db: AsyncSession) -> int:
     return await db.scalar(select(func.count()).select_from(Transaction)) or 0
 

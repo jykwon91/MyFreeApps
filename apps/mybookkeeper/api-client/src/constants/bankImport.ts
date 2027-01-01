@@ -3,6 +3,8 @@ export const BANK_CSV_MAX_BYTES = 5 * 1024 * 1024;
 
 export const BANK_CSV_MAX_LABEL = "5 MB";
 
+export const BANK_IMPORT_UNREADABLE_ADVICE = "Check the file against your transactions and add what's missing.";
+
 export const BANK_IMPORT_FAILURE_MESSAGES = {
   tooLarge: `That file is too big. Bank statements can be up to ${BANK_CSV_MAX_LABEL}, so try a shorter date range.`,
   unreadable: "I couldn't find transactions in that file. Use a CSV downloaded from your bank, such as Chase, Wells Fargo or Bank of America.",

@@ -27,6 +27,7 @@ export const BANK_IMPORT_MESSAGES = {
   resultHeading: "Statement imported",
   imported: "Imported",
   duplicates: "Duplicates skipped",
+  unreadable: "Rows I couldn't read",
   format: "Format",
   previewHeading: "First rows in the file",
   nothingNew: "Everything in that file was already imported, so nothing new was added.",

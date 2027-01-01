@@ -200,6 +200,7 @@ export function startTransactionServer(transactions: Transaction[], properties: 
     bankImportResult: {
       imported: 2,
       skipped_duplicates: 1,
+      unreadable_rows: 0,
       format_detected: "chase",
       preview: [
         { date: "2026-03-02", vendor: "Shell", amount: "40.00", transaction_type: "expense", category: "maintenance" },

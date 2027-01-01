@@ -8,6 +8,7 @@ import pytest
 
 from app.core.context import RequestContext
 from app.models.organization.organization_member import OrgRole
+from app.services.transactions.bank_csv_parser import ParsedBankCsv
 from app.services.transactions.import_service import import_bank_csv_file
 
 
@@ -65,7 +66,7 @@ class TestImportBankCsvFileValidation:
             return_value='chase',
         ), patch(
             'app.services.transactions.import_service.parse_bank_csv',
-            return_value=[],
+            return_value=ParsedBankCsv([], 0),
         ):
             with pytest.raises(ValueError, match='No transactions found'):
                 await import_bank_csv_file(ctx, b'Date,Desc,Amount', 'data.csv', None)
@@ -87,7 +88,7 @@ class TestImportBankCsvFileSuccess:
         ]
         with (
             patch('app.services.transactions.import_service.detect_bank_format', return_value='chase'),
-            patch('app.services.transactions.import_service.parse_bank_csv', return_value=txns),
+            patch('app.services.transactions.import_service.parse_bank_csv', return_value=ParsedBankCsv(txns, 0)),
             patch('app.services.transactions.import_service.unit_of_work', fake_uow),
             patch('app.services.transactions.import_service.transaction_repo') as mock_repo,
         ):
@@ -115,7 +116,7 @@ class TestImportBankCsvFileSuccess:
         ]
         with (
             patch('app.services.transactions.import_service.detect_bank_format', return_value='chase'),
-            patch('app.services.transactions.import_service.parse_bank_csv', return_value=txns),
+            patch('app.services.transactions.import_service.parse_bank_csv', return_value=ParsedBankCsv(txns, 0)),
             patch('app.services.transactions.import_service.unit_of_work', fake_uow),
             patch('app.services.transactions.import_service.transaction_repo') as mock_repo,
         ):
@@ -137,7 +138,7 @@ class TestImportBankCsvFileSuccess:
         txns = [_make_txn('ext-001', org_id, user_id)]
         with (
             patch('app.services.transactions.import_service.detect_bank_format', return_value='chase'),
-            patch('app.services.transactions.import_service.parse_bank_csv', return_value=txns),
+            patch('app.services.transactions.import_service.parse_bank_csv', return_value=ParsedBankCsv(txns, 0)),
             patch('app.services.transactions.import_service.unit_of_work', fake_uow),
             patch('app.services.transactions.import_service.transaction_repo') as mock_repo,
         ):
@@ -158,7 +159,7 @@ class TestImportBankCsvFileSuccess:
         txns = [_make_txn(f'ext-{i:03d}', org_id, user_id) for i in range(10)]
         with (
             patch('app.services.transactions.import_service.detect_bank_format', return_value='chase'),
-            patch('app.services.transactions.import_service.parse_bank_csv', return_value=txns),
+            patch('app.services.transactions.import_service.parse_bank_csv', return_value=ParsedBankCsv(txns, 0)),
             patch('app.services.transactions.import_service.unit_of_work', fake_uow),
             patch('app.services.transactions.import_service.transaction_repo') as mock_repo,
         ):
