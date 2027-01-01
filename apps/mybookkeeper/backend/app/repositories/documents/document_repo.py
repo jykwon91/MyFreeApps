@@ -14,6 +14,7 @@ from sqlalchemy.orm import undefer
 from platform_shared.repositories import soft_delete as _soft_delete
 from platform_shared.repositories.audited_writes import update_rows
 
+from app.core.document_constants import DOCUMENT_IN_PROGRESS_STATUSES
 from app.core.document_list_constants import DOCUMENT_NOT_IN_LIBRARY_STATUSES
 from app.models.documents.document import Document
 
@@ -169,7 +170,7 @@ async def list_unfinished_in_batch_for_update(
         .where(
             Document.organization_id == organization_id,
             Document.batch_id == batch_id,
-            Document.status.in_(["processing", "extracting"]),
+            Document.status.in_(DOCUMENT_IN_PROGRESS_STATUSES),
             Document.deleted_at.is_(None),
         )
         .order_by(Document.id)
@@ -435,6 +436,21 @@ async def count_by_status(
         .where(
             Document.organization_id == organization_id,
             Document.status == status,
+            Document.deleted_at.is_(None),
+        )
+    )
+    return result.scalar_one()
+
+
+async def count_waiting_to_be_read(db: AsyncSession, user_id: uuid.UUID) -> int:
+    """Files this person uploaded, in any organization, that Claude has still to read."""
+    result = await db.execute(
+        select(func.count())
+        .select_from(Document)
+        .where(
+            Document.user_id == user_id,
+            Document.status.in_(DOCUMENT_IN_PROGRESS_STATUSES),
+            Document.is_escrow_paid.is_(False),
             Document.deleted_at.is_(None),
         )
     )

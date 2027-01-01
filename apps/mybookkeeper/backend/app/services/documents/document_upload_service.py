@@ -235,7 +235,12 @@ async def _assert_upload_allowed(
         user_id=ctx.user_id,
         fields={"property_id": property_id},
     )
-    today_count = await usage_log_repo.count_today(db, ctx.organization_id)
+    # The limit caps what one person can have read by Claude in a day, so files
+    # still in the queue count as well as those already read.
+    today_count = (
+        await usage_log_repo.count_today(db, ctx.user_id)
+        + await document_repo.count_waiting_to_be_read(db, ctx.user_id)
+    )
 
     # Demo orgs get a stricter daily upload limit
     is_demo = await demo_repo.is_demo_org(db, ctx.organization_id)
