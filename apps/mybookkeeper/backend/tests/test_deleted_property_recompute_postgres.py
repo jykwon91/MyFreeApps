@@ -11,13 +11,15 @@ from decimal import Decimal
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import delete
 
 from app.core.context import RequestContext
 from app.models.organization.organization_member import OrgRole
 from app.models.properties.property import Property, PropertyType
 from app.models.properties.property_classification import PropertyClassification
 from app.models.tax.tax_return import TaxReturn
-from app.repositories import tax_return_repo
+from app.models.transactions.transaction import Transaction
+from app.repositories import property_repo, tax_return_repo
 from app.services.properties import property_service
 from app.services.tax import tax_recompute_service
 from tests.transaction_postgres_support import (
@@ -63,6 +65,28 @@ async def _seed(ws: Workspace) -> uuid.UUID:
     return return_id
 
 
+async def _delete(ws: Workspace, house_id: uuid.UUID) -> None:
+    """Only the row goes, so its rent is left with no property."""
+    async with ws.sessions.begin() as db:
+        await property_repo.delete(db, await db.get_one(Property, house_id))
+
+
+async def test_deleting_a_rental_marks_unfiled_returns_for_recompute(workspace: Workspace) -> None:
+    return_id = await _seed(workspace)
+    await tax_recompute_service.recompute(workspace.org_id, return_id)
+    async with workspace.sessions.begin() as db:
+        await db.execute(delete(Transaction).where(Transaction.property_id == workspace.old_house))
+        assert not (await db.get_one(TaxReturn, return_id)).needs_recompute
+    ctx = RequestContext(
+        organization_id=workspace.org_id, user_id=workspace.user_id, org_role=OrgRole.OWNER,
+    )
+
+    assert await property_service.delete_property(ctx, workspace.old_house)
+
+    async with workspace.sessions() as db:
+        assert (await db.get_one(TaxReturn, return_id)).needs_recompute
+
+
 async def _computed(ws: Workspace, return_id: uuid.UUID, form: str) -> dict[str | None, dict[str, Decimal | None]]:
     async with ws.sessions() as db:
         return {
@@ -75,14 +99,9 @@ async def test_recompute_drops_a_deleted_rentals_forms_and_keeps_the_others(work
     return_id = await _seed(workspace)
     await tax_recompute_service.recompute(workspace.org_id, return_id)
     assert len(await _computed(workspace, return_id, "schedule_e")) == 3
-    ctx = RequestContext(
-        organization_id=workspace.org_id, user_id=workspace.user_id, org_role=OrgRole.OWNER,
-    )
 
-    assert await property_service.delete_property(ctx, workspace.old_house)
+    await _delete(workspace, workspace.old_house)
 
-    async with workspace.sessions() as db:
-        assert (await db.get_one(TaxReturn, return_id)).needs_recompute
     for _ in range(2):
         await tax_recompute_service.recompute(workspace.org_id, return_id)
     forms = await _computed(workspace, return_id, "schedule_e")
@@ -94,11 +113,8 @@ async def test_recompute_drops_a_deleted_rentals_forms_and_keeps_the_others(work
 async def test_the_total_is_cleared_once_the_only_rental_is_deleted(workspace: Workspace) -> None:
     return_id = await _seed(workspace)
     await tax_recompute_service.recompute(workspace.org_id, return_id)
-    ctx = RequestContext(
-        organization_id=workspace.org_id, user_id=workspace.user_id, org_role=OrgRole.OWNER,
-    )
     for house in (workspace.old_house, workspace.new_house):
-        assert await property_service.delete_property(ctx, house)
+        await _delete(workspace, house)
 
     await tax_recompute_service.recompute(workspace.org_id, return_id)
 
@@ -124,10 +140,7 @@ async def test_what_a_person_entered_on_a_deleted_rentals_forms_stays(workspace:
     labels = set(await _computed(workspace, return_id, "form_4562"))
     await _enter_by_hand(workspace, return_id, "schedule_e", "line_3", Decimal("8500.00"))
     await _enter_by_hand(workspace, return_id, "form_4562", "depreciation_amount", Decimal("7000.00"))
-    ctx = RequestContext(
-        organization_id=workspace.org_id, user_id=workspace.user_id, org_role=OrgRole.OWNER,
-    )
-    assert await property_service.delete_property(ctx, workspace.old_house)
+    await _delete(workspace, workspace.old_house)
 
     for _ in range(2):
         await tax_recompute_service.recompute(workspace.org_id, return_id)
