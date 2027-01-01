@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from platform_shared.repositories.audited_writes import delete_rows
+from platform_shared.repositories.audited_writes import delete_rows, lock_rows
 from sqlalchemy import ColumnElement, Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -184,6 +184,20 @@ async def bulk_delete(
     rows = await lock_live_transactions(db, transaction_ids, organization_id)
     await soft_delete_transactions(db, rows)
     return [txn.id for txn in rows]
+
+
+async def lock_by_extraction_ids(
+    db: AsyncSession, extraction_ids: list[uuid.UUID], organization_id: uuid.UUID,
+) -> list[Transaction]:
+    """Every transaction these extractions booked, deleted ones included, locked and freshly read."""
+    if not extraction_ids:
+        return []
+    return await lock_rows(
+        db,
+        Transaction,
+        Transaction.extraction_id.in_(extraction_ids),
+        Transaction.organization_id == organization_id,
+    )
 
 
 async def delete_by_extraction_ids(

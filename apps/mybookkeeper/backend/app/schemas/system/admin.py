@@ -43,3 +43,4 @@ class CleanReExtractResponse(BaseModel):
     transactions_deleted: int
     extractions_deleted: int
     documents_reset: int
+    documents_left_alone: int

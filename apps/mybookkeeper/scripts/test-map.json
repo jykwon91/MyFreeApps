@@ -3,6 +3,7 @@
     "admin": {
       "source_paths": [
         "backend/app/services/system/admin_service.py",
+        "backend/app/services/transactions/changed_since_booked.py",
         "backend/app/repositories/documents/document_re_extract_repo.py",
         "backend/app/repositories/system/admin_repo.py",
         "backend/app/api/admin.py",

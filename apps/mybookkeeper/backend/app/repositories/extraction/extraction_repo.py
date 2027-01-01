@@ -68,12 +68,16 @@ async def get_document_id(
     return result.scalar_one_or_none()
 
 
-async def list_ids_by_document_ids(db: AsyncSession, document_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+async def get_document_ids_by_extraction(
+    db: AsyncSession, document_ids: list[uuid.UUID],
+) -> dict[uuid.UUID, uuid.UUID]:
+    """Each extraction of these documents, with the document it read."""
     if not document_ids:
-        return []
-    return list((await db.scalars(
-        select(Extraction.id).where(Extraction.document_id.in_(document_ids)),
-    )).all())
+        return {}
+    rows = await db.execute(
+        select(Extraction.id, Extraction.document_id).where(Extraction.document_id.in_(document_ids)),
+    )
+    return {extraction_id: document_id for extraction_id, document_id in rows}
 
 
 async def delete_by_document_ids(

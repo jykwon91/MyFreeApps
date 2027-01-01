@@ -367,6 +367,7 @@ class TestCleanReExtract:
             file_type="pdf",
             document_type="statement",
             source="upload",
+            file_storage_key="statement-2025-01",
             status="completed",
         )
         db.add(doc)
