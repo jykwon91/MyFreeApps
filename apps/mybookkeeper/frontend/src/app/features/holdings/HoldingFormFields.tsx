@@ -10,7 +10,7 @@ import type { HoldingFormProblems } from "@mybookkeeper/api-client/types/investm
 import type { HoldingFormValues } from "@mybookkeeper/api-client/types/investments/holding-form-values";
 import type { SecurityType } from "@mybookkeeper/api-client/types/investments/security-type";
 import { FINANCIAL_ACCOUNT_INPUT_CLASS } from "@/app/features/financial-accounts/financial-account-input-class";
-import { HOLDING_PROBLEM_MESSAGES as PROBLEM, HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDING_PROBLEM_MESSAGES as PROBLEM, HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 import HoldingTextField from "./HoldingTextField";
 
 export interface HoldingFormFieldsProps {

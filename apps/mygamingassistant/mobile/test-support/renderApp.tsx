@@ -18,7 +18,18 @@ import WowCharacters from "../app/(app)/wow-forever/character/index";
 import WowCharacter from "../app/(app)/wow-forever/character/[slug]";
 import WowClasses from "../app/(app)/wow-forever/classes/index";
 import WowClass from "../app/(app)/wow-forever/classes/[class]";
+import WowAsk from "../app/(app)/wow-forever/ask";
 import WowAuctionHouse from "../app/(app)/wow-forever/auction-house";
+import WowGear from "../app/(app)/wow-forever/gear";
+import WowMap from "../app/(app)/wow-forever/map";
+import WowAdvisor from "../app/(app)/wow-forever/advisor";
+import WowPreBis from "../app/(app)/wow-forever/pre-bis";
+import WowRaids from "../app/(app)/wow-forever/raids/index";
+import WowRaid from "../app/(app)/wow-forever/raids/[webId]";
+import WowGoalPlanner from "../app/(app)/wow-forever/goal-planner";
+import WowRaidPrep from "../app/(app)/wow-forever/raid-prep";
+import WowBuilds from "../app/(app)/wow-forever/builds/index";
+import WowBuild from "../app/(app)/wow-forever/builds/[style]";
 import WowChanges from "../app/(app)/wow-forever/changes";
 import WowDownrank from "../app/(app)/wow-forever/downrank";
 import WowDungeons from "../app/(app)/wow-forever/dungeons/index";
@@ -27,6 +38,7 @@ import WowCompare from "../app/(app)/wow-forever/compare";
 import WowFoods from "../app/(app)/wow-forever/food/index";
 import WowFood from "../app/(app)/wow-forever/food/[foodId]";
 import WowGold from "../app/(app)/wow-forever/gold";
+import WowGuild from "../app/(app)/wow-forever/topdeadcenter";
 import WowLegacy from "../app/(app)/wow-forever/legacy";
 import WowHunterPets from "../app/(app)/wow-forever/hunter-pets";
 import WowItems from "../app/(app)/wow-forever/items/index";
@@ -43,7 +55,8 @@ import WowQuests from "../app/(app)/wow-forever/quests/index";
 import WowQuest from "../app/(app)/wow-forever/quests/[id]";
 import WowRares from "../app/(app)/wow-forever/rares";
 import WowRecipeDrops from "../app/(app)/wow-forever/recipe-drops";
-import WowRecipes from "../app/(app)/wow-forever/recipes";
+import WowRecipes from "../app/(app)/wow-forever/recipes/index";
+import WowRecipeFarm from "../app/(app)/wow-forever/recipes/farm";
 import WowSuggest from "../app/(app)/wow-forever/suggest";
 import WowTalents from "../app/(app)/wow-forever/talents/index";
 import WowTalentClass from "../app/(app)/wow-forever/talents/[class]";
@@ -70,8 +83,19 @@ export const APP_ROUTES = {
   "(app)/wow-forever/_layout": { default: WowForeverLayout, unstable_settings: wowSettings },
   "(app)/wow-forever/index": WowMenu,
   "(app)/wow-forever/server-status": WowServerStatus,
+  "(app)/wow-forever/ask": WowAsk,
   "(app)/wow-forever/auction-house": WowAuctionHouse,
   "(app)/wow-forever/changes": WowChanges,
+  "(app)/wow-forever/gear": WowGear,
+  "(app)/wow-forever/map": WowMap,
+  "(app)/wow-forever/advisor": WowAdvisor,
+  "(app)/wow-forever/pre-bis": WowPreBis,
+  "(app)/wow-forever/raids/index": WowRaids,
+  "(app)/wow-forever/raids/[webId]": WowRaid,
+  "(app)/wow-forever/goal-planner": WowGoalPlanner,
+  "(app)/wow-forever/raid-prep": WowRaidPrep,
+  "(app)/wow-forever/builds/index": WowBuilds,
+  "(app)/wow-forever/builds/[style]": WowBuild,
   "(app)/wow-forever/downrank": WowDownrank,
   "(app)/wow-forever/dungeons/index": WowDungeons,
   "(app)/wow-forever/dungeons/[slug]": WowDungeon,
@@ -79,6 +103,7 @@ export const APP_ROUTES = {
   "(app)/wow-forever/food/index": WowFoods,
   "(app)/wow-forever/food/[foodId]": WowFood,
   "(app)/wow-forever/gold": WowGold,
+  "(app)/wow-forever/topdeadcenter": WowGuild,
   "(app)/wow-forever/legacy": WowLegacy,
   "(app)/wow-forever/hunter-pets": WowHunterPets,
   "(app)/wow-forever/items/index": WowItems,
@@ -105,7 +130,8 @@ export const APP_ROUTES = {
   "(app)/wow-forever/quests/[id]": WowQuest,
   "(app)/wow-forever/rares": WowRares,
   "(app)/wow-forever/recipe-drops": WowRecipeDrops,
-  "(app)/wow-forever/recipes": WowRecipes,
+  "(app)/wow-forever/recipes/index": WowRecipes,
+  "(app)/wow-forever/recipes/farm": WowRecipeFarm,
   "(app)/wow-forever/reputation": WowReputation,
   "(app)/wow-forever/vendors": WowVendors,
 };

@@ -3,11 +3,13 @@ import clsx from "clsx";
 import MapPinned from "@/games/wow-forever/components/worldMap/MapPinned";
 import MapPointLabel from "@/games/wow-forever/components/worldMap/MapPointLabel";
 import TripEndMarker from "@/games/wow-forever/components/worldMap/TripEndMarker";
-import { MAP_H, MAP_W } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { SATELLITE_LINE_HALO, SATELLITE_MARKER_RIM } from "@mygamingassistant/api-client/wow/data/worldMap/mapStyle";
 import type { MapView, WorldPoint } from "@mygamingassistant/api-client/wow/types/worldMap";
-import { mapShows, worldToMap } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
-import type { StepKind } from "@mygamingassistant/api-client/wow/worldMap/directions";
+import { mapShows } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
+import { worldToArtPixel } from "@mygamingassistant/api-client/wow/worldMap/artPixel";
+import { ROUTE_LAYER_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
+import { ROUTE_STROKE } from "@mygamingassistant/api-client/wow/data/worldMap/routeStyle";
+import { routeDrawing, routePointList, scaledDashOf } from "@mygamingassistant/api-client/wow/worldMap/routeLayer";
 import type { MapMarker, MapRoute } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import { clusterLabel, clusterMarkers, type MarkerPx } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
 
@@ -26,60 +28,6 @@ interface MapMarkerLayerProps {
   scale?: number;
 }
 
-interface Px {
-  px: number;
-  py: number;
-}
-
-interface Leg {
-  points: Px[];
-  kind: StepKind;
-  /** The step this leg ends at. */
-  number: number;
-}
-
-/** Walking solid, flights dashed, boats, zeppelins and the tram dotted. */
-const LEG_DASH: Readonly<Record<StepKind, string | undefined>> = {
-  walk: undefined,
-  fly: "14 9",
-  boat: "2 10",
-  zeppelin: "2 10",
-  tram: "2 10",
-};
-
-/** Scales a "1 2" dash pattern to the zoom. */
-function scaledDash(dash: string | undefined, scale: number): string | undefined {
-  return dash?.split(" ").map((n) => Number(n) / scale).join(" ");
-}
-
-function toPx(map: MapView, p: WorldPoint): Px | null {
-  const at = worldToMap(map, p);
-  return at && { px: (at.x / 100) * MAP_W, py: (at.y / 100) * MAP_H };
-}
-
-function samePoint(a: WorldPoint, b: WorldPoint): boolean {
-  return a.continent === b.continent && Math.abs(a.wx - b.wx) < 1 && Math.abs(a.wy - b.wy) < 1;
-}
-
-/** One leg per step, from the previous stop (or A): a walk's path when it has one, else a straight line. */
-function routeLegs(map: MapView, route: MapRoute | null): Leg[] {
-  if (!route?.origin) return [];
-  const legs: Leg[] = [];
-  let prev = toPx(map, route.origin.world);
-  for (const stop of route.stops) {
-    const at = toPx(map, stop.world);
-    const path = stop.path?.flatMap((p) => toPx(map, p) ?? []);
-    if (path && path.length > 1) legs.push({ points: path, kind: stop.kind, number: stop.number });
-    else if (prev && at) legs.push({ points: [prev, at], kind: stop.kind, number: stop.number });
-    prev = at;
-  }
-  return legs;
-}
-
-function pointList(points: readonly Px[]): string {
-  return points.map((p) => `${p.px.toFixed(1)},${p.py.toFixed(1)}`).join(" ");
-}
-
 /**
  * Everything drawn over the map picture, bottom to top: the route (A ->
  * numbered stops -> B), the stops, the results, the chosen result (bigger,
@@ -88,18 +36,10 @@ function pointList(points: readonly Px[]): string {
  */
 function MapMarkerLayer({ map, player, markers, selectedId, route, onSelectMarker, onOpenCluster, scale = 1 }: MapMarkerLayerProps) {
   const shown = (p: WorldPoint | null | undefined): p is WorldPoint => !!p && mapShows(map, p);
-  const you = shown(player) ? toPx(map, player) : null;
-  const destination = route?.destination ?? null;
-  const origin = route?.origin ?? null;
-  const b = destination && shown(destination.world) ? toPx(map, destination.world) : null;
-  const a = origin && shown(origin.world) ? toPx(map, origin.world) : null;
-  const highlight = route?.highlight ?? null;
-  // The highlighted leg is drawn last, over the others.
-  const legs = routeLegs(map, route).sort((a, b) => Number(a.number === highlight) - Number(b.number === highlight));
-  // B stands on the last stop; its own marker names it.
-  const stops = (route?.stops ?? []).filter((s) => shown(s.world) && !(destination && samePoint(s.world, destination.world)));
+  const you = shown(player) ? worldToArtPixel(map, player) : null;
+  const { legs, stops, a, b, highlight } = routeDrawing(map, route);
   const placed = markers.flatMap((m): MarkerPx[] => {
-    const at = shown(m.world) ? toPx(map, m.world) : null;
+    const at = shown(m.world) ? worldToArtPixel(map, m.world) : null;
     return at ? [{ marker: m, ...at }] : [];
   });
   // Markers on top of each other at this zoom are one numbered marker; the chosen one always stands alone.
@@ -124,9 +64,9 @@ function MapMarkerLayer({ map, player, markers, selectedId, route, onSelectMarke
           {legs.map((leg) => (
             <polyline
               key={`halo-${leg.number}`}
-              points={pointList(leg.points)}
+              points={routePointList(leg.points)}
               fill="none"
-              strokeWidth={(leg.number === highlight ? 12 : 8) / scale}
+              strokeWidth={(leg.number === highlight ? ROUTE_STROKE.highlightHalo : ROUTE_STROKE.halo) / scale}
               strokeLinecap="round"
               strokeLinejoin="round"
               className={`stroke-black/60 ${SATELLITE_LINE_HALO}`}
@@ -136,31 +76,27 @@ function MapMarkerLayer({ map, player, markers, selectedId, route, onSelectMarke
             <polyline
               key={`leg-${leg.number}`}
               data-testid={`route-leg-${leg.number}`}
-              points={pointList(leg.points)}
+              points={routePointList(leg.points)}
               fill="none"
-              strokeWidth={(leg.number === highlight ? 6 : 4) / scale}
+              strokeWidth={(leg.number === highlight ? ROUTE_STROKE.highlightLeg : ROUTE_STROKE.leg) / scale}
               strokeLinecap="round"
               strokeLinejoin="round"
-              strokeDasharray={scaledDash(LEG_DASH[leg.kind], scale)}
+              strokeDasharray={scaledDashOf(leg.kind, scale)?.join(" ")}
               className={leg.number === highlight ? "stroke-amber-300" : "stroke-white"}
             />
           ))}
         </g>
       )}
-      {stops.map((s) => {
-        const at = toPx(map, s.world);
-        if (!at) return null;
-        return (
-          <g key={`stop-${s.number}`} className={SATELLITE_MARKER_RIM} aria-label={`Step ${s.number}: ${s.label}`}>
-            <MapPinned at={at} scale={scale}>
-              <circle cx={at.px} cy={at.py} r={14} strokeWidth={3} className="fill-amber-400 stroke-black/70" />
-              <text x={at.px} y={at.py + 6} textAnchor="middle" className="fill-black text-[18px] font-bold">
-                {s.number}
-              </text>
-            </MapPinned>
-          </g>
-        );
-      })}
+      {stops.map(({ stop: s, at }) => (
+        <g key={`stop-${s.number}`} className={SATELLITE_MARKER_RIM} aria-label={ROUTE_LAYER_COPY.stop(s.number, s.label)}>
+          <MapPinned at={at} scale={scale}>
+            <circle cx={at.px} cy={at.py} r={14} strokeWidth={3} className="fill-amber-400 stroke-black/70" />
+            <text x={at.px} y={at.py + 6} textAnchor="middle" className="fill-black text-[18px] font-bold">
+              {s.number}
+            </text>
+          </MapPinned>
+        </g>
+      ))}
       {clusters.map((c) => {
         const at = { px: c.px, py: c.py };
         const label = clusterLabel(c.members);
@@ -188,7 +124,7 @@ function MapMarkerLayer({ map, player, markers, selectedId, route, onSelectMarke
         );
       })}
       {ordered.map((m) => {
-        const at = toPx(map, m.world);
+        const at = worldToArtPixel(map, m.world);
         if (!at) return null;
         const selected = m === selectedMarker;
         return (
@@ -230,14 +166,14 @@ function MapMarkerLayer({ map, player, markers, selectedId, route, onSelectMarke
           </MapPinned>
         </g>
       )}
-      {a && origin && (
-        <MapPinned at={a} scale={scale}>
-          <TripEndMarker at={a} letter="A" label={`Start: ${origin.label}`} name={origin.label} start />
+      {a && (
+        <MapPinned at={a.at} scale={scale}>
+          <TripEndMarker at={a.at} letter={ROUTE_LAYER_COPY.startMark} label={ROUTE_LAYER_COPY.start(a.end.label)} name={a.end.label} start />
         </MapPinned>
       )}
-      {b && destination && (
-        <MapPinned at={b} scale={scale}>
-          <TripEndMarker at={b} letter="B" label={`Destination: ${destination.label}`} name={destination.label} />
+      {b && (
+        <MapPinned at={b.at} scale={scale}>
+          <TripEndMarker at={b.at} letter={ROUTE_LAYER_COPY.endMark} label={ROUTE_LAYER_COPY.destination(b.end.label)} name={b.end.label} />
         </MapPinned>
       )}
     </>

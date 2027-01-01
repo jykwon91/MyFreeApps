@@ -29,7 +29,6 @@ re-binds the names at import time.
 """
 from __future__ import annotations
 
-import asyncio
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
@@ -45,6 +44,7 @@ from app.repositories.game import lineup_repo
 from app.services.ingestion.aim_localizer import (
     localize_aim_with_refinement,
 )
+from app.services.ingestion.clip_pipeline import upload_mp4
 from app.services.ingestion.frame_extractor import (
     ClipCutError,
     FrameExtractionError,
@@ -367,11 +367,7 @@ async def _cut_upload_persist_one_side(
 
     clip_key = key_fn(video_id, chapter_start)
     try:
-        storage = get_storage()
-        loop = asyncio.get_running_loop()
-        await loop.run_in_executor(
-            None, storage.upload_file, clip_key, clip_bytes, "video/mp4"
-        )
+        await upload_mp4(get_storage(), clip_key, clip_bytes)
     except Exception as exc:
         logger.warning(
             "micro_clip_helpers: %s clip upload failed: lineup=%s key=%s "

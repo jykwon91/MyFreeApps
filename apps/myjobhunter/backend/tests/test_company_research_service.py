@@ -22,6 +22,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.company.company_research import CompanyResearch
 from app.repositories.company import company_research_repository
 from app.services.company import company_research_service
+from app.core.ai_quota_constants import AiCallKind
+from tests.ai_budget_fixtures import charge_for
 
 
 # ---------------------------------------------------------------------------
@@ -75,7 +77,7 @@ async def _claim_and_run(
     claim = await company_research_service.claim_run(company_id=company_id, user_id=user_id)
     if claim is None:
         return None
-    return await company_research_service.run_claimed_research(claim)
+    return await company_research_service.run_claimed_research(claim, budget=charge_for(user_id, AiCallKind.COMPANY_RESEARCH))
 
 
 # ---------------------------------------------------------------------------

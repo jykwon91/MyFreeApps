@@ -1,3 +1,4 @@
+import { DISPLAY_NAME_MAX_LENGTH } from "@platform/core/constants/displayName";
 import api from "@platform/core/lib/api";
 import { _resetPlatformForTests, configurePlatform } from "@platform/core/platform/configurePlatform";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
@@ -80,6 +81,13 @@ describe("RegisterScreen", () => {
     expect(onSignIn).toHaveBeenCalledTimes(1);
   });
 
+  it("shows how much of the name limit is used, from the start and as the name is typed", async () => {
+    await renderScreen();
+    expect(screen.getByText(`0 / ${DISPLAY_NAME_MAX_LENGTH}`, { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText(/^Name/), "Grace");
+    expect(screen.getByText(`5 / ${DISPLAY_NAME_MAX_LENGTH}`, { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it("sends the name under the app's own key, and leaves a blank one out", async () => {
     const sent = serve({ "POST /auth/register": () => ({ status: 201, data: {} }) });
     await renderScreen({ nameField: "name" });
@@ -153,6 +161,7 @@ describe("RegisterScreen", () => {
       "This password has appeared in a known data breach.",
     ],
     [{ status: 422, data: { detail: [{ loc: ["body", "email"], msg: "not an email" }] } }, "Email", AUTH_FORM_COPY.emailInvalid],
+    [{ status: 422, data: { detail: [{ loc: ["body", "email"], type: "disposable_email" }] } }, "Email", AUTH_FORM_COPY.emailDisposable],
   ] as const)("puts a refusal on the field to fix: %j", async (reply, field, message) => {
     refusing(reply);
     await renderScreen();

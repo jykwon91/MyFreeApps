@@ -1,6 +1,7 @@
 import { Button } from "@platform/ui";
 import type { GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
 import type { GuildSortKey } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
+import { GUILD_ROSTER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRosterCopy";
 import GuildMemberCards from "@/games/wow-forever/components/guild/GuildMemberCards";
 import GuildMemberTable from "@/games/wow-forever/components/guild/GuildMemberTable";
 import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
@@ -34,22 +35,22 @@ export default function GuildMemberList({
   onClearFilters,
 }: GuildMemberListProps) {
   return (
-    <section className="space-y-2" aria-label="Members">
+    <section className="space-y-2" aria-label={GUILD_ROSTER_COPY.listLabel}>
       <p role="status" className="text-sm text-muted-foreground">
-        Showing {members.length} of {total} members
+        {GUILD_ROSTER_COPY.showing(members.length, total)}
       </p>
       {members.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card p-6 space-y-3 text-sm">
-          <p>No members match.</p>
+          <p>{GUILD_ROSTER_COPY.noMatch}</p>
           <Button variant="secondary" size="sm" onClick={onClearFilters} className="min-h-[44px]">
-            Clear filters
+            {GUILD_ROSTER_COPY.clearFilters}
           </Button>
         </div>
       ) : (
         <>
           <GuildMemberTable members={members} rosterUpdatedAt={rosterUpdatedAt} titles={titles} profession={profession} sort={sort} descending={descending} onSort={onSort} />
           <GuildMemberCards members={members} rosterUpdatedAt={rosterUpdatedAt} titles={titles} profession={profession} />
-          <p className="text-xs text-muted-foreground">Blizzard shares rank numbers, not names. Lower is higher.</p>
+          <p className="text-xs text-muted-foreground">{GUILD_ROSTER_COPY.rankNote}</p>
         </>
       )}
     </section>

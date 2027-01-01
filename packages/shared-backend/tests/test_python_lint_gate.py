@@ -10,7 +10,7 @@ _PRE_COMMIT = _REPO_ROOT / ".pre-commit-config.yaml"
 
 # Backends still carrying pyflakes errors; remove an entry here once it is clean
 # and its path has been added to the workflow.
-_EXEMPT_BACKENDS = {"apps/mygamingassistant/backend"}
+_EXEMPT_BACKENDS: set[str] = set()
 
 
 def _workflow_text() -> str:

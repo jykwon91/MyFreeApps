@@ -129,13 +129,13 @@ test("the skeleton has a Before you go block while the data loads, then the real
   await expect(defiasLine(page)).toBeVisible();
 });
 
-const COMPLETED_QUESTS = /\/api\/wow\/characters\/jason-kwon\/quests\/completed$/;
+const COMPLETED_QUESTS = /\/api\/wow\/characters\/test-character\/quests\/completed$/;
 
-/** Saves Jason Kwon as the character MGA's pages use (before the page loads). */
+/** Saves Test Character as the character MGA's pages use (before the page loads). */
 async function useCharacter(page: Page): Promise<void> {
   await page.addInitScript(
     ([key, value]) => window.localStorage.setItem(key, value),
-    [PLAYER_SETTINGS_STORAGE_KEY, JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 20, position: null, characterSlug: "jason-kwon" })],
+    [PLAYER_SETTINGS_STORAGE_KEY, JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 20, position: null, characterSlug: "test-character" })],
   );
 }
 
@@ -165,7 +165,7 @@ test("quests the character completed on Battle.net are ticked, stay ticked, and 
   await page.reload();
   const line = defiasLine(page);
   await expect(section(page).getByTestId("battlenet-quests")).toContainText(
-    "Quests Jason Kwon completed are ticked from Battle.net. It updates after you log out",
+    "Quests Test Character completed are ticked from Battle.net. It updates after you log out",
   );
   await expect(step(line, 5)).toHaveAttribute("data-source", "battlenet");
   await expect(step(line, 5).getByRole("checkbox")).toBeChecked();
@@ -195,7 +195,7 @@ test("a character Battle.net doesn't know, or Battle.net failing, still leaves t
   await page.route(COMPLETED_QUESTS, (route) => route.fulfill({ status, json: { detail: "character_not_found" } }));
   await page.goto(DEADMINES);
   const line = section(page).getByTestId("battlenet-quests");
-  await expect(line).toContainText("We can't find Jason Kwon on Battle.net.");
+  await expect(line).toContainText("We can't find Test Character on Battle.net.");
   await expect(line.getByRole("link", { name: "Change character" })).toBeVisible();
 
   status = 502;

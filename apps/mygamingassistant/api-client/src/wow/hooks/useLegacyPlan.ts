@@ -46,7 +46,18 @@ export function useLegacyPlan(data: LegacyData): LegacyPlanState {
   const add = useCallback((tree: number, node: number) => changePoint(tree, node, 1), [changePoint]);
   const remove = useCallback((tree: number, node: number) => changePoint(tree, node, -1), [changePoint]);
   const reset = useCallback(() => change(() => emptyPlan(data.trees)), [change, data]);
-  const restore = useCallback((previous: LegacyPlan) => change(() => previous), [change]);
+  const restore = useCallback(
+    (previous: LegacyPlan): boolean => {
+      const outcome = { restored: false };
+      // Only while the planner still stands where Reset left it: points spent since belong to the player, and an old plan must not overwrite them.
+      change((read) => {
+        outcome.restored = totalSpent(read) === 0;
+        return outcome.restored ? previous : read;
+      });
+      return outcome.restored;
+    },
+    [change],
+  );
 
   return { plan, brokenLink: broken, add, remove, reset, restore };
 }

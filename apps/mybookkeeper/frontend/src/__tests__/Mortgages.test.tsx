@@ -17,6 +17,8 @@ import type { Mortgage } from "@mybookkeeper/api-client/types/mortgage/mortgage"
 import { queryStatus } from "@/test/rtk-query-status";
 import { infiniteQueryData } from "@/test/rtk-infinite-query-data";
 
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
+
 const mockRefetch = vi.fn();
 let mockIsLoading = false;
 let mockIsError = false;
@@ -55,7 +57,7 @@ const FIXED: Mortgage = {
   user_id: "user-1",
   organization_id: "org-1",
   property_id: "property-1",
-  property_name: "6734 Peerless",
+  property_name: "102 Example",
   source_document_id: null,
   lender: "TDECU",
   account_number: null,
@@ -78,7 +80,7 @@ const FIXED: Mortgage = {
 const ADJUSTABLE: Mortgage = {
   ...FIXED,
   id: "mtg-b",
-  property_name: "6732 Peerless",
+  property_name: "100 Example",
   interest_rate: "8.250",
   rate_type: "arm",
   fixed_until: "2035-02-01",
@@ -175,8 +177,8 @@ describe("Mortgages page — loan list", () => {
 
   it("renders every loan by its property", () => {
     renderPage();
-    expect(screen.getByText("6734 Peerless")).toBeInTheDocument();
-    expect(screen.getByText("6732 Peerless")).toBeInTheDocument();
+    expect(screen.getByText("102 Example")).toBeInTheDocument();
+    expect(screen.getByText("100 Example")).toBeInTheDocument();
   });
 
   it("renders the rate to the precision the note was written to", () => {

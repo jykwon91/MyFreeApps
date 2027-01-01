@@ -369,7 +369,7 @@ class TestMembershipIsolation:
         org_b: Organization,
     ) -> None:
         await organization_repo.create_invite(
-            db, org_a.id, "invited@example.com", "editor", user_a.id,
+            db, org_a.id, "invited@example.com", "user", user_a.id,
         )
         await db.commit()
 

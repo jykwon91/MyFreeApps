@@ -9,6 +9,7 @@ import { chooseHeldFile } from "../uploads/pickHeldFile";
 import { useHeldFiles } from "../uploads/useHeldFiles";
 import { transactionsLink } from "../transactions/transactionFilters";
 import { bankCsvProblem } from "./bankCsvProblem";
+import BankImportAccountField from "./BankImportAccountField";
 import BankImportPropertyField from "./BankImportPropertyField";
 import BankImportResultView from "./BankImportResultView";
 import { useImportBankCsv } from "./useImportBankCsv";
@@ -17,6 +18,7 @@ import { useImportBankCsv } from "./useImportBankCsv";
 export default function BankImportBody() {
   const { colors, spacing, fontSize } = useTheme();
   const [propertyId, setPropertyId] = useState<string | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(null);
   const [pickFailure, setPickFailure] = useState<string | null>(null);
   const [hasTried, setHasTried] = useState(false);
   const held = useHeldFiles(setPickFailure, { replace: true });
@@ -39,7 +41,7 @@ export default function BankImportBody() {
 
   function importStatement(): void {
     setHasTried(true);
-    if (file) void submit(file, propertyId);
+    if (file) void submit(file, { propertyId, accountId });
   }
 
   function importAnother(): void {
@@ -71,6 +73,7 @@ export default function BankImportBody() {
           <LoadingButton accessibilityHint={hasTried && !file ? MESSAGES.needFile : undefined} disabled={isBusy} isLoading={held.isPicking} onPress={() => void choose()} variant="secondary">
             {file ? MESSAGES.chooseDifferentFile : MESSAGES.chooseFile}
           </LoadingButton>
+          <BankImportAccountField disabled={isBusy} onChange={setAccountId} value={accountId} />
           <BankImportPropertyField disabled={isBusy} onChange={setPropertyId} value={propertyId} />
           <LoadingButton disabled={locked} isLoading={isBusy} loadingText={MESSAGES.submitting} onPress={importStatement}>
             {MESSAGES.submit}

@@ -6,15 +6,17 @@ import {
   LoadingButton,
   describeAuthError,
   isUnverifiedLoginError,
+  type ResendStatus,
   useIsAuthenticated,
 } from "@platform/ui";
+import ResendVerificationAction from "@/components/ResendVerificationAction";
+import { RESEND_STATUS } from "@/constants/resendStatus";
+import { SIGN_IN_STATUS } from "@/constants/signInStatus";
 import { requestVerifyToken, signIn } from "@/lib/auth";
 
 interface LocationState {
   from?: string;
 }
-
-type ResendStatus = "idle" | "sending" | "sent" | "error";
 
 /**
  * Login page for the single-user __APP_DISPLAY_NAME__.
@@ -37,7 +39,7 @@ export default function Login() {
 
   const [needsVerification, setNeedsVerification] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
-  const [resendStatus, setResendStatus] = useState<ResendStatus>("idle");
+  const [resendStatus, setResendStatus] = useState<ResendStatus>(RESEND_STATUS.IDLE);
 
   const [pendingCredentials, setPendingCredentials] = useState<
     { email: string; password: string } | null
@@ -68,7 +70,7 @@ export default function Login() {
     setIsLoading(true);
     try {
       const result = await signIn(email, password);
-      if (result.status === "totp_required") {
+      if (result.status === SIGN_IN_STATUS.TOTP_REQUIRED) {
         setPendingCredentials({ email, password });
         setTotpCode("");
         setTotpError("");
@@ -79,7 +81,7 @@ export default function Login() {
       if (isUnverifiedLoginError(err)) {
         setPendingEmail(email);
         setNeedsVerification(true);
-        setResendStatus("idle");
+        setResendStatus(RESEND_STATUS.IDLE);
       } else {
         setError(describeAuthError(err));
       }
@@ -90,12 +92,12 @@ export default function Login() {
 
   async function onResendVerification() {
     if (!pendingEmail) return;
-    setResendStatus("sending");
+    setResendStatus(RESEND_STATUS.SENDING);
     try {
       await requestVerifyToken(pendingEmail);
-      setResendStatus("sent");
+      setResendStatus(RESEND_STATUS.SENT);
     } catch {
-      setResendStatus("error");
+      setResendStatus(RESEND_STATUS.ERROR);
     }
   }
 
@@ -111,7 +113,7 @@ export default function Login() {
         pendingCredentials.password,
         totpCode,
       );
-      if (result.status === "ok") {
+      if (result.status === SIGN_IN_STATUS.OK) {
         navigateAfterLogin();
       } else {
         setTotpError("Authentication code didn't go through. Please try again.");
@@ -246,25 +248,10 @@ export default function Login() {
                   Please verify your email before signing in. Check your inbox for the
                   verification link.
                 </p>
-                {resendStatus === "sent" ? (
-                  <p className="text-emerald-700">
-                    Verification email sent. Check your inbox.
-                  </p>
-                ) : resendStatus === "error" ? (
-                  <p className="text-destructive">
-                    Couldn't resend right now. Try again shortly.
-                  </p>
-                ) : (
-                  <LoadingButton
-                    type="button"
-                    isLoading={resendStatus === "sending"}
-                    loadingText="Sending..."
-                    className="w-full"
-                    onClick={onResendVerification}
-                  >
-                    Resend verification email
-                  </LoadingButton>
-                )}
+                <ResendVerificationAction
+                  status={resendStatus}
+                  onResend={onResendVerification}
+                />
               </div>
             ) : null}
           </>

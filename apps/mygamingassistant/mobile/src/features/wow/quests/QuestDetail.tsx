@@ -25,7 +25,7 @@ interface QuestDetailProps {
   dungeonSlug: string | null;
 }
 
-/** The website's quest page: who gives it, whether it can be shared, its line, objectives, rewards and who takes it back. Directions and map links wait for the World Map. */
+/** The website's quest page: who gives it, whether it can be shared, its line, objectives, rewards and who takes it back. Its givers link to the World Map; directions are still on the website. */
 export default function QuestDetail({ quest, dungeonSlug }: QuestDetailProps) {
   const { colors, spacing, fontSize } = useTheme();
   const iconFile = useWowIconFile();

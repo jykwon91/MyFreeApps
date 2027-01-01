@@ -7,21 +7,23 @@ by a fast "try again" than by a long backoff. (That's also why the tutor does
 not use ``platform_shared.extraction.backoff.create_with_backoff`` -- its
 60 s+ waits suit batch extraction, not a learner waiting mid-sentence.)
 
-Tests patch ``get_client``.
+Tests patch ``get_client``; the full-stack browser tests boot the backend with
+``install_client`` handing it a scripted fake (``APP_FAKE_CLAUDE``, app/main.py).
 """
 from __future__ import annotations
 
 import anthropic
 
 from app.core.config import settings
+from app.services.tutor.tutor_claude_client import TutorClaudeClient
 
 _TIMEOUT_SECONDS = 45.0
 _MAX_RETRIES = 1
 
-_client: anthropic.AsyncAnthropic | None = None
+_client: TutorClaudeClient | None = None
 
 
-def get_client() -> anthropic.AsyncAnthropic:
+def get_client() -> TutorClaudeClient:
     global _client
     if _client is None:
         _client = anthropic.AsyncAnthropic(
@@ -30,3 +32,9 @@ def get_client() -> anthropic.AsyncAnthropic:
             timeout=_TIMEOUT_SECONDS,
         )
     return _client
+
+
+def install_client(client: TutorClaudeClient) -> None:
+    """Serve ``client`` for every turn from now on (the fake the browser tests boot with)."""
+    global _client
+    _client = client

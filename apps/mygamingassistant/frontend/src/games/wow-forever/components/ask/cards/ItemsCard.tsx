@@ -1,7 +1,7 @@
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import { ASK_COPY } from "@mygamingassistant/api-client/wow/data/ask/askCopy";
 import { QUALITY_TEXT_CLASSES } from "@mygamingassistant/api-client/wow/data/itemQualityStyles";
-import { SLOT_LABELS } from "@mygamingassistant/api-client/wow/data/itemSlots";
+import { itemDetailLine } from "@mygamingassistant/api-client/wow/lib/ask/askCardText";
 import type { AskItemsCard } from "@mygamingassistant/api-client/wow/types/ask/askItemsCard";
 
 interface ItemsCardProps {
@@ -16,10 +16,7 @@ export default function ItemsCard({ card }: ItemsCardProps) {
         {card.items.map((item) => (
           <li key={item.id} className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 py-1.5 text-sm">
             <ItemNameLink itemId={item.id} name={item.name} item={item} className={QUALITY_TEXT_CLASSES[item.quality]} withIcon />
-            <span className="text-xs text-muted-foreground">
-              {SLOT_LABELS[item.slot]}
-              {item.requiredLevel > 0 ? ` · ${ASK_COPY.requiredLevel(item.requiredLevel)}` : null}
-            </span>
+            <span className="text-xs text-muted-foreground">{itemDetailLine(item)}</span>
           </li>
         ))}
       </ul>

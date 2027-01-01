@@ -40,3 +40,35 @@ describe("createSession", () => {
     expect((await create({ body: BODY, turnstileToken: "" })).headers).toBeUndefined();
   });
 });
+
+describe("history endpoints", () => {
+  beforeEach(() => request.mockReset());
+
+  function newStore() {
+    return configureStore({
+      reducer: { [tutorBaseApi.reducerPath]: tutorBaseApi.reducer },
+      middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(tutorBaseApi.middleware),
+    });
+  }
+
+  it("lists the newest page, reads one session, and deletes one", async () => {
+    const store = newStore();
+    await store.dispatch(sessionsApi.endpoints.listSessions.initiate()).unwrap();
+    await store.dispatch(sessionsApi.endpoints.getSession.initiate("s1")).unwrap();
+    await store.dispatch(sessionsApi.endpoints.deleteSession.initiate("s1")).unwrap();
+    expect(request.mock.calls.map(([args]) => [args.method, args.url, args.params])).toEqual(
+      expect.arrayContaining([
+        ["GET", "/sessions", { limit: 100 }],
+        ["GET", "/sessions/s1", undefined],
+        ["DELETE", "/sessions/s1", undefined],
+      ]),
+    );
+  });
+
+  it("refreshes the list after a conversation is deleted", async () => {
+    const store = newStore();
+    await store.dispatch(sessionsApi.endpoints.listSessions.initiate()).unwrap();
+    await store.dispatch(sessionsApi.endpoints.deleteSession.initiate("s1")).unwrap();
+    await vi.waitFor(() => expect(request.mock.calls.filter(([args]) => args.url === "/sessions" && args.method === "GET")).toHaveLength(2));
+  });
+});

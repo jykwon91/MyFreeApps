@@ -8,8 +8,9 @@ import RaidRoleSummary from "@/games/wow-forever/components/raid/RaidRoleSummary
 import RaidStatusLists from "@/games/wow-forever/components/raid/RaidStatusLists";
 import RaidUpdatedBar from "@/games/wow-forever/components/raid/RaidUpdatedBar";
 import { RAID_MAIN_CLASS, RAID_SECTION_HEADING_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
-import type { RaidPageProblem } from "@/games/wow-forever/lib/raidPageError";
+import type { RaidPageProblem } from "@mygamingassistant/api-client/wow/lib/raidPageError";
 import type { RaidPage } from "@mygamingassistant/api-client/wow/types/raid";
+import { RAID_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/raidPageCopy";
 
 interface RaidPageContentProps {
   page: RaidPage;
@@ -42,7 +43,7 @@ export default function RaidPageContent({
       {page.groups && <RaidGroupsView groups={page.groups} iconsVersion={page.icons_version} />}
       <section aria-labelledby="raid-signups" className="space-y-3">
         <h2 id="raid-signups" className={RAID_SECTION_HEADING_CLASS}>
-          Sign-ups
+          {RAID_PAGE_COPY.signupsHeading}
         </h2>
         <RaidRoleSummary roles={page.roles} iconsVersion={page.icons_version} />
         <RaidClassColumns columns={page.columns} iconsVersion={page.icons_version} discordUrl={page.discord_url} />

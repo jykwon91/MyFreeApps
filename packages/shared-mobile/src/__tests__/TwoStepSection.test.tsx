@@ -51,7 +51,7 @@ async function startTurningOff() {
   await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.turnOff }));
   await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
   await confirmTurnOffAlert();
-  await fireEvent.changeText(screen.getByLabelText(MESSAGES.turnOffCodeLabel), "123456");
+  await fireEvent.changeText(screen.getByLabelText("Authentication code"), "123456");
 }
 
 beforeEach(() => {
@@ -126,12 +126,45 @@ describe("off", () => {
 describe("turning off", () => {
   beforeEach(() => status.mockResolvedValue(true));
 
+  async function openSheet() {
+    await open();
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.turnOff }));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+    await confirmTurnOffAlert();
+  }
+
+  it("says either kind of code works, and doesn't offer a password reset", async () => {
+    await openSheet();
+    expect(screen.getByText(MESSAGES.turnOffCodeHeading, SHOWN)).toBeTruthy();
+    expect(screen.getByText(MESSAGES.turnOffNote, SHOWN)).toBeTruthy();
+    expect(screen.queryByText(/reset your password/i, SHOWN)).toBeNull();
+  });
+
+  it("takes a recovery code, typed with spaces in any case", async () => {
+    disable.mockResolvedValue("turned_off");
+    await openSheet();
+    await fireEvent.press(screen.getByRole("button", { name: "Use a recovery code instead" }));
+    await fireEvent.changeText(screen.getByLabelText("Recovery code"), "a1b2 c3d4");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.confirmTurnOff }));
+    expect(disable).toHaveBeenCalledWith("A1B2C3D4");
+    expect(await screen.findByText(MESSAGES.turnedOff)).toBeTruthy();
+  });
+
+  it("a wrong recovery code says to try another one", async () => {
+    disable.mockResolvedValue("wrong_code");
+    await openSheet();
+    await fireEvent.press(screen.getByRole("button", { name: "Use a recovery code instead" }));
+    await fireEvent.changeText(screen.getByLabelText("Recovery code"), "A1B2C3D4");
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.confirmTurnOff }));
+    expect(await screen.findByText(MESSAGES.wrongTurnOffRecoveryCode, SHOWN)).toBeTruthy();
+  });
+
   it("needs a full code", async () => {
     await open();
     await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.turnOff }));
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
     await confirmTurnOffAlert();
-    await fireEvent.changeText(screen.getByLabelText(MESSAGES.turnOffCodeLabel), "12");
+    await fireEvent.changeText(screen.getByLabelText("Authentication code"), "12");
     expect(screen.getByRole("button", { name: MESSAGES.confirmTurnOff }).props.accessibilityState?.disabled).toBe(true);
   });
 
@@ -140,7 +173,7 @@ describe("turning off", () => {
     await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.turnOff }));
     expect(await screen.findByText("I couldn't confirm it's you.")).toBeTruthy();
     expect(Alert.alert).not.toHaveBeenCalled();
-    expect(screen.queryByLabelText(MESSAGES.turnOffCodeLabel)).toBeNull();
+    expect(screen.queryByLabelText("Authentication code")).toBeNull();
     expect(disable).not.toHaveBeenCalled();
   });
 
@@ -148,7 +181,7 @@ describe("turning off", () => {
     await open();
     await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.turnOff }));
     await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
-    expect(screen.queryByLabelText(MESSAGES.turnOffCodeLabel)).toBeNull();
+    expect(screen.queryByLabelText("Authentication code")).toBeNull();
   });
 
   it.each<[TwoStepDisableResult, string]>([
@@ -162,7 +195,7 @@ describe("turning off", () => {
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.confirmTurnOff }));
     expect(await screen.findByText(toast)).toBeTruthy();
     expect(await screen.findByText(MESSAGES.offBody("your books"))).toBeTruthy();
-    expect(screen.queryByLabelText(MESSAGES.turnOffCodeLabel)).toBeNull();
+    expect(screen.queryByLabelText("Authentication code")).toBeNull();
   });
 
   it("a wrong code stays in the sheet and clears the field", async () => {
@@ -171,7 +204,7 @@ describe("turning off", () => {
     await startTurningOff();
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.confirmTurnOff }));
     expect(await screen.findByText(MESSAGES.wrongTurnOffCode, SHOWN)).toBeTruthy();
-    expect(screen.getByLabelText(fieldLabel(MESSAGES.turnOffCodeLabel)).props.value).toBe("");
+    expect(screen.getByLabelText(fieldLabel("Authentication code")).props.value).toBe("");
   });
 
   it("too many tries says so", async () => {

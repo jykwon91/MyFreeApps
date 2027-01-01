@@ -113,9 +113,9 @@ const PLAYER_KEY = "mga.wowForever.worldMap.player.v1";
 // Simple Kilt (12046, 50), Azure Silk Pants (8758, 115), Azure Silk Hood (4850 → 8760, 120).
 function tailor(faction: string) {
   return {
-    slug: "jason-kwon",
-    name: "Jason",
-    surname: "Kwon",
+    slug: "test-character",
+    name: "Test",
+    surname: "Character",
     level: 45,
     class_name: "Warlock",
     faction,
@@ -131,9 +131,9 @@ function tailor(faction: string) {
 async function saveCharacter(page: Page, character: object | null) {
   await page.addInitScript(
     ([key, value]) => window.localStorage.setItem(key, value),
-    [PLAYER_KEY, JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 45, position: null, characterSlug: "jason-kwon" })],
+    [PLAYER_KEY, JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 45, position: null, characterSlug: "test-character" })],
   );
-  await page.route("**/wow/characters/jason-kwon", (route) =>
+  await page.route("**/wow/characters/test-character", (route) =>
     character
       ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(character) })
       : route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "not found" }) }),
@@ -143,7 +143,7 @@ async function saveCharacter(page: Page, character: object | null) {
 test("your character marks each recipe Known, Can learn or Needs, and counts what you can learn", async ({ page }) => {
   await saveCharacter(page, tailor("alliance"));
   await page.goto(`${TRAINERS}/tailoring`);
-  await expect(page.getByTestId("my-profession")).toContainText("Marked for Jason Kwon: Tailoring 100/150");
+  await expect(page.getByTestId("my-profession")).toContainText("Marked for Test Character: Tailoring 100/150");
   await expect(page.getByTestId("my-profession").getByRole("link", { name: "Change character" })).toHaveAttribute("href", "/wow-forever/character");
 
   const journeyman = page.getByTestId("trainers-rank").nth(1);
@@ -165,7 +165,7 @@ test("the other faction's character marks only what it knows", async ({ page }) 
   // The faction follows the character (Horde); the player picks Alliance over it.
   await expect(page.getByRole("radio", { name: "Horde" })).toBeChecked();
   await page.getByRole("radio", { name: "Alliance" }).click();
-  await expect(page.getByTestId("my-profession")).toContainText("Jason Kwon is Horde, so only recipes they know are marked");
+  await expect(page.getByTestId("my-profession")).toContainText("Test Character is Horde, so only recipes they know are marked");
   const journeyman = page.getByTestId("trainers-rank").nth(1);
   await journeyman.getByRole("button", { name: /^What Journeyman teaches · \d+ recipes$/ }).click();
   const statuses = journeyman.getByTestId("recipe-status");

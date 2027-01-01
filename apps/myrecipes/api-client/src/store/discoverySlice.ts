@@ -25,6 +25,10 @@ const discoverySlice = createSlice({
     recipeSaved(state, { payload }: PayloadAction<{ resultId: string; recipeId: string; generation: number }>) {
       if (payload.generation === state.generation) state.saved[payload.resultId] = payload.recipeId;
     },
+    /** Drops a failed search's message once it has been seen or is moot; a search running or found is untouched. */
+    searchFailureDismissed(state) {
+      if (state.search?.status === "failed") state.search = null;
+    },
     discoveryCleared(state) {
       return { ...initialState, generation: state.generation + 1 };
     },
@@ -81,5 +85,5 @@ export const selectDiscoveryIsBusy = (state: DiscoveryStoreState): boolean =>
   state.discovery.search?.status === "searching" ||
   Object.values(state.discovery.reads).some((read) => read.status === "reading");
 
-export const { discoveryCleared, recipeSaved } = discoverySlice.actions;
+export const { discoveryCleared, recipeSaved, searchFailureDismissed } = discoverySlice.actions;
 export default discoverySlice.reducer;

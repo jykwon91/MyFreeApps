@@ -53,9 +53,9 @@ describe("a name looked up in another tab", () => {
     const { result } = renderHook(() => useRecentCharacters());
     expect(result.current[0]).toEqual([]);
 
-    saveInAnotherTab(["jason-kwon"]);
+    saveInAnotherTab(["test-character"]);
 
-    expect(result.current[0]).toEqual(["jason-kwon"]);
+    expect(result.current[0]).toEqual(["test-character"]);
   });
 
   it("shows as a chip without moving a page the visitor is typing on", () => {
@@ -63,32 +63,32 @@ describe("a name looked up in another tab", () => {
     const field = screen.getByLabelText(/character name/i);
     fireEvent.change(field, { target: { value: "Ada Va" } });
 
-    saveInAnotherTab(["jason-kwon"]);
+    saveInAnotherTab(["test-character"]);
 
     expect(path()).toBe("/wow-forever/character");
     expect(field).toHaveValue("Ada Va");
-    expect(screen.getByRole("button", { name: "Jason Kwon" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Test Character" })).toBeInTheDocument();
   });
 
   it("is the one the bare page opens the next time it is opened", () => {
     renderPage("/wow-forever/character");
-    saveInAnotherTab(["jason-kwon"]);
+    saveInAnotherTab(["test-character"]);
 
     fireEvent.click(screen.getByRole("link", { name: "Bare page" }));
 
-    expect(path()).toBe("/wow-forever/character/jason-kwon");
+    expect(path()).toBe("/wow-forever/character/test-character");
   });
 
   it("doesn't stop the bare page opening the newest name when reached from a sheet", () => {
     window.localStorage.setItem(KEY, JSON.stringify(["ada-vale"]));
     renderPage("/wow-forever/character");
     expect(path()).toBe("/wow-forever/character/ada-vale");
-    saveInAnotherTab(["jason-kwon", "ada-vale"]);
+    saveInAnotherTab(["test-character", "ada-vale"]);
     expect(path()).toBe("/wow-forever/character/ada-vale");
 
     fireEvent.click(screen.getByRole("link", { name: "Bare page" }));
 
-    expect(path()).toBe("/wow-forever/character/jason-kwon");
+    expect(path()).toBe("/wow-forever/character/test-character");
   });
 });
 
@@ -101,7 +101,7 @@ describe("a saved value storage refuses", () => {
   it("is still read back, as the same object each time", () => {
     const stored = createStoredValue<string[]>("mga.test.refused", parseRecentCharacters, []);
     refuse();
-    const next = ["jason-kwon"];
+    const next = ["test-character"];
 
     stored.write(next);
 
@@ -113,7 +113,7 @@ describe("a saved value storage refuses", () => {
   it("gives way once something else changes what is stored", () => {
     const stored = createStoredValue<string[]>("mga.test.refused", parseRecentCharacters, []);
     const refused = refuse();
-    stored.write(["jason-kwon"]);
+    stored.write(["test-character"]);
     refused.mockRestore();
 
     window.localStorage.setItem("mga.test.refused", JSON.stringify(["ada-vale"]));
@@ -126,9 +126,9 @@ describe("a saved value storage refuses", () => {
     const { result } = renderHook(() => useRecentCharacters());
     refuse();
 
-    act(() => result.current[1]("jason-kwon"));
+    act(() => result.current[1]("test-character"));
 
     expect(window.localStorage.getItem(KEY)).toBeNull();
-    expect(result.current[0]).toEqual(["jason-kwon"]);
+    expect(result.current[0]).toEqual(["test-character"]);
   });
 });

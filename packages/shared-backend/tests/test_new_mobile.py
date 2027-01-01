@@ -17,7 +17,9 @@ from platform_shared.infra.screen_map import check_app
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _TEMPLATES = _REPO_ROOT / "infra" / "templates"
 _SLUG = "my-recipes"
-_ROUTES = 'export const routes: RouteObject[] = [{ path: "/recipes/:id" }, { path: "/login" }];'
+_ROUTES = (
+    'export const routes: RouteObject[] = [{ path: "/recipes/:id" }, { path: "/login" }, { path: "/register" }];'
+)
 _REQUIRED_FILES = (
     "package.json",
     "app.json",
@@ -55,6 +57,7 @@ def repo(tmp_path: Path) -> Path:
     routes = app_dir / "frontend" / "src" / "routes.tsx"
     routes.parent.mkdir(parents=True)
     routes.write_text(_ROUTES, "utf-8")
+    shutil.copy(_TEMPLATES / "scaffold" / "frontend" / "index.html", app_dir / "frontend" / "index.html")
     return tmp_path
 
 
@@ -63,7 +66,7 @@ def _mobile_dir(repo: Path) -> Path:
 
 
 def _generate(repo: Path, *, skip_render: bool = True) -> dict[str, object]:
-    return scaffold_mobile(slug=_SLUG, repo_root=repo, skip_render=skip_render, skip_npm=True)
+    return scaffold_mobile(slug=_SLUG, repo_root=repo, skip_render=skip_render, skip_npm=True, skip_wiring=True)
 
 
 class TestGeneratedFiles:
@@ -136,6 +139,7 @@ class TestScreenMapSeed:
         assert data == {
             "routes": {
                 "/login": {"screen": "sign-in"},
+                "/register": {"screen": "register"},
                 "/recipes/:id": {"not_on_mobile": "Not built yet."},
             }
         }
@@ -172,10 +176,10 @@ class TestRender:
         assert job["with"] == {"project": f"apps/{_SLUG}/mobile", "expo-app": True}
         # `on` parses as YAML's boolean true.
         triggers = workflow[True]
-        # Pull requests reach it through ci.yml (workflow_call); pushes keep their path filter.
-        assert "workflow_call" in triggers
-        assert "pull_request" not in triggers
-        assert f"apps/{_SLUG}/mobile/**" in triggers["push"]["paths"]
+        # Pull requests reach it through ci.yml and the nightly run through nightly.yml. Nothing
+        # follows a push run until the app has `mobile_release: true`.
+        assert set(triggers) == {"workflow_call"}
+        assert set(workflow["jobs"]) == {"mobile"}
         assert "{{" not in (repo / dest).read_text("utf-8").replace("${{", "")
 
     def test_no_mobile_workflow_without_the_flag(self, repo: Path) -> None:
@@ -319,7 +323,7 @@ class TestIdentifiers:
 
     def test_rejects_a_slug_that_shares_a_bundle_id(self, repo: Path) -> None:
         self._add_app(repo, "myrecipes")
-        scaffold_mobile(slug="myrecipes", repo_root=repo, skip_render=True, skip_npm=True)
+        scaffold_mobile(slug="myrecipes", repo_root=repo, skip_render=True, skip_npm=True, skip_wiring=True)
         with pytest.raises(ScaffoldError, match="share the bundle ID org.myfreeapps.myrecipes"):
             _generate(repo)
         assert not _mobile_dir(repo).exists()
@@ -333,7 +337,7 @@ class TestIdentifiers:
     def test_rejects_a_java_keyword(self, repo: Path, slug: str) -> None:
         self._add_app(repo, slug)
         with pytest.raises(ScaffoldError, match="reserved word in Java"):
-            scaffold_mobile(slug=slug, repo_root=repo, skip_render=True, skip_npm=True)
+            scaffold_mobile(slug=slug, repo_root=repo, skip_render=True, skip_npm=True, skip_wiring=True)
         assert not (repo / "apps" / slug / "mobile").exists()
 
     def test_rejects_a_keyword_only_after_removing_hyphens(self) -> None:
@@ -360,11 +364,11 @@ class TestTokens:
 class TestRefusals:
     def test_invalid_slug(self, repo: Path) -> None:
         with pytest.raises(ScaffoldError, match="Invalid app slug"):
-            scaffold_mobile(slug="Not_Valid", repo_root=repo, skip_render=True, skip_npm=True)
+            scaffold_mobile(slug="Not_Valid", repo_root=repo, skip_render=True, skip_npm=True, skip_wiring=True)
 
     def test_app_must_exist(self, repo: Path) -> None:
         with pytest.raises(ScaffoldError, match="Create the app first"):
-            scaffold_mobile(slug="no-such-app", repo_root=repo, skip_render=True, skip_npm=True)
+            scaffold_mobile(slug="no-such-app", repo_root=repo, skip_render=True, skip_npm=True, skip_wiring=True)
 
     def test_refuses_to_overwrite(self, repo: Path) -> None:
         _generate(repo)
@@ -402,7 +406,7 @@ class TestLockfileStep:
             return True
 
         monkeypatch.setattr(new_app, "_update_root_lockfile", fake_install)
-        summary = scaffold_mobile(slug=_SLUG, repo_root=repo, skip_render=True, skip_npm=False)
+        summary = scaffold_mobile(slug=_SLUG, repo_root=repo, skip_render=True, skip_npm=False, skip_wiring=True)
         assert seen == [True]
         assert summary["lockfile_updated"] is True
 
@@ -427,18 +431,18 @@ class TestLockfileStep:
             (repo / "package-lock.json").write_text(content, "utf-8")
 
         with pytest.raises(ScaffoldError, match="nothing changed"):
-            scaffold_mobile(slug=_SLUG, repo_root=repo, skip_render=True, skip_npm=False)
+            scaffold_mobile(slug=_SLUG, repo_root=repo, skip_render=True, skip_npm=False, skip_wiring=True)
         assert not _mobile_dir(repo).exists()
         assert app_yaml.read_text("utf-8") == before
 
         self._lock(repo)
-        scaffold_mobile(slug=_SLUG, repo_root=repo, skip_render=True, skip_npm=False)
+        scaffold_mobile(slug=_SLUG, repo_root=repo, skip_render=True, skip_npm=False, skip_wiring=True)
         assert _mobile_dir(repo).is_dir()
 
 
 class TestLockfileWarnings:
     def _run(self, repo: Path, monkeypatch: pytest.MonkeyPatch, *flags: str) -> int:
-        monkeypatch.setattr("sys.argv", ["new_mobile", _SLUG, "--skip-render", *flags])
+        monkeypatch.setattr("sys.argv", ["new_mobile", _SLUG, "--skip-render", "--skip-wiring", *flags])
         monkeypatch.setattr(new_app, "_repo_root", lambda: repo)
         return new_mobile._cli()
 

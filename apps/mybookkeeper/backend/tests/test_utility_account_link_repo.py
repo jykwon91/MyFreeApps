@@ -25,7 +25,7 @@ from app.services.extraction.utility_account_service import (
 
 
 async def _make_property(
-    db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID, name: str = "6732 Peerless St"
+    db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID, name: str = "100 Example St"
 ) -> Property:
     prop = Property(
         id=uuid.uuid4(),

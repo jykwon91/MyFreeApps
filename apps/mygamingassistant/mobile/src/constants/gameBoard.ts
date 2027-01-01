@@ -6,6 +6,7 @@ export const GAMES_MESSAGES = {
   loading: "Loading games",
   loadFailed: "Couldn't load the other games. Check your connection and try again. WoW Forever works offline.",
   checkConnection: "Check your connection and try again.",
+  noGames: "No games loaded yet.",
   ...RETRY_MESSAGES,
 } as const;
 
@@ -31,6 +32,8 @@ export const MAP_BOARD_MESSAGES = {
   loading: "Loading lineups",
   loadFailed: "Couldn't load this map.",
   noLineupsHeading: "No lineups",
+  focusedLineupMissing: "That lineup isn't shown here. It may be filtered out, or no longer on this map.",
+  dismiss: "Dismiss",
   lineupsFailed: "Couldn't load the lineups.",
   ...RETRY_MESSAGES,
   minimapFailed: "Map picture didn't load",

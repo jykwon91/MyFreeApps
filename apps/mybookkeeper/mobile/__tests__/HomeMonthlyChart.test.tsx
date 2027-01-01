@@ -8,6 +8,7 @@ import { startTransactionServer } from "../test-support/transactionsServer";
 const mockNavigate = jest.fn();
 jest.mock("expo-router", () => ({
   router: { navigate: (path: string) => mockNavigate(path), push: jest.fn() },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);
@@ -58,7 +59,7 @@ describe("Home monthly chart", () => {
     server.summary = { by_month: SPRING };
     await renderHome();
     await fireEvent.press(await screen.findByRole("button", { name: /April 2026$/ }));
-    expect(mockNavigate).toHaveBeenCalledWith("/money?segment=transactions&view=all&period=all&month=2026-04&from=&to=&type=&property=&category=&vendor=&status=approved&tax=&scope=&sort=&order=");
+    expect(mockNavigate).toHaveBeenCalledWith("/money?segment=transactions&view=all&period=all&month=2026-04&from=&to=&type=&property=&account=&category=&vendor=&status=approved&tax=&scope=&sort=&order=");
   });
 
   it("puts a quiet month back as zero rather than closing the gap", async () => {

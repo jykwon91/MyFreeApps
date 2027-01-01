@@ -51,7 +51,8 @@ export async function requestTwoStepDisable(code: string): Promise<TwoStepDisabl
     const { status, data } = error.response;
     if (status === 429) return "rate_limited";
     if (detailOf(data) === TWO_STEP_DETAILS.alreadyOff) return "already_off";
-    if (status === 400) return "wrong_code";
+    // 422 is a code of neither kind: nothing was tried.
+    if (status === 400 || status === 422) return "wrong_code";
     return "unknown";
   }
 }

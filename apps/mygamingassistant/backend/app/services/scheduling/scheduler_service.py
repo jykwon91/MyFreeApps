@@ -27,6 +27,8 @@ Scheduled jobs (bodies in ``scheduled_jobs``):
   purge_wow_server_status_history — every 24 hours (rows older than 90 days).
   purge_wow_character_metrics — every 24 hours. Stored characters' daily
                       history older than 400 days (``character_store_service``).
+  purge_source_sync_jobs — every 24 hours. Finished source sync jobs older than 90 days
+                      (each source keeps its newest; ``source_sync_job_service.purge_old``).
   refresh_wow_guild_rosters — every 30 minutes. Watched WoW Forever guilds
                       whose roster is due (hourly): roster + every member
                       (``app/services/wow/guild/guild_roster_service.py``).
@@ -67,6 +69,7 @@ from app.core.scheduler_constants import (
     JOB_PURGE_CHARACTER_METRICS,
     JOB_PURGE_FEATURE_SUBMISSIONS,
     JOB_PURGE_SERVER_STATUS,
+    JOB_PURGE_SOURCE_SYNC_JOBS,
     JOB_RAID_NOTIFICATIONS,
     JOB_RECORD_SERVER_STATUS,
     JOB_REFRESH_GUILD_ROSTERS,
@@ -76,6 +79,7 @@ from app.core.scheduler_constants import (
     PRICE_REFRESH_REQUESTS_INTERVAL_HOURS,
     RAID_NOTIFICATIONS_INTERVAL_SECONDS,
 )
+from app.core.source_sync_job_constants import PURGE_INTERVAL_HOURS as SOURCE_SYNC_JOB_PURGE_INTERVAL_HOURS
 from app.core.wow_character import CHARACTER_METRIC_PURGE_INTERVAL_HOURS
 from app.core.wow_feature_request_limits import PURGE_INTERVAL_HOURS
 from app.core.wow_guild import GUILD_ROSTER_JOB_INTERVAL
@@ -162,6 +166,8 @@ def start_scheduler(
         timedelta(hours=PURGE_INTERVAL_HOURS), 3600)
     add(JOB_PURGE_SERVER_STATUS, scheduled_jobs.run_purge_server_status_history,
         timedelta(hours=SERVER_STATUS_PURGE_INTERVAL_HOURS), 3600)
+    add(JOB_PURGE_SOURCE_SYNC_JOBS, scheduled_jobs.run_purge_source_sync_jobs,
+        timedelta(hours=SOURCE_SYNC_JOB_PURGE_INTERVAL_HOURS), 3600)
     add(JOB_PURGE_CHARACTER_METRICS, scheduled_jobs.run_purge_character_metrics,
         timedelta(hours=CHARACTER_METRIC_PURGE_INTERVAL_HOURS), 3600)
     # Idle until someone looks up a guild member, so it has no switch either.

@@ -1,4 +1,4 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { LEASE_TEMPLATE_MESSAGES } from "../../constants/leaseTemplates";
 
 export default function LeaseTemplateDetailSkeleton() {
@@ -9,8 +9,8 @@ export default function LeaseTemplateDetailSkeleton() {
       <Skeleton height={16} width="25%" />
       <Skeleton height={40} />
       <Skeleton height={20} width="20%" />
-      <Skeleton height={44} />
-      <Skeleton height={44} />
+      <Skeleton height={MIN_TOUCH_TARGET} />
+      <Skeleton height={MIN_TOUCH_TARGET} />
       <Skeleton height={20} width="35%" />
       <Skeleton height={40} />
     </LoadingRegion>

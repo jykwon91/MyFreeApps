@@ -1,0 +1,174 @@
+{
+ "ascent": {
+  "a short": [
+   "a-main",
+   "a-site"
+  ],
+  "a tree": [
+   "a-site",
+   "a-main"
+  ],
+  "b stairs": [
+   "b-main",
+   "b-site"
+  ],
+  "catwalk": [
+   "a-main",
+   "mid"
+  ],
+  "garden": [
+   "b-site",
+   "a-site"
+  ],
+  "tree": [
+   "a-site",
+   "a-main"
+  ]
+ },
+ "breeze": {
+  "a bridge": [
+   "a-site",
+   "ct-spawn"
+  ],
+  "a ramp": [
+   "a-main",
+   "ct-spawn"
+  ],
+  "a shop": [
+   "a-site",
+   "a-main"
+  ],
+  "b elbow": [
+   "b-site",
+   "b-main"
+  ],
+  "b window": [
+   "b-site",
+   "b-main"
+  ]
+ },
+ "haven": {
+  "a long": [
+   "a-lobby",
+   "a-site"
+  ],
+  "a main": [
+   "a-lobby",
+   "a-site"
+  ],
+  "a short": [
+   "a-lobby",
+   "a-site"
+  ],
+  "c cubby": [
+   "c-site",
+   "c-lobby"
+  ],
+  "c link": [
+   "c-site",
+   "b-site"
+  ],
+  "c main": [
+   "c-lobby",
+   "c-site"
+  ],
+  "c window": [
+   "c-site",
+   "garage"
+  ],
+  "mid": [
+   "b-site",
+   "a-lobby"
+  ],
+  "mid courtyard": [
+   "b-site",
+   "a-lobby"
+  ],
+  "mid doors": [
+   "b-site",
+   "c-lobby"
+  ],
+  "mid window": [
+   "b-site",
+   "a-lobby"
+  ],
+  "middle": [
+   "b-site",
+   "a-lobby"
+  ],
+  "sewer": [
+   "garage",
+   "b-site"
+  ],
+  "sewers": [
+   "garage",
+   "b-site"
+  ]
+ },
+ "lotus": {
+  "a link": [
+   "a-site",
+   "mid"
+  ],
+  "b pillar": [
+   "b-site",
+   "b-main"
+  ],
+  "c hall": [
+   "c-main",
+   "c-site"
+  ],
+  "c link": [
+   "c-site",
+   "mid"
+  ],
+  "c mound": [
+   "c-site",
+   "c-main"
+  ]
+ },
+ "split": {
+  "a sewer": [
+   "a-site",
+   "a-main"
+  ],
+  "b heaven": [
+   "b-main",
+   "b-site"
+  ],
+  "b rafters": [
+   "b-site",
+   "b-main"
+  ]
+ },
+ "summit": {
+  "a garden": [
+   "a-main",
+   "a-site"
+  ],
+  "a link": [
+   "a-main",
+   "mid"
+  ],
+  "b gym": [
+   "b-site",
+   "ct-spawn"
+  ],
+  "b link": [
+   "b-main",
+   "mid"
+  ],
+  "garden": [
+   "a-main",
+   "a-site"
+  ],
+  "gym": [
+   "b-site",
+   "ct-spawn"
+  ],
+  "heaven": [
+   "a-site",
+   "b-site"
+  ]
+ }
+}

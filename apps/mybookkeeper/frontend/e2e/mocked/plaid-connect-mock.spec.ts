@@ -145,4 +145,13 @@ test.describe("Connected banks", () => {
     await page.getByTestId("plaid-oauth-no-session").getByRole("link", { name: "Back to Financial Accounts" }).click();
     await expect(page).toHaveURL(/\/financial-accounts$/);
   });
+
+  test("the iPhone app's bank return opened in a browser says to finish in the app", async ({ page }) => {
+    await stubApi(page, []);
+    await page.goto("/mobile/plaid-oauth?oauth_state_id=abc");
+    await expect(page.getByRole("heading", { level: 1, name: "Finish in the MyBookkeeper app" })).toBeVisible();
+    await expect(page).toHaveURL(/\/mobile\/plaid-oauth\?oauth_state_id=abc$/);
+    await page.getByRole("link", { name: "Go to Financial Accounts on the website" }).click();
+    await expect(page).toHaveURL(/\/financial-accounts$/);
+  });
 });

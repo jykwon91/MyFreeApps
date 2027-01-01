@@ -51,7 +51,7 @@ export default function AskChat({ tools, initialQuestion }: AskChatProps) {
       {chat.turns.length ? (
         <AskThread chat={chat} tools={tools} />
       ) : (
-        <AskEmptyState onPick={ask} disabled={busy} />
+        <AskEmptyState onPick={ask} disabled={busy || chat.blocked} />
       )}
       {chat.failure ? (
         <AskErrorNotice
@@ -62,7 +62,7 @@ export default function AskChat({ tools, initialQuestion }: AskChatProps) {
         />
       ) : null}
       {chat.full ? <AlertBox variant="info">{ASK_COPY.chatFull}</AlertBox> : null}
-      <AskComposer value={chat.draft} onChange={chat.setDraft} onSend={ask} busy={busy} disabled={chat.full} />
+      <AskComposer value={chat.draft} onChange={chat.setDraft} onSend={ask} busy={busy} disabled={chat.full || chat.blocked} />
       <TurnstileField
         resetKey={widget.resetKey}
         expired={widget.expired}

@@ -44,7 +44,6 @@ class ResumeRefinementSession(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     # Optional FK to the resume the user originally uploaded. Nullable so
     # the session survives the upload row being deleted; the session
@@ -190,5 +189,6 @@ class ResumeRefinementSession(Base):
             "status IN ('preparing','active','completed','abandoned','failed')",
             name="chk_refinement_session_status",
         ),
+        Index("ix_refinement_session_user", "user_id"),
         Index("ix_refinement_session_user_status", "user_id", "status"),
     )

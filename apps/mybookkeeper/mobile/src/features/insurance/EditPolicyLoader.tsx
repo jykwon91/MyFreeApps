@@ -2,12 +2,12 @@ import { useGetInsurancePolicyByIdQuery } from "@mybookkeeper/api-client/store/i
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { EmptyState, goBackOr } from "@platform/mobile";
 import { INSURANCE_MESSAGES } from "../../constants/insurance";
-import PolicyDetailSkeleton from "./PolicyDetailSkeleton";
+import PolicyFormSkeleton from "./PolicyFormSkeleton";
 import PolicyForm from "./PolicyForm";
 
 export default function EditPolicyLoader({ id }: { id: string }) {
   const { currentData: policy, error, isFetching, refetch } = useGetInsurancePolicyByIdQuery(id);
-  if (!policy && (isFetching || !error)) return <PolicyDetailSkeleton />;
+  if (!policy && (isFetching || !error)) return <PolicyFormSkeleton />;
   if (!policy) {
     const isGone = httpStatus(error) === 404;
     return (

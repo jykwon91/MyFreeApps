@@ -1,7 +1,7 @@
 import { isReadOnlySource } from "@mybookkeeper/api-client/constants/calendarSources";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
-import { KeyboardAwareScroll, LoadingButton, MIN_TOUCH_TARGET, SheetModal, useTheme } from "@platform/mobile";
-import { Alert, Pressable, Text, View } from "react-native";
+import { KeyboardAwareScroll, LoadingButton, MIN_TOUCH_TARGET, SheetModal, useTheme, askChoice } from "@platform/mobile";
+import { Pressable, Text, View } from "react-native";
 import { CALENDAR_MESSAGES } from "../../constants/calendar";
 import { EVENT_MESSAGES } from "../../constants/calendarEventDetail";
 import { useCanWrite } from "../workspace/useCanWrite";
@@ -39,7 +39,7 @@ export default function CalendarEventSheet({ event, isOpen, onClose, onOpenLease
       leave();
       return;
     }
-    Alert.alert(EVENT_MESSAGES.saveNotesTitle, EVENT_MESSAGES.saveNotesBody, [
+    askChoice(EVENT_MESSAGES.saveNotesTitle, EVENT_MESSAGES.saveNotesBody, [
       { text: EVENT_MESSAGES.keepEditing, style: "cancel" },
       { text: EVENT_MESSAGES.discard, style: "destructive", onPress: leave },
       {

@@ -14,11 +14,11 @@ import { useState, type ComponentRef, type Ref } from "react";
 import { Text, TextInput, View } from "react-native";
 import { QUESTION_RULE_WIDTH, SUGGEST_TEST_IDS } from "../../../constants/wowSuggest";
 import TextLink from "../shared/TextLink";
+import HumanCheck from "../shared/HumanCheck";
 import ResultHeading from "./ResultHeading";
 import SuggestionProblem from "./SuggestionProblem";
 import SuggestionProgress from "./SuggestionProgress";
 import SuggestionSendButton from "./SuggestionSendButton";
-import SuggestTurnstile from "./SuggestTurnstile";
 
 interface SuggestionClarifyProps {
   submit: SuggestionSubmitState;
@@ -60,7 +60,7 @@ export default function SuggestionClarify({ submit, aboutYou, question, failure,
       {failure !== null ? (
         <SuggestionProblem blockedUntil={submit.blockedUntil} failure={failure} onEdit={submit.correct} onRetry={send} retryDisabled={submitting || waitingForCheck} />
       ) : null}
-      <SuggestTurnstile turnstile={turnstile} />
+      <HumanCheck turnstile={turnstile} />
       <View style={{ gap: spacing.sm }}>
         <SuggestionSendButton blocked={rateLimited || reply.trim() === ""} label={SUGGEST_UI.send} onPress={send} submitting={submitting} waitingForCheck={waitingForCheck} />
         <TextLink isAction isDisabled={submitting || waitingForCheck || rateLimited} isSmall label={SUGGEST_UI.skipClarify} onPress={() => submit.answer("", aboutYou.context)} />

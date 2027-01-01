@@ -1,10 +1,10 @@
 import RequireWrite from "../workspace/RequireWrite";
-import PropertyDetailSkeleton from "./PropertyDetailSkeleton";
+import PropertyFormSkeleton from "./PropertyFormSkeleton";
 import PropertyFormScreen from "./PropertyFormScreen";
 
 export default function PropertyCreateScreen() {
   return (
-    <RequireWrite loading={<PropertyDetailSkeleton />}>
+    <RequireWrite loading={<PropertyFormSkeleton />}>
       <PropertyFormScreen original={null} />
     </RequireWrite>
   );

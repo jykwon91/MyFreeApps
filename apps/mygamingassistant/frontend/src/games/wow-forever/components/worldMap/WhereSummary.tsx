@@ -1,7 +1,7 @@
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
-import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
-import { nearestTown, placeLabel, type Place } from "@mygamingassistant/api-client/wow/worldMap/places";
+import type { Place } from "@mygamingassistant/api-client/wow/worldMap/places";
 import { relatedMaps } from "@mygamingassistant/api-client/wow/worldMap/where";
+import { whereSentence } from "@mygamingassistant/api-client/wow/worldMap/whereSentence";
 
 interface WhereSummaryProps {
   data: WorldMapData;
@@ -15,18 +15,6 @@ interface WhereSummaryProps {
   onMoveMap: (mapId: number) => void;
 }
 
-function sentence(data: WorldMapData, places: readonly Place[], props: WhereSummaryProps): string {
-  const { zoneId, position, approximate } = props;
-  const zone = zoneId === null ? undefined : data.zoneById.get(zoneId);
-  if (!zone) return "Not set yet — type where you are, or pick your zone.";
-  if (!position) return `You're in ${zone.name} — measuring from the middle of the map.`;
-  const town = nearestTown(places, zone.id, position.x, position.y);
-  const coords = `${formatCoord(position.x)}, ${formatCoord(position.y)} on the ${zone.name} map`;
-  if (approximate && town) return `You're around ${placeLabel(town)} (the middle of town).`;
-  if (town) return `You're near ${placeLabel(town)} · ${coords}.`;
-  return `You're at ${coords}.`;
-}
-
 /** Where the page thinks you are, in words — always visible, announced when it changes. */
 export default function WhereSummary(props: WhereSummaryProps) {
   const { data, places, zoneId, position, onCurrentZone, onMoveMap } = props;
@@ -35,7 +23,7 @@ export default function WhereSummary(props: WhereSummaryProps) {
   return (
     <div className="space-y-1">
       <p aria-live="polite" className="text-sm text-muted-foreground">
-        {sentence(data, places, props)}
+        {whereSentence(data, places, zoneId, position, props.approximate)}
       </p>
       {alternatives.map((map) => (
         <button

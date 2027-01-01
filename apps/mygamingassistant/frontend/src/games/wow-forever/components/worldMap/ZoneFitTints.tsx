@@ -5,6 +5,7 @@ import type { MapView, WorldMapData } from "@mygamingassistant/api-client/wow/ty
 import { childrenOf } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
 import { projectRect } from "@mygamingassistant/api-client/wow/worldMap/mapGeometry";
 import type { ZoneFit } from "@mygamingassistant/api-client/wow/types/mapLayers/zoneFit";
+import { mapHighlightPath } from "@mygamingassistant/api-client/wow/lib/worldMap/mapArtPath";
 
 interface ZoneFitTintsProps {
   data: WorldMapData;
@@ -28,7 +29,7 @@ function ZoneFitTints({ data, map, fits }: ZoneFitTintsProps) {
         const rect = zone && projectRect(map, zone);
         if (!zone || !fit || !rect) return null;
         const box: CSSProperties = { left: `${rect.left}%`, top: `${rect.top}%`, width: `${rect.width}%`, height: `${rect.height}%` };
-        const art = `url(/wow-maps/highlight/${child.id}.webp)`;
+        const art = `url(${mapHighlightPath(child.id)})`;
         const style: CSSProperties = zone.highlight
           ? {
               ...box,

@@ -1,5 +1,6 @@
 import { PROMOTE_ADMIN_MESSAGES } from "@mybookkeeper/api-client/constants/promoteAdminMessages";
 import { INVITE_EMAIL_MESSAGES } from "@mybookkeeper/api-client/constants/inviteMessages";
+import { DISPOSABLE_INVITE_MESSAGE } from "@platform/core/constants/disposableInvite";
 import type { AssignableRole } from "@mybookkeeper/api-client/types/organization/AssignableRole";
 
 export const ROLE_WITH_ARTICLE: Record<AssignableRole, string> = {
@@ -61,6 +62,7 @@ export const MEMBERS_MESSAGES = {
   sending: "Sending…",
   cancel: "Cancel",
   invalidEmail: "That doesn't look like an email address.",
+  disposableEmail: DISPOSABLE_INVITE_MESSAGE,
   alreadyIn: (email: string, org: string) => `${email} is already in ${org}.`,
   alreadyPending: (email: string) => `I already have a pending invite for ${email}.`,
   inviteSent: (email: string) => `I sent ${email} an invite. They finish joining from the link in the email, on the website.`,

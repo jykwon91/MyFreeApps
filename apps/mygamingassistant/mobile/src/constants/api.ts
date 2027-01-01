@@ -2,7 +2,10 @@
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://mygamingassistant.myfreeapps.org/api";
 
-/** The website's address: lineup pictures and clips are served from it. */
+/**
+ * The website's address: lineup pictures, clips and walk files are served from it. The override is for a development build pointed at a
+ * local server (plain http is fine there); a release build leaves it unset and gets the https address.
+ */
 export const WEB_BASE_URL = process.env.EXPO_PUBLIC_WEB_BASE_URL ?? "https://mygamingassistant.myfreeapps.org";
 
 /**

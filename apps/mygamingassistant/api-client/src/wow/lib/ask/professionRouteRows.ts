@@ -8,13 +8,14 @@ import { ASK_COPY } from "../../data/ask/askCopy";
 import { currentEntryIndex, expectedCrafts } from "../../crafting/craftRoute";
 import { learnText } from "../../crafting/learnText";
 import type { RouteStep } from "../../data/professions/professionTypes";
-import { recipeIcon } from "../icons/wowIcons";
+import { recipeIcon } from "../icons/wowIconLookup";
 import { forFaction } from "../forFaction";
 import { routeStepEnd } from "../professions/routeStepEnd";
 import type { AskGuideRow } from "../../types/ask/askGuideRow";
 import type { AskProfessionRoute } from "../../types/ask/askProfessionRoute";
 import type { AskRouteRows } from "../../types/ask/askRouteRows";
 import type { ResolvedRouteEntry } from "../../types/crafting";
+import type { WowIconFile } from "../../types/icons/wowIconFile";
 import { PROVENANCE } from "../../types/provenance/provenance";
 import type { ProvenanceTag } from "../../types/provenance/provenanceTag";
 import type { PlayerFaction } from "../../types/worldMap";
@@ -23,7 +24,7 @@ function badge(confidence: "confirmed" | "unconfirmed"): ProvenanceTag | null {
   return confidence === "unconfirmed" ? { provenance: PROVENANCE.unconfirmed } : null;
 }
 
-function craftingRow(entry: ResolvedRouteEntry, skill: number | null, label: string): AskGuideRow {
+function craftingRow(entry: ResolvedRouteEntry, skill: number | null, label: string, icons: WowIconFile): AskGuideRow {
   if (entry.kind === "options") {
     const choices = entry.step.options.map((o, i) => `${entry.recipes[i].name} — ${o.detail}`);
     return {
@@ -41,7 +42,7 @@ function craftingRow(entry: ResolvedRouteEntry, skill: number | null, label: str
   return {
     skill: `${from}–${entry.step.to}`,
     name: entry.recipe.name,
-    icon: recipeIcon(entry.recipe),
+    icon: recipeIcon(entry.recipe, icons),
     lines: [
       ...(counted ? [ASK_COPY.crafts(crafts)] : []),
       ...(materials ? [ASK_COPY.materials(materials)] : []),
@@ -79,13 +80,13 @@ function guideIndex(steps: readonly RouteStep[], skill: number | null): number {
 export function professionRouteRows(
   route: AskProfessionRoute,
   skill: number | null,
-  { label, faction, max }: { label: string; faction: PlayerFaction; max: number },
+  { label, faction, max, icons }: { label: string; faction: PlayerFaction; max: number; icons: WowIconFile },
 ): AskRouteRows {
   if (route.kind === "crafting") {
     const start = currentEntryIndex(route.entries, skill) ?? 0;
     const shown = route.entries.slice(start, start + max);
     return {
-      rows: shown.map((e) => craftingRow(e, skill, label)),
+      rows: shown.map((e) => craftingRow(e, skill, label, icons)),
       more: Math.max(0, route.entries.length - start - shown.length),
       done: start >= route.entries.length,
     };

@@ -17,7 +17,6 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from platform_shared.core.boot_guards import check_test_mode_off
-from platform_shared.core.git import resolve_git_commit
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
@@ -27,15 +26,19 @@ from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
 from platform_shared.services.seed_admin_service import build_seed_admin_hook
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
+from platform_shared.services.daily_usage_prune_service import build_daily_usage_prune_hook
 
-from app.api import account, admin, catalog, client_errors, health, data_retention, mobile_auth, profile, sessions, totp, turns, usage
+from app.api import account, admin, catalog, client_errors, health, data_retention, mobile_auth, feedback, profile, sessions, totp, turns, usage
 from app.core.audit import AUDIT_CONFIG
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.config import settings
+from app.core.version import GIT_COMMIT
 from app.core.rate_limit import (
     check_account_not_locked,
+    check_email_verify_rate_limit,
     check_login_rate_limit,
+    check_password_reset_rate_limit,
     check_register_rate_limit,
     require_turnstile,
 )
@@ -44,10 +47,11 @@ from app.models.user.user import User
 from app.schemas.user.user_base import UserCreate, UserRead, UserUpdate  # noqa: F401
 from app.services.storage.bucket_initializer import ensure_bucket
 from app.services.system.admin_user_service_factory import shared_admin_user_service
+from app.services.tutor.claude_client import install_client
 from app.services.tutor.retention_loop import start_retention_loop, stop_retention_loop
 from app.services.user import account_deletion_service
+from app.test_helpers.fake_claude import build_e2e_fake_claude
 
-GIT_COMMIT = resolve_git_commit()
 STARTUP_TIMESTAMP = datetime.now(timezone.utc).isoformat()
 
 logging.basicConfig(
@@ -65,6 +69,7 @@ lifespan = create_app_lifespan(
     settings=settings,
     audit_config=AUDIT_CONFIG,
     prune_client_errors=client_errors.prune_on_startup,
+    prune_daily_usage=build_daily_usage_prune_hook(unit_of_work_factory=unit_of_work),
     bucket_init=ensure_bucket,
     # The whole app is the tutor: booting without a key is a broken deploy,
     # not a degraded mode. (LTUTOR_GLOBAL_DAILY_UNITS=0 is the deliberate off switch.)
@@ -88,7 +93,8 @@ lifespan = create_app_lifespan(
 app = FastAPI(
     title="MyLanguageTutor API",
     lifespan=lifespan,
-    root_path="/api",
+    root_path=settings.backend_root_path,
+    redirect_slashes=False,
     **docs_kwargs(settings.environment),
 )
 
@@ -142,6 +148,7 @@ app.include_router(
     _reset_router,
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_password_reset_rate_limit)],
 )
 
 # Email verification routes -- /auth/request-verify-token and /auth/verify
@@ -149,6 +156,7 @@ app.include_router(
     fastapi_users.get_verify_router(UserRead),
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_email_verify_rate_limit)],
 )
 
 # Register account self-service routes BEFORE the fastapi-users users router
@@ -177,6 +185,7 @@ app.include_router(catalog.languages_router)
 app.include_router(catalog.scenarios_router)
 app.include_router(sessions.router)
 app.include_router(turns.router)
+app.include_router(feedback.router)
 app.include_router(data_retention.router)
 app.include_router(profile.router)
 app.include_router(usage.router)
@@ -217,6 +226,16 @@ check_test_mode_off(
 if settings.app_enable_test_helpers:
     from app.test_helpers.router import router as _test_helpers_router
     app.include_router(_test_helpers_router)
+
+# A scripted fake instead of Claude, for the full-stack browser tests. Same guard, same rule.
+check_test_mode_off(
+    flag_name="APP_FAKE_CLAUDE",
+    flag_is_on=settings.app_fake_claude,
+    environment=settings.environment,
+    environment_is_explicit=settings.environment_is_explicit,
+)
+if settings.app_fake_claude:
+    install_client(build_e2e_fake_claude())
 
 # Deploy verification -- exposes the git commit + boot timestamp so the
 # deploy workflow can confirm which commit is live without parsing logs.

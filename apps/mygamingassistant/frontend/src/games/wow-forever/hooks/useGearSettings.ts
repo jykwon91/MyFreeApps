@@ -1,50 +1,14 @@
 import { useCallback, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useLiveLocation } from "@platform/ui";
-import { firstSpec } from "@mygamingassistant/api-client/wow/data/classes";
-import { DEFAULT_GEAR_SETTINGS, GEAR_SETTINGS_STORAGE_KEY, GEAR_URL_PARAMS, parseGearSettings } from "@mygamingassistant/api-client/wow/gear/gearSettings";
-import {
-  PLAYER_SETTINGS_STORAGE_KEY,
-  parsePlayerSettings,
-  usePlayerSettings,
-  type PlayerSettings,
-} from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { GEAR_SETTINGS_STORAGE_KEY, GEAR_URL_PARAMS, parseGearSettings } from "@mygamingassistant/api-client/wow/gear/gearSettings";
+import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { characterReset, isOverridden, patchGearSettings, storedGearSettings } from "@mygamingassistant/api-client/wow/lib/gear/gearSettingsBase";
 import { useSelectedCharacter } from "@mygamingassistant/api-client/wow/hooks/useSelectedCharacter";
-import { readStored, writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
+import { writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
 import type { CharacterDefaultState } from "@mygamingassistant/api-client/wow/types/character/characterDefaultState";
 import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
 import { isSameGearPage } from "@/games/wow-forever/lib/isSameGearPage";
-
-/** With a character selected, its class, level and faction replace the remembered ones (the spec stays when the class does). */
-function followingCharacter(settings: GearSettings, player: PlayerSettings): GearSettings {
-  if (player.characterSlug === null) return settings;
-  return {
-    ...settings,
-    classId: player.classId,
-    specId: settings.classId === player.classId ? settings.specId : firstSpec(player.classId),
-    level: player.level,
-    faction: player.faction,
-  };
-}
-
-/** Last settings used here; else class, level and faction from the World Map "You" section. The selected character wins for those three. */
-function storedSettings(player: PlayerSettings): GearSettings {
-  const stored = readStored<GearSettings | null>(
-    GEAR_SETTINGS_STORAGE_KEY,
-    (raw) => (typeof raw === "object" && raw !== null ? parseGearSettings(raw as Record<string, unknown>, DEFAULT_GEAR_SETTINGS) : null),
-    null,
-  );
-  if (stored) return followingCharacter(stored, player);
-  const saved = readStored(PLAYER_SETTINGS_STORAGE_KEY, parsePlayerSettings, null);
-  if (!saved) return DEFAULT_GEAR_SETTINGS;
-  return {
-    ...DEFAULT_GEAR_SETTINGS,
-    classId: saved.classId,
-    specId: firstSpec(saved.classId),
-    level: saved.level,
-    faction: saved.faction,
-  };
-}
 
 function fromParams(params: URLSearchParams): Record<string, unknown> {
   const raw: Record<string, unknown> = {};
@@ -94,9 +58,9 @@ export function useGearSettings(): [GearSettings, (patch: Partial<GearSettings>)
   const [player] = usePlayerSettings();
   const { name } = useSelectedCharacter();
   const following = player.characterSlug !== null;
-  const base = useMemo(() => storedSettings(player), [player]);
+  const base = useMemo(() => storedGearSettings(player), [player]);
   const settings = useMemo(() => parseGearSettings(fromParams(params), base), [params, base]);
-  const overridden = following && (settings.classId !== base.classId || settings.level !== base.level || settings.faction !== base.faction);
+  const overridden = isOverridden(following, settings, base);
 
   const go = useCallback(
     (change: (current: GearSettings) => GearSettings, choosesView: boolean) => {
@@ -115,19 +79,12 @@ export function useGearSettings(): [GearSettings, (patch: Partial<GearSettings>)
 
   const update = useCallback(
     (patch: Partial<GearSettings>) =>
-      go((current) => {
-        const next = { ...current, ...patch };
-        // Spec ids are only unique within a class.
-        if (patch.classId && patch.classId !== current.classId && patch.specId === undefined) {
-          next.specId = firstSpec(patch.classId);
-        }
-        return next;
-      }, patch.view !== undefined),
+      go((current) => patchGearSettings(current, patch), patch.view !== undefined),
     [go],
   );
 
   const reset = useCallback(
-    () => go((current) => ({ ...current, classId: base.classId, specId: base.specId, level: base.level, faction: base.faction }), false),
+    () => go((current) => characterReset(current, base), false),
     [base, go],
   );
 

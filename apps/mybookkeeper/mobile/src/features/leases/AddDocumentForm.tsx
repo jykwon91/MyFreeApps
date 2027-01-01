@@ -97,7 +97,7 @@ export default function AddDocumentForm({ leaseId, templateIds, isRemake, items,
         </Text>
         <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{asked.length === 0 ? MESSAGES.nothingToFill : MESSAGES.fillBody}</Text>
       </View>
-      {write.failure ? <AddDocumentFailureBanner error={write.error} failure={write.failure} leaseId={leaseId} /> : null}
+      {write.failure ? <AddDocumentFailureBanner error={write.error} fields={items} failure={write.failure} leaseId={leaseId} /> : null}
       {asked.map((item) => {
         const provenance = prefillProvenanceLabel(item);
         const isEdited = documentValue(item, edits) !== item.value;

@@ -10,7 +10,6 @@ Covers:
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from email.utils import format_datetime as format_http_date
 from typing import Any
 
 import httpx

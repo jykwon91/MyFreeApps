@@ -17,7 +17,8 @@ import uuid
 
 import pytest
 
-from app.schemas.game.lineup_schemas import LineupRead, ZoneRead
+from app.schemas.game.lineup_read import LineupRead
+from app.schemas.game.zone_read import ZoneRead
 
 SQUARE = [
     {"x": 0.1, "y": 0.2},

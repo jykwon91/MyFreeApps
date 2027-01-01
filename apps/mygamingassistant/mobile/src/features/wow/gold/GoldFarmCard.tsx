@@ -5,6 +5,7 @@ import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auct
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { GOLD_MESSAGES, GOLD_TEST_IDS } from "../../../constants/wowGold";
+import DirectionsLink from "../shared/DirectionsLink";
 import GoldFarmLine from "./GoldFarmLine";
 
 interface GoldFarmCardProps {
@@ -37,6 +38,7 @@ export default function GoldFarmCard({ farm, rank, skinning, prices }: GoldFarmC
       {farmLines(farm, skinning, prices).map((line) => (
         <GoldFarmLine key={line.id} line={line} />
       ))}
+      <DirectionsLink label={GOLD_MESSAGES.farmDirections} name={farm.name} spot={farm} />
     </View>
   );
 }

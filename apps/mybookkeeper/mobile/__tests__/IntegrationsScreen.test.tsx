@@ -10,7 +10,7 @@ import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: (path: string) => mockPush(path), back: jest.fn(), canGoBack: () => true },
 }));
 
@@ -96,6 +96,16 @@ describe("IntegrationsScreen: Gmail status", () => {
     expect(screen.queryByRole("button", { name: MESSAGES.syncNow })).toBeNull();
     expect(screen.queryByText(MESSAGES.historyHeading)).toBeNull();
     expect(server.requests).toEqual([]);
+  });
+
+  it("tells the truth about what Gmail sends to Claude, including emails with no attachment", async () => {
+    startIntegrationsServer({ integrations: [] });
+    await renderScreen(<IntegrationsScreen />);
+    await screen.findByText(MESSAGES.notConnected);
+    expect(MESSAGES.intro).toMatch(/text of emails with no attachment I can read/);
+    expect(MESSAGES.intro).toMatch(/send them to Claude/);
+    expect(MESSAGES.intro).not.toMatch(/only read emails with attachments|never store/);
+    expect(screen.getByText(MESSAGES.intro)).toBeTruthy();
   });
 
   it("offers to reconnect here when the sign-in expired, and offers no sync", async () => {

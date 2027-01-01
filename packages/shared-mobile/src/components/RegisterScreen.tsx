@@ -1,3 +1,4 @@
+import { characterCount } from "@platform/core/utils/characterCount";
 import { DISPLAY_NAME_MAX_LENGTH } from "@platform/core/constants/displayName";
 import { useState } from "react";
 import { View } from "react-native";
@@ -87,6 +88,7 @@ export default function RegisterScreen({ appName, webBaseUrl, turnstileSiteKey, 
             {...fields.field("name")}
             hint={REGISTER_COPY.nameHint}
             label={REGISTER_COPY.nameLabel}
+            counter={characterCount(name, DISPLAY_NAME_MAX_LENGTH)}
             maxLength={DISPLAY_NAME_MAX_LENGTH}
             onChangeText={setName}
             value={name}

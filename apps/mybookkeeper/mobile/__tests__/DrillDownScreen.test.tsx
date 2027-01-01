@@ -13,7 +13,7 @@ import { aTransaction, startTransactionServer } from "../test-support/transactio
 const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   useLocalSearchParams: () => mockParams,
   router: { push: (path: string) => mockPush(path) },
 }));

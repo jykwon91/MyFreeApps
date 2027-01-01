@@ -13,6 +13,7 @@ const ENTRY: TranscriptEntry = {
   retryPrompt: null,
   status: "complete",
   correctionsMissing: false,
+  turnId: null,
 };
 
 function list(canReplay: boolean, entry: TranscriptEntry = ENTRY) {

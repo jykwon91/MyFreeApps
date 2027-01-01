@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import Card from "@/shared/components/ui/Card";
-import { PERSONAL_FINANCES_MESSAGES as MSG } from "@/shared/lib/personal-finances-messages";
+import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 import { PERSONAL_FINANCES_LINKS } from "@/shared/lib/personal-finances-pages";
 
 /** With no bank connected there is nothing this page can count yet. */

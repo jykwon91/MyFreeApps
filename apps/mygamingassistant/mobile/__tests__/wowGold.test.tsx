@@ -1,3 +1,5 @@
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
+import { HERBS_SHOWN } from "@mygamingassistant/api-client/wow/data/professions/gathering/gatheringConfig";
 import { WOW_CLASSES, type WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import { GOLD_COPY } from "@mygamingassistant/api-client/wow/data/gold/goldPageCopy";
 import { GOLD_CHECKLIST_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/gold/goldConfig";
@@ -27,6 +29,7 @@ import { Linking, StyleSheet } from "react-native";
 import { GOLD_MESSAGES, GOLD_TEST_ID, GOLD_TEST_IDS } from "../src/constants/wowGold";
 import { PRICE_MESSAGES, PRICE_TEST_IDS } from "../src/constants/wowPrices";
 import { store } from "../src/lib/store";
+import { directionsParams } from "../test-support/directionsParams";
 import { renderApp } from "../test-support/renderApp";
 import { priceList } from "../test-support/wowPriceFixtures";
 import { memoryArchive, refreshState, useArchive as swapArchive } from "../test-support/wowPriceHarness";
@@ -96,7 +99,7 @@ describe("opening Making gold", () => {
     expect(screen.getByText(/checked 2026-11-05/)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: GOLD_MESSAGES.aboutTitle }));
     expect(await screen.findByText(GOLD_COPY.priceNote)).toBeTruthy();
-    expect(screen.queryByText(/directions|wowhead/i)).toBeNull();
+    expect(screen.queryByText(/wowhead/i)).toBeNull();
     expect(openURL).not.toHaveBeenCalled();
   });
 });
@@ -153,6 +156,16 @@ describe("where to farm", () => {
     expect(within(cards[0]).getByText(/at auction prices/)).toBeTruthy();
   });
 
+  it("gives each spot a Directions link that opens the map's route to it, as the website's does", async () => {
+    setPlayer({ level: 45 });
+    await open();
+    const [farm] = farmsFor(farms, 45, { skinning: false, sort: FARM_SORT.gold });
+    const card = within(screen.getAllByTestId(GOLD_TEST_IDS.farmCard)[0]);
+    await fireEvent.press(card.getByRole("link", { name: `${GOLD_MESSAGES.farmDirections}: ${farm.name}` }));
+    expect(screen).toHavePathname("/wow-forever/map");
+    expect(screen).toHaveSearchParams(directionsParams(farm));
+  });
+
   it("sorts by cloth and counts Skinning in, as the website does", async () => {
     setPlayer({ level: 58 });
     await open();
@@ -200,6 +213,8 @@ describe("where to farm", () => {
     await renderApp(PAGE);
     const skeleton = await screen.findByTestId(GOLD_TEST_IDS.farmSkeleton);
     expect(within(skeleton).getAllByTestId(GOLD_TEST_IDS.farmSkeletonCard)).toHaveLength(FARMS_SHOWN);
+    // Each card keeps room for its Directions link, so the cards do not jump when they load.
+    expect(within(skeleton).getAllByTestId(GOLD_TEST_IDS.directionsSkeleton)).toHaveLength(FARMS_SHOWN);
     expect(screen.queryByTestId(GOLD_TEST_IDS.farmCard)).toBeNull();
     await act(async () => release(farms));
     expect((await screen.findAllByTestId(GOLD_TEST_IDS.farmCard)).length).toBe(farmsFor(farms, 45, { skinning: false, sort: FARM_SORT.gold }).length);
@@ -294,6 +309,24 @@ describe("gold from herbs", () => {
     expect(screen.getAllByTestId(GOLD_TEST_IDS.herbPrice).length).toBe(herbRowsShown.length);
   });
 
+  it("gives the best herb spot, and each other spot, a Directions link to it", async () => {
+    setPlayer({ level: 45 });
+    setSkill(200);
+    const rows = herbRows(200, 45);
+    const withOthers = rows.findIndex((row) => row.others.length > 0);
+    expect(withOthers).toBeGreaterThanOrEqual(0);
+    priced(rows);
+    await open();
+    const row = within((await screen.findAllByTestId(GOLD_TEST_IDS.herbRow))[withOthers]);
+    const best = rows[withOthers];
+    expect(row.getByRole("link", { name: DIRECTIONS_COPY.directionsTo(`${best.name} in ${best.spot.zoneName}`) })).toBeTruthy();
+    const others = within(row.getByTestId(GOLD_TEST_IDS.herbOthers));
+    for (const other of best.others) expect(others.getByRole("link", { name: DIRECTIONS_COPY.directionsTo(`${best.name} in ${other.spot.zoneName}`) })).toBeTruthy();
+    await fireEvent.press(others.getByRole("link", { name: DIRECTIONS_COPY.directionsTo(`${best.name} in ${best.others[0].spot.zoneName}`) }));
+    expect(screen).toHavePathname("/wow-forever/map");
+    expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1" }));
+  });
+
   it("says the herb has no auction price when prices loaded but nobody sells it", async () => {
     setPlayer({ level: 45 });
     setSkill(200);
@@ -315,6 +348,15 @@ describe("gold from herbs", () => {
         }
       }
     }
+  });
+
+  it("draws a loading outline of the herb cards, each with room for its Directions link, while where herbs grow loads", async () => {
+    setPlayer({ level: 45 });
+    setSkill(200);
+    loadHerbs.mockReturnValueOnce(new Promise(() => undefined));
+    await renderApp(PAGE);
+    const skeleton = await screen.findByTestId(GOLD_TEST_IDS.herbsSkeleton);
+    expect(within(skeleton).getAllByTestId(GOLD_TEST_IDS.directionsSkeleton)).toHaveLength(HERBS_SHOWN);
   });
 
   it("retries a failed load of where herbs grow in place", async () => {

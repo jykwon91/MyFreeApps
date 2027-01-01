@@ -15,6 +15,7 @@ import "../store/companiesApi";
 import "../store/discoverApi";
 import "../store/documentsApi";
 import "../store/jobAnalysisApi";
+import "../store/peopleApi";
 import "../store/resumeRefinementApi";
 import "../store/resumesApi";
 
@@ -39,7 +40,9 @@ beforeAll(() => {
   });
   const adapter: AxiosAdapter = (config) => {
     seen.push(config);
-    return Promise.resolve({ data: {}, status: 200, statusText: "", headers: {}, config });
+    // A draft is answered with the person it saved, which its cache update reads.
+    const data = config.url?.endsWith("/draft") ? { text: "", length: 0, limit: 200, person: { id: "p1", company_id: "c1" } } : {};
+    return Promise.resolve({ data, status: 200, statusText: "", headers: {}, config });
   };
   api.defaults.adapter = adapter;
 });
@@ -63,6 +66,7 @@ const LONG_REQUESTS: [endpoint: string, arg: unknown, timeout: number][] = [
   ["skipTarget", "s1", MODEL_REQUEST_TIMEOUT_MS],
   ["navigateRefinement", { id: "s1", direction: "next" }, MODEL_REQUEST_TIMEOUT_MS],
   ["createTargetFromLine", { id: "s1", current_text: "line", section: "experience" }, MODEL_REQUEST_TIMEOUT_MS],
+  ["draftPersonMessage", { id: "p1", request: { kind: "connection_note" } }, MODEL_REQUEST_TIMEOUT_MS],
   ["refreshDiscoverySource", "src1", DISCOVERY_REFRESH_TIMEOUT_MS],
 ];
 

@@ -2,7 +2,7 @@ import { useGetUtilityPlanByIdQuery } from "@mybookkeeper/api-client/store/utili
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { EmptyState, goBackOr } from "@platform/mobile";
 import { UTILITY_PLAN_MESSAGES as MESSAGES } from "../../constants/utilityPlans";
-import UtilityPlanDetailSkeleton from "./UtilityPlanDetailSkeleton";
+import UtilityPlanFormSkeleton from "./UtilityPlanFormSkeleton";
 import UtilityPlanForm from "./UtilityPlanForm";
 
 export default function UtilityPlanEditLoader({ id }: { id: string }) {
@@ -10,7 +10,7 @@ export default function UtilityPlanEditLoader({ id }: { id: string }) {
 
   // Keyed so a reload can't replace what's being typed.
   if (plan) return <UtilityPlanForm key={plan.id} original={plan} />;
-  if (!error || isFetching) return <UtilityPlanDetailSkeleton />;
+  if (!error || isFetching) return <UtilityPlanFormSkeleton />;
   const isGone = httpStatus(error) === 404;
   return (
     <EmptyState

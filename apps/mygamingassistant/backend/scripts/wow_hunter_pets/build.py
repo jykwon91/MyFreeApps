@@ -26,7 +26,6 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
-from pathlib import Path
 from typing import Any
 
 from scripts.wow_changes.spells import full_text

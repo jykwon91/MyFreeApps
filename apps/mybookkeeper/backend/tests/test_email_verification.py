@@ -13,6 +13,7 @@ Covers:
 """
 import logging
 import uuid
+from contextlib import nullcontext
 from platform_shared.services.guard_outcome import GuardOutcome
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -155,7 +156,7 @@ class TestOnAfterRequestVerify:
     async def test_sends_verification_email_with_token(self, mock_send):
         mock_send.return_value = True
         manager = UserManager.__new__(UserManager)
-        manager.user_db = MagicMock()
+        manager.unit_of_work = lambda: nullcontext(MagicMock())
 
         user = _make_user(email="test@example.com")
         await manager.on_after_request_verify(user, "verifytoken123")
@@ -172,7 +173,7 @@ class TestOnAfterRequestVerify:
 
         mock_send.side_effect = EmailSendError("smtp down", kind="transient")
         manager = UserManager.__new__(UserManager)
-        manager.user_db = MagicMock()
+        manager.unit_of_work = lambda: nullcontext(MagicMock())
 
         user = _make_user(email="fail@example.com")
         with pytest.raises(EmailSendError, match="smtp down"):
@@ -186,7 +187,7 @@ class TestOnAfterRequestVerify:
 class TestOnAfterVerify:
     async def test_logs_verified_user_id_not_email(self, caplog):
         manager = UserManager.__new__(UserManager)
-        manager.user_db = MagicMock()
+        manager.unit_of_work = lambda: nullcontext(MagicMock())
 
         user = _make_user(email="verified@example.com")
         with caplog.at_level(logging.INFO, logger="app.core.auth"):
@@ -226,7 +227,7 @@ class TestLoginGating:
         user_db.session = MagicMock(new=(), dirty=(), deleted=(), commit=AsyncMock())
         manager.user_db = user_db
         manager.password_helper = MagicMock()
-        manager.password_helper.hash = MagicMock(return_value="hashed")
+        manager.password_helper.verify_and_update = MagicMock(return_value=(True, None))
 
         async def _get_by_email(_email: str):
             return unverified_user
@@ -237,12 +238,7 @@ class TestLoginGating:
         credentials.username = "user@example.com"
         credentials.password = "secret"
 
-        from fastapi_users import BaseUserManager as _FastApiUsersBaseUserManager
-        with patch.object(
-            _FastApiUsersBaseUserManager,
-            "authenticate",
-            new=AsyncMock(return_value=unverified_user),
-        ), patch.object(UserManager, "account_guard", new=_allowing_guard()):
+        with patch.object(UserManager, "account_guard", new=_allowing_guard()):
             result = await manager.authenticate(credentials)
 
         assert result is None
@@ -258,7 +254,7 @@ class TestLoginGating:
         user_db.session = MagicMock(new=(), dirty=(), deleted=(), commit=AsyncMock())
         manager.user_db = user_db
         manager.password_helper = MagicMock()
-        manager.password_helper.hash = MagicMock(return_value="hashed")
+        manager.password_helper.verify_and_update = MagicMock(return_value=(True, None))
 
         async def _get_by_email(_email: str):
             return verified_user
@@ -269,12 +265,7 @@ class TestLoginGating:
         credentials.username = "user@example.com"
         credentials.password = "secret"
 
-        from fastapi_users import BaseUserManager as _FastApiUsersBaseUserManager
-        with patch.object(
-            _FastApiUsersBaseUserManager,
-            "authenticate",
-            new=AsyncMock(return_value=verified_user),
-        ), patch.object(UserManager, "account_guard", new=_allowing_guard()):
+        with patch.object(UserManager, "account_guard", new=_allowing_guard()):
             result = await manager.authenticate(credentials)
 
         assert result is verified_user

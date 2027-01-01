@@ -7,9 +7,11 @@ import { vendorListParts } from "@mygamingassistant/api-client/wow/lib/itemPages
 import { ITEM_PAGE_RESULT } from "@mygamingassistant/api-client/wow/types/itemPages/itemPageResultKind";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { ITEM_SKELETON_ABOUT_TEST_ID, ITEM_TEST_ID, ITEM_TEST_IDS } from "../src/constants/wowItems";
+import { ITEM_SKELETON_ABOUT_TEST_ID, ITEM_SKELETON_DIRECTIONS_TEST_ID, ITEM_SOURCE_SKELETON_BLOCKS, ITEM_TEST_ID, ITEM_TEST_IDS } from "../src/constants/wowItems";
 import { propValues } from "../test-support/renderedProps";
 import { renderApp } from "../test-support/renderApp";
+import { serveEmptyPrices } from "../test-support/serveQuietRoutes";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -31,12 +33,13 @@ function setPlayer(faction: "A" | "H") {
 }
 
 beforeEach(() => {
+  serveEmptyPrices();
   load.mockClear();
   getWowPlatform().storage.remove(PLAYER_SETTINGS_STORAGE_KEY);
 });
 
 /** The names a screen shows as links or text, none of which may be a way off the phone's own pages. */
-const NOT_YET = ["Directions", "Crafting guide", "See who sells it on Reputation rewards", "Materials for one craft", "Buy one at the auction house", "Find an item"];
+const NOT_YET = ["Crafting guide", "See who sells it on Reputation rewards", "Materials for one craft", "Buy one at the auction house", "Find an item"];
 
 describe("an item with a dungeon boss", () => {
   it("shows its header, its tooltip block and where it drops, with its source tag", async () => {
@@ -53,6 +56,8 @@ describe("an item with a dungeon boss", () => {
     expect(within(how).getByText(/Emperor Dagran Thaurissan · boss/)).toBeTruthy();
     expect(within(how).getByText(/In Blackrock Depths/)).toBeTruthy();
     expect(within(how).getByRole("button", { name: "No Forever source: what this means" })).toBeTruthy();
+    // The door's Directions, which the website has next to it.
+    expect(within(how).getByRole("link", { name: "Directions to Blackrock Depths entrance" })).toBeTruthy();
   });
 
   it("has Back only the phone's own, and no link to what the phone doesn't have yet", async () => {
@@ -196,8 +201,10 @@ describe("while an item loads, and when it fails", () => {
     await renderApp(`${PAGE}/${HAND_OF_JUSTICE}`);
     const skeleton = await screen.findByTestId(ITEM_TEST_ID);
     for (const id of [ITEM_TEST_IDS.header, ITEM_TEST_IDS.tooltip, ITEM_TEST_IDS.howToGet]) expect(within(skeleton).getAllByTestId(id)).toHaveLength(1);
+    // Each source block ends in its Directions link.
+    expect(within(skeleton).getAllByTestId(ITEM_SKELETON_DIRECTIONS_TEST_ID)).toHaveLength(ITEM_SOURCE_SKELETON_BLOCKS);
     // The About row's place, so nothing jumps when the page arrives.
-    expect(within(skeleton).getByTestId(ITEM_SKELETON_ABOUT_TEST_ID)).toHaveStyle({ minHeight: 44 });
+    expect(within(skeleton).getByTestId(ITEM_SKELETON_ABOUT_TEST_ID)).toHaveStyle({ minHeight: MIN_TOUCH_TARGET });
   });
 
   it("has those pieces once loaded", async () => {

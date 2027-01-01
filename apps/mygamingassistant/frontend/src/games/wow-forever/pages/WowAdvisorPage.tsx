@@ -8,7 +8,7 @@ import GearSettingsBar from "@/games/wow-forever/components/gear/GearSettingsBar
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { useDocumentTitle } from "@/games/wow-forever/hooks/useDocumentTitle";
 import { useGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
-import { ADVISOR_TAGLINE, ADVISOR_TITLE } from "@mygamingassistant/api-client/wow/data/advisor/advisorCopy";
+import { ADVISOR_COPY, ADVISOR_TAGLINE, ADVISOR_TITLE } from "@mygamingassistant/api-client/wow/data/advisor/advisorCopy";
 import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { useAdvisor } from "@mygamingassistant/api-client/wow/hooks/useAdvisor";
 import { useSelectedCharacter } from "@mygamingassistant/api-client/wow/hooks/useSelectedCharacter";
@@ -30,9 +30,9 @@ export default function WowAdvisorPage() {
       />
       {state.status === "no-character" ? (
         <div className="rounded-xl border bg-card p-4 space-y-2 text-sm">
-          <p>Choose your character first: look it up by name, then pick &ldquo;Use for MGA&apos;s pages&rdquo;.</p>
+          <p>{ADVISOR_COPY.noCharacter}</p>
           <Link to={CHARACTER_PAGE_PATH} className="inline-flex min-h-[44px] items-center text-primary underline underline-offset-2">
-            Find my character
+            {ADVISOR_COPY.findCharacter}
           </Link>
         </div>
       ) : (
@@ -40,7 +40,7 @@ export default function WowAdvisorPage() {
       )}
       {state.status === "loading" ? <AdvisorSkeleton /> : null}
       {state.status === "error" ? (
-        <LoadErrorRetry message="Couldn't work out your advice. Check your connection and try again." onRetry={state.retry} retrying={state.retrying} />
+        <LoadErrorRetry message={ADVISOR_COPY.loadError} onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {state.status === "ready" ? (
         <>

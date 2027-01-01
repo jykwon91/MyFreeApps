@@ -67,6 +67,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.models.game.lineup import Lineup
 from app.repositories.game import lineup_repo
+from app.services.ingestion.clip_pipeline import (
+    acquire_source_video,
+    discard_refetched_video,
+)
 from app.services.ingestion.frame_extractor import (
     wide_source_bounds,
 )
@@ -76,10 +80,7 @@ from app.services.ingestion.micro_clip_helpers import (
     _resolve_release_ts_via_throw_localizer,
     _resolve_stand_ts,
 )
-from app.services.ingestion.youtube_fetcher import (
-    VideoDownloadError,
-    download_video,
-)
+from app.services.ingestion.youtube_fetcher import download_video
 
 logger = logging.getLogger(__name__)
 
@@ -293,35 +294,21 @@ async def generate_micro_clips_for_lineup(
 
     try:
         # ---- Resolve video path (download if needed) ----------------------
-        if local_video is None:
-            if download_dir is None:
-                logger.warning(
-                    "micro_clip_generator: lineup %s — no video_path and no "
-                    "download_dir; cannot re-fetch source",
-                    lineup.id,
-                )
-                return MicroClipGenerationResult(
-                    stand_status="failed",
-                    aim_status="failed",
-                    stand_error_codes=["no_download_dir"],
-                    aim_error_codes=["no_download_dir"],
-                    reasoning="re-fetch requested but no download_dir provided",
-                )
-            try:
-                local_video = await download_video(video_id, download_dir)
-            except VideoDownloadError as exc:
-                logger.warning(
-                    "micro_clip_generator: source re-fetch failed: lineup=%s "
-                    "video_id=%s error_type=%s message=%s",
-                    lineup.id, video_id, exc.error_type, str(exc),
-                )
-                return MicroClipGenerationResult(
-                    stand_status="failed",
-                    aim_status="failed",
-                    stand_error_codes=[f"download:{exc.error_type}"],
-                    aim_error_codes=[f"download:{exc.error_type}"],
-                    reasoning=f"video re-fetch failed: {exc}",
-                )
+        source = await acquire_source_video(
+            download_video, lineup, video_id, video_path, download_dir,
+            log=logger,
+            no_download_dir_reasoning="re-fetch requested but no download_dir provided",
+            refetch_failed_reasoning="video re-fetch failed",
+        )
+        local_video = source.path
+        if source.failure is not None:
+            return MicroClipGenerationResult(
+                stand_status="failed",
+                aim_status="failed",
+                stand_error_codes=list(source.failure.error_codes),
+                aim_error_codes=list(source.failure.error_codes),
+                reasoning=source.failure.reasoning,
+            )
 
         # ---- Resolve release_ts (STAND + AIM search upper bound) ----------
         # Both STAND and AIM use their own content-aware localizers
@@ -490,13 +477,4 @@ async def generate_micro_clips_for_lineup(
         )
     finally:
         if owns_video and local_video is not None:
-            try:
-                local_video.unlink(missing_ok=True)
-            except OSError as exc:
-                logger.warning(
-                    "micro_clip_generator: failed to delete re-fetched "
-                    "video: path=%s error=%s",
-                    local_video, str(exc),
-                )
-
-
+            discard_refetched_video(local_video, logger)

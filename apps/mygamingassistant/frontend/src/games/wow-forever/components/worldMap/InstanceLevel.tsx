@@ -1,11 +1,7 @@
 import clsx from "clsx";
 import type { MapPoi } from "@mygamingassistant/api-client/wow/types/worldMap";
-import {
-  instanceBand,
-  instanceLevelText,
-  LEVEL_BAND_LABEL,
-  LEVEL_BAND_TEXT_CLASS,
-} from "@mygamingassistant/api-client/wow/worldMap/levels";
+import { instanceLevelLine } from "@mygamingassistant/api-client/wow/worldMap/instanceLevelLine";
+import { LEVEL_BAND_TEXT_CLASS } from "@mygamingassistant/api-client/wow/worldMap/levels";
 
 interface InstanceLevelProps {
   poi: MapPoi;
@@ -14,17 +10,9 @@ interface InstanceLevelProps {
 
 /** "Level 17 (Forever) · opens at level 10 — your level", coloured for the player. */
 export default function InstanceLevel({ poi, level }: InstanceLevelProps) {
+  const line = instanceLevelLine(poi, level);
   if (poi.levelMin === undefined) {
-    return <p className="text-sm text-muted-foreground">Level not known yet</p>;
+    return <p className="text-sm text-muted-foreground">{line.text}</p>;
   }
-  const band = level === null ? null : instanceBand(poi, level);
-  const locked = level !== null && level < (poi.requiredLevel ?? 0);
-  return (
-    <p className={clsx("text-sm", band && LEVEL_BAND_TEXT_CLASS[band])}>
-      {instanceLevelText(poi)} in Forever
-      {poi.requiredLevel ? ` · opens at level ${poi.requiredLevel}` : ""}
-      {locked && " — too low to enter yet"}
-      {band && !locked && ` — ${LEVEL_BAND_LABEL[band]}`}
-    </p>
-  );
+  return <p className={clsx("text-sm", line.band && LEVEL_BAND_TEXT_CLASS[line.band])}>{line.text}</p>;
 }

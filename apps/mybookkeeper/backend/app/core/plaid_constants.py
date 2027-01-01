@@ -47,6 +47,19 @@ PLAID_WEBHOOK_PATH: Final = "/api/plaid/webhook"
 # dashboard (Team Settings > API > Allowed redirect URIs).
 PLAID_OAUTH_REDIRECT_PATH: Final = "/plaid-oauth"
 
+# Where an OAuth bank returns to the phone app on iOS, behind the same origin:
+# a universal link the app claims through ``ios.associatedDomains`` in
+# ``mobile/app.json`` and the website's ``.well-known/apple-app-site-association``,
+# which names only this path. Its own path, not ``/plaid-oauth``, so a website
+# user on an iPhone with the app installed still gets the website's page.
+# ``FRONTEND_URL`` + this path must be registered in the Plaid dashboard too.
+PLAID_IOS_OAUTH_REDIRECT_PATH: Final = "/mobile/plaid-oauth"
+
+# The phone app's Android package (``android.package`` in
+# ``mobile/app.json``), which OAuth banks return to on Android. It must be on
+# the Plaid dashboard's allowed Android package names.
+PLAID_ANDROID_PACKAGE_NAME: Final = "org.myfreeapps.mybookkeeper"
+
 # Webhook verification (https://plaid.com/docs/api/webhooks/webhook-verification/).
 PLAID_VERIFICATION_HEADER: Final = "Plaid-Verification"
 PLAID_WEBHOOK_JWT_ALGORITHM: Final = "ES256"
@@ -90,6 +103,19 @@ PLAID_ERROR_MUTATION_DURING_PAGINATION: Final = "TRANSACTIONS_SYNC_MUTATION_DURI
 # The client's Plaid account isn't enabled for a product it asked for
 # (https://plaid.com/docs/errors/invalid-input/#invalid_product).
 PLAID_ERROR_INVALID_PRODUCT: Final = "INVALID_PRODUCT"
+
+# What ``/link/token/create`` answers when this server's Plaid setup is wrong
+# rather than Plaid being down: keys, environment, products, or a redirect URI
+# or Android package the dashboard doesn't list
+# (https://plaid.com/docs/errors/invalid-request/, /errors/invalid-input/).
+# Trying again can't help, so these are told as "not set up" and logged at ERROR.
+PLAID_LINK_CONFIG_ERROR_CODES: Final[frozenset[str]] = frozenset({
+    "INVALID_FIELD",
+    "INVALID_CONFIGURATION",
+    "INVALID_API_KEYS",
+    "UNAUTHORIZED_ENVIRONMENT",
+    PLAID_ERROR_INVALID_PRODUCT,
+})
 
 # What ``/investments/holdings/get`` can answer with that means "no holdings
 # from this item right now", by what the app does about it
@@ -137,3 +163,16 @@ PLAID_ERROR_TYPE_MAX_LENGTH: Final = 50
 # ``chk_txn_tax_year`` floor. Plaid can return older history for some banks;
 # those rows are skipped rather than violating the constraint.
 PLAID_MIN_TRANSACTION_YEAR: Final = 2020
+
+# Per-user budgets for the routes that call Plaid or queue a sync, so one signed-in
+# caller can't spend the server's shared Plaid client rate limit.
+# Sync now, connect (which queues the first sync) and reconnect (which queues one) share one budget:
+# a person pressing Sync now by hand stays far under 30 an hour, and connecting or reconnecting a few banks
+# in a sitting fits beside it.
+PLAID_SYNC_TRIGGERS_PER_HOUR: Final = 30
+# Opening Link takes one token; a person may open it a few times (a wrong bank, a closed window) and the phone
+# renews an expired token once per attempt, so 20 an hour covers a long sitting.
+PLAID_LINK_TOKENS_PER_HOUR: Final = 20
+# Each disconnect calls Plaid to remove the item; a person has few banks, so 30 an hour is never reached by hand.
+PLAID_DISCONNECTS_PER_HOUR: Final = 30
+PLAID_LIMIT_WINDOW_SECONDS: Final = 3600

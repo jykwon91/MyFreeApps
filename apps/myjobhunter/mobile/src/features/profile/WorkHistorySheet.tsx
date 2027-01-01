@@ -1,7 +1,7 @@
 import { useCreateWorkHistoryMutation, useUpdateWorkHistoryMutation } from "@myjobhunter/api-client/store/workHistoryApi";
 import { WORK_HISTORY_COMPANY_MAX_LENGTH, WORK_HISTORY_TITLE_MAX_LENGTH } from "@myjobhunter/api-client/constants/profileFieldLimits";
 import type { WorkHistoryFormValues } from "@myjobhunter/api-client/types/work-history/work-history-form-values";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { sameFormValues } from "@platform/core/utils/sameFormValues";
 import { workHistoryFormProblems } from "@myjobhunter/api-client/utils/workHistoryFormProblems";
 import { workHistoryFormValues } from "@myjobhunter/api-client/utils/workHistoryFormValues";
@@ -52,7 +52,7 @@ export default function WorkHistorySheet({ existing, onClose }: WorkHistorySheet
       <FormField
         {...fields.field("company")}
         autoCapitalize="words"
-        counter={characterCounter(values.company_name.trim(), WORK_HISTORY_COMPANY_MAX_LENGTH)}
+        counter={characterCount(values.company_name.trim(), WORK_HISTORY_COMPANY_MAX_LENGTH)}
         editable={!isSaving}
         error={problems.company_name}
         label={MESSAGES.companyLabel}
@@ -64,7 +64,7 @@ export default function WorkHistorySheet({ existing, onClose }: WorkHistorySheet
       <FormField
         {...fields.field("title")}
         autoCapitalize="words"
-        counter={characterCounter(values.title.trim(), WORK_HISTORY_TITLE_MAX_LENGTH)}
+        counter={characterCount(values.title.trim(), WORK_HISTORY_TITLE_MAX_LENGTH)}
         editable={!isSaving}
         error={problems.title}
         label={MESSAGES.titleLabel}

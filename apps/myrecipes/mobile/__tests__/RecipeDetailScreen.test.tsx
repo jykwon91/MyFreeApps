@@ -28,6 +28,7 @@ jest.mock("expo-router", () => ({
       return null;
     },
   },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(() => {

@@ -7,8 +7,9 @@ import {
   OVERVIEW_SKELETON_FACTS,
   SECTION_SKELETON_CARDS,
 } from "../../constants/applicationDetailSkeleton";
+import FindOnLinkedInScreenSkeleton from "../linkedin/FindOnLinkedInScreenSkeleton";
 
-/** The application screen's shape while it loads: header, actions, overview, notes, then the lists. */
+/** The application screen's shape while it loads: header, actions, overview, notes, then the lists and Find on LinkedIn. */
 export default function ApplicationDetailSkeleton() {
   const { spacing, radius } = useTheme();
   return (
@@ -52,6 +53,7 @@ export default function ApplicationDetailSkeleton() {
           ))}
         </View>
       ))}
+      <FindOnLinkedInScreenSkeleton />
     </LoadingRegion>
   );
 }

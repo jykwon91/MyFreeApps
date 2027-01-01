@@ -1,6 +1,6 @@
 import { formatAccountDate } from "@mybookkeeper/api-client/utils/financialAccountFormat";
 import type { Holding } from "@mybookkeeper/api-client/types/investments/holding";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 
 export interface HoldingPriceAsOfProps {
   holding: Holding;

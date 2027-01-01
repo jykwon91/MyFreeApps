@@ -26,21 +26,24 @@ import httpx2
 from platform_shared.extraction import AnthropicFailureKind, extraction_error_from_anthropic
 
 from app.core.ai_failure_messages import AI_BUSY_MESSAGE, AI_UNAVAILABLE_MESSAGE
+from app.core.ai_quota_constants import BackgroundAiJob
 from app.services.job_analysis.job_analysis_service import JobAnalysisError
+from tests.ai_budget_fixtures import allowance_for
+
+_ALLOWANCE = allowance_for(uuid.uuid4(), BackgroundAiJob.DISCOVERY_SCORE)
 
 @pytest.fixture(autouse=True)
 def _ai_allowed_for_the_fake_users(monkeypatch: pytest.MonkeyPatch) -> None:
-    """These tests score and prepare for user ids with no users row; access rules are tested elsewhere."""
+    """These tests score for user ids with no users row; access rules are tested elsewhere."""
     monkeypatch.setattr(
-        "app.services.ai_usage.ai_access_service.ai_enabled_for_user_id",
-        AsyncMock(return_value=True),
+        "app.services.ai_usage.ai_access_service.ai_allowed_for_user_id", AsyncMock(return_value=True),
     )
 
 
 @pytest.fixture(autouse=True)
 def _reservation(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     """Each posting's reservation is granted unless a test says otherwise (its own tests use a real database)."""
-    reserve = AsyncMock(return_value=True)
+    reserve = AsyncMock(return_value=_ALLOWANCE)
     monkeypatch.setattr(discovery_score_service.ai_quota_service, "reserve_discovery_posting", reserve)
     return reserve
 
@@ -81,8 +84,7 @@ def _restore_real_score_user_inbox(monkeypatch: pytest.MonkeyPatch) -> None:
 
 _SCORE_JD_PATH = "app.services.discovery.discovery_score_service.score_discovered_job"
 _SESSION_LOCAL_PATH = "app.services.discovery.discovery_score_service.AsyncSessionLocal"
-# PR 4b: the score loop now reads its candidate list from the prefilter
-# service rather than from ``discovery_repository.list_unscored_for_user``.
+# The score loop reads its candidate list from the prefilter service.
 # Tests patch the prefilter to return a fixed candidate set.
 _PREFILTER_PATH = (
     "app.services.discovery.discovery_score_service."
@@ -159,7 +161,7 @@ class TestBudgetExhausted:
     async def test_no_scoring_when_the_reservation_is_refused(self, _reservation: AsyncMock) -> None:
         """A spent user budget or global ceiling (or AI switched off) refuses the reservation: no Claude call."""
         user_id = uuid.uuid4()
-        _reservation.return_value = False
+        _reservation.return_value = None
 
         mock_cm = AsyncMock()
         mock_cm.__aenter__ = AsyncMock(return_value=AsyncMock())
@@ -178,7 +180,7 @@ class TestBudgetExhausted:
 
     @pytest.mark.asyncio
     async def test_no_scoring_when_no_candidates(self) -> None:
-        """score_user_inbox is a no-op when list_unscored_for_user returns empty."""
+        """score_user_inbox is a no-op when the prefilter returns no candidates."""
         user_id = uuid.uuid4()
 
         mock_db = AsyncMock()
@@ -288,7 +290,7 @@ class TestHappyPath:
         """The loop halts at the first refused reservation, before that posting is scored."""
         user_id = uuid.uuid4()
         jobs = [_make_job(user_id) for _ in range(5)]
-        _reservation.side_effect = [True, False]
+        _reservation.side_effect = [_ALLOWANCE, None]
 
         mock_cm = AsyncMock()
         mock_cm.__aenter__ = AsyncMock(return_value=AsyncMock())
@@ -737,11 +739,11 @@ class TestPrefilterIntegration:
 
     @pytest.mark.asyncio
     async def test_score_loop_caps_top_n_to_batch(self) -> None:
-        """A misconfigured DISCOVERY_SCORE_TOP_N can't exceed the batch ceiling.
+        """A caller's smaller ``batch`` caps ``discovery_score_top_n``.
 
-        Defense in depth: even if env sets top_n=10000, the per-pass
-        safety cap (``batch``) still applies. ``_resolve_top_n`` returns
-        ``min(top_n, batch)``.
+        ``Settings`` bounds the env value to 1..1000, so the cap is exercised by
+        patching the setting past that bound (as the settings object is mutable
+        at runtime). ``_resolve_top_n`` returns ``min(top_n, batch)``.
         """
         user_id = uuid.uuid4()
         job = _make_job(user_id)
@@ -771,7 +773,7 @@ class TestPrefilterIntegration:
             from app.services.discovery import discovery_score_service
             await discovery_score_service.score_user_inbox(user_id, batch=20)
 
-        # 10000 misconfigured top_n is clamped down to batch=20.
+        # A top_n of 10000 is clamped down to batch=20.
         assert mock_prefilter.await_args.kwargs["top_n"] == 20
 
     @pytest.mark.asyncio
@@ -893,8 +895,11 @@ class TestJobAnalysisErrorStructure:
              "authentication_error", False, AI_UNAVAILABLE_MESSAGE),
             (_status_error(anthropic.NotFoundError, 404, "not_found_error"),
              "not_found_error", False, AI_UNAVAILABLE_MESSAGE),
+            # Billing never clears on its own: final, not "try again later".
+            (_status_error(anthropic.PaymentRequiredError, 402, "billing_error"),
+             "billing_error", False, AI_UNAVAILABLE_MESSAGE),
         ],
-        ids=["rate-limit", "overloaded", "connection", "timeout", "auth", "not-found"],
+        ids=["rate-limit", "overloaded", "connection", "timeout", "auth", "not-found", "billing"],
     )
     def test_from_ai_failure_routes_on_the_shared_kind(
         self, sdk_error, code, retryable, message,

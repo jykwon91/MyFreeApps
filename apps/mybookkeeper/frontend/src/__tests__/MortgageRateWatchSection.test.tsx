@@ -43,7 +43,7 @@ function outlook(overrides: Partial<MortgageRefiOutlook> = {}): MortgageRefiOutl
   return {
     mortgage_id: "mtg-a",
     property_id: "property-1",
-    property_name: "6734 Peerless",
+    property_name: "102 Example",
     lender: "TDECU",
     rate_type: "fixed",
     current_rate_pct: "7.125",
@@ -173,7 +173,7 @@ describe("MortgageRateWatchSection — results", () => {
           outlook(),
           outlook({
             mortgage_id: "mtg-b",
-            property_name: "6732 Peerless",
+            property_name: "100 Example",
             rate_type: "arm",
             is_checkable: false,
             verdict: "not_checkable",

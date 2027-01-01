@@ -172,7 +172,7 @@ describe("PendingReceipts page", () => {
     });
 
     renderPage();
-    expect(screen.getByTestId("pending-receipt-blocker")).toHaveTextContent(/signed lease/i);
+    expect(screen.getByTestId("pending-receipt-blocker")).toHaveTextContent(/find a lease to save this receipt/i);
     expect(screen.getByTestId("pending-receipt-send-btn")).toBeDisabled();
     expect(screen.getByTestId("pending-receipt-dismiss-btn")).toBeEnabled();
   });

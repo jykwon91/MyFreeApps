@@ -8,7 +8,7 @@ import { discardSavedCompletedQuests, saveCompletedQuests, useSavedCompletedQues
 
 export interface BattleNetTicks {
   state: BattleNetQuestsState;
-  /** "Jason Kwon"; null with no character selected. */
+  /** "Test Character"; null with no character selected. */
   characterName: string | null;
   /** The quests ticked from Battle.net: its answer, or while there is none, what the phone saved from the last one. */
   ids: ReadonlySet<number>;

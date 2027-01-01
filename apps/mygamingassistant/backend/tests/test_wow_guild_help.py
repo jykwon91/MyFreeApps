@@ -6,15 +6,15 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import wow_guilds
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import ClientNetworkLimiter
 from app.services.wow.character import character_store_service
 
-from wow_guild_fixtures import GUILD, NOW, make_fetch, professions_json, specializations_json
+from wow_guild_fixtures import NOW, make_fetch, professions_json, specializations_json
 
 
 @pytest.fixture(autouse=True)
 def _reset_guild_limiter() -> None:
-    wow_guilds.guild_limiter._buckets.clear()
+    wow_guilds.guild_limiter.reset()
 
 
 async def test_help_returns_members_with_equipped_items_and_recipe_ids(
@@ -32,16 +32,16 @@ async def test_help_returns_members_with_equipped_items_and_recipe_ids(
     assert response.status_code == 200
     body = response.json()
     slugs = [m["slug"] for m in body["members"]]
-    assert "jason-kwon" in slugs
+    assert "test-character" in slugs
     assert "tiny-john" in slugs
 
-    jason = next(m for m in body["members"] if m["slug"] == "jason-kwon")
-    assert isinstance(jason["equipped"], list)
-    assert isinstance(jason["recipe_ability_ids"], list)
-    assert 20350 in jason["recipe_ability_ids"]
-    assert 3273 in jason["recipe_ability_ids"]
-    assert isinstance(jason["professions"], list)
-    assert any(p["name"] == "Tailoring" for p in jason["professions"])
+    test = next(m for m in body["members"] if m["slug"] == "test-character")
+    assert isinstance(test["equipped"], list)
+    assert isinstance(test["recipe_ability_ids"], list)
+    assert 20350 in test["recipe_ability_ids"]
+    assert 3273 in test["recipe_ability_ids"]
+    assert isinstance(test["professions"], list)
+    assert any(p["name"] == "Tailoring" for p in test["professions"])
 
 
 async def test_help_returns_404_for_unknown_guild(client: AsyncClient) -> None:
@@ -60,12 +60,12 @@ async def test_help_members_have_level_and_class_name(
     await character_store_service.record(make_fetch(), now=NOW, viewed=True)
 
     body = (await client.get("/wow/guilds/topdeadcenter/help")).json()
-    jason = next(m for m in body["members"] if m["slug"] == "jason-kwon")
+    test = next(m for m in body["members"] if m["slug"] == "test-character")
 
-    assert jason["level"] == 30
-    assert jason["class_name"] == "Warlock"
-    assert jason["name"] == "Jason"
-    assert jason["surname"] == "Kwon"
+    assert test["level"] == 30
+    assert test["class_name"] == "Warlock"
+    assert test["name"] == "Test"
+    assert test["surname"] == "Character"
 
 
 async def test_help_equipped_items_have_required_fields(
@@ -74,12 +74,12 @@ async def test_help_equipped_items_have_required_fields(
     await character_store_service.record(make_fetch(), now=NOW, viewed=True)
 
     body = (await client.get("/wow/guilds/topdeadcenter/help")).json()
-    jason = next(m for m in body["members"] if m["slug"] == "jason-kwon")
+    test = next(m for m in body["members"] if m["slug"] == "test-character")
 
     # The fixture's profile has no equipment (equipment=None in make_fetch), so equipped is empty.
     # This test mainly checks the shape.
-    assert isinstance(jason["equipped"], list)
-    for item in jason["equipped"]:
+    assert isinstance(test["equipped"], list)
+    for item in test["equipped"]:
         assert "slot" in item
         assert "item_id" in item
         assert "name" in item
@@ -94,7 +94,7 @@ async def test_help_rate_limited(
 ) -> None:
     await character_store_service.record(make_fetch(), now=NOW, viewed=True)
     # Override the limiter with a tiny limit so we don't need 60 requests.
-    monkeypatch.setattr(wow_guilds, "guild_limiter", RateLimiter(max_attempts=1, window_seconds=60))
+    monkeypatch.setattr(wow_guilds, "guild_limiter", ClientNetworkLimiter(max_attempts=1, window_seconds=60))
     assert (await client.get("/wow/guilds/topdeadcenter/help")).status_code == 200
     response = await client.get("/wow/guilds/topdeadcenter/help")
     assert response.status_code == 429
@@ -109,12 +109,12 @@ async def test_help_members_include_talents_when_stored(
     await character_store_service.record(make_fetch(specializations=specs), now=NOW, viewed=True)
 
     body = (await client.get("/wow/guilds/topdeadcenter/help")).json()
-    jason = next(m for m in body["members"] if m["slug"] == "jason-kwon")
+    test = next(m for m in body["members"] if m["slug"] == "test-character")
 
-    assert jason["talents"] is not None
-    assert isinstance(jason["talents"], list)
-    assert len(jason["talents"]) > 0
-    affliction_tree = next((t for t in jason["talents"] if t["tree_id"] == 355), None)
+    assert test["talents"] is not None
+    assert isinstance(test["talents"], list)
+    assert len(test["talents"]) > 0
+    affliction_tree = next((t for t in test["talents"] if t["tree_id"] == 355), None)
     assert affliction_tree is not None
     assert affliction_tree["points"] == 30
 
@@ -127,6 +127,6 @@ async def test_help_members_talents_null_when_not_stored(
     await character_store_service.record(make_fetch(specializations=None), now=NOW, viewed=True)
 
     body = (await client.get("/wow/guilds/topdeadcenter/help")).json()
-    jason = next(m for m in body["members"] if m["slug"] == "jason-kwon")
+    test = next(m for m in body["members"] if m["slug"] == "test-character")
 
-    assert jason["talents"] is None
+    assert test["talents"] is None

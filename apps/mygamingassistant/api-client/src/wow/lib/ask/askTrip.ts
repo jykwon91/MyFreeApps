@@ -15,6 +15,7 @@ import {
   type RouteEnd,
   type WalkGraphs,
 } from "../../worldMap/directions";
+import { yieldToUi } from "../yieldToUi";
 import { poiRouteEnd } from "../../worldMap/describeRank";
 import type { PlayerLocation, RankedPoi } from "../../worldMap/nearest";
 
@@ -64,17 +65,21 @@ function cost(p: PlannedNpc): number {
   return p.directions?.seconds ?? Number.MAX_VALUE;
 }
 
-/** Plan a route to each candidate and put the cheapest trips first; an unreachable one goes last. */
-export function planAndRank(
+/**
+ * Plan a route to each candidate and put the cheapest trips first; an unreachable one goes last. The screen gets a turn between
+ * candidates, so ten searches on the walk graphs don't freeze a phone for as long as they take together.
+ */
+export async function planAndRank(
   candidates: readonly RankedPoi[],
   start: RouteEnd,
   faction: PlayerFaction,
   world: WorldMapData,
   walk: WalkGraphs,
-): PlannedNpc[] {
-  const planned = candidates.map((ranked) => ({
-    ranked,
-    directions: planDirections(start, poiRouteEnd(ranked), faction, world, undefined, walk),
-  }));
+): Promise<PlannedNpc[]> {
+  const planned: PlannedNpc[] = [];
+  for (const ranked of candidates) {
+    if (planned.length) await yieldToUi();
+    planned.push({ ranked, directions: planDirections(start, poiRouteEnd(ranked), faction, world, undefined, walk) });
+  }
   return planned.sort((a, b) => cost(a) - cost(b));
 }

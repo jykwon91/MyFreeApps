@@ -1,6 +1,6 @@
 import { cn } from "@platform/ui";
 import { Clock } from "lucide-react";
-import { isLinkExpiring, linkExpiryLabel } from "@/games/wow-forever/lib/raidTime";
+import { isLinkExpiring, linkExpiryLabel } from "@mygamingassistant/api-client/wow/lib/raidTime";
 
 interface LinkExpiryProps {
   /** ISO 8601. */

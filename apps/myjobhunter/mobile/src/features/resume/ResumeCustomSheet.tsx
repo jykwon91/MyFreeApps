@@ -7,7 +7,7 @@ import type { ResumeCustomSheetProps } from "../../types/ResumeCustomSheetProps"
 export default function ResumeCustomSheet({ isOpen, value, onChange, onClose, onSubmit, isSubmitting, failure }: ResumeCustomSheetProps) {
   const { spacing } = useTheme();
   return (
-    <FormSheet failure={failure} isBusy={isSubmitting} isOpen={isOpen} onRequestClose={onClose} title={MESSAGES.customTitle}>
+    <FormSheet failure={failure} hasUnsavedChanges={value.trim() !== ""} isBusy={isSubmitting} isOpen={isOpen} onRequestClose={onClose} title={MESSAGES.customTitle}>
       <FormField autoFocus editable={!isSubmitting} label={MESSAGES.customLabel} multiline onChangeText={onChange} placeholder={MESSAGES.customPlaceholder} value={value} />
       <View style={{ gap: spacing.sm, paddingTop: spacing.sm }}>
         <LoadingButton disabled={!value.trim()} isLoading={isSubmitting} loadingText={MESSAGES.accepting} onPress={onSubmit}>

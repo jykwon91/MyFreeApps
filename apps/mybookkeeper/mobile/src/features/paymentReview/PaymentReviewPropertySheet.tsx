@@ -1,11 +1,10 @@
 import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/propertiesApi";
-import { OptionSheet } from "@platform/mobile";
+import { OptionSheet, useAfterSheetCloses } from "@platform/mobile";
 import { router } from "expo-router";
 import { PAYMENT_REVIEW_MESSAGES as MESSAGES } from "../../constants/paymentReview";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
 import { pickerLoadError } from "../../lib/pickerLoadError";
 import SheetEmptyAction from "../shell/SheetEmptyAction";
-import { useAfterSheetCloses } from "../shell/useAfterSheetCloses";
 import { selectableProperties } from "../transactions/transactionEditValues";
 
 interface PaymentReviewPropertySheetProps {

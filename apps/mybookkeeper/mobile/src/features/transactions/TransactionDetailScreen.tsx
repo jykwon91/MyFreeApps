@@ -1,11 +1,14 @@
 import { TRANSACTION_TYPE_LABELS } from "@mybookkeeper/api-client/constants/transactionTypes";
+import { TRANSACTION_ACCOUNT_MESSAGES } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
+import { useListFinancialAccountsQuery } from "@mybookkeeper/api-client/store/financialAccountsApi";
+import { financialAccountLabelMap } from "@mybookkeeper/api-client/utils/financialAccountLabelMap";
 import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/propertiesApi";
 import type { TransactionListParams } from "@mybookkeeper/api-client/types/transaction/TransactionListParams";
 import { useDeleteTransactionMutation, useGetTransactionQuery } from "@mybookkeeper/api-client/store/transactionsApi";
-import { Banner, EmptyState, goBackOr, KeyboardAwareScroll, LoadingButton, LoadingRegion, OptionSheet, Skeleton, useRefresh, useTheme, useToast } from "@platform/mobile";
+import { askChoice, Banner, EmptyState, goBackOr, KeyboardAwareScroll, LoadingButton, LoadingRegion, OptionSheet, Skeleton, useAfterSheetCloses, useRefresh, useTheme, useToast } from "@platform/mobile";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DUPLICATES_LINK } from "../../constants/duplicates";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
@@ -13,14 +16,14 @@ import { APPROVAL_PROPERTY_MESSAGES } from "../../constants/transactionApproval"
 import { pickerLoadError } from "../../lib/pickerLoadError";
 import { useDuplicateTransactionIds } from "../duplicates/useDuplicateTransactionIds";
 import SheetEmptyAction from "../shell/SheetEmptyAction";
-import { useAfterSheetCloses } from "../shell/useAfterSheetCloses";
 import { useCanWrite } from "../workspace/useCanWrite";
 import { selectableProperties } from "./transactionEditValues";
-import { categoryLabel, displayAmount, isMoneyIn, isReviewable, spokenDate, transactionPropertyLabel, spokenAmount, spokenKind, statusLabel, transactionName } from "./transactionDisplay";
+import { categoryLabel, displayAmount, isMoneyIn, isReviewable, rowAccountName, spokenDate, transactionPropertyLabel, spokenAmount, spokenKind, statusLabel, transactionName } from "./transactionDisplay";
 import TransactionFact from "./TransactionFact";
 import TransactionTaxFacts from "./TransactionTaxFacts";
 import { deleteFailureMessage } from "./transactionMessages";
 import TransactionLoanPayeeSection from "./TransactionLoanPayeeSection";
+import TransactionPersonalTransferSection from "./TransactionPersonalTransferSection";
 import TransactionPropertySplitSection from "./TransactionPropertySplitSection";
 import TransactionScopeFacts from "./TransactionScopeFacts";
 import TransactionReviewAction from "./TransactionReviewAction";
@@ -43,6 +46,7 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
   const [deleteTransaction, { isLoading: isDeleting }] = useDeleteTransactionMutation();
   const [isPropertySheetOpen, setIsPropertySheetOpen] = useState(false);
   const propertySheet = useAfterSheetCloses(() => setIsPropertySheetOpen(false));
+  const { data: loadedAccounts } = useListFinancialAccountsQuery();
   const { refreshControl } = useRefresh(refetch, error);
 
   // currentData, never data: moving to the next one must not show the last one's numbers.
@@ -71,11 +75,12 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
   const name = transactionName(transaction);
   const isDuplicate = duplicateIds.has(transaction.id);
   const reviewable = isReviewable(transaction.status);
+  const accountLine = rowAccountName(transaction, loadedAccounts ? financialAccountLabelMap(loadedAccounts.items) : null);
   const propertyOptions = selectableProperties(properties, null).map((property) => ({ value: property.id, label: property.name }));
 
   function confirmDelete(): void {
     const keepsDocument = transaction?.source_document_id ? " The document it came from stays in Documents." : "";
-    Alert.alert(`Delete ${name}?`, `I can't bring this back. It will drop out of your totals.${keepsDocument}`, [
+    askChoice(`Delete ${name}?`, `I can't bring this back. It will drop out of your totals.${keepsDocument}`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -148,6 +153,7 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
         <TransactionScopeFacts transaction={transaction} />
         <TransactionFact label="Category" value={categoryLabel(transaction.category)} />
         <TransactionFact label="Property" value={transactionPropertyLabel(transaction, properties)} />
+        {accountLine ? <TransactionFact label={TRANSACTION_ACCOUNT_MESSAGES.label} value={accountLine} /> : null}
         <TransactionPropertySplitSection
           key={transaction.id}
           loadError={pickerLoadError({ hasLoaded: loadedProperties !== undefined, error: propertiesError, refetch: refetchProperties }, PICKER_LOAD_MESSAGES.propertiesFailed)}
@@ -157,6 +163,7 @@ export default function TransactionDetailScreen({ id, reviewQueue }: { id: strin
         <TransactionTaxFacts transaction={transaction} />
         {transaction.transaction_type === "income" ? <TransactionTenantLink canWrite={canWrite} transaction={transaction} /> : null}
         <TransactionLoanPayeeSection canWrite={canWrite} transaction={transaction} />
+        <TransactionPersonalTransferSection canWrite={canWrite} transaction={transaction} />
         {transaction.description ? <TransactionFact label="Description" value={transaction.description} /> : null}
         {transaction.source_document_id ? (
           <LoadingButton

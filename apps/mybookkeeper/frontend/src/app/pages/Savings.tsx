@@ -4,7 +4,7 @@ import { useGetSavingsOverviewQuery } from "@mybookkeeper/api-client/store/savin
 import type { SavingsCategory } from "@mybookkeeper/api-client/types/savings/savings-category";
 import SectionHeader from "@/shared/components/ui/SectionHeader";
 import SavingsBody from "@/app/features/savings/SavingsBody";
-import { SAVINGS_MESSAGES as MSG } from "@/shared/lib/savings-messages";
+import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
 import { SAVINGS_CATEGORY_PARAM } from "@/shared/lib/savings-pages";
 
 function isSavingsCategory(value: string | null): value is SavingsCategory {

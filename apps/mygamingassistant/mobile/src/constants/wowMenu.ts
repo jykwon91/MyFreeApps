@@ -3,14 +3,24 @@ import { CHANGES_PATH } from "@mygamingassistant/api-client/wow/data/changes/cha
 import { CHARACTER_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/character/characterConfig";
 import { CLASSES_PATH } from "@mygamingassistant/api-client/wow/data/classes/classesConfig";
 import { DOWNRANK_PATH } from "@mygamingassistant/api-client/wow/data/downrank/downrankConfig";
+import { FARM_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
 import { DROP_RECIPES_PATH } from "@mygamingassistant/api-client/wow/data/dropRecipes/dropRecipesConfig";
+import { GUILD_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { HUNTER_PETS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/hunterPets/hunterPetsConfig";
 import { ITEM_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/itemPages/itemPageConfig";
 import { MACROS_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/macros/macroClassFilter";
 import { RACES_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/races/racesConfig";
 import { SPELLBOOK_PATH } from "@mygamingassistant/api-client/wow/data/spellbook/spellbookConfig";
 import { TALENTS_PATH } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
+import { ADVISOR_PAGE_PATH } from "./wowAdvisor";
+import { ASK_PAGE_PATH } from "./wowAsk";
 import { AUCTION_HOUSE_PATH } from "./wowAuctionHouse";
+import { BUILDS_PAGE_PATH } from "./wowBuilds";
+import { GEAR_PAGE_PATH } from "./wowGear";
+import { GOAL_PLANNER_PAGE_PATH } from "./wowGoalPlanner";
+import { MAP_PAGE_PATH } from "./wowMap";
+import { PRE_BIS_PAGE_PATH } from "./wowPreBis";
+import { RAID_PREP_PAGE_PATH } from "./wowRaidPrep";
 import { COMPARE_PAGE_PATH } from "./wowCompare";
 import { CRATES_PATH } from "./wowCrates";
 import { DUNGEONS_PAGE_PATH } from "./wowDungeons";
@@ -32,7 +42,10 @@ export const SERVER_STATUS_PAGE_PATH = "/wow-forever/server-status";
 
 /** The WoW Forever pages the phone has. A page joins the menu, the Games tab and the screen map together. */
 export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
+  ADVISOR_PAGE_PATH,
+  ASK_PAGE_PATH,
   AUCTION_HOUSE_PATH,
+  BUILDS_PAGE_PATH,
   CHANGES_PATH,
   CHARACTER_PAGE_PATH,
   CLASSES_PATH,
@@ -52,7 +65,12 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   QUESTS_PATH,
   DUNGEONS_PAGE_PATH,
   FOOD_PAGE_PATH,
+  GEAR_PAGE_PATH,
+  GOAL_PLANNER_PAGE_PATH,
   GOLD_PAGE_PATH,
+  MAP_PAGE_PATH,
+  PRE_BIS_PAGE_PATH,
+  RAID_PREP_PAGE_PATH,
   SUGGEST_PAGE_PATH,
   TALENTS_PATH,
   DROP_RECIPES_PATH,
@@ -63,15 +81,21 @@ export const PHONE_WOW_PAGES: ReadonlySet<GameFeature["path"]> = new Set([
   TRAINERS_PATH,
 ]);
 
+/** Pages the phone has that are not in the menu: opened from another page (Recipes, a character's guild badge). */
+export const PHONE_WOW_SUBPAGES: ReadonlySet<string> = new Set([FARM_PAGE_PATH, GUILD_PAGE_PATH]);
+
 /** Menu pages that also have a page per entry, one segment below them. */
-export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([CHARACTER_PAGE_PATH, CLASSES_PATH, DUNGEONS_PAGE_PATH, FOOD_PAGE_PATH, ITEM_PAGE_PATH, QUESTS_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH, TALENTS_PATH, TRAINERS_PATH]);
+export const PHONE_WOW_DETAIL_PAGES: ReadonlySet<GameFeature["path"]> = new Set([BUILDS_PAGE_PATH, CHARACTER_PAGE_PATH, CLASSES_PATH, DUNGEONS_PAGE_PATH, FOOD_PAGE_PATH, ITEM_PAGE_PATH, QUESTS_PATH, RACES_PAGE_PATH, SPELLBOOK_PATH, TALENTS_PATH, TRAINERS_PATH]);
 
 /**
  * Menu lines of the phone's own, where the website's description names things the app doesn't have yet or runs past
  * the row's two lines.
  */
 export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"], string>>> = {
+  [ADVISOR_PAGE_PATH]: "What your character should do next, ranked.",
+  [ASK_PAGE_PATH]: "Ask where things are, or about rares and gold.",
   [AUCTION_HOUSE_PATH]: "What any item sells for on the auction house.",
+  [BUILDS_PAGE_PATH]: "Talents, best gear per slot and where to get it.",
   [CHANGES_PATH]: "What Forever changed, old and new side by side.",
   [CHARACTER_PAGE_PATH]: "Look up a character: gear, stats, professions.",
   [CLASSES_PATH]: "Roles, races, proficiencies and Forever changes.",
@@ -90,7 +114,12 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
   [QUESTS_PATH]: "Who gives each quest, what to do, what you get.",
   [DUNGEONS_PAGE_PATH]: "Levels, entrances, quests, bosses and loot.",
   [FOOD_PAGE_PATH]: "What to eat and drink, and the best food to cook.",
+  [GEAR_PAGE_PATH]: "The top items per slot for your class and level.",
+  [GOAL_PLANNER_PAGE_PATH]: "One route and shopping list for your professions.",
   [GOLD_PAGE_PATH]: "A plan for your level, where to farm, what to sell.",
+  [MAP_PAGE_PATH]: "Find an NPC, service or place and see it on the map.",
+  [PRE_BIS_PAGE_PATH]: "Best pre-raid gear and enchants, and how to get them.",
+  [RAID_PREP_PAGE_PATH]: "Get ready: Barrow Deeps, Hyjal Summit, Onyxia's Lair.",
   [SUGGEST_PAGE_PATH]: "Tell me what's missing, and add your vote to ideas.",
   [TALENTS_PATH]: "Plan a talent build at any level and share it.",
   [DROP_RECIPES_PATH]: "Recipes only monsters drop, where, and the odds.",
@@ -106,6 +135,8 @@ export const PHONE_WOW_DESCRIPTIONS: Readonly<Partial<Record<GameFeature["path"]
  * gives every page its own). Only the phone changes: the website's tile keeps the registry's.
  */
 export const PHONE_WOW_ICON_NAMES: Readonly<Partial<Record<GameFeature["path"], GameFeature["iconName"]>>> = {
+  [ADVISOR_PAGE_PATH]: "Compass",
+  [BUILDS_PAGE_PATH]: "Shield",
   [TRAINERS_PATH]: "Swords",
 };
 

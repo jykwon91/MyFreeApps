@@ -16,7 +16,6 @@ GITHUB_RUN_ID).
 
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 import sys
@@ -24,12 +23,19 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from monitor_issue import MonitorIssue, update_issue
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REMOTE_CHECK = "sudo -n bash /srv/myfreeapps/infra/backup/check.sh"
 SSH_TIMEOUT_SECONDS = 600
 SSH_CONNECTION_FAILED = 255
-LABEL = "backup-monitor"
-TITLE = "Server backups are failing"
+ISSUE = MonitorIssue(
+    label="backup-monitor",
+    label_description="Opened by the Backup check",
+    title="Server backups are failing",
+    recovered="Every app has a good backup again.",
+    what_to_do="infra/backup/README.md, 'Monitoring'.",
+)
 
 
 @dataclass(frozen=True)
@@ -86,45 +92,14 @@ def judge(apps: list[str], returncode: int, stdout: str) -> Result:
     return Result(ok, "\n".join(verdicts))
 
 
-def gh(*args: str) -> str:
-    return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
-
-
-def open_issue() -> int | None:
-    # By label, which only collaborators can set: anyone can open an issue with this title.
-    found = json.loads(gh("issue", "list", "--state", "open", "--label", LABEL, "--json", "number"))
-    return found[0]["number"] if found else None
-
-
-def report(result: Result) -> None:
-    run = "{}/{}/actions/runs/{}".format(
-        os.environ["GITHUB_SERVER_URL"], os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"],
-    )
-    body = f"```\n{result.report}\n```\n\nRun: {run}"
-    number = open_issue()
-    if result.ok:
-        if number is not None:
-            gh("issue", "close", str(number), "--comment", f"Every app has a good backup again.\n\n{body}")
-        return
-    if number is not None:
-        gh("issue", "comment", str(number), "--body", body)
-        return
-    gh("label", "create", LABEL, "--force", "--color", "B60205", "--description", "Opened by the Backup check")
-    gh(
-        "issue", "create", "--title", TITLE, "--label", LABEL,
-        "--assignee", os.environ["GITHUB_REPOSITORY_OWNER"],
-        "--body", f"{body}\n\nWhat to do: infra/backup/README.md, 'Monitoring'.",
-    )
-
-
 def main() -> int:
     try:
         result = run_check(expected_apps())
     except Exception:
         # A monitor that breaks must be as loud as a failed backup.
-        report(Result(False, "The check itself broke before it could read the server. See the run log."))
+        update_issue(ISSUE, ok=False, report="The check itself broke before it could read the server. See the run log.")
         raise
-    report(result)
+    update_issue(ISSUE, ok=result.ok, report=result.report)
     if not result.ok:
         print("::error::Not every app has a good backup.", file=sys.stderr)
         return 1

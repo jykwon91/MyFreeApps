@@ -27,7 +27,7 @@ for (const file of FILES) {
 }
 
 describe("the Recipes route", () => {
-  it.each(["../app/(app)/wow-forever/recipes", "../app/(app)/wow-forever/_layout"])("%s loads without them", (route) => {
+  it.each(["../app/(app)/wow-forever/recipes/index", "../app/(app)/wow-forever/_layout"])("%s loads without them", (route) => {
     expect(jest.requireActual<{ default: unknown }>(route).default).toBeInstanceOf(Function);
   });
 });

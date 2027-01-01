@@ -4,16 +4,16 @@ import type { PlaidLinkError, PlaidLinkOnSuccessMetadata } from "react-plaid-lin
 import { showError, showSuccess } from "@platform/ui";
 import { useCreatePlaidLinkTokenMutation, useMarkPlaidItemReconnectedMutation } from "@mybookkeeper/api-client/store/plaidApi";
 import type { PlaidPendingConnection } from "@mybookkeeper/api-client/types/plaid/plaid-pending-connection";
-import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
-import { PLAID_MESSAGES as MSG } from "@/shared/lib/plaid-messages";
+import { isPlaidInvestmentsUnavailable } from "@mybookkeeper/api-client/utils/isPlaidInvestmentsUnavailable";
+import { isPlaidNotConfigured } from "@mybookkeeper/api-client/utils/isPlaidNotConfigured";
+import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
+import { isRateLimited } from "@platform/core/utils/isRateLimited";
 import { forgetPlaidLinkSession, persistPlaidLinkSession } from "@/shared/lib/plaidLinkSessionStorage";
 import { toPendingConnection } from "@/shared/lib/plaidPendingConnection";
 import type { PlaidLinkBeginOptions } from "@/shared/types/plaid/plaid-link-begin-options";
 import type { PlaidLinkFlow } from "@/shared/types/plaid/plaid-link-flow";
 import type { PlaidLinkFlowOptions } from "@/shared/types/plaid/plaid-link-flow-options";
 import type { PlaidLinkSession } from "@/shared/types/plaid/plaid-link-session";
-
-const SERVICE_UNAVAILABLE = 503;
 
 /**
  * Plaid Link from "Connect a bank", "Reconnect" or "Add investments" to its result.
@@ -51,7 +51,7 @@ export function usePlaidLinkFlow({ receivedRedirectUri, resume = null, onSettled
     if (itemId !== null) {
       markReconnected(itemId).unwrap().then(
         () => showSuccess(addedInvestments ? MSG.investmentsAdded : MSG.reconnected),
-        () => showError(MSG.reconnectFailed),
+        (err: unknown) => showError(isRateLimited(err) ? MSG.tooManyAttempts : MSG.reconnectFailed),
       ).finally(() => onSettled?.());
       return;
     }
@@ -103,8 +103,10 @@ export function usePlaidLinkFlow({ receivedRedirectUri, resume = null, onSettled
       setSession(next);
     } catch (err) {
       setStarting(undefined);
-      if (httpStatus(err) !== SERVICE_UNAVAILABLE) showError(MSG.startFailed);
-      else showError(addInvestments ? MSG.investmentsNotEnabled : MSG.notConfigured);
+      if (isPlaidInvestmentsUnavailable(err)) showError(MSG.investmentsNotEnabled);
+      else if (isPlaidNotConfigured(err)) showError(MSG.notConfigured);
+      else if (isRateLimited(err)) showError(MSG.tooManyAttempts);
+      else showError(MSG.startFailed);
     }
   }, [createLinkToken]);
 

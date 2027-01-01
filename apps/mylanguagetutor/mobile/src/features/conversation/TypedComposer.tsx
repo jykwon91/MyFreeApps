@@ -1,5 +1,6 @@
 import { MAX_TURN_CHARS } from "@mylanguagetutor/api-client/constants/turnLimits";
 import { PRACTICE_COPY } from "@mylanguagetutor/api-client/constants/practiceCopy";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, LoadingButton, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { View } from "react-native";
@@ -40,6 +41,7 @@ export default function TypedComposer({ label, placeholder, busy, canSend, onSen
       <FormField
         autoComplete="off"
         label={label}
+        counter={characterCount(text, MAX_TURN_CHARS)}
         maxLength={MAX_TURN_CHARS}
         onChangeText={edit}
         onSubmitEditing={submit}

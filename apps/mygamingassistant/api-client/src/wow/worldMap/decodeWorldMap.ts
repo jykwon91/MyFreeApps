@@ -187,7 +187,7 @@ function decodeQuest(raw: unknown, col: ReturnType<typeof columnReader>): QuestI
   };
 }
 
-function decodeQuestGivers(raw: unknown): MapPoi[] {
+export function decodeQuestGivers(raw: unknown): MapPoi[] {
   const payload = record(raw, "quests");
   const questCol = columnReader(payload.questColumns, "quests");
   const quests = new Map<number, QuestInfo>();

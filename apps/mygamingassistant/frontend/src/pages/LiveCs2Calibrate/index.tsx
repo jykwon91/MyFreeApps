@@ -11,46 +11,33 @@
  *   - `?res=1920x1080`     — sticky resolution selection (push history)
  *   - `?section=region`    — active section (replace history)
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useBlocker } from "react-router-dom";
-import {
-  ConfirmDialog,
-  Skeleton,
-  AlertBox,
-  showSuccess,
-  showError,
-  useLiveSearchParams,
-} from "@platform/ui";
+
+import { useCallback, useMemo, useState } from "react";
+import { ConfirmDialog, showSuccess, showError, useLiveSearchParams } from "@platform/ui";
 import { isTauri, invokeTauri } from "@/lib/tauri";
 import { useGetMapsQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useCalibrationDraft } from "@/hooks/useCalibrationDraft";
 import { useCaptureSnapshot } from "@/hooks/useCaptureSnapshot";
 import { useCvState } from "@/lib/cv";
 import { emptyCalibrationPackage } from "@/lib/calibration";
+import { dirtyNames, isSection } from "@/lib/calibrateSections";
 import { withParam } from "@/lib/searchParamChanges";
 import CalibrateTopBar from "@/components/calibrate/CalibrateTopBar";
 import CalibrateSideNav, {
   type CalibrateSection,
 } from "@/components/calibrate/CalibrateSideNav";
 import CalibrateWebPlaceholder from "@/components/calibrate/CalibrateWebPlaceholder";
-import RegionPanel from "@/components/calibrate/region/RegionPanel";
-import ZonesPanel from "@/components/calibrate/zones/ZonesPanel";
-import DotsPanel from "@/components/calibrate/dots/DotsPanel";
-import type {
-  CvMonitorResolution,
-  CvZonePolygon,
-} from "@/types/desktop";
+import ActiveCalibratePanel from "./ActiveCalibratePanel";
 import ShortcutsModal from "./ShortcutsModal";
+import { useCalibrateShortcuts } from "./useCalibrateShortcuts";
+import { useCroppedSnapshot } from "./useCroppedSnapshot";
+import { useDetectedResolution } from "./useDetectedResolution";
+import { useDirtyLeaveGuard } from "./useDirtyLeaveGuard";
+import { useDirtyLiveStatus } from "./useDirtyLiveStatus";
 
 const GAME_SLUG_CS2 = "cs2";
 const DEFAULT_MAP = "mirage";
 const DEFAULT_RESOLUTION = "1920x1080";
-
-const SECTION_VALUES: CalibrateSection[] = ["region", "zones", "dots"];
-
-function isSection(v: string): v is CalibrateSection {
-  return (SECTION_VALUES as string[]).includes(v);
-}
 
 export default function LiveCs2Calibrate() {
   const [inTauri] = useState(() => isTauri());
@@ -63,11 +50,7 @@ export default function LiveCs2Calibrate() {
 
   const [recaptureKey, setRecaptureKey] = useState(0);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmResetBundled, setConfirmResetBundled] = useState(false);
-  const [detectedResolution, setDetectedResolution] =
-    useState<CvMonitorResolution | null>(null);
-  const [liveStatus, setLiveStatus] = useState("");
 
   const mapsQuery = useGetMapsQuery(GAME_SLUG_CS2, { skip: !inTauri });
   const mapDetailQuery = useGetMapDetailQuery(
@@ -85,75 +68,15 @@ export default function LiveCs2Calibrate() {
 
   // Auto-detect primary monitor resolution at mount; preselect when no
   // explicit ?res= in URL.
-  useEffect(() => {
-    if (!inTauri) return;
-    let left = false;
-    void (async () => {
-      try {
-        const r = await invokeTauri<CvMonitorResolution>(
-          "cv_get_primary_monitor_resolution",
-        );
-        // An answer that arrives after the page was left must not write to the next page's URL.
-        if (left) return;
-        setDetectedResolution(r);
-        setSearchParams(
-          (prev) => (prev.get("res") ? prev : withParam(prev, "res", `${r.width}x${r.height}`)),
-          { replace: true },
-        );
-      } catch {
-        // Pipeline not registered (Mac/Linux). Resolution dropdown still
-        // has the fixed list; defaults work.
-      }
-    })();
-    return () => {
-      left = true;
-    };
-    // Once per mount: the setter reads the newest URL whenever it runs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inTauri]);
-
-  // ---- aria-live debouncer ----
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      const parts: string[] = [];
-      if (draftHook.dirtySections.region) parts.push("region edited");
-      if (draftHook.dirtySections.zones) parts.push("zones edited");
-      if (draftHook.dirtySections.dots) parts.push("dots edited");
-      setLiveStatus(parts.length ? parts.join(", ") : "");
-    }, 300);
-    return () => clearTimeout(handle);
-  }, [draftHook.dirtySections]);
+  const detectedResolution = useDetectedResolution(inTauri, setSearchParams);
+  const liveStatus = useDirtyLiveStatus(draftHook.dirtySections);
 
   const hasAnyDirty =
     draftHook.dirtySections.region ||
     draftHook.dirtySections.zones ||
     draftHook.dirtySections.dots;
 
-  // ---- Dirty-leave guard (react-router useBlocker + beforeunload) ----
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      hasAnyDirty && currentLocation.pathname !== nextLocation.pathname,
-  );
-
-  // Open confirm dialog when router blocks navigation.
-  // Uses setState-during-render (React-idiomatic getDerivedStateFromProps equivalent).
-  const [prevBlockerState, setPrevBlockerState] = useState(blocker.state);
-  if (prevBlockerState !== blocker.state) {
-    setPrevBlockerState(blocker.state);
-    if (blocker.state === "blocked") {
-      setConfirmLeave(true);
-    }
-  }
-
-  useEffect(() => {
-    function onBeforeUnload(e: BeforeUnloadEvent) {
-      if (!hasAnyDirty) return;
-      e.preventDefault();
-      e.returnValue = "";
-    }
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [hasAnyDirty]);
+  const leaveGuard = useDirtyLeaveGuard(hasAnyDirty);
 
   // ---- Section change handler — replaces URL state, NO history push ----
   const setSection = useCallback(
@@ -162,16 +85,11 @@ export default function LiveCs2Calibrate() {
     [setSearchParams],
   );
 
-  // ---- Map / resolution change handler — fires dirty guard ----
+  // ---- Map / resolution change handler ----
+  // In-page query changes are allowed while dirty: the dirty-leave guard only
+  // fires on path changes. The global indicator shows unsaved edits.
   const handleMapChange = useCallback(
-    (next: string) => {
-      // We don't call into the blocker here — react-router's useBlocker
-      // only fires on path changes, and we're staying on the same path.
-      // Instead we treat in-page query changes as no-op when dirty BUT
-      // surface a confirm dialog. For now, we just allow the change and
-      // rely on the global indicator + autosave-on-section-save UX.
-      setSearchParams((prev) => withParam(prev, "map", next), { replace: false });
-    },
+    (next: string) => setSearchParams((prev) => withParam(prev, "map", next), { replace: false }),
     [setSearchParams],
   );
 
@@ -183,7 +101,7 @@ export default function LiveCs2Calibrate() {
 
   // ---- Save handlers — toast on success / error ----
   const handleSaveSection = useCallback(
-    async (sec: "region" | "zones" | "dots") => {
+    async (sec: CalibrateSection) => {
       try {
         await draftHook.saveSection(sec);
         showSuccess(`Saved ${sec}.`);
@@ -218,50 +136,16 @@ export default function LiveCs2Calibrate() {
     }
   }, [inTauri, cvHook]);
 
-  // ---- Global keyboard shortcuts ----
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      const target = e.target as HTMLElement | null;
-      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) {
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
-        e.preventDefault();
-        void handleSaveSection(section);
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        draftHook.redo();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === "z") {
-        e.preventDefault();
-        draftHook.undo();
-        return;
-      }
-      if (e.key === "1") {
-        e.preventDefault();
-        setSection("region");
-      } else if (e.key === "2") {
-        e.preventDefault();
-        setSection("zones");
-      } else if (e.key === "3") {
-        e.preventDefault();
-        setSection("dots");
-      } else if (e.key === "r" && section === "region") {
-        e.preventDefault();
-        setRecaptureKey((n) => n + 1);
-      } else if (e.key === "?") {
-        e.preventDefault();
-        setShortcutsOpen(true);
-      } else if (e.key === "Escape" && shortcutsOpen) {
-        setShortcutsOpen(false);
-      }
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [draftHook, section, setSection, handleSaveSection, shortcutsOpen]);
+  useCalibrateShortcuts({
+    section,
+    shortcutsOpen,
+    setSection,
+    setShortcutsOpen,
+    onSave: (sec) => void handleSaveSection(sec),
+    onUndo: draftHook.undo,
+    onRedo: draftHook.redo,
+    onRecapture: () => setRecaptureKey((n) => n + 1),
+  });
 
   // ALL hooks above MUST be called unconditionally (rules of hooks). The web
   // placeholder is rendered below so the hook order is stable across web /
@@ -331,26 +215,26 @@ export default function LiveCs2Calibrate() {
           onSelect={setSection}
         />
         <section className="flex-1 overflow-auto p-4">
-          {renderActivePanel({
-            section,
-            draftHook,
-            effectiveDraft,
-            snapshotHook,
-            recaptureKey,
-            detectedResolution,
-            availableSlugs,
-            backgroundSrc,
-            backgroundIsFallback,
-            pipelineRunning: cvHook.status?.running ?? false,
-            handleSaveSection,
-            setSection,
-            handleStartPipeline,
-          })}
+          <ActiveCalibratePanel
+            section={section}
+            draftHook={draftHook}
+            effectiveDraft={effectiveDraft}
+            snapshotHook={snapshotHook}
+            recaptureKey={recaptureKey}
+            detectedResolution={detectedResolution}
+            availableSlugs={availableSlugs}
+            backgroundSrc={backgroundSrc}
+            backgroundIsFallback={backgroundIsFallback}
+            pipelineRunning={cvHook.status?.running ?? false}
+            handleSaveSection={handleSaveSection}
+            setSection={setSection}
+            handleStartPipeline={handleStartPipeline}
+          />
         </section>
       </div>
 
       <ConfirmDialog
-        open={confirmLeave}
+        open={leaveGuard.confirmOpen}
         title="Unsaved changes"
         description={
           <span>
@@ -361,14 +245,8 @@ export default function LiveCs2Calibrate() {
         }
         confirmLabel="Discard & leave"
         variant="destructive"
-        onConfirm={() => {
-          setConfirmLeave(false);
-          blocker.proceed?.();
-        }}
-        onCancel={() => {
-          setConfirmLeave(false);
-          blocker.reset?.();
-        }}
+        onConfirm={leaveGuard.confirmLeave}
+        onCancel={leaveGuard.cancelLeave}
       />
 
       <ConfirmDialog
@@ -384,197 +262,4 @@ export default function LiveCs2Calibrate() {
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-interface DirtySections {
-  region: boolean;
-  zones: boolean;
-  dots: boolean;
-}
-
-function dirtyNames(d: DirtySections): string[] {
-  const out: string[] = [];
-  if (d.region) out.push("Region");
-  if (d.zones) out.push("Zones");
-  if (d.dots) out.push("Dots");
-  return out;
-}
-
-/**
- * Props bag for the active-panel renderer. Keeping all props in one named
- * shape keeps the call site small and avoids the deeply-nested ternary that
- * the parent would otherwise need (per the project's anti-ternary rule).
- */
-interface ActivePanelArgs {
-  section: CalibrateSection;
-  draftHook: ReturnType<typeof useCalibrationDraft>;
-  effectiveDraft: import("@/types/desktop").CvMapCalibrationPackage;
-  snapshotHook: ReturnType<typeof useCaptureSnapshot>;
-  recaptureKey: number;
-  detectedResolution: CvMonitorResolution | null;
-  availableSlugs: string[];
-  backgroundSrc: string | null;
-  backgroundIsFallback: boolean;
-  pipelineRunning: boolean;
-  handleSaveSection: (sec: "region" | "zones" | "dots") => Promise<void>;
-  setSection: (next: CalibrateSection) => void;
-  handleStartPipeline: () => Promise<void>;
-}
-
-function renderActivePanel(args: ActivePanelArgs): React.ReactNode {
-  const { draftHook } = args;
-  if (draftHook.state.isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-1/3" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
-  if (draftHook.state.loadError) {
-    return (
-      <AlertBox variant="error">
-        <p className="font-medium">Couldn't load calibration.</p>
-        <p className="text-xs">{draftHook.state.loadError}</p>
-        <button
-          type="button"
-          onClick={() => void draftHook.reload()}
-          className="mt-2 px-3 py-1 text-sm rounded-md border hover:bg-muted/40"
-        >
-          Retry
-        </button>
-      </AlertBox>
-    );
-  }
-  if (args.section === "region") {
-    return (
-      <RegionPanel
-        region={args.effectiveDraft.calibration.minimap_region}
-        detectedResolution={args.detectedResolution}
-        isDirty={draftHook.dirtySections.region}
-        isSaving={false}
-        snapshotHook={args.snapshotHook}
-        onRegionChange={draftHook.setRegion}
-        onSave={() => args.handleSaveSection("region")}
-        onReset={() => draftHook.resetSection("region")}
-        recaptureKey={args.recaptureKey}
-      />
-    );
-  }
-  if (args.section === "zones") {
-    return (
-      <ZonesPanel
-        zones={args.effectiveDraft.zones}
-        loadedZones={draftHook.state.loaded?.zones ?? []}
-        regionIsEmpty={
-          args.effectiveDraft.calibration.minimap_region.width <= 0 ||
-          args.effectiveDraft.calibration.minimap_region.height <= 0
-        }
-        availableSlugs={args.availableSlugs}
-        backgroundSrc={args.backgroundSrc}
-        backgroundIsFallback={args.backgroundIsFallback}
-        isDirty={draftHook.dirtySections.zones}
-        isSaving={false}
-        canUndo={draftHook.canUndo}
-        canRedo={draftHook.canRedo}
-        onUndo={draftHook.undo}
-        onRedo={draftHook.redo}
-        onZonesChange={(z) => draftHook.setZones(z as CvZonePolygon[])}
-        onSave={() => args.handleSaveSection("zones")}
-        onReset={() => draftHook.resetSection("zones")}
-        onGoToRegion={() => args.setSection("region")}
-      />
-    );
-  }
-  // section === "dots"
-  return (
-    <DotsPanel
-      params={args.effectiveDraft.calibration.dot_detection}
-      loadedParams={
-        draftHook.state.loaded?.calibration.dot_detection ??
-        args.effectiveDraft.calibration.dot_detection
-      }
-      region={args.effectiveDraft.calibration.minimap_region}
-      pipelineRunning={args.pipelineRunning}
-      isDirty={draftHook.dirtySections.dots}
-      isSaving={false}
-      onParamsChange={draftHook.setDot}
-      onSave={() => args.handleSaveSection("dots")}
-      onReset={() => draftHook.resetSection("dots")}
-      onStartPipeline={args.handleStartPipeline}
-    />
-  );
-}
-
-/**
- * Crop the full screenshot to the minimap region. Renders to an off-screen
- * canvas + returns a data URL for use as `<img src>`. Returns null when no
- * snapshot has been captured yet.
- *
- * We use a 1x scaling pass — the source is already pixel-accurate, and
- * upscaling would blur the player-dot detection preview.
- */
-function useCroppedSnapshot(
-  snapshot: { png_base64: string; width: number; height: number } | null,
-  region: { x: number; y: number; width: number; height: number },
-): string | null {
-  const [dataUrl, setDataUrl] = useState<string | null>(null);
-  const [prevSnapshot, setPrevSnapshot] = useState(snapshot);
-  const [prevRegion, setPrevRegion] = useState(region);
-
-  // Clear dataUrl immediately when snapshot/region becomes invalid.
-  // Uses setState-during-render (React-idiomatic getDerivedStateFromProps equivalent).
-  const regionChanged =
-    prevRegion.x !== region.x ||
-    prevRegion.y !== region.y ||
-    prevRegion.width !== region.width ||
-    prevRegion.height !== region.height;
-  if (prevSnapshot !== snapshot || regionChanged) {
-    setPrevSnapshot(snapshot);
-    setPrevRegion(region);
-    if (!snapshot || region.width <= 0 || region.height <= 0) {
-      setDataUrl(null);
-    }
-  }
-
-  useEffect(() => {
-    if (!snapshot || region.width <= 0 || region.height <= 0) return;
-    let cancelled = false;
-    const img = new Image();
-    img.onload = () => {
-      if (cancelled) return;
-      const canvas = document.createElement("canvas");
-      canvas.width = region.width;
-      canvas.height = region.height;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(
-        img,
-        region.x,
-        region.y,
-        region.width,
-        region.height,
-        0,
-        0,
-        region.width,
-        region.height,
-      );
-      try {
-        setDataUrl(canvas.toDataURL("image/png"));
-      } catch {
-        setDataUrl(null);
-      }
-    };
-    img.src = `data:image/png;base64,${snapshot.png_base64}`;
-    return () => {
-      cancelled = true;
-    };
-  }, [snapshot, region.x, region.y, region.width, region.height]);
-
-  return dataUrl;
 }

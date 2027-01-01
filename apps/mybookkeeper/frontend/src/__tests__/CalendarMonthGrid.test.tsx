@@ -116,10 +116,10 @@ describe("CalendarMonthGrid events", () => {
 
   it("names the tenant on a lease pill instead of the source", () => {
     renderMonth([
-      makeEvent({ id: "e1", source: "lease", summary: "Mohammed Awamleh" }),
+      makeEvent({ id: "e1", source: "lease", summary: "Morgan Specimen" }),
     ]);
     expect(screen.getByTestId("calendar-month-event-pill")).toHaveTextContent(
-      "Mohammed Awamleh",
+      "Morgan Specimen",
     );
   });
 

@@ -13,7 +13,7 @@ import { monthOf, shiftMonth } from "../src/lib/localDate";
 import { store } from "../src/lib/store";
 import { anEvent, startCalendarServer } from "../test-support/calendarServer";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn() } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn() } }));
 jest.mock("react-native/Libraries/Modal/Modal", () => ({
   __esModule: true,
   default: ({ visible, children }: { visible: boolean; children: unknown }) => (visible ? children : null),

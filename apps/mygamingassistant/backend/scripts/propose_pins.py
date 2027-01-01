@@ -283,21 +283,15 @@ def cmd_apply(args) -> None:
 
 
 def cmd_render(args) -> None:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw
     pack = _load_pack()
     proposals = _load_proposals(args.proposals)
     ref = _reference_minimap(pack, args.game or "valorant", args.map or "")
     img = Image.open(ref).convert("RGBA")
     W, H = img.size
     d = ImageDraw.Draw(img)
-    try:
-        font = ImageFont.truetype("arial.ttf", 18)
-    except Exception:
-        font = ImageFont.load_default()
-    by_id = {l["id"]: l for l in pack["lineups"]}
     r = 9
     for lid, p in proposals.items():
-        l = by_id.get(lid, {})
         if p.get("stand"):
             px, py = int(p["stand"]["x"] * W), int(p["stand"]["y"] * H)
             d.ellipse([px-r, py-r, px+r, py+r], fill=(40, 120, 255, 255),

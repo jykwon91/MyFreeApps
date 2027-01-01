@@ -11,6 +11,7 @@ import { sitePagesMentioned } from "@mygamingassistant/api-client/wow/lib/ask/as
 import {
   dungeonHref,
   isRoutablePlace,
+  placeLink,
   routeToNpcHref,
   routeToPlaceHref,
   zoneMapHref,
@@ -80,6 +81,8 @@ describe("askLinks — Route there uses the World Map's own URL format", () => {
     expect(isRoutablePlace({ kind: "zone" })).toBe(false);
     expect(routeToPlaceHref({ placeId: "town-1434-booty bay" })).toBe("/wow-forever/map?to=place%3Atown-1434-booty+bay&dir=1");
     expect(zoneMapHref(1443)).toBe("/wow-forever/map?m=1443");
+    expect(placeLink({ kind: "town", placeId: "town-1434-booty bay", zoneId: 1434 })).toEqual({ href: routeToPlaceHref({ placeId: "town-1434-booty bay" }), label: "Route there" });
+    expect(placeLink({ kind: "zone", placeId: "zone-1434", zoneId: 1434 })).toEqual({ href: "/wow-forever/map?m=1434", label: "Show on the World Map" });
     expect(dungeonHref("deadmines")).toBe("/wow-forever/dungeons/deadmines");
   });
 });

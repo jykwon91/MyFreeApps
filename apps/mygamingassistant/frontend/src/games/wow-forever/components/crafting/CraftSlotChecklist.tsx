@@ -1,3 +1,4 @@
+import { CRAFT_PRICES_COPY } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftPricesCopy";
 import { ENCHANT_SLOTS, type EnchantSlot } from "@mygamingassistant/api-client/wow/crafting/cheapestRoute";
 
 interface CraftSlotChecklistProps {
@@ -9,8 +10,8 @@ interface CraftSlotChecklistProps {
 export default function CraftSlotChecklist({ excluded, onToggle }: CraftSlotChecklistProps) {
   return (
     <fieldset className="space-y-1 min-w-0">
-      <legend className="text-sm font-medium">Gear you can enchant</legend>
-      <p className="text-xs text-muted-foreground">Untick a slot you have nothing to put the enchant on — e.g. no shield.</p>
+      <legend className="text-sm font-medium">{CRAFT_PRICES_COPY.slotsTitle}</legend>
+      <p className="text-xs text-muted-foreground">{CRAFT_PRICES_COPY.slotsNote}</p>
       <ul className="grid grid-cols-1 min-[375px]:grid-cols-2 sm:grid-cols-3 gap-x-4">
         {ENCHANT_SLOTS.map((slot) => (
           <li key={slot}>

@@ -1,4 +1,4 @@
-import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
+import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
 import ItemCountList from "@/games/wow-forever/components/shared/ItemCountList";
 import { makerOf } from "@mygamingassistant/api-client/wow/crafting/shoppingList";

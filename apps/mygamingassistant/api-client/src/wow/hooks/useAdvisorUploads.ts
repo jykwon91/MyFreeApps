@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { NO_UPLOADS, uploadsListeners, uploadsValue } from "../lib/advisor/uploadsStore";
+import { uploadsListeners, uploadsValue } from "../lib/advisor/uploadsStore";
 import type { AdvisorUploads } from "../types/advisor/advisorUploads";
 
 /** The kept uploads, and how to replace or forget them. */
@@ -10,7 +10,7 @@ export function useAdvisorUploads(): [AdvisorUploads, (next: AdvisorUploads) => 
     uploadsListeners.notify();
   }, []);
   const clear = useCallback(() => {
-    uploadsValue.write(NO_UPLOADS);
+    uploadsValue.remove();
     uploadsListeners.notify();
   }, []);
   return [uploads, save, clear];

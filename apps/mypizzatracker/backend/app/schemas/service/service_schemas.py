@@ -99,7 +99,7 @@ class MoveOrderRequest(BaseModel):
 # ---------------------------------------------------------------------------
 
 class AdvanceOrderResponse(BaseModel):
-    """Response for ``POST /service/orders/{order_id}/advance``.
+    """Response for ``POST /service/orders/{order_token}/advance``.
 
     ``sms_dispatched`` is non-null only when the transition targeted
     ``ready_text_sent``:

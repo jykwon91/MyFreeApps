@@ -7,17 +7,23 @@
  * table becomes a plain object keyed by the key's text.
  */
 
+import { LuaParseError } from "../../lib/savedVariables/luaParseError";
+import { skipBlank } from "../../lib/savedVariables/skipBlank";
+
 export type LuaValue = string | number | boolean | null | LuaValue[] | LuaObject;
 export interface LuaObject {
   [key: string]: LuaValue;
 }
 
-/** SavedVariables for one addon stay far below this; anything bigger isn't one. */
+/**
+ * SavedVariables for one capture addon stay far below this; anything bigger isn't one. The Advisor reads Syndicator's,
+ * which holds every character's bags, bank and mail, so its limit is far higher (ADVISOR_FILE_MAX_BYTES).
+ */
 export const MAX_SAVED_VARIABLES_BYTES = 5_000_000;
 const MAX_DEPTH = 40;
 const BYTE_ORDER_MARK = 0xfeff;
 
-export class LuaParseError extends Error {}
+export { LuaParseError };
 
 const ESCAPES: Readonly<Record<string, string>> = {
   n: "\n",
@@ -47,12 +53,7 @@ class Reader {
   }
 
   skipSpace(): void {
-    for (;;) {
-      while (this.pos < this.text.length && /\s/.test(this.text[this.pos])) this.pos++;
-      if (!this.text.startsWith("--", this.pos)) return;
-      const end = this.text.indexOf("\n", this.pos);
-      this.pos = end < 0 ? this.text.length : end + 1;
-    }
+    this.pos = skipBlank(this.text, this.pos);
   }
 
   atEnd(): boolean {

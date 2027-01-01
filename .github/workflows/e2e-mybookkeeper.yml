@@ -73,6 +73,8 @@ jobs:
           MINIO_ROOT_USER: ${{ env.MINIO_ACCESS_KEY }}
           MINIO_ROOT_PASSWORD: ${{ env.MINIO_SECRET_KEY }}
         run: |
+          MINIO_KMS_SECRET_KEY="e2e:$(openssl rand -base64 32)"
+          export MINIO_KMS_SECRET_KEY
           if ! docker compose -f infra/docker-compose.yml up -d --wait --wait-timeout 120 minio; then
             docker compose -f infra/docker-compose.yml logs; exit 1
           fi
@@ -129,8 +131,18 @@ jobs:
 
       - name: Install Playwright Chromium
         working-directory: apps/mybookkeeper/frontend
-        timeout-minutes: 4
-        run: npx playwright install --with-deps chromium
+        # The download or the apt step sometimes hangs, so each try is bounded
+        # and a hung one is tried again rather than costing the whole shard.
+        timeout-minutes: 10
+        run: |
+          for attempt in 1 2 3; do
+            if timeout --kill-after=10 150 npx playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "::warning::Playwright Chromium install attempt ${attempt} failed or timed out"
+          done
+          echo "::error::Playwright Chromium install failed after 3 attempts"
+          exit 1
 
       - name: Run real-stack E2E tests
         working-directory: apps/mybookkeeper/frontend

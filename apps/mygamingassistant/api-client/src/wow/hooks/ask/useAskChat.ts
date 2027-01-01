@@ -4,11 +4,12 @@ import { ASK_FAILURE } from "../../data/ask/askFailureKinds";
 import { ASK_LIMITS } from "../../data/ask/askLimits";
 import { ASK_PHASE } from "../../data/ask/askPhases";
 import { useAskHistory } from "./useAskHistory";
+import { askBlockedUntil } from "../../lib/ask/askBlockedUntil";
 import { askFailureFrom } from "../../lib/ask/askFailure";
 import { completeTurnsOnly, EMPTY_CHAT } from "../../lib/ask/askStorage";
 import { stepLine } from "../../lib/ask/askStepLine";
 import { buildTurns, isChatFull } from "../../lib/ask/askThread";
-import { runAskTurn } from "../../lib/ask/askTurnLoop";
+import { runAskTurn, userQuestion } from "../../lib/ask/askTurnLoop";
 import { runAskTool } from "../../lib/ask/runAskTool";
 import type { AskCard } from "../../types/ask/askCard";
 import type { AskChatState } from "../../types/ask/askChatState";
@@ -33,6 +34,9 @@ export function useAskChat(data: AskToolData | null, turnstile: AskTurnstileStat
   const [failure, setFailure] = useState<AskFailure | null>(null);
   const [failedQuestion, setFailedQuestion] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [blockedUntil, setBlockedUntil] = useState<number | null>(null);
+  const [blocked, setBlocked] = useState(false);
+  const [answered, setAnswered] = useState(0);
   const [undoChat, setUndoChat] = useState<AskStoredChat | null>(null);
 
   // Latest values for the async question flow, which outlives the render that started it.
@@ -42,6 +46,7 @@ export function useAskChat(data: AskToolData | null, turnstile: AskTurnstileStat
     chatRef.current = chat;
     dataRef.current = data;
   }, [chat, data]);
+  const blockedUntilRef = useRef<number | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const { takeToken } = turnstile;
 
@@ -52,6 +57,19 @@ export function useAskChat(data: AskToolData | null, turnstile: AskTurnstileStat
     const timer = setTimeout(() => setUndoChat(null), ASK_LIMITS.undoMs);
     return () => clearTimeout(timer);
   }, [undoChat]);
+
+  // A Retry-After or the daily cap holds every question back (not just the notice's Try again) until it is over.
+  useEffect(() => {
+    if (blockedUntil === null) return;
+    const timer = setTimeout(() => setBlocked(false), Math.max(blockedUntil - Date.now(), 0));
+    return () => clearTimeout(timer);
+  }, [blockedUntil]);
+
+  const holdBack = useCallback((until: number | null) => {
+    blockedUntilRef.current = until;
+    setBlockedUntil(until);
+    setBlocked(until !== null && until > Date.now());
+  }, []);
 
   const finish = useCallback(() => {
     controllerRef.current = null;
@@ -66,6 +84,7 @@ export function useAskChat(data: AskToolData | null, turnstile: AskTurnstileStat
       const tools = dataRef.current;
       const before = chatRef.current;
       if (question === "" || controllerRef.current !== null || tools === null || isChatFull(before.messages)) return;
+      if (blockedUntilRef.current !== null && blockedUntilRef.current > Date.now()) return;
 
       const controller = new AbortController();
       controllerRef.current = controller;
@@ -77,7 +96,8 @@ export function useAskChat(data: AskToolData | null, turnstile: AskTurnstileStat
       setSteps([]);
       setBusySince(Date.now());
       setPhase(ASK_PHASE.checking);
-      setChat({ ...before, messages: [...before.messages], cards });
+      // The question shows at once, with its "Checking you're human…" and Cancel, while the check (if it hasn't passed yet) finishes.
+      setChat({ ...before, messages: [...before.messages, userQuestion(question)], cards });
 
       const run = async (): Promise<AskTurnResult> => {
         const token = await takeToken(controller.signal);
@@ -109,6 +129,7 @@ export function useAskChat(data: AskToolData | null, turnstile: AskTurnstileStat
         .then(({ messages, ticket }) => {
           if (controllerRef.current !== controller) return;
           setChat({ messages, cards: { ...cards }, ticket });
+          setAnswered((n) => n + 1);
           finish();
         })
         .catch((err: unknown) => {
@@ -121,13 +142,14 @@ export function useAskChat(data: AskToolData | null, turnstile: AskTurnstileStat
             const next = askFailureFrom(err);
             setFailure(next);
             setFailedQuestion(question);
+            holdBack(askBlockedUntil(next));
             // Too long can't be retried as is: put it back in the box to shorten.
             if (next.kind === ASK_FAILURE.tooLong) setDraft(question);
           }
           finish();
         });
     },
-    [finish, setChat, takeToken],
+    [finish, holdBack, setChat, takeToken],
   );
 
   const cancel = useCallback(() => {
@@ -169,6 +191,8 @@ export function useAskChat(data: AskToolData | null, turnstile: AskTurnstileStat
     failedQuestion,
     draft,
     setDraft,
+    blocked,
+    answered,
     full: !answering && isChatFull(chat.messages),
     canUndo: undoChat !== null,
     ask,

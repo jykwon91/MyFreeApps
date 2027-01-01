@@ -10,8 +10,8 @@ interface UseCharacterResetProps {
 }
 
 /**
- * Where a page's faction, class or level starts from the selected character: "From Jason Kwon." while they still do;
- * once typed over, what changed and "Use Jason Kwon's" to go back. Nothing with no character selected, and no claim
+ * Where a page's faction, class or level starts from the selected character: "From Test Character." while they still do;
+ * once typed over, what changed and "Use Test Character's" to go back. Nothing with no character selected, and no claim
  * about its values until Blizzard has given them (the button waits with them).
  */
 export default function UseCharacterReset({ state, announcement }: UseCharacterResetProps) {

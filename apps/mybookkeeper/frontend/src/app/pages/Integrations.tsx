@@ -158,7 +158,7 @@ export default function Integrations() {
       {!infoDismissed && (
         <AlertBox variant="info" className="flex items-center justify-between gap-3">
           <span>
-            Connect Gmail and I&rsquo;ll automatically scan your inbox for financial documents &mdash; invoices, receipts, 1099s &mdash; and import them for you. I only read emails with attachments; I never store your email content.
+            Connect Gmail and I&rsquo;ll automatically scan your inbox for financial documents &mdash; invoices, receipts, 1099s &mdash; and import them for you. I send attachments, and the text of emails with no attachment I can read, to Claude (an AI made by Anthropic) to pull out the details.
           </span>
           <DismissButton onClick={dismissInfo} />
         </AlertBox>

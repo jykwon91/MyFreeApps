@@ -3,6 +3,10 @@
 ``linkedin_url`` is validated by the service, not here: a stored value that
 predates the profile-link rule must survive being sent back unchanged.
 ``company_id`` is not editable.
+
+``expected_updated_at`` is the ``updated_at`` the caller read, sent back as it
+came: the update is refused with a 409 when the person has changed since,
+even when it would change nothing. Optional while older clients still send none.
 """
 from __future__ import annotations
 
@@ -35,6 +39,7 @@ class PersonUpdateRequest(BaseModel):
     next_follow_up_on: _dt.date | None = None
     connection_note: str | None = Field(default=None, max_length=CONNECTION_NOTE_MAX_LEN)
     follow_up_message: str | None = Field(default=None, max_length=FOLLOW_UP_MAX_LEN)
+    expected_updated_at: _dt.datetime | None = None
 
     model_config = ConfigDict(extra="forbid")
 

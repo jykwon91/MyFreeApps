@@ -20,8 +20,10 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.core.rate_limit import ClientNetworkLimiter
 from platform_shared.repositories.daily_quota_repo import get_daily_usage
 
+from app.api import wow_items
 from app.api.wow_items import item_extract_limiter
 from app.core.config import settings
 from app.services.wow.item_extractor import DAILY_CAP_BUCKET
@@ -70,9 +72,9 @@ def _reader_on(monkeypatch: pytest.MonkeyPatch):
     # to "", so the Turnstile dependency is a no-op unless a test sets one.
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     monkeypatch.setattr(settings, "wow_extract_daily_cap", 300)
-    item_extract_limiter._buckets.clear()
+    item_extract_limiter.reset()
     yield
-    item_extract_limiter._buckets.clear()
+    item_extract_limiter.reset()
 
 
 # --- Public in both modes ----------------------------------------------------
@@ -186,7 +188,7 @@ async def test_turnstile_misconfig_is_503_and_logged(
 
 
 async def test_per_ip_rate_limit(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(item_extract_limiter._config, "max_attempts", 2)
+    monkeypatch.setattr(wow_items, "item_extract_limiter", ClientNetworkLimiter(2, item_extract_limiter.window_seconds))
     ip_a = {"X-Forwarded-For": "203.0.113.1"}
     with patch(BUILD_CLIENT, return_value=_fake_client(tool_input=TOOL_INPUT)):
         statuses = [
@@ -293,6 +295,7 @@ async def test_requires_exactly_one_input(client: AsyncClient, kwargs: dict) -> 
     [
         (_status_error(anthropic.RateLimitError, 429, "rate_limit_error"), 429),
         (_status_error(anthropic.AuthenticationError, 401, "authentication_error"), 503),
+        (_status_error(anthropic.PaymentRequiredError, 402, "billing_error"), 503),
         (_status_error(anthropic.BadRequestError, 400, "invalid_request_error"), 422),
         (_status_error(anthropic.InternalServerError, 529, "overloaded_error"), 503),
     ],

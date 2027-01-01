@@ -39,4 +39,28 @@ describe("field presets", () => {
     expect(FIELD_PRESETS.decimal.keyboardType).toBe("decimal-pad");
     expect(FIELD_PRESETS.wholeNumber.keyboardType).toBe("number-pad");
   });
+
+  it.each([
+    ["ios", "numbers-and-punctuation"],
+    ["android", "numeric"],
+  ] as const)("gives a signed amount a keypad with a minus key on %s", (os, keyboardType) => {
+    jest.isolateModules(() => {
+      jest.doMock("react-native", () => ({ Platform: { OS: os, select: (choices: Record<string, string>) => choices[os] ?? choices.default } }));
+      const { FIELD_PRESETS: presets } = jest.requireActual<typeof import("../constants/fieldPresets")>("../constants/fieldPresets");
+      expect(presets.signedDecimal.keyboardType).toBe(keyboardType);
+    });
+    jest.dontMock("react-native");
+  });
+
+  it.each([
+    ["ios", "numbers-and-punctuation"],
+    ["android", "numeric"],
+  ] as const)("gives a postal code a keypad with a hyphen key on %s, and no autofill of the owner's details", (os, keyboardType) => {
+    jest.isolateModules(() => {
+      jest.doMock("react-native", () => ({ Platform: { OS: os, select: (choices: Record<string, string>) => choices[os] ?? choices.default } }));
+      const { FIELD_PRESETS: presets } = jest.requireActual<typeof import("../constants/fieldPresets")>("../constants/fieldPresets");
+      expect(presets.otherPostalCode).toEqual({ keyboardType, autoComplete: "off", textContentType: "none" });
+    });
+    jest.dontMock("react-native");
+  });
 });

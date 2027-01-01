@@ -61,10 +61,8 @@ if not SPANS.exists():
 # test_callouts.py can import them instead of exec()ing this file's header.
 from lineup_callouts import (  # noqa: E402  (CLI block above must bind AGENT/PACK first)
     CALLOUTS_BY_MAP,
-    _first_table_hit,
     callout_to_zone,
     leading_callout,
-    target_text,
 )
 
 
@@ -284,7 +282,7 @@ if APPLY_ABILITY:
                 recovered.append((nn, cs, slug, note))
         else:
             unresolved.append((nn, cs, loc.get("ability"), note))
-    print(f"\n--- ABILITY calls from localizer (author gave none; localizer wins) ---")
+    print("\n--- ABILITY calls from localizer (author gave none; localizer wins) ---")
     print("  ", dict(calls))
     if recovered:
         print(f"  parsed out of a prose answer: {len(recovered)}")
@@ -314,7 +312,7 @@ if APPLY_STAND:
             unmapped.append((nn, cs, loc.get("stand_loc")))
         elif z != ln["stand"]:
             changed.append((nn, cs, ln["stand"], z, loc.get("stand_loc"), ln["title"]))
-    print(f"\n--- STAND overrides from localizer (only where the title gave no 'From X') ---")
+    print("\n--- STAND overrides from localizer (only where the title gave no 'From X') ---")
     print(f"  {len(changed)} would change, {len(unmapped)} unmappable")
     for nn, cs, old, new, raw, title in changed:
         print(f"    #{nn} cs={cs:5} {old:8} -> {new:8}  (saw {raw!r})  :: {title}")

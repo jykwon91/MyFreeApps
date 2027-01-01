@@ -1,4 +1,4 @@
-import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
+import { forbiddenMessage } from "@mybookkeeper/api-client/utils/forbiddenMessage";
 import { useToast } from "@platform/mobile";
 import { useCallback } from "react";
 import { MEMBERS_MESSAGES as MESSAGES } from "../../constants/members";
@@ -17,7 +17,7 @@ export function useAccessRefused(): (error: unknown) => void {
     (error: unknown) => {
       void refetch();
       if (isNotMemberRefusal(error)) return;
-      showToast(isDemoRefusal(error) ? MESSAGES.demoNote : MESSAGES.notAllowed, "error");
+      showToast(forbiddenMessage(error, { demo: MESSAGES.demoNote, viewOnly: MESSAGES.notAllowed }), "error");
     },
     [refetch, showToast],
   );

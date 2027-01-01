@@ -1,12 +1,14 @@
 /// <reference types="node" />
 import { COMPANION_GAMES, WOW_FOREVER_SLUG } from "@mygamingassistant/api-client/constants/companionGames";
+import { GOAL_PLANNER_PATH } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerConfig";
+import { GUILD_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import type { ScreenMap } from "@platform/mobile/test-support/types/ScreenMap";
 import fs from "fs";
 import path from "path";
 import { parse } from "yaml";
 import { WOW_FEATURE_ICONS } from "../src/constants/wowFeatureIcons";
 import { phoneFeatureIconName } from "../src/utils/phoneFeatureIconName";
-import { PHONE_TAGLINE_PAGES, PHONE_WOW_DESCRIPTIONS, PHONE_WOW_DETAIL_PAGES, PHONE_WOW_PAGES, SERVER_STATUS_PAGE_PATH } from "../src/constants/wowMenu";
+import { PHONE_TAGLINE_PAGES, PHONE_WOW_DESCRIPTIONS, PHONE_WOW_DETAIL_PAGES, PHONE_WOW_PAGES, PHONE_WOW_SUBPAGES, SERVER_STATUS_PAGE_PATH } from "../src/constants/wowMenu";
 import { PROVENANCE_ICON } from "@mygamingassistant/api-client/wow/data/provenance/provenanceIcons";
 import { WOW_SYMBOLS } from "../src/constants/wowSymbols";
 import { APP_ROUTES } from "../test-support/renderApp";
@@ -63,17 +65,29 @@ describe("the WoW menu's pages", () => {
   });
 });
 
+/** The website routes written as a constant, not a literal path, which screen-map.yaml keys by the constant's name. */
+const CONSTANT_KEYED_ROUTES: Record<string, string> = { [GUILD_PAGE_PATH]: "GUILD_PAGE_PATH", [GOAL_PLANNER_PATH]: "GOAL_PLANNER_PATH" };
+
 describe("adding a WoW page to the app", () => {
   it("every page in the menu has a route file and a screen in screen-map.yaml", () => {
     const wrong = [...PHONE_WOW_PAGES].filter((page) => {
-      const route = PHONE_WOW_DETAIL_PAGES.has(page) ? `(app)${page}/index` : `(app)${page}`;
-      return !(route in APP_ROUTES) || SCREEN_MAP.routes[page]?.screen !== route;
+      const hasChildren = PHONE_WOW_DETAIL_PAGES.has(page) || [...PHONE_WOW_SUBPAGES].some((sub) => sub.startsWith(`${page}/`));
+      const route = hasChildren ? `(app)${page}/index` : `(app)${page}`;
+      return !(route in APP_ROUTES) || (SCREEN_MAP.routes[page] ?? SCREEN_MAP.routes[CONSTANT_KEYED_ROUTES[page] ?? page])?.screen !== route;
     });
     expect(wrong).toEqual([]);
   });
 
+  it.each([...PHONE_WOW_SUBPAGES])("%s is a page the phone has outside the menu, with a route file and a screen", (page) => {
+    expect(PHONE_WOW_PAGES.has(page as never)).toBe(false);
+    expect(`(app)${page}` in APP_ROUTES).toBe(true);
+    expect((SCREEN_MAP.routes[page] ?? SCREEN_MAP.routes[CONSTANT_KEYED_ROUTES[page] ?? page])?.screen).toBe(`(app)${page}`);
+  });
+
   it("every registry page with a screen in screen-map.yaml is in the menu", () => {
-    const missing = FEATURES.filter((feature) => SCREEN_MAP.routes[feature.path]?.screen && !PHONE_WOW_PAGES.has(feature.path)).map((feature) => feature.path);
+    const screenOf = (path: string) => (SCREEN_MAP.routes[path] ?? SCREEN_MAP.routes[CONSTANT_KEYED_ROUTES[path] ?? path])?.screen;
+    // A subpage has a screen and is not in the menu on purpose: it is opened from another page (the guild, from a character's guild badge).
+    const missing = FEATURES.filter((feature) => screenOf(feature.path) && !PHONE_WOW_PAGES.has(feature.path) && !PHONE_WOW_SUBPAGES.has(feature.path)).map((feature) => feature.path);
     expect(missing).toEqual([]);
   });
 

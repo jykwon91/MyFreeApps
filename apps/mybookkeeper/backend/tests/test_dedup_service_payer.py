@@ -92,41 +92,41 @@ async def _evaluate(
 async def test_same_payer_already_attributed_to_property_skips(db, user, org):
     """The reported bug: first copy got a property via attribution; the second
     notification (no property) must still dedup against it."""
-    prop = Property(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, name="6734 Peerless")
+    prop = Property(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, name="102 Example")
     db.add(prop)
     await db.commit()
-    await _existing(db, org, user, payer_name="Prince Kapoor", txn_date=_BASE_DATE, property_id=prop.id)
+    await _existing(db, org, user, payer_name="Parker Example", txn_date=_BASE_DATE, property_id=prop.id)
 
-    decision = await _evaluate(db, org, payer_name="Prince Kapoor", txn_date=date(2026, 6, 2), property_id=None)
+    decision = await _evaluate(db, org, payer_name="Parker Example", txn_date=date(2026, 6, 2), property_id=None)
     assert decision.action == "skip"
 
 
 @pytest.mark.asyncio
 async def test_same_payer_no_property_same_day_skips(db, user, org):
-    await _existing(db, org, user, payer_name="Prince Kapoor", txn_date=_BASE_DATE)
-    decision = await _evaluate(db, org, payer_name="Prince Kapoor", txn_date=_BASE_DATE)
+    await _existing(db, org, user, payer_name="Parker Example", txn_date=_BASE_DATE)
+    decision = await _evaluate(db, org, payer_name="Parker Example", txn_date=_BASE_DATE)
     assert decision.action == "skip"
 
 
 @pytest.mark.asyncio
 async def test_same_payer_name_normalized_match_skips(db, user, org):
-    await _existing(db, org, user, payer_name="Prince Kapoor", txn_date=_BASE_DATE)
-    decision = await _evaluate(db, org, payer_name="  prince kapoor ", txn_date=date(2026, 6, 2))
+    await _existing(db, org, user, payer_name="Parker Example", txn_date=_BASE_DATE)
+    decision = await _evaluate(db, org, payer_name="  parker example ", txn_date=date(2026, 6, 2))
     assert decision.action == "skip"
 
 
 @pytest.mark.asyncio
 async def test_same_payer_wider_gap_reviews(db, user, org):
-    await _existing(db, org, user, payer_name="Prince Kapoor", txn_date=_BASE_DATE)
-    decision = await _evaluate(db, org, payer_name="Prince Kapoor", txn_date=date(2026, 6, 8))  # 7d
+    await _existing(db, org, user, payer_name="Parker Example", txn_date=_BASE_DATE)
+    decision = await _evaluate(db, org, payer_name="Parker Example", txn_date=date(2026, 6, 8))  # 7d
     assert decision.action == "review"
 
 
 @pytest.mark.asyncio
 async def test_same_payer_outside_window_creates(db, user, org):
     """Same tenant, same rent, next month → a distinct legitimate payment."""
-    await _existing(db, org, user, payer_name="Prince Kapoor", txn_date=date(2026, 5, 1))
-    decision = await _evaluate(db, org, payer_name="Prince Kapoor", txn_date=_BASE_DATE)  # 31d
+    await _existing(db, org, user, payer_name="Parker Example", txn_date=date(2026, 5, 1))
+    decision = await _evaluate(db, org, payer_name="Parker Example", txn_date=_BASE_DATE)  # 31d
     assert decision.action == "create"
 
 
@@ -134,7 +134,7 @@ async def test_same_payer_outside_window_creates(db, user, org):
 async def test_different_payer_same_amount_creates(db, user, org):
     """Two different tenants paying the same amount via Zelle within a day must
     NOT be merged (regression: the vendor/property path would have skipped)."""
-    await _existing(db, org, user, payer_name="Prince Kapoor", txn_date=_BASE_DATE)
+    await _existing(db, org, user, payer_name="Parker Example", txn_date=_BASE_DATE)
     decision = await _evaluate(db, org, payer_name="Sarah Johnson", txn_date=date(2026, 6, 2))
     assert decision.action == "create"
 
@@ -143,6 +143,6 @@ async def test_different_payer_same_amount_creates(db, user, org):
 async def test_no_payer_name_falls_through_to_vendor_path(db, user, org):
     """Without a payer_name the P2P branch is skipped — an exact
     vendor+date+amount(+null property) match still skips, as before."""
-    await _existing(db, org, user, payer_name="Prince Kapoor", txn_date=_BASE_DATE, vendor="AT&T")
+    await _existing(db, org, user, payer_name="Parker Example", txn_date=_BASE_DATE, vendor="AT&T")
     decision = await _evaluate(db, org, payer_name=None, txn_date=_BASE_DATE, vendor="AT&T")
     assert decision.action == "skip"

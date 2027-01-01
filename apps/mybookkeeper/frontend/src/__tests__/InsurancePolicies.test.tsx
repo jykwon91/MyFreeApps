@@ -55,7 +55,7 @@ vi.mock("@platform/ui", async (importOriginal) => ({
 const POLICY_A: InsurancePolicySummary = {
   id: "pol-a",
   property_id: "property-1",
-  property_name: "6734 Peerless St",
+  property_name: "102 Example St",
   policy_name: "Landlord Insurance",
   carrier: "State Farm",
   effective_date: "2025-01-01",
@@ -75,7 +75,7 @@ const POLICY_A: InsurancePolicySummary = {
 const POLICY_B: InsurancePolicySummary = {
   id: "pol-b",
   property_id: "property-2",
-  property_name: "6738 Peerless St",
+  property_name: "106 Example St",
   policy_name: "Short-Term Rental Coverage",
   carrier: "Allstate",
   effective_date: "2024-06-01",

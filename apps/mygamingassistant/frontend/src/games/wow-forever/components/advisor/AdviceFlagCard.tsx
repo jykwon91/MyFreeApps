@@ -6,6 +6,7 @@ import AdviceReplacesBlock from "@/games/wow-forever/components/advisor/AdviceRe
 import { ADVICE_LINK_CLASS } from "@/games/wow-forever/components/advisor/adviceStyles";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import type { AdviceFlag } from "@mygamingassistant/api-client/wow/types/advisor/adviceFlag";
+import { ADVISOR_COPY } from "@mygamingassistant/api-client/wow/data/advisor/advisorCopy";
 
 const SUMMARY_CLASS = "min-h-[44px] flex items-center cursor-pointer font-medium text-primary";
 
@@ -23,7 +24,7 @@ export default function AdviceFlagCard({ flag }: { flag: AdviceFlag }) {
       {flag.gets ? <AdviceGetsBlock gets={flag.gets} /> : null}
       {flag.replaces ? <AdviceReplacesBlock replaces={flag.replaces} /> : null}
       <div data-testid="advice-steps">
-        <h4 className="font-medium">Next step</h4>
+        <h4 className="font-medium">{ADVISOR_COPY.nextStep}</h4>
         <ol className="list-decimal pl-5 space-y-1">
           {flag.steps.map((line, index) => (
             <AdviceLineView key={`${line.text}-${index}`} line={line} />
@@ -32,7 +33,7 @@ export default function AdviceFlagCard({ flag }: { flag: AdviceFlag }) {
       </div>
       {flag.unconfirmed && flag.unconfirmed.length > 0 ? (
         <div data-testid="advice-unconfirmed" className="rounded-lg border border-amber-500/60 p-2 space-y-1">
-          <p className="font-medium">Not confirmed for Forever</p>
+          <p className="font-medium">{ADVISOR_COPY.notConfirmed}</p>
           {flag.unconfirmed.map((line) => (
             <p key={line} className="text-muted-foreground break-words">
               {line}
@@ -52,7 +53,7 @@ export default function AdviceFlagCard({ flag }: { flag: AdviceFlag }) {
       ) : null}
       {flag.evidence.length > 0 ? (
         <details>
-          <summary className={SUMMARY_CLASS}>What this is based on</summary>
+          <summary className={SUMMARY_CLASS}>{ADVISOR_COPY.basedOn}</summary>
           <ul className="list-disc pl-5 space-y-1 text-muted-foreground break-words">
             {flag.evidence.map((line) => (
               <li key={line}>{line}</li>

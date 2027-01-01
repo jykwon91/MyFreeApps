@@ -37,7 +37,7 @@ export default function AuctionPriceBlock({ item, prices }: AuctionPriceBlockPro
           <Text style={{ fontWeight: "700" }}>{figure.text}</Text>
         </Text>
       ))}
-      <PriceCredit key={prices.sourceUpdatedAt ?? "none"} prices={prices} />
+      <PriceCredit hasPrices={prices.byId.size > 0} house={prices} key={prices.sourceUpdatedAt ?? "none"} sourceUpdatedAt={prices.sourceUpdatedAt} />
     </View>
   );
 }

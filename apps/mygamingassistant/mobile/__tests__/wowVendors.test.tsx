@@ -1,3 +1,4 @@
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
 import { PVP_RANK_REWARDS, PVP_REWARDS_SOURCE, PVP_REWARDS_TEXT } from "@mygamingassistant/api-client/wow/data/vendors/pvpRankRewards";
 import { VENDOR_ITEMS_CHECK } from "@mygamingassistant/api-client/wow/data/vendors/vendorItemsCheck";
@@ -21,6 +22,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo, Linking } from "react-native";
 import { VENDORS_COUNT_ANNOUNCE_DELAY_MS, VENDORS_MESSAGES, VENDORS_SKELETON, VENDORS_TEST_ID, VENDORS_TEST_IDS } from "../src/constants/wowVendors";
+import { directionsParams } from "../test-support/directionsParams";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -105,8 +107,30 @@ describe("opening the vendors", () => {
     const place = view.sections.flatMap((s) => s.cards).flatMap((c) => c.vendors).flatMap((v) => v.places).find((p) => p.kind === "spot");
     if (place?.kind !== "spot") throw new Error("no open-world vendor");
     expect(screen.getAllByText(spotText(place)).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/directions|wowhead/i)).toBeNull();
+    expect(screen.queryByText(/wowhead/i)).toBeNull();
     expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it("gives each place a vendor stands a Directions link to it, and none to a vendor inside an instance", async () => {
+    setPlayer({});
+    await open();
+    const vendors = viewFor("warlock", FACTION.alliance, 60).sections.flatMap((s) => s.cards).flatMap((c) => c.vendors);
+    const spots = vendors.flatMap((v) => v.places.filter((p) => p.kind === "spot").map((place) => ({ vendor: v, place })));
+    expect(spots.length).toBeGreaterThan(0);
+    const [{ vendor, place }] = spots;
+    const hallLinks = within(screen.getByTestId(VENDORS_TEST_IDS.pvp)).getAllByRole("link", { name: /^Directions to / });
+    expect(screen.getAllByRole("link", { name: /^Directions to / })).toHaveLength(spots.length + hallLinks.length);
+    const [link] = screen.getAllByRole("link", { name: DIRECTIONS_COPY.directionsTo(vendor.name) });
+    await fireEvent.press(link);
+    expect(screen).toHavePathname("/wow-forever/map");
+    expect(screen).toHaveSearchParams(directionsParams(place));
+  });
+
+  it("has a Directions link on the hall of the PvP quartermaster", async () => {
+    setPlayer({});
+    await open();
+    const hall = within(screen.getAllByTestId(VENDORS_TEST_IDS.hall)[0]);
+    expect(hall.getByRole("link", { name: /^Directions to / })).toBeTruthy();
   });
 
   it("follows the saved class and level", async () => {
@@ -192,6 +216,7 @@ describe("while the data loads and when it can't", () => {
     expect(screen.getAllByTestId(VENDORS_TEST_IDS.pick, HIDDEN)).toHaveLength(VENDORS_SKELETON.cards * VENDORS_SKELETON.picks);
     for (const id of [VENDORS_TEST_IDS.comparing, VENDORS_TEST_IDS.count, VENDORS_TEST_IDS.section, VENDORS_TEST_IDS.filters]) expect(screen.getAllByTestId(id, HIDDEN)).toHaveLength(1);
     expect(screen.getAllByTestId(VENDORS_TEST_IDS.vendor, HIDDEN)).toHaveLength(VENDORS_SKELETON.cards);
+    expect(screen.getAllByTestId(VENDORS_TEST_IDS.directionsSkeleton, HIDDEN)).toHaveLength(VENDORS_SKELETON.cards);
     expect(screen.getByLabelText(VENDORS_MESSAGES.loading, HIDDEN)).toBeTruthy();
   });
 

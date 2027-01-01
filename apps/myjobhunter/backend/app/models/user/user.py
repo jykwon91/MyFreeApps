@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from fastapi_users.db import SQLAlchemyBaseUserTableUUID
-from sqlalchemy import Boolean, DateTime, Enum as SAEnum, SmallInteger, String
+from sqlalchemy import Boolean, DateTime, Enum as SAEnum, Index, SmallInteger, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from platform_shared.auth.session_invalidation import SessionInvalidationMixin
@@ -51,7 +51,13 @@ class User(SessionInvalidationMixin, TotpReplayGuardMixin, SQLAlchemyBaseUserTab
     # all new enrollments write 'sha256'. The verifier reads this column to
     # pick the matching pyotp digest. See migration totp260503.
     totp_algorithm: Mapped[str] = mapped_column(
-        String(10), nullable=False, default="sha1", server_default="sha1"
+        String(10), nullable=False, default="sha1", server_default="sha1",
+        comment=(
+            "HMAC algorithm used when this user enrolled in TOTP. "
+            "'sha1' = grandfathered (enrolled before 2026-05-03); "
+            "'sha256' = all new enrollments. "
+            "Read by the TOTP verifier to pick the matching pyotp digest."
+        ),
     )
 
     # Account-level login lockout state (PR C3 — managed by
@@ -76,6 +82,12 @@ class User(SessionInvalidationMixin, TotpReplayGuardMixin, SQLAlchemyBaseUserTab
     # ``demo260505_add_user_is_demo``.
     is_demo: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false",
+    )
+
+    # Partial indexes, as the migrations create them: only locked rows, only demo rows.
+    __table_args__ = (
+        Index("ix_users_locked_until", "locked_until", postgresql_where=text("locked_until IS NOT NULL")),
+        Index("ix_users_is_demo", "is_demo", postgresql_where=text("is_demo = true")),
     )
 
     @property

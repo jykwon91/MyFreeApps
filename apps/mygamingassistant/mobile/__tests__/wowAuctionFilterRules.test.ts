@@ -5,8 +5,8 @@ import { LOAD_STATUS } from "@mygamingassistant/api-client/wow/data/loadStatus";
 import { choiceMinimum, pickedChoice } from "@mygamingassistant/api-client/wow/lib/auctionHouse/minChoice";
 import { auctionFigures } from "../src/utils/auctionFigures";
 import { auctionListStatus } from "../src/utils/auctionListStatus";
+import { describeActiveFilters } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionActiveFilters";
 import { auctionFilterChips, phoneAuctionFilters, withoutAuctionFilter } from "../src/utils/phoneAuctionFilters";
-import { scaledTextHeight } from "../src/utils/scaledTextHeight";
 import { parseNumberDraft } from "../src/utils/parseNumberDraft";
 
 const SUPPORTED: AuctionFilters = {
@@ -18,43 +18,53 @@ const SUPPORTED: AuctionFilters = {
   maxGold: 20,
   minQuantity: 10,
   minListings: 5,
+  category: "gear",
+  slot: "head",
+  itemType: "Plate",
+  minLevel: 10,
+  maxLevel: 20,
+  classId: "mage",
+  bis: "any",
+  bisLevel: 20,
 };
-const UNSUPPORTED = "cat=consumable&sub=1&slot=head&type=Plate&lvl=10-20&usable=1&class=mage&bis=any&bisLvl=20&csort=market&cdir=asc&prof=tailoring&recipe=1";
+const GEAR_LINK = "cat=gear&slot=head&type=Plate&lvl=10-20&class=mage&bis=any&bisLvl=20";
+const PHONE_LESS = "csort=market&cdir=asc&prof=tailoring&recipe=1";
+const NO_BIS = { level: 0, label: "" };
+const chipsOf = (filters: AuctionFilters) => auctionFilterChips(describeActiveFilters(phoneAuctionFilters(filters), "Mage", null, NO_BIS));
 
 describe("the filters the phone's auction house has", () => {
-  it("keeps the search, order, quality, price, units on sale and auctions", () => {
+  it("keeps the search, order, quality, price, units on sale, auctions, category, gear and top-pick filters", () => {
     expect(phoneAuctionFilters(SUPPORTED)).toEqual(SUPPORTED);
   });
 
-  it("drops every parameter the phone doesn't have, from a link that names them all", () => {
-    const link = filtersFromParams(new URLSearchParams(`${UNSUPPORTED}&q=linen&quality=rare`));
-    expect(link.slot).toBe("head");
+  it("drops only the column sort a link asks for", () => {
+    const link = filtersFromParams(new URLSearchParams(`${GEAR_LINK}&${PHONE_LESS}&q=linen&quality=rare`));
     expect(link.colSort).toBe("market");
-    expect(phoneAuctionFilters(link)).toEqual({ ...NO_AUCTION_FILTERS, query: "linen", qualities: ["rare"] });
+    expect(phoneAuctionFilters(link)).toEqual({ ...link, colSort: null, colDir: NO_AUCTION_FILTERS.colDir });
   });
 
-  it("is what the chips are read from: none for a link of unsupported parameters", () => {
-    expect(auctionFilterChips(filtersFromParams(new URLSearchParams(UNSUPPORTED)))).toEqual([]);
+  it("makes one chip for each filter that is on, in the sheet's order, however many a link carries", () => {
+    const chips = chipsOf(filtersFromParams(new URLSearchParams(`${GEAR_LINK}&${PHONE_LESS}&quality=rare,epic&min=1&max=2&qty=10&listings=5`)));
+    expect(chips.map((chip) => chip.kind)).toEqual(["quality", "price", "quantity", "listings", "category", "slot", "type", "level", "usable", "bis"]);
   });
 
-  it("makes as many chips as filters the sheet has on, however many a link carries", () => {
-    const chips = auctionFilterChips(filtersFromParams(new URLSearchParams(`${UNSUPPORTED}&quality=rare,epic&min=1&max=2&qty=10&listings=5`)));
-    expect(chips.map((chip) => chip.kind)).toEqual(["quality", "price", "quantity", "listings"]);
+  it("makes no chip for the column sort of a link", () => {
+    expect(chipsOf(filtersFromParams(new URLSearchParams(PHONE_LESS)))).toEqual([]);
   });
 
   it("reads a backwards price range low to high in the chip", () => {
-    expect(auctionFilterChips({ ...NO_AUCTION_FILTERS, minGold: 100, maxGold: 2 })[0].label).toBe("Price: 2g to 100g");
+    expect(chipsOf({ ...NO_AUCTION_FILTERS, minGold: 100, maxGold: 2 })[0].label).toBe("Price: 2g to 100g");
   });
 
   it("removes each chip's filter and no other", () => {
     let left = SUPPORTED;
-    for (const chip of auctionFilterChips(SUPPORTED)) left = { ...left, ...withoutAuctionFilter(chip) };
+    for (const chip of chipsOf(SUPPORTED)) left = { ...left, ...withoutAuctionFilter(chip) };
     expect(left).toEqual({ ...NO_AUCTION_FILTERS, query: "linen", sort: "high" });
   });
 });
 
 describe("what the list shows", () => {
-  const ready = { prices: LOAD_STATUS.ready, hasPrices: true, needsIcons: false, icons: "loading" } as const;
+  const ready = { prices: LOAD_STATUS.ready, hasPrices: true, needsIcons: false, icons: "loading", hasDataFailure: false, isDataPending: false } as const;
 
   it.each([
     ["prices still loading", { ...ready, prices: LOAD_STATUS.loading }, "loading"],
@@ -64,6 +74,9 @@ describe("what the list shows", () => {
     ["the quality filter, icon map loading", { ...ready, needsIcons: true }, "loading"],
     ["the quality filter, icon map failed", { ...ready, needsIcons: true, icons: "error" }, "qualitiesError"],
     ["the quality filter, icon map in", { ...ready, needsIcons: true, icons: "ready" }, "ready"],
+    ["a gear filter whose item list is still loading", { ...ready, isDataPending: true }, "loading"],
+    ["a gear filter whose item list failed", { ...ready, isDataPending: true, hasDataFailure: true }, "dataError"],
+    ["a gear filter whose list failed on a house with no prices", { ...ready, hasPrices: false, hasDataFailure: true }, "noPrices"],
   ] as const)("%s", (_name, input, status) => {
     expect(auctionListStatus(input)).toBe(status);
   });
@@ -126,13 +139,5 @@ describe("a number typed with a thousands comma", () => {
   it("is refused, while a comma point still reads as the point", () => {
     expect(parseNumberDraft("1,000", 0, 99999, 4)).toEqual({ kind: "invalid", reason: "grouping" });
     expect(parseNumberDraft("1,5", 0, 99999, 4)).toEqual({ kind: "valid", value: 1.5 });
-  });
-});
-
-describe("a loading bar for a line of text", () => {
-  it("is as tall as the line at the system text scale", () => {
-    expect(scaledTextHeight(16, 1)).toBe(16);
-    expect(scaledTextHeight(16, 1.3)).toBe(21);
-    expect(scaledTextHeight(14, 2)).toBe(28);
   });
 });

@@ -80,11 +80,6 @@ export function leaseFileLine(file: SignedLeaseAttachment): string {
   return `${LEASE_ATTACHMENT_KIND_LABELS[file.kind]}, ${formatLongDate(file.uploaded_at)}`;
 }
 
-/** The same kinds the server attaches, so the button never promises an empty email. */
-export function leaseHasEmailableFile(files: readonly SignedLeaseAttachment[]): boolean {
-  return files.some((file) => file.kind === "rendered_original" || file.kind === "signed_lease");
-}
-
 /** The newest signed copy, then every other file, newest first. */
 export function sortLeaseFiles(files: readonly SignedLeaseAttachment[]): {
   signedCopy: SignedLeaseAttachment | null;

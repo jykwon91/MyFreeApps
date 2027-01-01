@@ -1,3 +1,4 @@
+import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
 import { RAID_PREP_SOURCES, RAID_RESET_NOTE } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepRaids";
 import type { RaidPrepData } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepData";
 
@@ -7,9 +8,9 @@ export default function RaidPrepSources({ data }: { data: RaidPrepData }) {
     <footer data-testid="raid-prep-sources" className="space-y-2 border-t pt-4 text-xs text-muted-foreground">
       <p>{RAID_RESET_NOTE}</p>
       <p>
-        Checked {data.generatedAt}: Blizzard&apos;s Game Data API (build {data.apiBuild}) and the Forever client files (build {data.clientBuild}).
+        {RAID_PREP_COPY.checked(data.generatedAt, data.apiBuild, data.clientBuild)}
       </p>
-      <p>The client files also hold these raids, which Blizzard hasn&apos;t opened or announced a date for: {data.otherRaidMaps.join(", ")}.</p>
+      <p>{RAID_PREP_COPY.otherRaids(data.otherRaidMaps)}</p>
       <ul>
         {RAID_PREP_SOURCES.map((source) => (
           <li key={source.url}>

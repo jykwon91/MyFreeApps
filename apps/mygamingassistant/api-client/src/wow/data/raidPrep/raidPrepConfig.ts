@@ -13,3 +13,6 @@ export const DRAKEFIRE_AMULET = 16309;
 export const RAID_LEVEL = 60;
 export const RAID_PREP_STORAGE_KEY = "mga.wowForever.raidPrep.v1";
 export const DEFAULT_RAID = "barrow_deeps";
+export const RAID_PREP_PATH = "/wow-forever/raid-prep";
+/** The raid last picked on the phone, so the page opens on it. */
+export const RAID_PREP_LAST_RAID_STORAGE_KEY = "mga.wowForever.raidPrep.lastRaid.v1";

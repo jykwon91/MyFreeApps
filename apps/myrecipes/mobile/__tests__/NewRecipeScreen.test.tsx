@@ -225,7 +225,8 @@ describe("checking before it saves", () => {
 describe("length limits", () => {
   it("counts towards a long field's limit as the backend does, and says straight away when it's over", async () => {
     await show();
-    expect(screen.queryByTestId("character-counter", { includeHiddenElements: true })).toBeNull();
+    // Shown from the start, not only near the limit.
+    expect(screen.getByText(`0 / ${RECIPE_SOURCE_MAX_LENGTH.toLocaleString("en-US")}`, { includeHiddenElements: true })).toBeTruthy();
 
     // An emoji counts once, as a code point, and spaces round it aren't sent.
     await type("Description", `  ${"\u{1F345}".repeat(RECIPE_DESCRIPTION_MAX_LENGTH)}  `);
@@ -471,7 +472,7 @@ describe("leaving", () => {
     await type("Title, required", "Soup");
 
     await tryToLeave();
-    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
     expect(mockRepeat).not.toHaveBeenCalled();
 
     expect(alertButton(DISCARD_MESSAGES.keepEditing).style).toBe("cancel");

@@ -17,6 +17,7 @@ const API = {
   "GET /games": ok(GAMES),
   "GET /games/cs2/maps": ok(MAPS),
   "GET /games/cs2/maps/mirage": ok(MIRAGE),
+  "GET /games/cs2/maps/mirage/zone-density": ok({}),
   "GET /lineups": ok(LINEUPS),
   "GET /games/valorant/maps/ascent": ok(ASCENT),
 };
@@ -124,9 +125,10 @@ describe("the map picture", () => {
     const sent = serve(API);
     await open("/cs2/mirage");
     await fireEvent.press(await screen.findByRole("imagebutton", { name: "Mirage minimap" }));
+    await fireEvent(await screen.findByTestId("minimap-canvas"), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 500 } } });
     const detailRequests = () => sent.filter((request) => request.route === "GET /games/cs2/maps/mirage").length;
     const before = detailRequests();
-    await fireEvent(await screen.findByTestId("minimap-viewer-image"), "error");
+    await fireEvent(await screen.findByTestId("minimap-viewer-image"), "error", { nativeEvent: { error: "offline" } });
     await fireEvent.press(await screen.findByRole("button", { name: "Try again" }));
     await waitFor(() => expect(detailRequests()).toBeGreaterThan(before));
   });

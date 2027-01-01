@@ -2,11 +2,13 @@ import { itemIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconLoo
 import type { WowIconFile } from "@mygamingassistant/api-client/wow/types/icons/wowIconFile";
 import type { QuestGiver } from "@mygamingassistant/api-client/wow/types/dungeons/questGiver";
 import { QUEST_TARGET_KIND } from "@mygamingassistant/api-client/wow/types/dungeons/questTargetKind";
+import { npcMapHref } from "@mygamingassistant/api-client/wow/lib/worldMap/npcMapHref";
 import { formatMapCoords } from "@mygamingassistant/api-client/wow/worldMap/routeDistance";
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { QUEST_REWARD_ICON_SIZE, QUESTS_MESSAGES } from "../../../constants/wowQuests";
 import GameIcon from "../shared/GameIcon";
+import MapLink from "../shared/MapLink";
 import InsideDungeonChip from "./InsideDungeonChip";
 
 interface QuestGiverLineProps {
@@ -14,7 +16,11 @@ interface QuestGiverLineProps {
   icons: WowIconFile | null;
 }
 
-/** One quest giver: its name, and where it stands: zone, sub-zone and coordinates, or "Inside the dungeon". Map links wait for the World Map. */
+/**
+ * One quest giver: its name, and where it stands: zone, sub-zone and coordinates, or "Inside the dungeon". An NPC out in the world links to
+ * the World Map on the zone this line names, picked there (an NPC may stand in several zones; the website's link drops a quest mark on
+ * the map, which the app's map doesn't show yet).
+ */
 export default function QuestGiverLine({ giver, icons }: QuestGiverLineProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { place } = giver;
@@ -28,6 +34,7 @@ export default function QuestGiverLine({ giver, icons }: QuestGiverLineProps) {
       {giver.kind === QUEST_TARGET_KIND.item ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{QUESTS_MESSAGES.itemStartsQuest}</Text> : null}
       {giver.insideDungeon ? <InsideDungeonChip /> : null}
       {where ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{where}</Text> : null}
+      {place && giver.kind === QUEST_TARGET_KIND.npc && !giver.insideDungeon ? <MapLink name={giver.name} href={npcMapHref(giver.id, place.zoneId)} /> : null}
     </View>
   );
 }

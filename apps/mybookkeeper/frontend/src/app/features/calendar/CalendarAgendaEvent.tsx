@@ -1,5 +1,5 @@
 import { CALENDAR_UNASSIGNED_LISTING_LABEL, getSourceLabel, isReadOnlySource } from "@mybookkeeper/api-client/constants/calendarSources";
-import { getSourceColor } from "@/shared/lib/calendar-constants";
+import CalendarSourceSwatch from "./CalendarSourceSwatch";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
 
 export interface CalendarAgendaEventProps {
@@ -45,11 +45,7 @@ export default function CalendarAgendaEvent({ event, onSelect }: CalendarAgendaE
       data-testid="calendar-agenda-event"
       aria-label={`${headline}, ${sourceLabel} booking. Click for details.`}
     >
-      <span
-        className="inline-block h-3 w-3 rounded-sm mt-1 shrink-0"
-        style={{ backgroundColor: getSourceColor(event.source) }}
-        aria-hidden="true"
-      />
+      <CalendarSourceSwatch source={event.source} className="mt-1" />
       <div className="flex-1 min-w-0">
         <div className="text-sm font-medium truncate">{headline}</div>
         <div className="text-xs text-muted-foreground truncate">{subLine}</div>

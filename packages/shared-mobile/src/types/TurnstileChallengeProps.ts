@@ -9,6 +9,8 @@ export interface TurnstileChallengeProps {
    * Only this page and challenges.cloudflare.com load inside the check; any other link opens in the browser.
    */
   baseUrl: string;
+  /** The form the token is for (Cloudflare's widget action), for a backend that only accepts a token minted for it. */
+  action?: string;
   onToken: (token: string) => void;
   /** The token is gone (expired, timed out, or the check failed), so a submit now would be refused. */
   onExpire: () => void;

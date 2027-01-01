@@ -1,6 +1,6 @@
 /** Your saved character's skill and known recipes in one crafting profession. */
 export interface MyProfession {
-  /** "Jason Kwon" */
+  /** "Test Character" */
   characterName: string;
   skill: number;
   maxSkill: number;

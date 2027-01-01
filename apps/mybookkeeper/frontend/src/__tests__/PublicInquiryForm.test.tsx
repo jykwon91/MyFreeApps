@@ -95,6 +95,13 @@ describe("PublicInquiryForm — listing rendering", () => {
     expect(await screen.findByText(/Listing not found/)).toBeInTheDocument();
   });
 
+  it("says to wait, not that the listing is gone, on a 429", async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockRejectedValueOnce({ response: { status: 429 } });
+    renderForm("master-bedroom-abc123");
+    expect(await screen.findByTestId("too-many-tries")).toHaveTextContent("Try again in a few minutes.");
+    expect(screen.queryByText(/Listing not found/)).not.toBeInTheDocument();
+  });
+
   it("requests the public listing endpoint with the slug from the URL", async () => {
     (api.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: mockListing });
     renderForm("master-bedroom-abc123");

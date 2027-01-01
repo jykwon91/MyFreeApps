@@ -4,8 +4,8 @@ version = "0.1.0"
 description = "MyGamingAssistant backend — personal utility lineup library for tactical FPS games"
 requires-python = "==3.12.*"
 dependencies = [
-    "fastapi==0.167.0",
-    "uvicorn[standard]==0.56.0",
+    "fastapi==0.170.1",
+    "uvicorn[standard]==0.58.0",
     "sqlalchemy==2.0.59",
     "alembic==1.20.1",
     "asyncpg==0.32.0",
@@ -23,21 +23,25 @@ dependencies = [
     "platform-shared",
     "anthropic>=2.16.0",
     "pyotp==2.12.5",
-    "qrcode[pil]==8.2",
+    "qrcode[pil]==8.3.1",
     # Crops the WoW Forever character render to the figure (pinned with qrcode's pil extra).
     "pillow==13.0.0",
     # YouTube ingestion — yt-dlp for video/playlist metadata + download.
     # Pinned to latest stable as of 2026-05. Bump on yt-dlp breakage (expected ~3-4x/year).
-    "yt-dlp==2026.12.6",
+    "yt-dlp==2026.12.12",
     # APScheduler — in-process background cron for source syncs (PR 6+).
     # 3.x series; 4.x is a rewrite with breaking API changes — stay on 3.x.
-    "apscheduler==3.11.3",
+    "apscheduler==3.11.4",
     # IANA timezone database for zoneinfo — the Discord raid bot resolves
     # guild timezones; python:slim images don't guarantee /usr/share/zoneinfo.
     "tzdata==2026.6",
     # Streams the Blizzard auction payloads (tens of MB) instead of parsing them whole.
     "ijson==3.6.0",
 ]
+
+# ruff reads the target from here, not requires-python: without it `anext` (3.10+) reads as undefined.
+[tool.ruff]
+target-version = "py312"
 
 [tool.uv]
 package = false
@@ -52,6 +56,6 @@ dev = [
     "pytest-timeout==2.4.0",
     # World Map walk-graph generator (scripts/wow_world_map/walk/) — an
     # offline build tool, never imported by the app, so dev-only.
-    "numpy==2.5.5",
+    "numpy==2.6.0",
 ]
 

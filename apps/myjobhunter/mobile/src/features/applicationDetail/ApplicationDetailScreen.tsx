@@ -8,6 +8,7 @@ import { EmptyState, KeyboardAwareScroll, StaleDataBanner, useRefresh, useTheme,
 import { useEffect, useState } from "react";
 import { APPLICATION_DETAIL_MESSAGES as MESSAGES } from "../../constants/applicationDetail";
 import type { ApplicationDetailScreenProps } from "../../types/ApplicationDetailScreenProps";
+import FindOnLinkedIn from "../linkedin/FindOnLinkedIn";
 import PeopleSection from "../people/PeopleSection";
 import ApplicationActions from "./ApplicationActions";
 import ApplicationDetailSkeleton from "./ApplicationDetailSkeleton";
@@ -117,6 +118,9 @@ export default function ApplicationDetailScreen({ id }: ApplicationDetailScreenP
         }}
         people={people.currentData?.items}
       />
+      {company.currentData || !company.isError ? (
+        <FindOnLinkedIn companyName={company.currentData?.name} key={application.company_id} roleTitle={application.role_title} />
+      ) : null}
     </KeyboardAwareScroll>
   );
 }

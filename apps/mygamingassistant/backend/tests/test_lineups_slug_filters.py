@@ -64,8 +64,7 @@ async def auth_client(client: AsyncClient, db: AsyncSession) -> AsyncClient:
         data={"username": email, "password": password},
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
-    if resp.status_code != 200:
-        pytest.skip(f"Could not authenticate test user: {resp.status_code} {resp.text}")
+    assert resp.status_code == 200, f"Could not authenticate test user: {resp.status_code} {resp.text}"
     client.headers["Authorization"] = f"Bearer {resp.json()['access_token']}"
     return client
 
@@ -283,11 +282,10 @@ async def test_list_side_filter(client, world):
 
 
 @pytest.mark.asyncio
-async def test_list_empty_side_returns_only_any_side_lineups(client, world):
-    # KNOWN QUIRK, pinned as current behaviour (ticketed as a bug): ``side=`` is
-    # falsy so it skips validation, but it is not None / "any", so the repository
-    # filters ``side IN ('', 'any')`` and only the side="any" lineup matches.
-    assert _titles(await client.get("/api/lineups?side=")) == {"anyside"}
+async def test_list_empty_side_is_no_side_filter(client, world):
+    # ``?side=`` is an absent filter, exactly like omitting it; it must never
+    # narrow the list to the side="any" lineups.
+    assert _titles(await client.get("/api/lineups?side=")) == ALL
 
 
 @pytest.mark.asyncio
@@ -375,6 +373,14 @@ async def test_density_side_filter_and_invalid_side(client, world):
     assert bad.json()["detail"] == "side must be side_a, side_b, or any"
 
 
+@pytest.mark.asyncio
+async def test_density_empty_side_is_no_side_filter(client, world):
+    everything = (await client.get(_density_url("slug-game", "shared-map"))).json()
+    resp = await client.get(_density_url("slug-game", "shared-map", "?side="))
+    assert resp.status_code == 200
+    assert resp.json() == everything
+
+
 # ---------------------------------------------------------------------------
 # GET /api/lineups/pending
 # ---------------------------------------------------------------------------
@@ -420,3 +426,16 @@ async def test_pending_without_game_slug_returns_all(auth_client, pending):
 @pytest.mark.asyncio
 async def test_pending_requires_auth(client, pending):
     assert (await client.get("/api/lineups/pending?game_slug=slug-game")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_pending_list_returns_the_classifier_codes(auth_client, db, pending):
+    codes = ["map_hint_override", "unresolved_slug:target_zone:x"]
+    pending["mine"].classification_error_codes = codes
+    await db.flush()
+
+    resp = await auth_client.get("/api/lineups/pending")
+    by_title = {item["title"]: item for item in resp.json()["items"]}
+
+    assert by_title["pending-mine"]["classification_error_codes"] == codes
+    assert by_title["pending-theirs"]["classification_error_codes"] == []

@@ -1,8 +1,10 @@
 import { useTheme } from "@platform/mobile";
 import { ScrollView, Text, View } from "react-native";
 import { SERVER_STATUS_PAGE_PATH, WOW_MENU_MESSAGES } from "../../../constants/wowMenu";
+import { RAID_MENU_ROW } from "../../../constants/wowRaid";
 import { builtWowSections, hasUnbuiltWowPages } from "../../../utils/wowMenu";
 import WowScreenFooter from "../shared/WowScreenFooter";
+import RaidLinkMenuRow from "./RaidLinkMenuRow";
 import ServerStatusMenuRow from "./ServerStatusMenuRow";
 import WowMenuRow from "./WowMenuRow";
 
@@ -23,6 +25,7 @@ export default function WowMenuScreen() {
           {features.map((feature) =>
             feature.path === SERVER_STATUS_PAGE_PATH ? <ServerStatusMenuRow feature={feature} key={feature.path} /> : <WowMenuRow feature={feature} key={feature.path} />,
           )}
+          {category.id === RAID_MENU_ROW.category ? <RaidLinkMenuRow /> : null}
         </View>
       ))}
       {hasUnbuiltWowPages() ? <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{WOW_MENU_MESSAGES.moreComing}</Text> : null}

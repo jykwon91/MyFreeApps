@@ -9,6 +9,7 @@
 "tests/test_drill_down_totals.py" = ["F811"]
 "tests/test_lease_documents_lock_race.py" = ["F811"]
 "tests/test_lease_documents_locked.py" = ["F811"]
+"tests/test_lease_email_attachment_selection.py" = ["F811"]
 "tests/test_lease_email_lock.py" = ["F811"]
 "tests/test_lease_record_file_rules.py" = ["F811"]
 "tests/test_lease_regenerate_atomic.py" = ["F811"]

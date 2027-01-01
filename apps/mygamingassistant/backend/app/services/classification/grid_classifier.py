@@ -27,12 +27,17 @@ import logging
 from typing import Any, Optional
 
 import anthropic
+from platform_shared.core.storable_exception_text import storable_exception_text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.services.classification.classifier_api_failure import classifier_api_failure
+from app.services.classification.classifier_call import create_classifier_message
 from app.repositories.game.reference_repo import resolve_slugs
 from app.repositories.game.reference_scope_error import ReferenceScopeError
 from app.services.classification.classification_result import ClassificationResult
+from app.services.classification.classifier_failure_kind import ClassifierFailureKind
 from app.services.classification.prompts import (
     GAME_FIRST_RULE,
     GAME_VISUAL_CUES,
@@ -171,6 +176,7 @@ async def classify_frames_for_lineup_decision(
             success=False,
             error_codes=["missing_api_key"],
             reasoning="ANTHROPIC_API_KEY not configured",
+            failure_kind=ClassifierFailureKind.CONFIG,
         )
 
     if not frames:
@@ -178,6 +184,7 @@ async def classify_frames_for_lineup_decision(
             success=False,
             error_codes=["no_frames"],
             reasoning="No candidate frames supplied to grid classifier",
+            failure_kind=ClassifierFailureKind.CHAPTER,
         )
 
     n = len(frames)
@@ -238,57 +245,72 @@ async def classify_frames_for_lineup_decision(
     )
 
     try:
-        client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
-        response = client.messages.create(
+        response = await create_classifier_message(
+            api_key=settings.anthropic_api_key,
             model=settings.claude_classifier_model,
             max_tokens=700,
-            system=[
-                {
-                    "type": "text",
-                    "text": system_prompt,
-                    "cache_control": {"type": "ephemeral"},
-                }
-            ],
-            messages=[{"role": "user", "content": user_content}],
-        )
-    except anthropic.RateLimitError as exc:
-        error_type = getattr(exc, "type", "rate_limit_error") or "rate_limit_error"
-        logger.warning(
-            "classify_frames: rate limit hit: chapter=%r error_type=%s message=%s",
-            chapter_title, error_type, str(exc),
-        )
-        return ClassificationResult(
-            success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API rate limit: {exc}",
-        )
-    except anthropic.APIStatusError as exc:
-        error_type = getattr(exc, "type", None) or f"api_status_{exc.status_code}"
-        logger.error(
-            "classify_frames: API status error: chapter=%r error_type=%s "
-            "status_code=%s message=%s",
-            chapter_title, error_type, exc.status_code, str(exc),
-        )
-        return ClassificationResult(
-            success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API error ({exc.status_code}): {exc}",
+            system_prompt=system_prompt,
+            user_content=user_content,
         )
     except anthropic.APIError as exc:
-        error_type = getattr(exc, "type", "api_error") or "api_error"
-        logger.error(
-            "classify_frames: API error: chapter=%r error_type=%s message=%s",
-            chapter_title, error_type, str(exc),
+        failure = classifier_api_failure(
+            exc, log_prefix="classify_frames", logger=logger, item="chapter", item_id=chapter_title
         )
         return ClassificationResult(
             success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API error: {exc}",
+            error_codes=failure.error_codes,
+            reasoning=failure.reasoning,
+            failure_kind=failure.failure_kind,
+            api_status=failure.api_status,
         )
 
+    # A response arrived: whatever goes wrong from here on is deterministic for
+    # this chapter's answer (CHAPTER), unlike a failure before it (the caller's
+    # catch-all treats those as TRANSIENT). A database error (slug resolution)
+    # is neither: it has aborted the transaction, so no outcome can be recorded
+    # for the chapter. It is re-raised; the chapter stays claimed, and the
+    # lease takeover counts the attempt, so it is still abandoned after 3.
+    try:
+        return await _interpret_response(
+            db,
+            response,
+            ref=ref,
+            n=n,
+            chapter_title=chapter_title,
+            map_hint=map_hint,
+            agent_hint=agent_hint,
+            pinned_game_slug=pinned_game_slug,
+        )
+    except SQLAlchemyError:
+        raise
+    except Exception as exc:
+        logger.error(
+            "classify_frames: processing the answer failed: chapter=%r error=%s",
+            chapter_title, storable_exception_text(exc), exc_info=True,
+        )
+        return ClassificationResult(
+            success=False,
+            error_codes=["response_processing_error"],
+            reasoning=f"Could not process the classifier's answer: {storable_exception_text(exc)}",
+            failure_kind=ClassifierFailureKind.CHAPTER,
+        )
+
+
+async def _interpret_response(
+    db: AsyncSession,
+    response: anthropic.types.Message,
+    *,
+    ref: dict[str, Any],
+    n: int,
+    chapter_title: Optional[str],
+    map_hint: Optional[str],
+    agent_hint: Optional[str],
+    pinned_game_slug: Optional[str],
+) -> ClassificationResult:
+    """Turn the model's answer into a result: parse, apply the scope guards, resolve slugs."""
     raw_text = response.content[0].text if response.content else ""
     try:
-        parsed: dict[str, Any] = json.loads(strip_json_fences(raw_text))
+        parsed: object = json.loads(strip_json_fences(raw_text))
     except (json.JSONDecodeError, IndexError) as exc:
         logger.error(
             "classify_frames: JSON parse failed: chapter=%r raw=%r error=%s",
@@ -298,6 +320,18 @@ async def classify_frames_for_lineup_decision(
             success=False,
             error_codes=["json_parse_error"],
             reasoning=f"Could not parse classifier JSON: {exc}",
+            failure_kind=ClassifierFailureKind.CHAPTER,
+        )
+    if not isinstance(parsed, dict):
+        logger.error(
+            "classify_frames: answer is JSON but not an object: chapter=%r raw=%r",
+            chapter_title, raw_text[:200],
+        )
+        return ClassificationResult(
+            success=False,
+            error_codes=["json_parse_error"],
+            reasoning=f"Classifier answer is not a JSON object ({type(parsed).__name__})",
+            failure_kind=ClassifierFailureKind.CHAPTER,
         )
 
     failures: list[str] = []

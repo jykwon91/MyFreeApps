@@ -81,7 +81,22 @@ Domain: `mygamingassistant.myfreeapps.org`
 - `utility_type` — per-game utility types (smoke, flash, molotov, recon, etc.)
 
 ### Lineup domain
-- `source` — a throwing position on a map for a utility
+- `source` — a YouTube playlist or channel that lineups are ingested from (soft-deleted via `deleted_at`)
+- `source_sync_job` — one sync of a source: queued → running → succeeded / failed, with counts and a
+  failure `error_code` (what the UI routes on: Retry, Edit scope, or none) plus a short reason. A sync
+  fails only when it stops early or every new video failed to fetch; private/deleted/members-only
+  entries are skipped (`skipped_count`), not errors; chapters whose last attempt this sync used are
+  `abandoned_count` (retried only after `python -m app.cli reset-ingestion-chapter`). The `pending/` objects abandoned
+  chapters left in storage are swept by `docker compose -f apps/mygamingassistant/docker-compose.yml exec api python -m app.cli sweep-abandoned-frames [--delete]`
+  (the `MINIO_*` settings of the environment it runs in name the bucket). Without `--delete` it prints `  would delete <key>` lines and
+  `Dry run, nothing deleted: N object(s) of M abandoned chapter(s) would be deleted.`; with it, `  deleting <key>` for every key before any
+  is removed, `  FAILED <key>` for each one storage refused (exit 1; re-run retries), then `Deleted N object(s) of M abandoned chapter(s); K could not be deleted.`
+  Only chapters idle a day, none a lineup names; their rows stay locked while it runs, so a reset or sync waits. At most one queued/running job per source (partial unique index), so pressing
+  Sync again returns the running job. The API button and the scheduler both go through
+  `source_sync_job_service`; an active job with no progress for `STALE_AFTER` is marked failed when
+  next read or started (`app/core/source_sync_job_constants.py`).
+  The daily scheduler job `purge_source_sync_jobs` deletes finished jobs older than 90 days (`JOB_RETENTION`),
+  never a source's newest (the source list shows it) and never an active one.
 - `lineup` — A → B trajectory (source + destination zone/site, side, description)
 - `lineup_package` — named collection of lineups
 - `lineup_package_lineup` — M2M join
@@ -114,15 +129,22 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   paths inside the package). `frontend/src/games/wow-forever/` holds `components/`, `pages/`, `routes.tsx`,
   `web/` and the few files only the website can run, in the same folder names: the addons' `?raw` files and
   zip/download code, operator triage, drag-and-drop planner helpers, hooks that drive the page (map, scrolling,
-  address bar, routing), the captcha and screenshot-reader availability, and the raid pages' error and time
-  wording. In the rest of this section a path like `data/…`, `lib/…` or `hooks/…` is under
+  address bar, routing), the captcha and screenshot-reader availability. In the rest of this section a path like `data/…`, `lib/…` or `hooks/…` is under
   `api-client/src/wow/` unless the file is one of those; `components/`, `pages/` and `web/` are the website's.
+- **Raids on the phone.** `/wow-forever/raids/:webId` (a posted raid, public and read-only to anyone with its unguessable link) has a phone screen:
+  `mobile/src/features/wow/raids/RaidScreen.tsx` (route `raids/[webId]`), its words in `data/raidPageCopy.ts`, its time and error wording in
+  `lib/raidTime.ts` and `lib/raidPageError.ts` (the website passes `extractErrorMessage` as the fallback), its icon and banner addresses in
+  `lib/raidIconUrl.ts`. The phone can't open the raid's website link, so a phone-only screen (`raids/index`, a "Raid sign-ups" row on the WoW menu in
+  the Gear section, next to Raid preparation) takes the pasted link or id (`lib/raidLink.ts`; a pasted leader planner link is cut down to the raid, its key never kept).
+  Nothing is persisted: a raid id is a capability link. Reads pause while the screen is out of view, and a 429 holds them (`useRateLimitHold`, fed by `useHoldOnRateLimit`, which the guild reads share; no polling, no read on return or on reconnecting, then one read when the wait ends).
+  The group planner (`/raids/:webId/plan`) stays `not_on_mobile`: it needs the leader's two-hour Discord link and saves. Tests: `wowRaid.test.tsx`,
+  `wowRaidsEntry.test.tsx`, `wowRaidLink.test.ts`, `wowRaidIconUrl.test.ts`.
 - **Shared code reaches the app through the injected platform** (`types/platform/wowPlatform.ts`; the
   website's is `frontend/…/web/webPlatform.ts`, set in `main.tsx` and `test/setup.ts`):
   `hooks/useWowSearchParams.ts` for the query, `lib/platform/deviceStorage.ts` for saved values,
   `lib/platform/visitStorage.ts` for text kept only for the visit (the Ask chat, a suggestion draft),
   `lib/platform/reloadApp.ts` for "Try again" after a failed `import()` on pages not yet on the phone
-  (races, Hunter pets, class changes, crafting data and the icon map retry in place with
+  (races, Hunter pets, class changes, crafting data, the farm data and the icon map retry in place with
   `hooks/useRetryableLoad.ts`; use that for any page the phone gets), `lib/platform/notify.ts` for toasts,
   `dataFiles` for the big data files and walk graphs, `randomUuid`, `turnstileSiteKey` and `preloadImage`, and
   `useRefetchOnFocus` (a React hook, like `useSearchParams`: the tab or the app coming back to the front).
@@ -362,6 +384,13 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   guards and reputation targets out of the ranking, counted and listed separately. Re-run it after the
   professions, food or item-page generators. Tests: `test_wow_farm_generator.py`, `wowFarmPlan.test.ts`,
   `wowFarmMaterialsPage.test.tsx`, `e2e/mocked/wow-forever-recipe-farm.spec.ts`.
+  The page's words and the choices of what a section shows (`farmText.ts`, `farmSectionLayout.ts`, `withFarmFits.ts` for the "only mobs I can farm" key, the skinning beasts' note in
+  `crafting/skinningBeasts.ts`) are in the api-client, shared by the website and the phone. `useFarmData` retries a failed load in place.
+  Phone: `mobile/src/features/wow/farm/FarmScreen.tsx` (route `recipes/farm`, the Recipes route moved to `recipes/index`), opened from
+  `RecipeFarmLink` in an open recipe. A card per material with its icon, a chip strip that brings a card to the top, the same drops, vendors,
+  skinning and disenchant lines as the website, and "Only mobs I can farm" in the route (`fit=1`). `wowPhoneHref` knows the page through
+  `PHONE_WOW_SUBPAGES` (it isn't a menu page). Not on the phone yet: the "Show it on the World Map" link (the website's `#view=` pins, which
+  the phone's map doesn't read yet) and the directions on each mob row. Tests: `wowFarm.test.tsx`, `wowFarmLoad.test.tsx`, `wowRecipeFarmWithoutBigData.test.ts`, `wowFarmText.test.ts`.
 - **Drop-only recipes** (`/wow-forever/recipe-drops`, `?p=<profession>` default Enchanting, `&source=open-world|dungeon|raid|random`,
   `&sort=odds`, `&trade=ah|bop` = only tradeable / only bind-on-pickup by `bindOnPickup`): crafting recipes whose item no vendor sells and no quest gives (`lib/dropRecipes/buildDropRecipes.ts`,
   from `loadAllCraftingData`). Dungeon / raid drops come from `sources.json`'s `instance` + `instances` (the professions
@@ -384,8 +413,12 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   (`relativePhase`) and each trip is ordered greedy nearest-next by World Map travel (`orderStops`,
   `stopTravel`, faction-aware); the AH stop is one upfront trip. Shopping is merged across professions
   (`combinedShopping`). Every stop links Route there (`routeThereHref`, from = previous stop). Not modelled:
-  disenchanting for Enchanting mats, known Cooking recipes. Tests: `wowGoalPlanner.test.ts`,
-  `e2e/mocked/wow-forever-goal-planner.spec.ts`.
+  disenchanting for Enchanting mats, known Cooking recipes. The food data the plan reads loads through
+  `loadGoalFoodData` (an `import()`, so phone route files never reach it). The phone screen
+  (`mobile/src/features/wow/goalPlanner/`) reads the same hooks and plan; its stops say Route there (`routeThereHref`,
+  the same link as the website's), which opens the phone's Directions. Text for the plan's rows and notes lives
+  in `lib/goalPlanner/planRowText.ts`, `planNoteIsWarning.ts` and `planSummary.ts`, shared by web and phone.
+  Tests: `wowGoalPlanner.test.ts`, `e2e/mocked/wow-forever-goal-planner.spec.ts`, mobile `wowGoalPlanner.test.tsx`.
 - Node gathering routes (Mining, Herbalism) render as one card per skill band (`GatheringBandRoute`): the
   band's nodes (`gather` on the route step, checked by `wowGatheringRouteBands.test.ts`), the skill each needs,
   and `bandZones` from the Classic spawn counts, open for the band you're in. Zones rank by the spawns of what you
@@ -564,7 +597,10 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   most Classic gear aren't in it), so `wow_items/forever_items.py` layers the
   client file, wago.tools' hotfix export (`useHotfixes=1`) and the operator's
   own client cache `DBCache.bin` (`hotfix_cache.py` + `dbd.py`, decoded with
-  WoWDBDefs; the cache wins, being the server's newest answer). Items and gear
+  WoWDBDefs; the cache wins, being the server's newest answer. Inside the cache a real hotfix push outranks any
+  on-demand reply (their ids, 0x1000000 + record id, say nothing about age), a removal push beats a reply, and a
+  push beats a reply even one fetched later; entries numbered -1 rank like replies. Known limit: a server correction
+  fetched after a hotfix isn't seen until the next real push or a refreshed cache). Items and gear
   builds take `--hotfix-cache` / `WOW_FOREVER_HOTFIX_CACHE` and stop when it's
   missing. Items no client has seen yet stay out; never fill them from the
   Classic Era client (Forever re-itemized). Stats = `RandPropPoints[ilvl].<Quality>F_<slot>
@@ -702,6 +738,12 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   Bump the version (and keep decoding v1) for any format change. Tests:
   `wowBisLists.test.ts`, `wowBisListsView.test.tsx`,
   `e2e/mocked/wow-forever-gear-lists.spec.ts`.
+- Phone: `mobile/src/features/wow/gear/GearScreen.tsx` (route `gear`) with the two tables only ("While leveling",
+  "Level 60 (pre-raid)"); "My lists" (your own lists to edit and share) is not on the phone yet. The ranking
+  (`useGearPageRanking`), the status line (`gearStatusMessage`) and the words (`GEAR_COPY`) are shared with the web page through
+  `api-client`; the settings card and slot cards are the ones Playstyle builds uses, and `useGearSettings` keeps the settings
+  in the phone's own storage under the website's key. The note's Pre-raid BiS plan line links to that screen.
+  Tests: `mobile/__tests__/wowGear.test.tsx`, `wowGearWithoutBigData.test.ts`, `wowGearStatus.test.ts` (api-client).
 
 #### Playstyle builds (`/wow-forever/builds`, `/wow-forever/builds/:style`)
 
@@ -722,6 +764,14 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   guide. Other combinations say we have no build.
 - Tests: `wowBuildsScoring.test.ts`, `wowBuildsTalentPlan.test.ts`,
   `e2e/mocked/wow-forever-builds.spec.ts`.
+- Phone: `mobile/src/features/wow/builds/` (`BuildsScreen`, both routes re-export it) with the gear cards in
+  `features/wow/gear/` (the Best gear screen uses them too). Copy, hooks and logic are shared with the web page
+  through `api-client` (`BUILDS_COPY`, `GEAR_COPY`, `useBuildRanking`, `useBuildTalents`, `gearSettingsBase`). The route's
+  `:style` only sets the first pick: a phone has no address to share, so choosing another playstyle does not rewrite
+  the route, and the choice is remembered (`rememberPlaystyle`). Its menu icon is set in `PHONE_WOW_ICON_NAMES` (Shield, as Trainers do),
+  because the registry's Crosshair is Rares'. The footnote's "item facts checked against" line loads
+  `data/verification/items.json` (43 KB, in the bundled-data ledger) after the screen opens (`useItemCheck`). Tests: `wowBuilds.test.tsx`,
+  `wowBuildsWithoutBigData.test.ts`, `wowBuildsShared.test.ts` (api-client).
 
 #### Item pages (`/wow-forever/items/:id`)
 
@@ -1147,6 +1197,14 @@ route, for the chosen class, spec and faction. Logic in
   / `_SECRET`; part of the data refresh) rewrites `foreverQuests.json`. Tests:
   `tests/test_wow_prebis_check.py`, `src/__tests__/wowPreBis.test.ts`,
   `e2e/mocked/wow-forever-pre-bis.spec.ts`.
+- Phone: `mobile/src/features/wow/preBis/PreBisScreen.tsx` (route `pre-bis`): the settings are Best gear's card without the level and
+  PvP (`GearSettingsCard isPreRaid`), and the four parts the website scrolls through (slots, dungeon runs, route, enchants) are shown
+  one at a time under a tab control, the part kept when the class changes. The words (`PRE_BIS_COPY`), the sentence for each way to get an
+  item (`preBisWayText`, `preBisEnchantText`), a place's text and map link (`preBisSpotText`) and the progress (`usePreBisProgress`:
+  ticks, worn gear, covered picks, runs, route) are shared with the web page through `api-client`. A place opens the phone's World Map on
+  that spot through `WowLink` (the website opens directions there). Adding a Syndicator bags file isn't on the phone, so only what the character
+  wears (and a reading saved on the device) is ticked for you. Tests: `mobile/__tests__/wowPreBis.test.tsx`,
+  `wowPreBisWithoutBigData.test.ts`, `wowPreBisText.test.ts` (api-client).
 
 #### Library books (`/wow-forever/library`)
 
@@ -1430,7 +1488,7 @@ route, for the chosen class, spec and faction. Logic in
   opens their recipes through `shared/SelectTrainerContext`, which turns `TrainerLine` into a button (crafting professions only). `?trainer=` is pushed
   (with the phone-only `pushed=1`, `TRAINER_PUSHED_PARAM`) so Back closes the panel and a second Back leaves the page; a second trainer replaces the first in place; a trainer from a
   link closes in place. The recipe lists load the recipe book, `trainerNpcSpells.json` and
-  `recipeSpells.json`, which `wowBundledData.test.ts` counts. Recipe names open the Recipes screen (`RecipeNameLink`). Not on the phone: the map links (no map screen; coordinates are text).
+  `recipeSpells.json`, which `wowBundledData.test.ts` counts. Recipe names open the Recipes screen (`RecipeNameLink`). Every trainer and errand NPC has "Show on map" (`npcMapHref`, `shared/MapLink`).
   The menu's Swords icon is phone-only (`PHONE_WOW_ICON_NAMES`).
   Tests: `mobile/__tests__/wowTrainers.test.tsx`, `wowTrainersWithoutBigData.test.ts`.
 
@@ -1601,7 +1659,7 @@ route, for the chosen class, spec and faction. Logic in
   style a name at the call site. The menu item is titled "topdeadcenter".
   The page is tabs (`GuildPageSections`, `data/guild/guildTabs.ts`):
   Home (the Arena first, then heroes, quests, hot races) / Firsts / Titles / Who can
-  craft? / Roster / Help each other; only the open tab renders, and the skeleton sketches only that
+  craft? / Roster / Help each other (all six on the phone too); only the open tab renders, and the skeleton sketches only that
   tab. `?tab=` holds it (first tab left out; retired `?tab=week|arena` =
   `GUILD_LEGACY_TABS` open Home); without it an older link's `recipe` /
   member-filter params open crafting / roster (`board`/`faction` = Home), and
@@ -1634,6 +1692,19 @@ route, for the chosen class, spec and faction. Logic in
   row (table column and phone card) lists the member's professions (`GuildMemberProfessions`):
   icon, skill "148 / 225" and rank by cap (`PROFESSION_RANK_BY_CAP`: 75 Apprentice … 300 Artisan);
   the filtered profession goes first. Chips are spans, not `<li>`, so a card stays one `li`. Best-by-skill ranking stays on the Arena's profession boards.
+  Phone (`mobile/src/features/wow/guild/`, route `(app)/wow-forever/topdeadcenter`): the guild is a subpage (`PHONE_WOW_SUBPAGES`), not a menu row; it opens from the
+  character header's guild badge (`CharacterGuildChip`, only for `GUILD_SLUG`; any other guild stays plain text) with `?me=<slug>`. Built so far: the banner
+  (flat faction colour, `GUILD_BANNER_STYLES[].color`, no gradient), the tab strip and all six tabs, Home / Firsts / Titles / Who can craft? / Roster / Help each other (the website's order); the tab is `?tab=` (`utils/guildPhoneTab.ts`:
+  the website's rule, so a bare link, `?me=`, `?tab=week|arena` and the character badge's link open Home, the phone's default too; an unknown tab opens Home).
+  No guild tab is unbuilt, so a guild link is never plain text (`isUnbuiltWowHref` has no guild rule; `GUILD_TABS` is the website's list, used as is). The tab strip is `SegmentedControl isScrollable`, one row that slides sideways with the open tab kept in view, labels on one line. Who can craft? (`guild/crafting/`) is the recipe search kept in `?recipe=` (the website's `useDebouncedSearchParam`, 300 ms; a link's search longer than 60 characters is cut once, with a note): the box with a `used / 60` counter, the matches as cards in a keyboard-safe `FlatList`, the best crafter per card with the rest behind "Show N more", each crafter row opening their character and the profession tag opening its guide. A newer search keeps the last matches dimmed with "Searching…" rather than flashing a skeleton. `searchGuildRecipes` is a `queryFn` (not the shared base query, which drops `Retry-After`): a 429 holds searches back for the wait it names (`useRateLimitHold`, no request is sent, typing is still allowed), then searches the typed words by itself. Pulling to refresh on this tab re-checks the guild only: the search is not refetched, because it answers from the same stored roster and any change of the words searches again (a deliberate gap, not an oversight). The Roster and this tab sit on `renderKeyboardAwareScroll` (`@platform/mobile`) so the search box stays above the keyboard. Recipe icons and links load with the recipe book and the id→spell map only once something is searched (`loadGuildRecipeData`, in-place retry). Help each other (`guild/help/`, code that only runs when the tab opens: `GuildBody` loads it with `lazy(() => import(...))`, and Metro bundles an `import()` inline, so what the route file reads at start-up is what its static imports reach, none of this tab's data): the website's ranking on the phone, `useGuildHelp` (api-client, which the website's `GuildHelpTab` uses too: `rankHelpSlots` / `pickHelpCards` / `helpEmptySlots`; `holdOnRateLimit` is the phone's). Match-type chips stay above the cards; PvE/PvP, Level 60 only and the Made by / Help for pickers fold under "Filters (N)" (open when a link sets one, with a line naming what is set when shut), all in `?help_*=` (a member a link names who isn't in the guild, or isn't a crafter for Made by, is dropped from the route). The cards are a windowed `FlatList` (no Show N more): one per member, slot and type, Best in full, the 2nd best behind one line, the recipe, simulation assumptions and materials behind "Details"; every fold's open state lives in the list (`helpOpenContext`), so scrolling a card out of the window doesn't shut it. Filter changes answer at once and the ranking follows (`useDeferredValue`), the old cards dimmed. `/help` and `/sim` are `queryFn`s that keep `Retry-After`: a 429 holds both reads for the wait it names (a countdown line, announced once, no request sent; a pull to refresh does nothing at all, the guild's own read included, because every guild route shares the server's one limit), then reads again by itself; it is never shown as a failure. A failed `/sim` is a warning banner with Retry over the quick picks; a failed `/help`, recipe load or item/gear load is one panel with one Retry (a Retry asked for during a wait is sent when it ends; the local file loads go at once; a failed pull to refresh over cards already shown is a notice above them). The result count is read out only after the reader changes a filter. Resistance fights is the Help tab's second view, not a section under the cards (a footer after a windowed list of dozens of cards is out of reach): two chips above the match chips, "Upgrades" and "Resistance fights" (`GuildHelpViews`), kept in `?help_view=resist` and `?help_school=fire|nature|frost` (`useGuildResistRoute`, `resistRouteFromParams` / `withResistRoute`; a school with no fight falls back to Fire with a visible note, a school without the view is ignored). It is PvE only and every member in it is at the cap, so the view reads the PvE results whatever `?help_mode=` says (a note says so), hides the PvE/PvP and Level 60 controls, counts neither in "Filters (N)", and its Clear filters leaves the mode alone, so the upgrades still open in PvP; `?help_for=` a member below the cap says they have no fights. The cards are the Help cards, rows and folds unchanged (`resistPicks`; the option adds the "Fire resistance 0 → 10" line, spoken "0 to 10"); the intro, school chips, the fight (boss and raid as a heading, why, what the boss casts, the Forever raids note, "Where the numbers come from") and the two about folds (assumptions, why not shadow or arcane) sit in the list's header, so none is behind the cards. `resistFights.json` is read by `useRetryableLoad(route.isResist ? loadResistFights : null)` in `GuildHelp` (an `import()` in api-client, `loadResistFights`) only when the view mounts, with a skeleton for the fight block, an in-place retry and the intro and chips shown at once; nothing static imports it on the phone (`resistFightsData.ts` is the website's). The simulation failing or held back by a 429 is said by the banner or the wait line, never by "no results"; after a failed refresh (cards still on screen from the last read) the banner says the results are from the last read, in both views (the website never reaches that state). No icons on the boss spells or schools: the icon data has none for them. Not on the phone yet: one guild-wide Retry-After hold shared by Help, crafting, the guild screen and faction standings (each hook still keeps its own wait) — a follow-up. Home
+  (`guild/home/`, `constants/wowGuildHome.ts`) is the website's Home in the same order: the shout-out card, the Arena (a sideways tile row per group, results under
+  them with a "Change board" button, `?board=`; the faction board loads its own standings with in-place retry, `?faction=`, and asks again when a pull to refresh brings the guild
+  again), this week's heroes (stacked, not a strip), Your quests (`?me=` only counts when it is on the roster; without it, or with a stranger, a nudge to look one up) and the hot races (stacked
+  duels). One row design for every rank (medal, "Champion" on 1st); the website's podium pictures (Blizzard renders, decorative there) are left off the phone on purpose. A board shows its top
+  10 and "Show N more" a step (`GUILD_BOARD_STEP`) at a time. The leaderboard words that were inline on the website (`LEADERBOARD_COPY.list`, `leaderboardNotes.ts`) are `api-client`'s now.
+  No refresh button or explainer on the phone (`POST /refresh` stays off it). The roster words, banner chips, detail line and
+  title-tier colours and the recipe search's words (`RECIPE_SEARCH_COPY`) are `api-client` (`GUILD_ROSTER_COPY`, `GUILD_NOTICE_COPY`, `guildBannerChips`, `memberDetailLine`); the website imports them, so change them there. The Roster's typed
+  search is never written to the route. Tests: `mobile/__tests__/wowGuild*.test.ts(x)`, `api-client/src/__tests__/wowGuildShared.test.ts`.
   Each member's dominant spec (tree with the most points) is shown via `GuildMemberSpec` +
   `lib/guild/memberSpec.ts` → `resolveSpec()`: the tree with the highest `points` from
   `GuildMember.talents` (null = fetch failed; [] = no points yet). Tree data is an index from
@@ -2806,23 +2877,38 @@ route, for the chosen class, spec and faction. Logic in
 #### Advisor (`/wow-forever/advisor`, "What should I be doing?")
 
 Ranked flags for the selected character: cooldown crafts, idle materials, quests for gear, gear and pre-raid gaps,
-enchants, missing recipes, skills and reputation. Web only (`screen-map.yaml`).
+enchants, missing recipes, skills and reputation. On the web and on the phone (`mobile/src/features/wow/advisor/AdvisorScreen.tsx`).
 
 - Checks are pure functions of one `AdvisorInput` (`api-client/src/wow/lib/advisor/*Flags.ts`, listed in `buildAdvice.ts`).
   A check that can't be made returns an `unknown` with its reason; it never guesses.
 - Bags, bank and cooldown readings aren't in Blizzard's API. The player picks `Syndicator.lua` / `MGAProfessions.lua`;
   `lib/savedVariables` parses them in the browser (literals only, nothing runs) and they stay on the device.
   Test files are made up: never commit a real SavedVariables file or anything from one.
-- Generated data (all in `python -m scripts.wow_refresh`): `scripts.wow_professions.cooldowns`,
-  `scripts.wow_quest_rewards.build` and `scripts.wow_profession_recipes.build` (Blizzard's Forever API).
-- A quest reward that only Classic data supports says so; raid quests not yet started share one flag.
-- A quest's side is Blizzard's requirement, else the Classic data's (its NPCs, `questSideFor`). With neither
-  (`sideUnknown`) the quest is still offered, and both its card and its raid-summary line say the faction isn't known.
-- Nothing is suggested unless it scores higher than the weaker worn piece in its slot (an empty slot counts as 0),
-  pre-raid picks included (`lib/advisor/wornGear.ts`, `lib/preBis/coveredPicks.ts`). A weapon is never offered
-  in a shield's place, and no off hand with a two-hander, both read from the worn item's `inventory_type`. Use, proc and scripted effects
-  (`lootAddon/itemEffects.json`) aren't scored: a suggestion that involves one says to compare in game, and a pre-raid
-  item left out despite having one is listed under what couldn't be checked.
+- Phone screen: `AdvisorScreen` reuses `useAdvisor`, `GearSettingsCard` and `useGearSettings`. Words shared with the website live in
+  `ADVISOR_COPY` / `ADVISOR_UPLOAD_COPY` (`data/advisor/advisorCopy.ts`): the website imports them, so its text and markup stay as they were.
+  A card shows its first 3 per group with "Show N more"; the stat difference is said in words ("better" / "worse"), and the item name
+  opens the item sheet (the website's inline tooltip isn't on the phone). Upload card above the advice when no files are kept (position fixed
+  at mount, so it doesn't jump when the files land), below it otherwise. While the files parse (the JS thread is blocked for seconds on a
+  big one) the screen shows `AdvisorReading` first: `nextFrame()` lets that paint before the parse starts. A file that fails is named
+  and the others are kept (`useImportAdvisorFiles`). `UploadProblem.nextStep` carries the "what to do in the game" line only the phone shows.
+  The recipe-id map (`recipeSpells`) is loaded with `loadAdvisorData`, not imported by the checks, so the route file stays free of the
+  big data (`wowAdvisorWithoutBigData.test.ts`). No endpoint here is rate-limited, so no hold is needed.
+- Phone file picking (`mobile/src/features/wow/advisor/useImportAdvisorFiles.ts`,
+  `utils/readPickedAdvisorFile.ts`). It picks with the shared `openDocumentPicker` (`expo-document-picker` is a native
+  dependency of this app: a development build made before it was added must be rebuilt before a screen that imports it
+  runs), checks the name (`.lua`), the picker's size and the copy's own size (`ADVISOR_FILE_MAX_BYTES`), reads the text
+  with the async `file.text()` (off the JavaScript thread; the parse itself is not), then the shared `addUploadText`
+  (refuses NUL bytes and U+FFFD, maps `LuaParseError` to an `UploadProblem` with the shared `ADVISOR_FILE_COPY` words;
+  the website's `useReadBagFiles` uses it too, plus the size check before reading). Nothing is sent anywhere, and only
+  what the Advisor reads is kept (never the text, a name or a path); `forget` (`useAdvisorUploads`) removes the stored key.
+  A report carries one of `ADVISOR_FILE_ERROR_CODES` and nothing from a file; the shared `picked_file_cleanup_failed`
+  report (a picked copy that wouldn't delete) carries the native error and a generated-UUID folder URI, no user data.
+  Classification is by error type (`LuaParseError`), never by message. `parseSavedVariables` scans strings by hand
+  (a regex over a long string overflows the stack) and shares `skipBlank` and `LuaParseError` with the World Map capture
+  reader (`worldMap/capture/luaTable.ts`); the two keep separate value readers on purpose: that one is strict (single
+  quotes, unknown escapes and newlines in text are errors, nil fields dropped, 1..n tables become arrays) and this one
+  is lenient (every table keeps its keys as text), so one reader would change a caller's results. Tests use
+  `api-client/src/testSupport/advisorFiles.ts` (made up).
 
 #### World Map (`/wow-forever/map`)
 
@@ -2831,6 +2917,25 @@ enchants, missing recipes, skills and reputation. Web only (`screen-map.yaml`).
   `pages/WowWorldMapPage.tsx`. Player choices (faction/class/zone/level/position)
   live in localStorage key `mga.wowForever.worldMap.player.v1` — preferences
   only, never world data.
+- Phone: `mobile/src/features/wow/worldMap/` (route `map`, `WorldMapScreen`), "find a place and see it on the map". A where-you-are row (opens
+  `WhereSheet`: the shared `useWhereEntry`, faction, class, level), Find (`searchMap`; what's typed replaces the tabs; "Show all" is
+  `useMapSearch`), then a Map | List tab (`?view=`). The list (`mapListSections`) is the web page's nearest services, Find, quest givers and
+  dungeons, each row with "Show on map". The map (`MapCanvas`) is one zoom/pan surface (gesture-handler + Reanimated, math in
+  `utils/worldMapScreen.ts`; pan and pinch run on the UI thread, so `panBy`, `zoomAbout`, `clampView` and the shared `clampViewport` are worklets): the art from `${WEB_BASE_URL}/wow-maps/<id>.webp` (a skeleton while it loads, the 10% grid if it fails), react-native-svg pins clustered
+  44 pt apart (`clusterMarkers`' scale argument), a tap picks the nearest pin within 22 pt (a cluster opens the map its pins share, `clusterFit`, as on the website), else opens the zone under it, else lets go (`utils/mapTapResult.ts`); layer pins show on continents too, as on the website; a long
+  press offers "I'm here" (asking first off your own zone). The map is one accessible element with actions; the List tab is its alternative.
+  Links: `?m=`, `?poi=`, `?npc=` (with `?m=`, the NPC's spawn on that zone: a quest giver's line links its own zone), `?to=` (shown once, a `pt:` spot drawn as its own pin; with `dir=1` it opens Directions instead, from `?from=` or Your location (with no saved spot, From is empty and it says "Enter a starting point"), and the link then neither picks its NPC nor opens its map; once any Directions has opened (a card's too) a link's map is never opened, so a place chosen inside Directions does not move the map, and a trip with no route to draw (no start, or nothing connects the ends) looks at its destination's map on Directions' Map tab; `__tests__/wowMapRouteLinks.test.tsx`), `?faction=`, all replaced in place.
+  An `?npc=` NPC only the NPC index has shows "Finding…" until it loads (Retry if it fails; picking or opening a map
+  yourself drops it). A pick is looked at once its card is measured, and the view is kept to what's above the card
+  (`clampView`, `focusView`), so a place near the bottom isn't hidden under it. "Show all" and a pick put the keyboard away; the
+  field keeps saying what's shown; the search runs on a deferred copy of the text ("Searching…" until it catches up). Back (GO_BACK/POP only; any
+  other navigation leaves at once) clears the search, or the picked place's card while it shows, then leaves; Back to list lets go of the pick.
+  The loading outline mirrors the tab the screen opens on (`mapOpenTab`). At large text sizes the map keeps a least height (`mapCanvasMinHeight`): the where row, Find and the tabs scroll above it, the card covers at most `MAP_CANVAS.cardMaxShare` of the map and never so much that the zoom column above it runs off the map (`mapCardMaxHeight`), and scrolls; what sits over the map is clipped to it; the map's title and the card's name take their own rows. Zone names and a pick's name scale with the phone's text size (up to 2x).
+  Map art paths (`lib/worldMap/mapArtPath.ts`) and percent-to-art-pixel maths (`worldMap/artPixel.ts`) are shared with the website. Shared with the website: `WORLD_MAP_COPY`, `viewedMapId`, `panelMarkers`,
+  `fitTarget`, `endpointFit`, `typedWhere`, `whereSentence`, `instanceLevelLine`, `useWhereEntry`, `npcMapHref`, `poiSideBadge`, `MAP_PAGE_SIZES`, `MAP_ZOOM_STEP`. The NPC index loads only
+  when the search is first used (or a link names an NPC the services lack). Not on the phone yet: directions, marks and shared views (so the
+  website's `#view=` links in Farm, Rares and quest pickups stay text: `isUnbuiltWowHref` turns any map link with `#view=` into text, which Part 2's marks lift), the herb/ore/rare layers, the level-fit tint, Forever notes.
+  Tests: `wowMap.test.tsx`, `worldMapScreenMath.test.ts`, `mapTapResult.test.ts`, `wowMapWithoutBigData.test.ts`, `wowWorldMapShared.test.ts` (api-client).
 - **Data is GENERATED — never hand-edit the JSON.** Re-run from `backend/`:
   `python -m scripts.wow_world_map.build [--no-art]`. Sources are pinned in
   `scripts/wow_world_map/sources.py` (wago.tools DB2 export of the Forever
@@ -3237,6 +3342,7 @@ npm run lint
 npm test
 npm run typecheck:e2e
 npx playwright test -c playwright.layout.config.ts               # e2e/mocked/, no backend (CI runs it)
+npx playwright test -c playwright.layout.pr.config.ts            # the short list for PRs that don't touch the website
 npx playwright test -c playwright.layout.serve-only.config.ts    # e2e/mocked-serve-only/, VITE_SERVE_ONLY=true
 npm run test:e2e                                                 # the rest of e2e/, needs the backend on :8004
 ```
@@ -3267,9 +3373,11 @@ npm run lint
 npm test
 EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK=1 npm run doctor
 ```
+A running Metro does not serve edits made after it started (observed from a worktree whose `node_modules` is linked, including plain app-source edits): stop it by its exact PID and start it again (`npx expo start --clear --port <port>`) after each edit, then reopen the app, before judging a screenshot. Check the bundle by fetching it and grepping for a new identifier.
+Card titles (a game's name, a map's name) pass `maxFontSizeMultiplier={CARD_TITLE_MAX_FONT_SCALE}` (2): past that a one-word name such as VALORANT is wider than its card and breaks mid-word on iOS at Accessibility XXXL. The map grid is one card to a row at a large text size (`useMapColumns`); the Games tab and the map grid are the only users, so a new card title does the same.
 The phone app is the public library with **no sign-in** (`mobile_sign_in: false` in `app.yaml`), like the
 production website (`SERVE_ONLY=true`): no `/auth/mobile` routes, no `app/sign-in.tsx`, no session, and
-`test_app_conformance.py` fails if any of them comes back. It still reports crashes to `POST /errors`. The operator's
+`test_conformance_client_errors.py` fails if any of them comes back. It still reports crashes to `POST /errors`. The operator's
 pages (`/login`, `/sources`, `/review`, `/settings`, `/security`, the lineup and zone editors, the CS2 setup pages)
 stay on the website, and `/live/cs2` on the desktop app: `mobile/screen-map.yaml` says so for each.
 Tabs follow the website's public nav (`frontend/src/constants/nav.ts` `PUBLIC_NAV_PATHS`): Games, Packages and More.
@@ -3283,14 +3391,28 @@ WoW pages stay `not_on_mobile: Not built for the phone yet.`, and a link to one 
 Hunter pets shows one list at a time (`?view=families|abilities|beasts`, replaced; with none, a linked `q` or `family` picks it,
 `utils/petsView.ts`). Its beast search stays on the screen: the address only starts it off, and a different linked `q`
 replaces it. The beasts' family and sort are behind the shared Filters button.
+Ask (`/wow-forever/ask`) runs the website's chat: the hooks and tool code are `api-client`'s, so the phone only draws them. Its human check
+(`shared/HumanCheck`, also Suggest's) passes `action="wow-chat"` to `@platform/mobile`'s `TurnstileChallenge`, because the relay rejects a token
+minted for another action. The walk graphs are not bundled (walked routes fall back to straight-line estimates), the cards' "Route there" opens the
+phone's Directions (`dir=1`), and the hub's ask box and its `?q=` hand-off are not on the phone. Test its answers with the relay mocked (`wowAsk.test.tsx`
+with `test-support/wowAskRelay.ts`); never send a question to production from a simulator.
 
 ## Architecture Rules
 
 **No register route.** `fastapi_users.get_register_router()` is never mounted.
 
 **Seed user.** `_on_startup()` calls `seed_operator_user()` which checks for
-`SEED_USER_EMAIL` + `SEED_USER_PASSWORD_HASH` in production and creates the user if
-missing. If either env var is absent in production, the app refuses to start.
+`SEED_USER_EMAIL` + `SEED_USER_PASSWORD_HASH` in production and creates the user only while
+the deployment has never been seeded (no row in `operator_seed`; the shared
+`platform_shared.services.operator_seed_service`). If either env var is absent in production,
+the app refuses to start. An owner who deletes the account in the app (`DELETE /users/me`)
+stays deleted across restarts: the marker row has no foreign key to the user, so the deletion
+leaves it. To bring the account back on purpose, run on the server (the account starts empty;
+refuses if that email already has an account):
+
+```bash
+docker compose exec api python -m app.cli seed-operator
+```
 
 **Layered:**
 - Routes → Services → Repositories; never import ORM/DB in route handlers
@@ -3448,14 +3570,17 @@ public, or empty pages where they expected to see content.
 | `ANTHROPIC_API_KEY` | Optional | Classifier + WoW item reader + feature requests. Missing → both answer 503 (no boot guard) |
 | `CLAUDE_ITEM_EXTRACTOR_MODEL` | Optional | Defaults to `claude-haiku-4-5-20251001` |
 | `WOW_EXTRACT_DAILY_CAP` | Optional | Global item-reader Claude calls per UTC day (DB-backed). Default 300; `0` switches the reader off |
-| `ITEM_EXTRACT_RATE_LIMIT_THRESHOLD` / `_WINDOW_SECONDS` | Optional | Per-IP item-reader limit. Default 20 per 3600 s |
+| `ITEM_EXTRACT_RATE_LIMIT_THRESHOLD` / `_WINDOW_SECONDS` | Optional | Per-IP item-reader limit (threshold at least 1). Default 20 per 3600 s |
 | `WOW_FEATURE_REQUEST_DAILY_CAP` | Optional | Global feature-request Claude calls per UTC day. Default 100; `0` switches submitting off (board + votes still work) |
 | `CLAUDE_FEATURE_REFINER_MODEL` | Optional | Defaults to `claude-haiku-5-5` |
-| `WOW_FEATURE_SUBMIT_RATE_LIMIT_PER_HOUR` / `_PER_DAY`, `WOW_FEATURE_VOTE_RATE_LIMIT_PER_HOUR` | Optional | Per-IP limits. Defaults 5 / 20 / 60 |
+| `WOW_FEATURE_SUBMIT_RATE_LIMIT_PER_HOUR` / `_PER_DAY`, `WOW_FEATURE_VOTE_RATE_LIMIT_PER_HOUR` | Optional | Per-IP limits (each at least 1). Defaults 5 / 20 / 60 |
+| `PUBLIC_READ_RATE_LIMIT_THRESHOLD` / `_WINDOW_SECONDS`, `PUBLIC_ASSET_RATE_LIMIT_THRESHOLD` / `_WINDOW_SECONDS` | Optional | Limits on the signed-out reads (games, lineups, packages, map captures, prices, server status, feature board) and assets (icons, satellite tiles, Discord raid art); each at least 1, one budget per IPv6 /48 or IPv4 address (no per-/64 share). Defaults 6000 / 300 s and 30000 / 300 s, sized for the whole Discord Activity, whose users can share one Discord proxy address; a refusal logs a throttled WARNING naming the route. Forgot-password 5 / h, reset-password its own 20 / h, request-verify-token/verify 10 / h (`platform_shared.core.account_flow_limit_constants`) |
+| `DISCORD_INTERACTIONS_RATE_LIMIT_PER_MINUTE` | Optional | Per-network limit on `POST /discord/interactions` requests that fail the signature check (signed ones never count: they all come from Discord's servers); a refusal logs a throttled WARNING. At least 1. Default 600 |
+| `DISCORD_INTERACTIONS_PER_USER_PER_MINUTE` | Optional | Signed interactions per Discord user a minute; past it the user gets a private "slow down" reply (autocomplete: no suggestions) and a throttled WARNING is logged. At least 1. Default 120 |
 | `CLAUDE_WOW_CHAT_MODEL` | Optional | "Ask" chat model. Defaults to `claude-haiku-5-5` |
 | `WOW_CHAT_MAX_TOKENS` | Optional | Output cap per chat reply. Default 800 |
 | `WOW_CHAT_DAILY_TOKEN_CAP` / `WOW_CHAT_IP_DAILY_TOKEN_CAP` | Optional | Weighted tokens per UTC day, global / per network (DB-backed). Defaults 2,500,000 / 250,000; `0` switches the chat off |
-| `WOW_CHAT_TURN_RATE_LIMIT_PER_HOUR` / `_PER_DAY`, `WOW_CHAT_CONTINUATION_RATE_LIMIT_PER_HOUR` | Optional | Per-IP limits. Defaults 20 / 60 / 60 |
+| `WOW_CHAT_TURN_RATE_LIMIT_PER_HOUR` / `_PER_DAY`, `WOW_CHAT_CONTINUATION_RATE_LIMIT_PER_HOUR` | Optional | Per-IP limits (each at least 1). Defaults 20 / 60 / 60 |
 | `WOW_PRICE_REFRESH_ENABLED` | Optional | Default `true`. Refreshes the auction-house prices from Blizzard every `WOW_PRICE_REFRESH_INTERVAL_HOURS` (default 3) and at boot — also in serve-only prod, whatever `SCHEDULER_ENABLED` says. `false` stops refreshing; `GET /api/wow/prices` keeps serving what's stored |
 | `BLIZZARD_CLIENT_ID` / `BLIZZARD_CLIENT_SECRET` | Yes (prod, when `WOW_PRICE_REFRESH_ENABLED=true`) | Blizzard Game Data API client (develop.battle.net → API Access). The `scheduler` container refuses to boot without them while the price refresh is on. Secrets — never log or paste them |
 | `WOW_SERVER_STATUS_RECORDING_ENABLED` | Optional | Default `true`. Records realm status every 5 min for the server status page's history (also in serve-only prod). `false` stops recording; the page keeps showing what's stored |
@@ -3467,7 +3592,7 @@ next run to `scheduler_job` every 15 s (`GET /api/scheduler/status` reads it; a 
 older than 45 s means "not running") and starts runs the API asked for
 (`POST /api/scheduler/trigger/{job_id}` sets `run_requested_at`). A restart resumes each
 job's cadence from that table, so frequent deploys never postpone the daily purges.
-Healthcheck: `python -m app.workers.scheduler_healthcheck` (heartbeat file age); the
+Healthcheck: a shell age test on the heartbeat file (`app.yaml` `healthcheck`, equal to `app/core/scheduler_constants.py`); the
 deploy waits for it. Three failed ticks in a row exit the process and Docker restarts it.
 
 **After first deploy:**

@@ -134,10 +134,22 @@ class TestSalaryFloorByPeriod:
     ) -> None:
         assert _kept(salary_min=None, salary_max=salary_max, salary_period=period)
 
-    @pytest.mark.parametrize("currency", ["USD", None])
-    def test_currency_presence_does_not_change_the_outcome(self, currency: str | None) -> None:
+    @pytest.mark.parametrize("currency", ["USD", "usd", " USD "])
+    def test_a_dollar_salary_is_compared(self, currency: str) -> None:
         assert _kept(salary_min=60, salary_period=SalaryPeriod.HOURLY, salary_currency=currency)
         assert not _kept(salary_min=30, salary_period=SalaryPeriod.HOURLY, salary_currency=currency)
+
+    @pytest.mark.parametrize("currency", ["GBP", "CAD", "AUD", "EUR", None, "", "US$", 840, ["USD"]])
+    @pytest.mark.parametrize("amount", [30, 60_000, 50_000, 500_000])
+    def test_a_salary_that_is_not_in_dollars_is_never_compared_to_the_dollar_floor(
+        self, currency: object, amount: float,
+    ) -> None:
+        assert _kept(salary_min=amount, salary_period=SalaryPeriod.ANNUAL, salary_currency=currency)
+
+    def test_a_posting_without_a_currency_key_is_kept(self) -> None:
+        posting = _posting(salary_min=50)
+        del posting["salary_currency"]
+        assert apply_post_fetch_filters([posting], {"min_salary_usd": _FLOOR}) == [posting]
 
     def test_only_salary_min_is_compared_never_salary_max(self) -> None:
         """min 80k / max 200k annual against a 150k floor is dropped: the filter compares salary_min only."""
@@ -263,6 +275,30 @@ class TestFailOpenIsVisible:
         assert len(kept) == 1
         assert "skipped for 1 of 1 postings" in caplog.text
         assert f"['{label}']" in caplog.text
+
+    def test_non_dollar_skips_are_counted_by_kind_in_their_own_line(
+        self, caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        source_id = uuid.uuid4()
+        postings = [
+            _posting(salary_min=50_000, salary_currency="GBP"),
+            _posting(salary_min=60_000, salary_currency="GBP"),
+            _posting(salary_min=70_000, salary_currency=None),
+            _posting(salary_min=80_000, salary_currency="<script>"),
+            _posting(salary_min=10, salary_currency="CAD", salary_period=None),
+            _posting(salary_min=None, salary_currency="AUD"),
+            _posting(salary_min=10, salary_currency="USD"),
+        ]
+        with caplog.at_level(logging.INFO, logger=self._LOGGER):
+            kept = apply_post_fetch_filters(postings, {"min_salary_usd": _FLOOR}, source_id=source_id)
+
+        assert len(kept) == 6
+        lines = [r.getMessage() for r in caplog.records if r.name == self._LOGGER]
+        assert lines == [
+            f"salary floor skipped for 5 of 7 postings (not a USD salary) source={source_id} "
+            "currencies=['missing', 'other', 'unrecognised']",
+        ]
+        assert "script" not in lines[0]
 
     def test_silent_when_no_floor_is_configured(self, caplog: pytest.LogCaptureFixture) -> None:
         with caplog.at_level(logging.INFO, logger=self._LOGGER):

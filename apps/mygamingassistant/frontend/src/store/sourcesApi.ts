@@ -3,16 +3,20 @@
  *
  * Tags:
  *   Source      — individual source by id
- *   SourceList  — list queries (invalidated by create/delete)
+ *   SourceList  — list queries (invalidated by create/delete, and when a
+ *                 sync job is read finished: its source's last sync changed)
  */
 import { baseApi } from "@platform/ui";
+import { isNotFound } from "@/lib/isNotFound";
+import { isActiveSyncJob } from "@/lib/sourceSyncJobStatus";
 import type {
   ReclassifySourceResult,
   Source,
   SourceCreate,
   SourceUpdate,
-  SyncJobResponse,
 } from "@/types/source";
+import type { SourceSyncJob } from "@/types/sourceSyncJob";
+import type { SyncJobRef } from "@/types/syncJobRef";
 
 // "PendingLineups" is owned by lineupsApi; we declare it here too so the bulk
 // reclassify mutation can invalidate the review queue across slices.
@@ -49,10 +53,46 @@ const sourcesApi = sourcesBaseApi.injectEndpoints({
       ],
     }),
 
-    syncSource: build.mutation<SyncJobResponse, string>({
+    // 202 queues a job; 200 returns the one already queued/running. Either
+    // way the job is put in the getSyncJob cache so its chip shows at once, and
+    // the list is refreshed: it now carries the job as latest_sync_job, so the
+    // row keeps following it after the page is left and opened again.
+    syncSource: build.mutation<SourceSyncJob, string>({
       query: (id) => ({ url: `/sources/${id}/sync`, method: "POST" }),
-      // Don't invalidate SourceList here — sync is async so the list won't
-      // have new data immediately. User refreshes to see updated last_synced_at.
+      invalidatesTags: ["SourceList"],
+      async onQueryStarted(sourceId, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            sourcesApi.util.upsertQueryData(
+              "getSyncJob",
+              { sourceId, jobId: data.id },
+              data,
+            ),
+          );
+        } catch {
+          // The caller's unwrap() reports the failure.
+        }
+      },
+    }),
+
+    getSyncJob: build.query<SourceSyncJob, SyncJobRef>({
+      query: ({ sourceId, jobId }) => ({
+        url: `/sources/${sourceId}/sync-jobs/${jobId}`,
+        method: "GET",
+      }),
+      async onQueryStarted(_ref, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (!isActiveSyncJob(data.status)) {
+            dispatch(sourcesApi.util.invalidateTags(["SourceList"]));
+          }
+        } catch (err: unknown) {
+          // A job that is gone (its source deleted elsewhere): re-read the list.
+          // Other failures are shown by the row and retried by its poll.
+          if (isNotFound(err)) dispatch(sourcesApi.util.invalidateTags(["SourceList"]));
+        }
+      },
     }),
 
     updateSource: build.mutation<Source, { id: string; body: SourceUpdate }>({
@@ -82,6 +122,10 @@ export const {
   useCreateSourceMutation,
   useDeleteSourceMutation,
   useSyncSourceMutation,
+  useGetSyncJobQuery,
   useUpdateSourceMutation,
   useReclassifySourceMutation,
 } = sourcesApi;
+
+/** Reads a sync job from the cache without fetching or subscribing. */
+export const useGetSyncJobQueryState = sourcesApi.endpoints.getSyncJob.useQueryState;

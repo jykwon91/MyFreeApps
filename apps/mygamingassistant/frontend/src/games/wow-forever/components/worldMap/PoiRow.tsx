@@ -5,7 +5,10 @@ import { ChevronDown, MapPin, Route, X } from "lucide-react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import { poiProvenance } from "@mygamingassistant/api-client/wow/lib/provenance/poiProvenance";
 import WaypointButtons from "@/games/wow-forever/components/worldMap/WaypointButtons";
-import { FACTION, POI_KIND, type PlayerFaction, type WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
+import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
+import { poiSideBadge } from "@mygamingassistant/api-client/wow/lib/worldMap/poiSideBadge";
+import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { areaLabel, distanceLabel, poiWaypoint } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import { formatCoord } from "@mygamingassistant/api-client/wow/worldMap/geometry";
 import type { RankedPoi } from "@mygamingassistant/api-client/wow/worldMap/nearest";
@@ -34,6 +37,7 @@ export default function PoiRow(props: PoiRowProps) {
   const { ranked, data, faction, heading, selected, onToggle, onDirections, children, footer } = props;
   const { poi, zone } = ranked;
   const panelId = `wm-row-map-${poi.id}`;
+  const { side, isOtherFaction } = poiSideBadge(poi, faction);
 
   function rowClick(e: MouseEvent<HTMLElement>) {
     if (e.target instanceof Element && e.target.closest(OWN_CONTROLS)) return;
@@ -78,7 +82,7 @@ export default function PoiRow(props: PoiRowProps) {
             className="-m-1 inline-flex shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground min-h-[44px] sm:min-h-[32px] hover:bg-muted/40 hover:text-foreground"
           >
             <X className="h-4 w-4" aria-hidden />
-            Clear
+            {WORLD_MAP_COPY.clear}
           </button>
         )}
       </div>
@@ -91,13 +95,8 @@ export default function PoiRow(props: PoiRowProps) {
       {children}
       <div className="flex flex-wrap gap-2">
         <ProvenanceBadge {...poiProvenance(poi)} />
-        {poi.faction === FACTION.neutral && poi.kind === POI_KIND.service && (
-          <Badge color="purple" label="Neutral town — both factions" />
-        )}
-        {poi.faction === FACTION.neutral && poi.kind === POI_KIND.questGiver && (
-          <Badge color="purple" label="Both factions" />
-        )}
-        {poi.faction !== FACTION.neutral && poi.faction !== faction && <Badge color="red" label="Other faction" />}
+        {side && <Badge color="purple" label={side} />}
+        {isOtherFaction && <Badge color="red" label={WORLD_MAP_COPY.otherFaction} />}
       </div>
       <div className="flex flex-wrap gap-2">
         <button
@@ -111,17 +110,17 @@ export default function PoiRow(props: PoiRowProps) {
             !selected && "hover:bg-muted/40",
           )}
         >
-          Show on map
+          {WORLD_MAP_COPY.showOnMap}
           <ChevronDown className={clsx("h-4 w-4 transition-transform", selected && "rotate-180")} aria-hidden />
         </button>
         <button
           type="button"
           onClick={() => onDirections(poi.id)}
-          aria-label={`Directions to ${poi.name}`}
+          aria-label={DIRECTIONS_COPY.directionsTo(poi.name)}
           className="inline-flex items-center gap-1.5 rounded-md border px-3 text-sm min-h-[44px] sm:min-h-[32px] hover:bg-muted/40"
         >
           <Route className="h-4 w-4" aria-hidden />
-          Directions
+          {DIRECTIONS_COPY.button}
         </button>
       </div>
       {selected && (

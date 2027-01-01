@@ -1,4 +1,6 @@
-const CARDS = [0, 1, 2, 3];
+import { PLACES_SKELETON_CARDS } from "@mygamingassistant/api-client/wow/data/builds/buildsConfig";
+
+const CARDS = Array.from({ length: PLACES_SKELETON_CARDS }, (_, i) => i);
 
 /** "Where to go" while the item pages load. */
 export default function PlacesSkeleton() {

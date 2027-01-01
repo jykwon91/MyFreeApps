@@ -29,11 +29,10 @@ import os
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from platform_shared.core.upload_size_message import exceeds_limit_message
+
 from app.core.config import settings
-from app.core.upload_size_messages import (
-    document_too_large_message,
-    exceeds_limit_message,
-)
+from app.core.upload_size_messages import document_too_large_message
 from app.services.storage.image_processor import (
     ImageRejected,
     ProcessedImage,

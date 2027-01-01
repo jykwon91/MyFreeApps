@@ -6,8 +6,6 @@
  * quantities, and a stretch that names several recipes ("Roast Raptor, Hot
  * Wolf Ribs or Mithril Head Trout") becomes one stop at any of their vendors.
  */
-import { FOOD_SOURCES } from "../../data/food/recipeSourceData";
-import { FOODS } from "../../data/food/foodData";
 import { COOKING_ROUTE } from "../../data/professions/cooking";
 import { PROFESSION, type CraftStep, type MatRef } from "../../data/professions/professionTypes";
 import { mergeTrainerVisits } from "./mergeTrainerVisits";
@@ -25,6 +23,7 @@ import type { PlanStop } from "../../types/goalPlanner/planStop";
 import type { ProfessionPlan } from "../../types/goalPlanner/professionPlan";
 import type { StopOption } from "../../types/goalPlanner/stopOption";
 import type { TaughtRecipe } from "../../types/goalPlanner/taughtRecipe";
+import type { GoalFoodData } from "../../types/goalPlanner/goalFoodData";
 import type { PlayerFaction } from "../../types/worldMap";
 
 export interface CookingPlanInput {
@@ -36,6 +35,7 @@ export interface CookingPlanInput {
   faction: PlayerFaction;
   /** Trainer recipes you asked for, learned on Cooking's trainer visits. */
   extraTaught: readonly TaughtRecipe[];
+  food: GoalFoodData;
 }
 
 interface CookingStretch {
@@ -87,35 +87,35 @@ interface CookingRecipe {
 }
 
 /** A stretch's recipes with their Recipe item; a food the data has no Recipe item for is left out. */
-function stretchRecipes(step: CraftStep): CookingRecipe[] {
+function stretchRecipes(step: CraftStep, foods: GoalFoodData["foods"]): CookingRecipe[] {
   return (step.recipes ?? []).flatMap((ref) => {
-    const learn = FOODS.find((f) => f.id === ref.id)?.learn;
+    const learn = foods.find((f) => f.id === ref.id)?.learn;
     if (!learn?.recipeItem) return [];
     return [{ ref, itemId: learn.recipeItem, skill: learn.skill ?? 1 }];
   });
 }
 
 /** One stop for a stretch's recipes: one recipe's own stop, or any one of several from all their places. */
-function recipeStop(step: CraftStep, faction: PlayerFaction): PlanStop | PlanNote | null {
-  const recipes = stretchRecipes(step);
+function recipeStop(step: CraftStep, faction: PlayerFaction, food: GoalFoodData): PlanStop | PlanNote | null {
+  const recipes = stretchRecipes(step, food.foods);
   if (!recipes.length) return null;
   const id = `cooking-recipe-${recipes[0].itemId}`;
   if (recipes.length === 1) {
     const only = recipes[0];
-    const sources = FOOD_SOURCES.recipe(only.ref.id);
+    const sources = food.sources.recipe(only.ref.id);
     return recipeItemStop({ id, title: `Get ${only.ref.name}`, profession: PROFESSION.cooking, skill: only.skill, itemId: only.itemId, sources, faction });
   }
   const options = new Map<string, StopOption>();
   const found: string[] = [];
   for (const recipe of recipes) {
-    const places = recipeItemPlaces(FOOD_SOURCES.recipe(recipe.ref.id), faction);
+    const places = recipeItemPlaces(food.sources.recipe(recipe.ref.id), faction);
     if (!places) continue;
     found.push(recipe.ref.name);
     for (const option of places.options) if (!options.has(option.key)) options.set(option.key, option);
   }
   const names = recipes.map((r) => r.ref.name).join(", ");
   if (!options.size) {
-    const reason = noPlaceReason(FOOD_SOURCES.recipe(recipes[0].ref.id));
+    const reason = noPlaceReason(food.sources.recipe(recipes[0].ref.id));
     return { kind: PLAN_NOTE_KIND.noSource, text: `${names}: ${reason}.` };
   }
   const skill = Math.min(...recipes.map((r) => r.skill));
@@ -143,7 +143,7 @@ export function cookingProfessionPlan(input: CookingPlanInput): ProfessionPlan {
   const recipeStops: PlanStop[] = [];
   const notes: PlanNote[] = [];
   for (const { step } of list) {
-    const result = recipeStop(step, input.faction);
+    const result = recipeStop(step, input.faction, input.food);
     if (!result) continue;
     if ("id" in result) recipeStops.push(result);
     else notes.push(result);
@@ -152,7 +152,7 @@ export function cookingProfessionPlan(input: CookingPlanInput): ProfessionPlan {
     profession,
     label: input.label,
     faction: input.faction,
-    rankStops: rankStops({ profession, current: input.current, target: input.target }, input.faction, input.label),
+    rankStops: rankStops({ profession, current: input.current, target: input.target }, input.faction, input.label, input.food.sources),
     taught: input.extraTaught,
     startPhase: phaseForSkill(profession, from),
   });

@@ -16,12 +16,12 @@ Keys are cached by id for a day; an unknown id is fetched.
 from __future__ import annotations
 
 import hashlib
-import hmac
 import json
 import time
 
 import jwt
 from jwt.algorithms import ECAlgorithm
+from platform_shared.core.constant_time import constant_time_equals
 
 from app.core.plaid_constants import (
     PLAID_VERIFICATION_KEY_CACHE_SECONDS,
@@ -88,7 +88,7 @@ async def verify(body: bytes, verification_header: str | None) -> None:
     if not isinstance(issued_at, int | float) or time.time() - issued_at > PLAID_WEBHOOK_MAX_AGE_SECONDS:
         raise PlaidWebhookVerificationError("webhook is too old")
     claimed_hash = claims.get("request_body_sha256")
-    if not isinstance(claimed_hash, str) or not hmac.compare_digest(
+    if not isinstance(claimed_hash, str) or not constant_time_equals(
         claimed_hash, hashlib.sha256(body).hexdigest(),
     ):
         raise PlaidWebhookVerificationError("body does not match its signature")

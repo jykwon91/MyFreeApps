@@ -39,6 +39,7 @@ from platform_shared.core.url_safety import UnsafeURLError
 from platform_shared.extraction import AnthropicFailureKind, ExtractionError
 from platform_shared.testing.streamed_response import streamed_response
 
+from app.core.ai_quota_constants import AiCallKind
 from tests.ai_gate_helpers import allowed
 from app.core.ai_failure_messages import AI_UNAVAILABLE_MESSAGE, AI_UNREADABLE_REPLY_MESSAGE
 from app.services.extraction.jd_url_extractor import (
@@ -56,6 +57,7 @@ from app.services.extraction.jd_url_parser import (
     strip_visible_text as _strip_visible_text,
 )
 from bs4 import BeautifulSoup
+from tests.ai_budget_fixtures import charge_for
 
 
 # ---------------------------------------------------------------------------
@@ -1031,4 +1033,5 @@ class TestSsrfGuard:
                 url="http://127.0.0.1/",
                 jd_text=None,
                 before_url_claude=allowed,
+                budget=charge_for(uuid.uuid4(), AiCallKind.ANALYZE),
             )

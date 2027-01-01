@@ -1,3 +1,4 @@
+import { extractErrorMessage } from "@platform/ui";
 import { useParams } from "react-router-dom";
 import { useGetRaidPageQuery } from "@mygamingassistant/api-client/wow/api/wowRaidsApi";
 import RaidLoadError from "@/games/wow-forever/components/raid/RaidLoadError";
@@ -6,7 +7,7 @@ import RaidPageContent from "@/games/wow-forever/components/raid/RaidPageContent
 import RaidPageSkeleton from "@/games/wow-forever/components/raid/RaidPageSkeleton";
 import { RAID_CLOCK_TICK_MS, RAID_POLLING, RAID_PROBLEM } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { useNow } from "@mygamingassistant/api-client/wow/hooks/useNow";
-import { raidPageProblem } from "@/games/wow-forever/lib/raidPageError";
+import { raidPageProblem } from "@mygamingassistant/api-client/wow/lib/raidPageError";
 
 /**
  * A posted raid's public page — `/wow-forever/raids/:webId`, linked from [Web view] on its Discord post.
@@ -18,7 +19,7 @@ export default function WowRaidPage() {
   const { webId = "" } = useParams();
   const query = useGetRaidPageQuery(webId, RAID_POLLING);
   const now = useNow(RAID_CLOCK_TICK_MS);
-  const problem = raidPageProblem(query.error);
+  const problem = raidPageProblem(query.error, extractErrorMessage);
   const refresh = () => {
     void query.refetch();
   };

@@ -1,6 +1,8 @@
 import { LEASE_NOTES_MAX_LENGTH } from "@mybookkeeper/api-client/constants/leaseLabels";
 import type { LeaseImportProblems } from "@mybookkeeper/api-client/types/lease/lease-import-problems";
 
+import { LEASE_HOUSE_MESSAGES } from "./leaseHouse";
+
 export const LEASE_IMPORT_MESSAGES = {
   importLease: "Import a signed lease",
   title: "Import a signed lease",
@@ -29,6 +31,7 @@ export const LEASE_IMPORT_MESSAGES = {
   submit: "Import lease",
   submitting: "Importing…",
   needTenant: "Choose who signed it.",
+  needStart: "Choose the date the lease starts.",
   needFiles: "Add at least one file.",
   endsBeforeStarts: "The end date can't be before the start date.",
   notesTooLong: `Notes can be at most ${LEASE_NOTES_MAX_LENGTH} characters.`,
@@ -44,6 +47,8 @@ export const LEASE_IMPORT_MESSAGES = {
 /** What to say beside a field when the form can't be sent yet. */
 export const LEASE_IMPORT_PROBLEM_MESSAGES: { [Key in keyof LeaseImportProblems]-?: string } = {
   applicantId: LEASE_IMPORT_MESSAGES.needTenant,
+  propertyId: LEASE_HOUSE_MESSAGES.required,
+  startsOn: LEASE_IMPORT_MESSAGES.needStart,
   endsOn: LEASE_IMPORT_MESSAGES.endsBeforeStarts,
   notes: LEASE_IMPORT_MESSAGES.notesTooLong,
   files: LEASE_IMPORT_MESSAGES.needFiles,

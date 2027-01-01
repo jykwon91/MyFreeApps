@@ -63,7 +63,7 @@ def _pair(rate_type: str = RATE_TYPE_FIXED, classification: str = "investment"):
         maturity_date=_dt.date(2055, 3, 17),
     )
     prop = SimpleNamespace(
-        name="6734 Peerless",
+        name="102 Example",
         classification=SimpleNamespace(value=classification),
     )
     return mortgage, prop

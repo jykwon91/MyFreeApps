@@ -7,6 +7,9 @@ export const LEASE_ATTACHMENT_LOCKED_CODE = "LEASE_ATTACHMENT_LOCKED";
 /** Mirrors ``LEASE_VALUE_LOCKED_CODE`` in ``app/core/lease_render_constants.py``. */
 export const LEASE_VALUE_LOCKED_CODE = "LEASE_VALUE_LOCKED";
 
+/** Mirrors ``UNREADABLE_LEASE_DATE_CODE`` in ``app/core/lease_render_constants.py``. */
+export const UNREADABLE_LEASE_DATE_CODE = "UNREADABLE_LEASE_DATE";
+
 /** What to tell the person when the server refuses to make a sent, emailed or signed lease's documents again. */
 export const LEASE_DOCUMENTS_LOCKED_MESSAGE =
   "This lease has been sent or signed, so its documents can no longer be regenerated. You can still add new documents.";

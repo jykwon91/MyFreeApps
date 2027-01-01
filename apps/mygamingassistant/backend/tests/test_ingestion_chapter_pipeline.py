@@ -259,6 +259,43 @@ class TestPostProcessorOrderAndArguments:
         assert unsure["technique"].call_args.kwargs["game_slug"] is None
         assert unsure["clip"].call_args.kwargs["utility_hint"] is None
 
+    @pytest.mark.asyncio
+    async def test_confident_verdict_passes_both_slug_hints(
+        self, db: AsyncSession, source: Source, tmp_path: Path
+    ):
+        mocks = _generator_mocks()
+        with _ingest_env(tmp_path, verdict=_lineup_verdict(), generators=mocks):
+            await _sync(db, source)
+        assert mocks["clip"].call_args.kwargs["utility_hint"] == "pipe-smoke"
+        assert mocks["technique"].call_args.kwargs["game_slug"] == "pipe-game"
+
+    @pytest.mark.asyncio
+    async def test_confidence_at_the_gate_is_not_confident_enough_for_either_hint(
+        self, db: AsyncSession, source: Source, tmp_path: Path
+    ):
+        # The gate is strictly greater than 0.6: a verdict at exactly 0.6 passes none.
+        mocks = _generator_mocks()
+        with _ingest_env(
+            tmp_path, verdict=_lineup_verdict(confidence=0.6), generators=mocks
+        ):
+            await _sync(db, source)
+        assert mocks["clip"].call_args.kwargs["utility_hint"] is None
+        assert mocks["technique"].call_args.kwargs["game_slug"] is None
+
+    @pytest.mark.asyncio
+    async def test_verdict_without_ids_passes_no_hints(
+        self, db: AsyncSession, source: Source, tmp_path: Path
+    ):
+        mocks = _generator_mocks()
+        with _ingest_env(
+            tmp_path,
+            verdict=_lineup_verdict(suggested_game_id=None, suggested_utility_type_id=None),
+            generators=mocks,
+        ):
+            await _sync(db, source)
+        assert mocks["clip"].call_args.kwargs["utility_hint"] is None
+        assert mocks["technique"].call_args.kwargs["game_slug"] is None
+
 
 class TestGeneratorFailureIsolation:
     @pytest.mark.asyncio
@@ -325,6 +362,31 @@ class TestPersistedOutput:
         assert lineup.aim_screenshot_url == "pending/vid_pipe_001/0-aim.png"
         assert lineup.attribution_author == "TestCreator"
         assert lineup.classification_confidence == pytest.approx(0.85)
+
+    @pytest.mark.asyncio
+    async def test_stores_the_classifier_codes_on_the_lineup(
+        self, db: AsyncSession, source: Source, tmp_path: Path
+    ):
+        codes = ["game_hint_override", "unresolved_slug:target_zone:a-short:game=cs2"]
+        with _ingest_env(
+            tmp_path,
+            verdict=_lineup_verdict(error_codes=list(codes)),
+            generators=_generator_mocks(),
+        ):
+            await _sync(db, source)
+
+        assert (await _only_lineup(db)).classification_error_codes == codes
+
+    @pytest.mark.asyncio
+    async def test_a_clean_verdict_stores_no_codes(
+        self, db: AsyncSession, source: Source, tmp_path: Path
+    ):
+        with _ingest_env(
+            tmp_path, verdict=_lineup_verdict(), generators=_generator_mocks()
+        ):
+            await _sync(db, source)
+
+        assert (await _only_lineup(db)).classification_error_codes == []
 
     @pytest.mark.asyncio
     async def test_failed_classifier_skips_chapter_and_runs_no_generator(

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@platform/ui";
 import GuildLeaderboardRow from "@/games/wow-forever/components/guild/GuildLeaderboardRow";
 import GuildPodiumCard from "@/games/wow-forever/components/guild/GuildPodiumCard";
+import { LEADERBOARD_COPY } from "@mygamingassistant/api-client/wow/data/guild/leaderboardConfig";
 import { PODIUM_SLOTS } from "@mygamingassistant/api-client/wow/data/guild/guildStyles";
 import { barPercent } from "@mygamingassistant/api-client/wow/lib/guild/leaderboardBar";
 import { topEntries } from "@mygamingassistant/api-client/wow/lib/guild/guildLeaderboards";
@@ -63,10 +64,10 @@ export default function GuildLeaderboardList({ ranked, label, empty, me, viewerN
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             <span aria-hidden>…</span>
-            <span>Your rank</span>
+            <span>{LEADERBOARD_COPY.list.yourRank}</span>
             <span aria-hidden className="h-px flex-1 bg-border" />
           </div>
-          <ol aria-label="Your character">
+          <ol aria-label={LEADERBOARD_COPY.list.yourCharacter}>
             <GuildLeaderboardRow entry={pinned} mine barPercent={bar(pinned)} />
           </ol>
         </div>
@@ -80,7 +81,7 @@ export default function GuildLeaderboardList({ ranked, label, empty, me, viewerN
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? "Show top 10" : `Show all ${ranked.length}`}
+          {expanded ? LEADERBOARD_COPY.list.showTop : LEADERBOARD_COPY.list.showAll(ranked.length)}
         </Button>
       ) : null}
     </>

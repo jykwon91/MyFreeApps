@@ -3,6 +3,9 @@ export const RECIPES_MESSAGES = {
   noRating: "No rating",
 } as const;
 
+/** The header of one recipe's screen, and of its "can't find that" state. */
+export const RECIPE_SCREEN_TITLE = "Recipe";
+
 /** How many stars a rating is out of. */
 export const MAX_STARS = 5;
 

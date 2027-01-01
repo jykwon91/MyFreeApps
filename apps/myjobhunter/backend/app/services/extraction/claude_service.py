@@ -1,10 +1,10 @@
 """Claude API client for MJH extraction tasks.
 
 Two entry points:
-- ``call_claude(system_prompt, user_content, context_type, user_id, context_id)``
+- ``call_claude(system_prompt, user_content, context_type, user_id, budget, context_id)``
   — generic Claude call. Used by jd_parsing_service.parse_jd, future cover-letter
   generator, etc.
-- ``extract_resume(text, user_id, job_id)`` — thin wrapper around ``call_claude``
+- ``extract_resume(text, user_id, job_id, budget)`` — thin wrapper around ``call_claude``
   for the resume parser worker; pins the resume system prompt and applies the
   resume-specific defaults dict-shape on the response.
 
@@ -14,6 +14,11 @@ and extraction_logs recording. Every caller passes a ``ClaudeRetryPolicy``
 (``app.core.claude_retry_constants``): short when a user is waiting on the
 request, long in a background worker. The SDK's own retries are off so they
 don't stack on the backoff's.
+
+Every call also takes a required ``budget``: the request's ``AiQuotaCharge`` or a background
+job's ``BackgroundAllowance`` (``app.services.ai_usage.ai_budget``). It is checked before anything
+is sent (``ai_budget_check.check_budget``), so a path that skipped its guard cannot call Claude:
+leaving it out raises ``TypeError``, and a wrong one is refused at run time.
 """
 from __future__ import annotations
 
@@ -30,12 +35,15 @@ from platform_shared.core.model_output_log import describe_model_output
 from platform_shared.core.storable_exception_text import storable_exception_text
 from platform_shared.extraction import create_with_backoff, extraction_error_from_anthropic
 
+from app.core.claude_cost import claude_cost_usd
 from app.core.claude_retry_constants import CLAUDE_SDK_MAX_RETRIES, WORKER_CLAUDE_RETRY
 from app.core.claude_retry_policy import ClaudeRetryPolicy
 from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.repositories.system import extraction_log_repository
-from app.services.ai_usage import claude_call_tracker
+from app.services.ai_usage import ai_quota_service, claude_call_tracker, real_spend_ledger
+from app.services.ai_usage.ai_budget import AiBudget
+from app.services.ai_usage.ai_budget_check import check_budget
 from app.services.extraction.prompts.resume_prompt import RESUME_EXTRACTION_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -77,6 +85,7 @@ async def call_claude(
     context_type: str,
     user_id: uuid.UUID,
     retry_policy: ClaudeRetryPolicy,
+    budget: AiBudget,
     context_id: uuid.UUID | None = None,
 ) -> dict:
     """Call Claude with a system prompt and return the parsed JSON response.
@@ -89,6 +98,7 @@ async def call_claude(
         user_id: Scopes the extraction_log row.
         retry_policy: How long a 429 may be retried before it raises —
             ``REQUEST_PATH_CLAUDE_RETRY`` or ``WORKER_CLAUDE_RETRY``.
+        budget: The charge or allowance that pays for this call (see the module docstring).
         context_id: Polymorphic FK for the extraction_logs row; pass the
             application/job ID when available, else None.
 
@@ -96,6 +106,7 @@ async def call_claude(
         Parsed dict from Claude's JSON response.
 
     Raises:
+        AiBudgetRefused: ``budget`` does not cover this call; nothing was sent.
         platform_shared.extraction.ExtractionError: any Anthropic API failure
             (after the rate-limit backoff), classified by ``kind`` so callers
             decide retry-vs-final without importing the SDK.
@@ -107,6 +118,7 @@ async def call_claude(
         context_type=context_type,
         user_id=user_id,
         retry_policy=retry_policy,
+        budget=budget,
         context_id=context_id,
     )
     return result["parsed"]
@@ -119,18 +131,19 @@ async def call_claude_with_meta(
     context_type: str,
     user_id: uuid.UUID,
     retry_policy: ClaudeRetryPolicy,
+    budget: AiBudget,
     context_id: uuid.UUID | None = None,
-    temperature: float | None = None,
 ) -> dict:
     """Same as ``call_claude`` but returns parsed + token + cost meta.
 
-    ``temperature`` is sent only when given; ``None`` (the default) leaves the
-    provider default in place, which is what every non-scoring caller relies
-    on. Scoring passes ``SCORING_TEMPERATURE`` so verdicts repeat run to run.
+    No sampling setting is sent: the SDK (2.x) speaks API version ``2026-10-21``, which removed
+    ``temperature``, ``top_p`` and ``top_k`` (``AsyncMessages.create`` has no such parameters, and
+    the API rejects them in ``extra_body`` too). Replies sample at the model's defaults.
 
     Returns a dict with keys:
         - ``parsed``: dict — the parsed JSON response.
-        - ``input_tokens``: int — usage.input_tokens (0 if unavailable).
+        - ``input_tokens``: int — usage.input_tokens (0 if unavailable); excludes cache tokens,
+          which ``cost_usd`` includes, so summed tokens-in and cost differ by design.
         - ``output_tokens``: int — usage.output_tokens (0 if unavailable).
         - ``cost_usd``: Decimal — computed via the same pricing used by
           ``_record_log``.
@@ -138,8 +151,9 @@ async def call_claude_with_meta(
     Used by the resume-refinement service to track per-session token /
     cost totals on the session row.
     """
+    check_budget(budget, user_id=user_id, context_type=context_type)
+    await ai_quota_service.refuse_past_real_ceiling(budget)
     truncated = user_content[:_MAX_TEXT_CHARS]
-    sampling = {} if temperature is None else {"temperature": temperature}
     claude_call_tracker.note_claude_call(context_type)
     started_at = time.monotonic()
     message: anthropic.types.Message | None = None
@@ -161,7 +175,6 @@ async def call_claude_with_meta(
                     "role": "user",
                     "content": truncated,
                 }],
-                **sampling,
             )
         except anthropic.APIError as exc:
             raise extraction_error_from_anthropic(
@@ -185,22 +198,33 @@ async def call_claude_with_meta(
             logger.exception(
                 "extraction_logs write failed while recording a %s failure", context_type,
             )
+        try:
+            await _record_real_spend(message)
+        except Exception:
+            logger.exception(
+                "real-spend counter write failed while recording a %s failure", context_type,
+            )
         raise
 
     # Success: the usage-log write is load-bearing for budget enforcement,
-    # so its failure propagates (see ``_record_log``).
-    await _record_log(
-        user_id=user_id,
-        context_id=context_id,
-        context_type=context_type,
-        message=message,
-        duration_ms=int((time.monotonic() - started_at) * 1000),
-        status="success",
-        error_message=None,
-    )
+    # so its failure propagates (see ``_record_log``). The reply is billed
+    # whether or not its log row saves (the user may have been deleted while
+    # Claude worked), so real spend is counted either way.
+    try:
+        await _record_log(
+            user_id=user_id,
+            context_id=context_id,
+            context_type=context_type,
+            message=message,
+            duration_ms=int((time.monotonic() - started_at) * 1000),
+            status="success",
+            error_message=None,
+        )
+    finally:
+        await _record_real_spend(message)
     input_tokens = message.usage.input_tokens if message and message.usage else 0
     output_tokens = message.usage.output_tokens if message and message.usage else 0
-    cost_usd = Decimal(input_tokens * 3 + output_tokens * 15) / Decimal(1_000_000)
+    cost_usd = claude_cost_usd(message.usage) if message and message.usage else Decimal(0)
     return {
         "parsed": parsed,
         "input_tokens": input_tokens,
@@ -213,6 +237,8 @@ async def extract_resume(
     text: str,
     user_id: uuid.UUID,
     job_id: uuid.UUID,
+    *,
+    budget: AiBudget,
 ) -> dict:
     """Call Claude to extract structured resume data from ``text``.
 
@@ -226,6 +252,7 @@ async def extract_resume(
         context_type="resume_parse",
         user_id=user_id,
         retry_policy=WORKER_CLAUDE_RETRY,
+        budget=budget,
         context_id=job_id,
     )
     return {
@@ -287,11 +314,9 @@ async def _record_log(
     output_tokens = message.usage.output_tokens if message else None
     model_name = message.model if message else _MODEL
 
-    # Cost estimate: claude-sonnet-4-6 pricing.
-    # Input: $3 / 1M tokens, Output: $15 / 1M tokens (as of 2026-05).
-    cost_usd: float | None = None
-    if input_tokens is not None and output_tokens is not None:
-        cost_usd = (input_tokens * 3 + output_tokens * 15) / 1_000_000
+    cache_read_tokens = (message.usage.cache_read_input_tokens or 0) if message else None
+    cache_write_tokens = (message.usage.cache_creation_input_tokens or 0) if message else None
+    cost_usd = float(claude_cost_usd(message.usage)) if message else None
 
     async with AsyncSessionLocal() as db:
         await extraction_log_repository.create(
@@ -302,9 +327,17 @@ async def _record_log(
             model=model_name,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
+            cache_read_tokens=cache_read_tokens,
+            cache_write_tokens=cache_write_tokens,
             cost_usd=cost_usd,
             duration_ms=duration_ms,
             status=status,
             error_message=error_message,
             created_at=datetime.now(timezone.utc),
         )
+
+
+async def _record_real_spend(message: anthropic.types.Message | None) -> None:
+    """Count a billed reply's cost against today's real spend (``real_spend_ledger``); fails loud."""
+    if message is not None:
+        await real_spend_ledger.record(claude_cost_usd(message.usage))

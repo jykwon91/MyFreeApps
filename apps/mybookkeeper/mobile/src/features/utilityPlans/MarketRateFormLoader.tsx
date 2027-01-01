@@ -4,7 +4,7 @@ import type { UtilityServiceType } from "@mybookkeeper/api-client/types/utility/
 import { EmptyState, goBackOr } from "@platform/mobile";
 import { MARKET_RATE_MESSAGES as MESSAGES } from "../../constants/marketRates";
 import MarketRateForm from "./MarketRateForm";
-import UtilityPlanDetailSkeleton from "./UtilityPlanDetailSkeleton";
+import MarketRateFormSkeleton from "./MarketRateFormSkeleton";
 
 function isServiceType(value: string): value is UtilityServiceType {
   return (UTILITY_SERVICE_TYPES as readonly string[]).includes(value);
@@ -21,6 +21,6 @@ export default function MarketRateFormLoader({ serviceType }: { serviceType: str
     // Keyed so a reload can't replace what's being typed.
     return <MarketRateForm key={serviceType} existing={currentData.find((benchmark) => benchmark.service_type === serviceType)} serviceType={serviceType} />;
   }
-  if (!error || isFetching) return <UtilityPlanDetailSkeleton />;
+  if (!error || isFetching) return <MarketRateFormSkeleton />;
   return <EmptyState action={{ label: MESSAGES.tryAgain, onPress: () => refetch() }} body={MESSAGES.tryAgainOffer} heading={MESSAGES.couldntLoad} />;
 }

@@ -1,3 +1,6 @@
+import { lookupAuctionItems } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionLookup";
+import { loadClientItems } from "@mygamingassistant/api-client/wow/lib/clientItemsLoader";
+import { loadItemCategories } from "@mygamingassistant/api-client/wow/lib/itemCategoriesLoader";
 import { loadWowIconFile } from "@mygamingassistant/api-client/wow/data/icons/loadWowIconFile";
 import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { readStored, writeStored } from "@mygamingassistant/api-client/wow/lib/platform/deviceStorage";
@@ -29,6 +32,17 @@ jest.mock("@mygamingassistant/api-client/wow/data/icons/loadWowIconFile", () => 
   loadWowIconFile: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/data/icons/loadWowIconFile").loadWowIconFile),
 }));
 
+jest.mock("@mygamingassistant/api-client/wow/lib/clientItemsLoader", () => ({
+  loadClientItems: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/lib/clientItemsLoader").loadClientItems),
+}));
+jest.mock("@mygamingassistant/api-client/wow/lib/itemCategoriesLoader", () => ({
+  loadItemCategories: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/lib/itemCategoriesLoader").loadItemCategories),
+}));
+
+jest.mock("@mygamingassistant/api-client/wow/lib/auctionHouse/auctionLookup", () => ({
+  lookupAuctionItems: jest.fn(jest.requireActual("@mygamingassistant/api-client/wow/lib/auctionHouse/auctionLookup").lookupAuctionItems),
+}));
+
 const PAGE = "/wow-forever/auction-house";
 const PRICES = "GET /wow/prices";
 const STATE = "GET /wow/prices/refresh";
@@ -36,6 +50,11 @@ const ok = (data: unknown): FakeRoute => () => ({ status: 200, data });
 const offline: FakeRoute = () => Promise.reject(new Error("offline"));
 const HIDDEN = { includeHiddenElements: true };
 const icons = jest.mocked(loadWowIconFile);
+const lookup = jest.mocked(lookupAuctionItems);
+const clientItems = jest.mocked(loadClientItems);
+const categories = jest.mocked(loadItemCategories);
+const realClientItems = jest.requireActual<{ loadClientItems: typeof loadClientItems }>("@mygamingassistant/api-client/wow/lib/clientItemsLoader").loadClientItems;
+const realCategories = jest.requireActual<{ loadItemCategories: typeof loadItemCategories }>("@mygamingassistant/api-client/wow/lib/itemCategoriesLoader").loadItemCategories;
 const realIcons = jest.requireActual<{ loadWowIconFile: typeof loadWowIconFile }>("@mygamingassistant/api-client/wow/data/icons/loadWowIconFile").loadWowIconFile;
 const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
 const dismiss = jest.spyOn(Keyboard, "dismiss");
@@ -75,6 +94,9 @@ beforeEach(() => {
   announce.mockClear();
   dismiss.mockClear();
   icons.mockImplementation(realIcons);
+  lookup.mockClear();
+  clientItems.mockReset().mockImplementation(realClientItems);
+  categories.mockReset().mockImplementation(realCategories);
 });
 afterEach(() => restore());
 
@@ -378,32 +400,366 @@ describe("the filters", () => {
 });
 
 describe("the parts of a link the phone doesn't have", () => {
-  const LINK = `${PAGE}?slot=head&cat=consumable&sub=1&type=Plate&lvl=10-20&usable=1&class=mage&bis=any&bisLvl=20&csort=market&cdir=asc&prof=tailoring&recipe=1`;
+  const LINK = `${PAGE}?csort=market&cdir=asc&prof=tailoring&recipe=1`;
 
-  it("never filter the list, show as chips or count on the button", async () => {
+  it("never sort, filter, show as chips or count on the button", async () => {
     await open(LINK);
     expect(names()).toHaveLength(ALL);
     expect(screen.getByText(count(ALL))).toBeTruthy();
     expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
     expect(screen.queryByTestId("active-filters")).toBeNull();
-    expect(screen.queryByText(/Slot|Category|Type|Level|Usable/)).toBeNull();
   });
 
   it("keep the list in the page's own order, not the column sort the link asked for", async () => {
     await open(`${PAGE}?csort=item&cdir=asc`);
     expect(names().slice(0, 2)).toEqual(["Mystery Herb", "Frayed Cloak"]);
   });
+});
 
-  it("are left out of the empty message when the search leaves nothing", async () => {
-    await open(`${PAGE}?slot=head&q=zzzz`);
-    expect(await screen.findByText('No items match "zzzz".')).toBeTruthy();
+/** Gear in the fixture: a one-hand sword (level 5), gloves (level 23) and a two-hand sword (level 52). */
+const CONSUMABLE_ID = 118;
+const GOGGLES_ID = 10_499;
+const WITH_GOGGLES = [...AUCTION_ROWS, [GOGGLES_ID, 400_000, 350_000, 8, 4, "Bright-Eye Goggles"]] as typeof AUCTION_ROWS;
+const WITH_POTION = [...AUCTION_ROWS, [CONSUMABLE_ID, 60, 50, 700, 40, "Minor Healing Potion"]] as typeof AUCTION_ROWS;
+
+async function openFilters(path: string, rows = AUCTION_ROWS) {
+  await open(path, rows);
+  await fireEvent.press(screen.getByRole("button", { name: /^Filters/ }));
+  return screen.findByRole("button", { name: "Done" });
+}
+
+describe("the category filter", () => {
+  it("is on the sheet, applies as picked, and keeps only what the game files the item under", async () => {
+    await openFilters(PAGE, WITH_POTION);
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Category: Consumable" }));
+    expect(screen).toHaveSearchParams({ cat: "consumable" });
+    expect(await screen.findByText(count(1, true))).toBeTruthy();
+    expect(names()).toEqual(["Minor Healing Potion"]);
   });
 
-  it("are dropped by Clear filters, along with the ones the phone has", async () => {
-    await open(`${PAGE}?slot=head&quality=epic&sort=low`);
+  it("holds a loading outline of chips while the categories load, then names the subclasses the game does", async () => {
+    let arrive: () => void = () => undefined;
+    categories.mockReturnValueOnce(new Promise((resolve) => (arrive = () => resolve(realCategories()))));
+    await openFilters(PAGE, WITH_POTION);
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Category: Consumable" }));
+    expect(await screen.findByTestId(AUCTION_TEST_IDS.categorySkeleton, HIDDEN)).toBeTruthy();
+    await act(async () => arrive());
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Kind of consumable: Potions" }));
+    expect(screen).toHaveSearchParams({ cat: "consumable", sub: "1" });
+    expect(screen.queryByTestId(AUCTION_TEST_IDS.categorySkeleton, HIDDEN)).toBeNull();
+  });
+
+  it("says it couldn't load the categories, in place, and tries again", async () => {
+    categories.mockRejectedValueOnce(new Error("no file"));
+    await launch(`${PAGE}?cat=consumable`, WITH_POTION);
+    expect(await screen.findByText("Couldn't load the item categories.")).toBeTruthy();
+    expect(screen.queryByText("Minor Healing Potion")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Filters (1)" }));
-    await fireEvent.press(await screen.findByRole("button", { name: "Clear" }));
+    expect(await screen.findAllByText("Couldn't load the item categories.")).toHaveLength(2);
+    await fireEvent.press(screen.getAllByRole("button", { name: AUCTION_MESSAGES.retry, busy: false })[0]);
+    expect(await screen.findByText(count(1, true))).toBeTruthy();
+    expect(names()).toEqual(["Minor Healing Potion"]);
+  });
+
+  it("drops the subclass when another category is picked, and reads a subclass the category lacks as all of it", async () => {
+    await openFilters(`${PAGE}?cat=consumable&sub=1`, WITH_POTION);
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Category: Trade Goods" }));
+    expect(screen).toHaveSearchParams({ cat: "trade-goods" });
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Category: Trade Goods" }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Category: Consumable" }));
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Kind of consumable: Potions" }));
+    expect(screen).toHaveSearchParams({ cat: "consumable", sub: "1" });
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Kind of consumable: All consumable" }));
+    expect(screen).toHaveSearchParams({ cat: "consumable" });
+  });
+
+  it("treats a subclass the category doesn't have as all of the category", async () => {
+    await openFilters(`${PAGE}?cat=consumable&sub=98`, WITH_POTION);
+    expect(await screen.findByRole("checkbox", { name: "Kind of consumable: All consumable", checked: true })).toBeTruthy();
+  });
+
+  it("points a Gear pick at the gear filters, which have no subclasses", async () => {
+    await openFilters(`${PAGE}?cat=gear`);
+    expect(await screen.findByText(/Narrow gear down by slot/)).toBeTruthy();
+    expect(screen.queryByTestId(AUCTION_TEST_IDS.categorySkeleton, HIDDEN)).toBeNull();
+  });
+});
+
+describe("the gear filters", () => {
+  it("fold shut with no item list asked for, and open to a loading outline, then the slot, type and level", async () => {
+    let arrive: () => void = () => undefined;
+    clientItems.mockReturnValueOnce(new Promise((resolve) => (arrive = () => resolve(realClientItems()))));
+    await openFilters(PAGE);
+    expect(clientItems).not.toHaveBeenCalled();
+    expect(categories).not.toHaveBeenCalled();
+    expect(screen.queryByTestId(AUCTION_TEST_IDS.gearSkeleton, HIDDEN)).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Slot: Hands" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Gear filters" }));
+    expect(await screen.findByTestId(AUCTION_TEST_IDS.gearSkeleton, HIDDEN)).toBeTruthy();
+    await act(async () => arrive());
+    expect(await screen.findByRole("checkbox", { name: "Slot: Hands" })).toBeTruthy();
+    expect(screen.queryByTestId(AUCTION_TEST_IDS.gearSkeleton, HIDDEN)).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "Armor or weapon type: Leather" })).toBeTruthy();
+    expect(screen.getByTestId(AUCTION_TEST_IDS.levelFields)).toBeTruthy();
+  });
+
+  it("keep only the slot, type and level asked for, each a chip that removes itself", async () => {
+    await openFilters(PAGE);
+    await fireEvent.press(screen.getByRole("button", { name: "Gear filters" }));
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Slot: Hands" }));
+    expect(screen).toHaveSearchParams({ slot: "hands" });
+    expect(await screen.findByText(count(1, true))).toBeTruthy();
+    expect(names()).toEqual(["Rare Edge"]);
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Slot: Hands" }));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Armor or weapon type: Sword" }));
+    expect(screen).toHaveSearchParams({ type: "Sword" });
+    expect(await screen.findByText(count(2, true))).toBeTruthy();
+    const from = screen.getByLabelText(/^From level/);
+    await fireEvent(from, "focus");
+    await fireEvent.changeText(from, "10");
+    await fireEvent(from, "blur");
+    expect(screen).toHaveSearchParams({ type: "Sword", lvl: "10-" });
+    expect(await screen.findByText(count(1, true))).toBeTruthy();
+    expect(names()).toEqual(["Epic Maul"]);
+    await fireEvent.press(screen.getByRole("button", { name: "Done" }));
+    expect(screen.getByRole("button", { name: "Filters (2)" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Remove filter: Level: at least 10" }));
+    expect(await screen.findByText(count(2, true))).toBeTruthy();
+  });
+
+  it("start the item list on their own from a link, holding the outline until it is in, never an unfiltered list", async () => {
+    let arrive: () => void = () => undefined;
+    clientItems.mockReturnValueOnce(new Promise((resolve) => (arrive = () => resolve(realClientItems()))));
+    await launch(`${PAGE}?slot=hands`);
+    expect(await screen.findAllByTestId(AUCTION_TEST_IDS.row, HIDDEN)).toHaveLength(AUCTION_SKELETON_ROWS);
+    expect(screen.queryByText("Mystery Herb")).toBeNull();
+    await act(async () => arrive());
+    expect(await screen.findByText(count(1, true))).toBeTruthy();
+    expect(names()).toEqual(["Rare Edge"]);
+  });
+
+  it("say it couldn't load the item list, with a retry in place that works, and keep the controls", async () => {
+    clientItems.mockRejectedValueOnce(new Error("no file"));
+    await launch(`${PAGE}?slot=hands`);
+    expect(await screen.findByText("Couldn't load the gear list.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Filters (1)" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: AUCTION_MESSAGES.retry, busy: false }));
+    expect(await screen.findByText(count(1, true))).toBeTruthy();
+  });
+
+  it("say it couldn't load the item list inside the open group too", async () => {
+    clientItems.mockRejectedValueOnce(new Error("no file"));
+    await openFilters(PAGE);
+    await fireEvent.press(screen.getByRole("button", { name: "Gear filters" }));
+    expect(await screen.findByText("Couldn't load the gear list.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: AUCTION_MESSAGES.retry, busy: false }));
+    expect(await screen.findByRole("checkbox", { name: "Slot: Hands" })).toBeTruthy();
+  });
+
+  it("start open when a link has a gear filter, with the chosen chip showing, and shut when it hasn't", async () => {
+    await openFilters(`${PAGE}?slot=hands`);
+    expect(await screen.findByRole("checkbox", { name: "Slot: Hands", checked: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Done" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Remove filter: Slot: Hands" }));
+    expect(await screen.findByText(count(ALL))).toBeTruthy();
+  });
+
+  it("show a failed item list inside the sheet as well as under it, for a link that starts them open", async () => {
+    clientItems.mockRejectedValueOnce(new Error("no file"));
+    await launch(`${PAGE}?slot=hands`);
+    expect(await screen.findByText("Couldn't load the gear list.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Filters (1)" }));
+    expect(await screen.findAllByText("Couldn't load the gear list.")).toHaveLength(2);
+  });
+
+  it("take a type off by pressing it again", async () => {
+    await openFilters(PAGE);
+    await fireEvent.press(screen.getByRole("button", { name: "Gear filters" }));
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Armor or weapon type: Sword" }));
+    expect(screen).toHaveSearchParams({ type: "Sword" });
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Armor or weapon type: Sword" }));
+    expect(screen).toHaveSearchParams({});
+  });
+
+  it("are dropped by Clear, with a level typed and not applied", async () => {
+    await openFilters(`${PAGE}?slot=hands&type=Leather&lvl=5-30&cat=gear&sort=low`);
+    await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
     expect(screen).toHaveSearchParams({ sort: "low" });
+  });
+});
+
+describe("gear for a class, and its top picks", () => {
+  it("shows a loading outline of chips under the rank chips while the picks load, then nothing", async () => {
+    let arrive: () => void = () => undefined;
+    clientItems.mockReturnValueOnce(new Promise((resolve) => (arrive = () => resolve(realClientItems()))));
+    await launch(`${PAGE}?bis=any&bisLvl=23&class=warrior`);
+    await fireEvent.press(await screen.findByRole("button", { name: /^Filters/ }));
+    expect(await screen.findByTestId(AUCTION_TEST_IDS.picksSkeleton, HIDDEN)).toBeTruthy();
+    await act(async () => arrive());
+    await waitFor(() => expect(screen.queryByTestId(AUCTION_TEST_IDS.picksSkeleton, HIDDEN)).toBeNull());
+  });
+
+  it("shows a loading outline too when a class pick starts the item list, and none when nothing was asked of it", async () => {
+    await openFilters(PAGE);
+    expect(screen.queryByTestId(AUCTION_TEST_IDS.picksSkeleton, HIDDEN)).toBeNull();
+    let arrive: () => void = () => undefined;
+    clientItems.mockReturnValueOnce(new Promise((resolve) => (arrive = () => resolve(realClientItems()))));
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Gear for: Mage" }));
+    expect(await screen.findByTestId(AUCTION_TEST_IDS.picksSkeleton, HIDDEN)).toBeTruthy();
+    await act(async () => arrive());
+    await waitFor(() => expect(screen.queryByTestId(AUCTION_TEST_IDS.picksSkeleton, HIDDEN)).toBeNull());
+  });
+
+  it("says in the sheet when the item list a class pick needs can't load, with a retry that works", async () => {
+    clientItems.mockRejectedValueOnce(new Error("no file"));
+    await openFilters(PAGE);
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Gear for: Mage" }));
+    expect(await screen.findAllByText("Couldn't load the gear list.")).toHaveLength(2);
+    await fireEvent.press(screen.getAllByRole("button", { name: AUCTION_MESSAGES.retry, busy: false })[1]);
+    expect(await screen.findByText(count(1, true))).toBeTruthy();
+    expect(screen.queryByText("Couldn't load the gear list.")).toBeNull();
+  });
+
+  it("keeps only what the class can equip when one is picked, and Any class puts it back", async () => {
+    await openFilters(`${PAGE}?cat=gear`);
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Gear for: Mage" }));
+    expect(screen).toHaveSearchParams({ cat: "gear", class: "mage" });
+    expect(await screen.findByRole("button", { name: "Remove filter: Usable by Mage" })).toBeTruthy();
+    expect(names()).toEqual(["Notched Blade"]);
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Gear for: Mage" }));
+    expect(screen).toHaveSearchParams({ cat: "gear" });
+  });
+
+  it("turns the top picks on from a level, picked for that level and class, and Off clears the level too", async () => {
+    await openFilters(PAGE);
+    const level = await screen.findByLabelText(/^Level/);
+    await fireEvent(level, "focus");
+    await fireEvent.changeText(level, "5");
+    expect(screen).toHaveSearchParams({});
+    await fireEvent(level, "blur");
+    expect(screen).toHaveSearchParams({ bis: "any", bisLvl: "5" });
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Top picks for level 5 Warlock: Off" }));
+    expect(screen).toHaveSearchParams({});
+  });
+
+  it("says the best in slot at the top level and the top picks below it", async () => {
+    await openFilters(PAGE);
+    expect(await screen.findByRole("checkbox", { name: "Best in slot (BiS) for Warlock: #1" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Best in slot (BiS) for Warlock: #1" }));
+    expect(screen).toHaveSearchParams({ bis: "1" });
+  });
+
+  it("marks the player's own class when a link asks for what they can use, and picking another replaces that", async () => {
+    await openFilters(`${PAGE}?usable=1`);
+    expect(await screen.findByRole("checkbox", { name: "Gear for: Warlock", checked: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Gear for: Mage" }));
+    expect(screen).toHaveSearchParams({ class: "mage" });
+  });
+
+  it("keeps the rank chosen when a level is typed, and takes the level off when the box is emptied", async () => {
+    await openFilters(`${PAGE}?bis=1`);
+    const level = await screen.findByLabelText(/^Level/);
+    await fireEvent(level, "focus");
+    await fireEvent.changeText(level, "5");
+    await fireEvent(level, "blur");
+    expect(screen).toHaveSearchParams({ bis: "1", bisLvl: "5" });
+    await fireEvent(level, "focus");
+    await fireEvent.changeText(level, "");
+    await fireEvent(level, "blur");
+    expect(screen).toHaveSearchParams({ bis: "1" });
+  });
+
+  it("turns the picks off by pressing the rank that is on", async () => {
+    await openFilters(`${PAGE}?bis=2&bisLvl=23`);
+    await fireEvent.press(await screen.findByRole("checkbox", { name: "Top picks for level 23 Warlock: #2" }));
+    expect(screen).toHaveSearchParams({});
+  });
+
+  it("drops a level typed and not applied, in either group, when Clear is pressed", async () => {
+    await openFilters(`${PAGE}?slot=hands`);
+    const from = await screen.findByLabelText(/^From level/);
+    await fireEvent(from, "focus");
+    await fireEvent.changeText(from, "3");
+    const picks = screen.getByLabelText(/^Level/);
+    await fireEvent(picks, "focus");
+    await fireEvent.changeText(picks, "7");
+    await fireEvent.press(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByLabelText(/^From level/).props.value).toBe("");
+    expect(screen.getByLabelText(/^Level/).props.value).toBe("");
+  });
+
+  it("refuses a level outside 1 to 60 and applies nothing", async () => {
+    await openFilters(PAGE);
+    const level = await screen.findByLabelText(/^Level/);
+    await fireEvent(level, "focus");
+    await fireEvent.changeText(level, "61");
+    await fireEvent(level, "blur");
+    expect(screen).toHaveSearchParams({});
+  });
+
+  it("tags each pick on the list with its rank, slot and what it needs, read out with the row, and shows only the picks", async () => {
+    await open(`${PAGE}?bis=any&bisLvl=23&class=warrior`, WITH_GOGGLES);
+    expect(await screen.findByText(count(2, true))).toBeTruthy();
+    expect(names().sort()).toEqual(["Bright-Eye Goggles", "Rare Edge"]);
+    const hands = within(screen.getByRole("button", { name: /^Rare Edge, / }));
+    expect(hands.getByText("#1 Hands")).toBeTruthy();
+    expect(hands.queryByText(/^Needs /)).toBeNull();
+    const goggles = within(screen.getByRole("button", { name: /^Bright-Eye Goggles, / }));
+    expect(goggles.getByText("#1 Head")).toBeTruthy();
+    expect(goggles.getByText("Needs Engineering 175")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Rare Edge, .*, #1 Hands$/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Bright-Eye Goggles, .*, #1 Head, Needs Engineering 175$/ })).toBeTruthy();
+  });
+
+  it("shows no tag on a list the picks aren't on for", async () => {
+    await open(`${PAGE}?class=warrior`, WITH_GOGGLES);
+    expect(screen.queryAllByTestId(AUCTION_TEST_IDS.bisBadge)).toHaveLength(0);
+  });
+
+  it("holds the outline while the picks are worked out, then shows them", async () => {
+    let arrive: () => void = () => undefined;
+    clientItems.mockReturnValueOnce(new Promise((resolve) => (arrive = () => resolve(realClientItems()))));
+    await launch(`${PAGE}?bis=any&bisLvl=23&class=warrior`);
+    expect(await screen.findAllByTestId(AUCTION_TEST_IDS.row, HIDDEN)).toHaveLength(AUCTION_SKELETON_ROWS);
+    expect(screen.queryByText("Mystery Herb")).toBeNull();
+    await act(async () => arrive());
+    expect(await screen.findByText(count(1, true))).toBeTruthy();
+    expect(names()).toEqual(["Rare Edge"]);
+  });
+
+  it("says it couldn't load the gear the picks come from, with a retry that works", async () => {
+    clientItems.mockRejectedValueOnce(new Error("no file"));
+    await launch(`${PAGE}?bis=any&bisLvl=23&class=warrior`);
+    expect(await screen.findByText("Couldn't load the gear list.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: AUCTION_MESSAGES.retry, busy: false }));
+    expect(await screen.findByText(count(1, true))).toBeTruthy();
+  });
+
+  it("names the picks' level and class in the chip, which removes the level too", async () => {
+    await open(`${PAGE}?bis=1&bisLvl=23&class=warrior`);
+    await fireEvent.press(await screen.findByRole("button", { name: /^Remove filter: #1 pick for level 23 Warrior/ }));
+    expect(screen).toHaveSearchParams({ class: "warrior" });
+  });
+});
+
+describe("the work the list does", () => {
+  it("looks the items up once for what is shown, not again for an open sheet or an opened item", async () => {
+    await open();
+    lookup.mockClear();
+    await fireEvent.press(screen.getByRole("button", { name: "Filters" }));
+    await screen.findByRole("button", { name: "Done" });
+    await fireEvent.press(screen.getByRole("button", { name: "Done" }));
+    await fireEvent.press(screen.getByRole("button", { name: /^Rare Edge, / }));
+    await screen.findByTestId(AUCTION_TEST_IDS.priceBlock);
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("does not look the items up again when the gear data it already holds is shown in a sheet", async () => {
+    await open(`${PAGE}?slot=hands`);
+    lookup.mockClear();
+    await fireEvent.press(screen.getByRole("button", { name: "Filters (1)" }));
+    await screen.findByRole("checkbox", { name: "Slot: Hands", checked: true });
+    expect(lookup).not.toHaveBeenCalled();
   });
 });
 

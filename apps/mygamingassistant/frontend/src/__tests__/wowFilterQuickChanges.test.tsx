@@ -50,9 +50,9 @@ vi.mock("@mygamingassistant/api-client/wow/hooks/useAuctionPrices", () => ({
 }));
 
 const MEMBER: GuildMember = {
-  slug: "jason-kwon",
-  name: "Jason",
-  surname: "Kwon",
+  slug: "test-character",
+  name: "Test",
+  surname: "Character",
   class_name: "Warlock",
   level: 60,
   item_level: 30,

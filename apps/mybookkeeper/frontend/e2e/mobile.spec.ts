@@ -1,8 +1,17 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures/auth";
 import { toastRegion } from "@platform/ui/test-support/toast";
 import { APP_PAGES } from "./fixtures/app-pages";
 import { PHONE_VIEWPORT as MOBILE_VIEWPORT } from "./fixtures/phone-viewport";
 import { MIN_TOUCH_TARGET } from "@platform/ui/test-support/constants/minTouchTarget";
+
+// The phone card list is the one the page shows at this width. The table's
+// "no transactions" message is in the page too, hidden, so waiting on it by
+// text is ambiguous when the workspace has no transactions.
+async function waitForTransactionCards(page: Page): Promise<void> {
+  await expect(page.getByTestId("transaction-cards")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByTestId("transaction-card-skeleton")).toHaveCount(0, { timeout: 10000 });
+}
 
 // Common phone sizes — viewport width is the only thing that matters for
 // layout regression. Kept to 3 to balance coverage with suite runtime.
@@ -194,9 +203,7 @@ test.describe("Mobile responsiveness", () => {
 
     test("no horizontal scroll on transactions page", async ({ authedPage: page }) => {
       await page.goto("/transactions");
-      await expect(
-        page.locator("tbody tr").first().or(page.getByText(/no transactions/i))
-      ).toBeVisible({ timeout: 10000 });
+      await waitForTransactionCards(page);
       const bodyWidth = await page.evaluate(() => document.body.scrollWidth);
       expect(bodyWidth).toBeLessThanOrEqual(400);
     });
@@ -235,10 +242,10 @@ test.describe("Mobile responsiveness", () => {
 
       const section = page.locator("section").first();
       await section.locator("input").first().fill(name);
-      await page.getByPlaceholder(/6738 Peerless/i).fill("1 Mobile St");
+      await page.getByPlaceholder(/106 Example/i).fill("1 Mobile St");
       await page.getByPlaceholder("Houston").fill("Seattle");
       await page.getByPlaceholder("TX").fill("WA");
-      await page.getByPlaceholder("77023").fill("98101");
+      await page.getByPlaceholder("00001").fill("98101");
 
       const addBtn = page.getByRole("button", { name: /add property/i });
       await expect(addBtn).toBeEnabled();
@@ -260,9 +267,7 @@ test.describe("Mobile responsiveness", () => {
   test.describe("Transactions", () => {
     test("Add Transaction button is visible and tappable (min 44px height)", async ({ authedPage: page }) => {
       await page.goto("/transactions");
-      await expect(
-        page.locator("tbody tr").first().or(page.getByText(/no transactions/i))
-      ).toBeVisible({ timeout: 10000 });
+      await waitForTransactionCards(page);
 
       const addBtn = page.getByRole("button", { name: /add transaction/i });
       await expect(addBtn).toBeVisible();

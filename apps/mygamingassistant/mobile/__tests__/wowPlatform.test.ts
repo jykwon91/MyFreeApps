@@ -4,7 +4,9 @@ import { reportClientError } from "@platform/mobile";
 import { File, Paths } from "expo-file-system";
 import { resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import "../src/lib/store";
+import { ASK_WALK_DEADLINE_MS } from "../src/constants/wowPlatform";
 import { createFileStorage } from "../src/lib/wowPlatform/createFileStorage";
+import { loadWalkFile } from "../src/lib/wowPlatform/loadWalkFile";
 import { registerToastSink } from "../src/lib/wowPlatform/phoneToastSink";
 import { formatOutageSpan } from "../src/utils/formatOutageSpan";
 import { routeParamsPatch, toSearchParams } from "../src/utils/routeSearchParams";
@@ -61,6 +63,17 @@ describe("the WoW settings saved on the phone", () => {
     expect(storage.read("key")).toBe("value");
     expect(new File(Paths.document, "settings.json").textSync()).toBe("{ truncated");
     move.mockRestore();
+  });
+
+  it("name the store that failed to save, and tell the screen, when a store is given its own label", () => {
+    const onWriteFailed = jest.fn();
+    const write = jest.spyOn(File.prototype, "writeSync").mockImplementation(() => {
+      throw new Error("disk full");
+    });
+    createFileStorage("prefs.json", undefined, { onWriteFailed, label: "pins", code: "board_prefs" }).write("key", "value");
+    write.mockRestore();
+    expect(onWriteFailed).toHaveBeenCalledTimes(1);
+    expect(reportClientError).toHaveBeenCalledWith(expect.objectContaining({ code: "board_prefs_write_failed", description: "Couldn't save the pins for next time" }));
   });
 
   it("never replaces a file set aside earlier", () => {
@@ -147,9 +160,10 @@ describe("the WoW settings saved on the phone", () => {
 });
 
 describe("the phone's WoW platform", () => {
-  it("fails loudly on what no screen uses yet", () => {
+  it("fetches its walk graphs from the website, and fails loudly on what no screen uses yet", () => {
     const platform = getWowPlatform();
-    expect(() => platform.dataFiles.walkGraph(0)).toThrow("no walk graphs yet");
+    expect(platform.dataFiles.walkGraph).toBe(loadWalkFile);
+    expect(platform.dataFiles.walkGraphDeadlineMs).toBe(ASK_WALK_DEADLINE_MS);
     expect(() => platform.preloadImage("https://example.org/a.png")).toThrow("no picture preloading yet");
   });
 

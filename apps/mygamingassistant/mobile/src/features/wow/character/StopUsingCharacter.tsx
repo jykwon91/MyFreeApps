@@ -4,7 +4,7 @@ import { useToast } from "@platform/mobile";
 import { CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
 import KeepAction from "./KeepAction";
 
-/** "Stop using Jason Kwon", with what it keeps and a toast that undoes it; nothing for a character MGA's pages don't use. */
+/** "Stop using Test Character", with what it keeps and a toast that undoes it; nothing for a character MGA's pages don't use. */
 export default function StopUsingCharacter({ slug, name }: { slug: string; name: string }) {
   const { showToast } = useToast();
   const { isInUse, stopUsing } = useCharacterKeeping(slug);

@@ -1,3 +1,5 @@
+import { TRANSACTION_ACCOUNT_MESSAGES } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
+import { transactionAccountLabel } from "@mybookkeeper/api-client/utils/transactionAccountLabel";
 import { PERSONAL_TRANSFER_LABELS } from "@mybookkeeper/api-client/constants/personalTransferLabels";
 import { CAPITAL_IMPROVEMENT_LABEL } from "@mybookkeeper/api-client/constants/capitalImprovementLabels";
 import { PROPERTY_SPLIT_LABELS } from "@mybookkeeper/api-client/constants/propertySplitLabels";
@@ -43,6 +45,14 @@ export function transactionName(transaction: Transaction): string {
 export function propertyLabel(propertyId: string | null, properties: readonly Property[]): string {
   if (propertyId === null) return "No property";
   return properties.find((property) => property.id === propertyId)?.name ?? "A property";
+}
+
+/** The account line of a row, or null until the accounts are here: before that, every account would read as deleted. */
+export function rowAccountName(
+  transaction: Pick<Transaction, "account_id" | "transfer_to_account_id">,
+  accountNames: ReadonlyMap<string, string> | null,
+): string | null {
+  return accountNames ? transactionAccountLabel(transaction, accountNames, TRANSACTION_ACCOUNT_MESSAGES.unknown) : null;
 }
 
 /** A split row reads "Split 3 ways" where another row names its property. */
@@ -163,13 +173,14 @@ export function spokenKind(transaction: Transaction): string {
   return `${categoryLabel(transaction.category)} ${isRefund ? "refund" : transaction.transaction_type}`;
 }
 
-export function rowAccessibilityLabel(transaction: Transaction, propertyName: string | null): string {
+export function rowAccessibilityLabel(transaction: Transaction, propertyName: string | null, accountName: string | null = null): string {
   return [
     spokenKind(transaction),
     transactionName(transaction),
     spokenAmount(transaction),
     spokenDate(transaction.transaction_date),
     propertyName,
+    accountName,
     transaction.status === "approved" ? null : statusLabel(transaction.status).toLowerCase(),
     transaction.is_capital_improvement ? CAPITAL_IMPROVEMENT_LABEL.toLowerCase() : null,
   ]

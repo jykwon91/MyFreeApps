@@ -6,7 +6,7 @@ import Card from "@/shared/components/ui/Card";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
 import type { DateRange } from "@/shared/types/dashboard/date-range";
-import { PERSONAL_FINANCES_MESSAGES as MSG } from "@/shared/lib/personal-finances-messages";
+import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 import { PERSONAL_FINANCES_BREAKDOWN_GRID_CLASS, PERSONAL_FINANCES_LINKS } from "@/shared/lib/personal-finances-pages";
 import PersonalFinancesCategories from "./PersonalFinancesCategories";
 import PersonalFinancesChart from "./PersonalFinancesChart";

@@ -1,3 +1,4 @@
+import AdvisorLinkCard from "../advisor/AdvisorLinkCard";
 import WowFormScroll from "../shared/WowFormScroll";
 import { useGetCharacterQuery } from "@mygamingassistant/api-client/wow/api/wowCharacterApi";
 import { characterFullName } from "@mygamingassistant/api-client/wow/lib/character/characterFullName";
@@ -32,6 +33,7 @@ export default function CharacterHubScreen() {
       <StaleDataBanner isShown={Boolean(character) && query.isError} />
       {slug && shownName ? <SelectedCharacterCard character={character} error={error} saved={saved} name={shownName} slug={slug} /> : null}
       <CharacterLookupCard />
+      <AdvisorLinkCard />
       <RecentCharacterList selected={slug} />
       <PlayerSettingsCard />
     </WowFormScroll>

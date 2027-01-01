@@ -82,6 +82,7 @@ async def create_pending_receipt_in_session(
         txn_date=txn.transaction_date,
         period_start_date=period_start_date,
         period_end_date=period_end_date,
+        property_id=txn.property_id,
     )
 
     receipt = await pending_rent_receipt_repo.create_idempotent(
@@ -308,6 +309,8 @@ async def preview_receipt_pdf(
             applicant_id=txn.applicant_id,
             organization_id=organization_id,
             user_id=user_id,
+            on=txn.transaction_date,
+            property_id=txn.property_id,
         )
 
         host_user = await user_repo.get_by_id(db, user_id)

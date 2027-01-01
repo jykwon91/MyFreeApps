@@ -36,6 +36,9 @@ class _SeedAttributionReviewRequest(BaseModel):
     description: str | None = None
     confidence: Literal["fuzzy", "unmatched"] = "unmatched"
     proposed_property_id: uuid.UUID | None = None
+    # The tenant the card asks about; with signed leases at two houses on ``transaction_date``
+    # the card offers the houses to choose between.
+    proposed_applicant_id: uuid.UUID | None = None
     # The sender as the bank showed it, so a personal-transfer test has someone to remember.
     payer_name: str | None = None
 
@@ -90,7 +93,7 @@ async def seed_attribution_review(
             user_id=ctx.user_id,
             organization_id=ctx.organization_id,
             transaction_id=txn.id,
-            proposed_applicant_id=None,
+            proposed_applicant_id=payload.proposed_applicant_id,
             confidence=payload.confidence,
             proposed_property_id=payload.proposed_property_id,
         )

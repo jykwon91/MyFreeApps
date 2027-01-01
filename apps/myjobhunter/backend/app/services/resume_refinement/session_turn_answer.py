@@ -30,7 +30,7 @@ async def answer_turn(
     try:
         session = await session_helpers._generate_next_proposal(
             db, session, user_id=user_id, hint=hint, use_cache=use_cache,
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=True,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, prepaid=None,
         )
     except AiQuotaExceeded as exc:
         refusal = AiRefusal(exc.code, exc.message, exc.retry_after_seconds)

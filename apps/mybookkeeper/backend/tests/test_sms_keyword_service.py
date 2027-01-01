@@ -89,7 +89,7 @@ def _params(body: str, *, sid: str | None = SID_1, **overrides: str) -> dict[str
 async def _sign_up(db: AsyncSession, *, consent: bool, phone: str = "(713) 555-0100") -> None:
     db.add(to_sms_consent(
         SmsSignupRequest(
-            full_name="Sonu Patel", mobile_phone=phone, consent=consent,
+            full_name="Alex Sample", mobile_phone=phone, consent=consent,
             consent_version=SMS_CONSENT_VERSION,
         ),
         client_ip=None,

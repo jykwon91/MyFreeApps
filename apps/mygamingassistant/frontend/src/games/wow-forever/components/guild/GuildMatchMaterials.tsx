@@ -33,14 +33,14 @@ export default function GuildMatchMaterials({ name, reagents, prices, collapsibl
         </button>
       )}
       {(!collapsible || open) && (
-        <ul className="space-y-0.5" aria-label={`Reagents for ${name}`}>
+        <ul className="space-y-0.5" aria-label={GUILD_HELP_TEXT.reagentsFor(name)}>
           {reagents.map((r) => {
             const unitPrice = prices?.byId.get(r.id)?.marketValue;
             return (
               <li key={r.id} className="flex items-center gap-1.5 text-muted-foreground">
                 <span className="tabular-nums font-medium text-foreground">{r.count}×</span>
                 <ItemNameLink itemId={r.id} name={r.name} withIcon />
-                {unitPrice !== undefined && <span className="text-xs">{formatCost(unitPrice)} ea</span>}
+                {unitPrice !== undefined && <span className="text-xs">{GUILD_HELP_TEXT.reagentPrice(formatCost(unitPrice))}</span>}
               </li>
             );
           })}

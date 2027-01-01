@@ -13,7 +13,7 @@ describe("inferPaymentMethod", () => {
 
   it("maps a Zelle vendor to the specific Zelle rail, not generic bank_transfer", () => {
     expect(inferPaymentMethod(txn({ vendor: "Zelle" }))).toBe("zelle");
-    expect(inferPaymentMethod(txn({ vendor: "Zelle from Tushar Kapoor" }))).toBe("zelle");
+    expect(inferPaymentMethod(txn({ vendor: "Zelle from Devon Example" }))).toBe("zelle");
   });
 
   it("maps other P2P rails to their specific values", () => {

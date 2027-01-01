@@ -16,6 +16,7 @@ describe("suggested talent builds", () => {
     expect(totalPoints(plan!.build)).toBe(51);
     expect(isLegalBuild(trees, plan!.build)).toBe(true);
     expect(plan!.points.map((p) => p.level)).toEqual(Array.from({ length: 51 }, (_, i) => i + 10));
+    expect(plan!.points.every((p) => p.icon === trees[p.tree].talents[p.talent].icon)).toBe(true);
     const spent = preset.title.match(/\d+(?= \w)/g)!.map(Number);
     expect(plan!.build.map((tree) => tree.reduce((a, b) => a + b, 0))).toEqual(spent);
   });

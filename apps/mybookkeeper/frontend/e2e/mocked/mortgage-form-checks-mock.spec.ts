@@ -25,8 +25,8 @@ const MORTGAGE_ID = "00000000-0000-0000-0000-0000000000f1";
 const PROPERTIES = [
   {
     id: PROPERTY_ID,
-    name: "E2E Peerless",
-    address: "1 Peerless St",
+    name: "E2E Example",
+    address: "1 Example St",
     classification: "investment",
     type: "long_term",
     is_active: true,
@@ -40,7 +40,7 @@ const MORTGAGE = {
   user_id: "00000000-0000-0000-0000-000000000001",
   organization_id: ORG_ID,
   property_id: PROPERTY_ID,
-  property_name: "E2E Peerless",
+  property_name: "E2E Example",
   source_document_id: null,
   lender: "E2E Credit Union",
   account_number: null,

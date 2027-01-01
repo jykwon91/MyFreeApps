@@ -50,6 +50,10 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://mybookkeeper:${DB_PASSWORD}@postgres/mybookkeeper
+      # A deployed app is production even if its env file forgets to say so.
+      # Without it the app falls back to "development", where the boot guards for
+      # Turnstile, email, Sentry and the rest pass without being configured.
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,14 +80,15 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://mybookkeeper:${DB_PASSWORD}@postgres/mybookkeeper
+      ENVIRONMENT: ${ENVIRONMENT:-production}
       RUN_UPLOAD_WORKER: "false"
       # MinIO connection — points at the shared infra/ stack's
       # ``myfreeapps-minio`` container reachable via the shared
       # ``myfreeapps`` external network.
       MINIO_ENDPOINT: ${MINIO_ENDPOINT}
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-${MINIO_ROOT_USER}}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-${MINIO_ROOT_PASSWORD}}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?run infra/bootstrap-app-minio.sh}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?run infra/bootstrap-app-minio.sh}
       MINIO_BUCKET: ${MINIO_BUCKET}
       PRESIGNED_URL_TTL_SECONDS: ${PRESIGNED_URL_TTL_SECONDS}
     depends_on:
@@ -120,14 +125,15 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://mybookkeeper:${DB_PASSWORD}@postgres/mybookkeeper
+      ENVIRONMENT: ${ENVIRONMENT:-production}
       # Workers read/write document files in MinIO (extraction downloads by
       # file_storage_key; email sync stores attachments), so they need the same
       # MinIO credentials as the api — without them the worker raises
       # StorageNotConfiguredError on every storage-backed document.
       MINIO_ENDPOINT: ${MINIO_ENDPOINT}
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-${MINIO_ROOT_USER}}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-${MINIO_ROOT_PASSWORD}}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?run infra/bootstrap-app-minio.sh}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?run infra/bootstrap-app-minio.sh}
       MINIO_BUCKET: ${MINIO_BUCKET}
     depends_on:
       migrate:
@@ -137,7 +143,8 @@ services:
       - myfreeapps
     # The deploy workflow waits for this to report healthy before finishing.
     healthcheck:
-      test: ["CMD", "python", "-m", "app.workers.upload_processor_healthcheck"]
+      # `$` doubled: compose would otherwise interpolate the shell's own `$(...)`.
+      test: ["CMD-SHELL", "m=$$(stat -c %Y /tmp/mbk-upload-processor-heartbeat) \u0026\u0026 [ $$(( $$(date +%s) - m )) -le 1500 ]"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -160,14 +167,15 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://mybookkeeper:${DB_PASSWORD}@postgres/mybookkeeper
+      ENVIRONMENT: ${ENVIRONMENT:-production}
       # Workers read/write document files in MinIO (extraction downloads by
       # file_storage_key; email sync stores attachments), so they need the same
       # MinIO credentials as the api — without them the worker raises
       # StorageNotConfiguredError on every storage-backed document.
       MINIO_ENDPOINT: ${MINIO_ENDPOINT}
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-${MINIO_ROOT_USER}}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-${MINIO_ROOT_PASSWORD}}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?run infra/bootstrap-app-minio.sh}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?run infra/bootstrap-app-minio.sh}
       MINIO_BUCKET: ${MINIO_BUCKET}
     depends_on:
       migrate:
@@ -177,7 +185,8 @@ services:
       - myfreeapps
     # The deploy workflow waits for this to report healthy before finishing.
     healthcheck:
-      test: ["CMD", "python", "-m", "app.workers.scheduler_healthcheck"]
+      # `$` doubled: compose would otherwise interpolate the shell's own `$(...)`.
+      test: ["CMD-SHELL", "m=$$(stat -c %Y /tmp/mbk-scheduler-heartbeat) \u0026\u0026 [ $$(( $$(date +%s) - m )) -le 180 ]"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -204,6 +213,14 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+    # The deploy workflow waits for this to report healthy, so a Caddy that
+    # crashes on its Caddyfile fails the deploy instead of shipping a dead site.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     depends_on:
       api:
         condition: service_healthy

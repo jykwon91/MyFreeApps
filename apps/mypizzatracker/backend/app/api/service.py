@@ -1,8 +1,8 @@
 """Operator service-dashboard routes.
 
   GET   /service/drops/{drop_id}                  -- enriched dashboard payload
-  POST  /service/orders/{order_id}/advance        -- transition order status
-  POST  /service/orders/{order_id}/move           -- change slot
+  POST  /service/orders/{order_token}/advance     -- transition order status
+  POST  /service/orders/{order_token}/move        -- change slot
 
 Auth is enforced at the router level (single-user app).
 
@@ -53,14 +53,14 @@ async def get_dashboard(
         raise _service_error(exc) from exc
 
 
-@router.post("/orders/{order_id}/advance", response_model=AdvanceOrderResponse)
+@router.post("/orders/{order_token}/advance", response_model=AdvanceOrderResponse)
 async def advance_order(
-    order_id: uuid.UUID,
+    order_token: uuid.UUID,
     body: AdvanceOrderRequest,
 ) -> AdvanceOrderResponse:
     try:
         result = await service_dashboard_service.advance_order_status(
-            order_id, body.target_status,
+            order_token, body.target_status,
         )
     except DashboardServiceError as exc:
         raise _service_error(exc) from exc
@@ -72,14 +72,14 @@ async def advance_order(
     )
 
 
-@router.post("/orders/{order_id}/move", response_model=OrderRead)
+@router.post("/orders/{order_token}/move", response_model=OrderRead)
 async def move_order(
-    order_id: uuid.UUID,
+    order_token: uuid.UUID,
     body: MoveOrderRequest,
 ) -> OrderRead:
     try:
         order = await service_dashboard_service.move_order_to_slot(
-            order_id, body.slot_id,
+            order_token, body.slot_id,
         )
     except DashboardServiceError as exc:
         raise _service_error(exc) from exc

@@ -11,7 +11,6 @@ import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -304,31 +303,3 @@ class TestTagEscaping:
             assert content.count(f"</{tag}>") == 1
         assert content.count("<candidate_profile>") == 1 and content.count("<posting_facts>") == 1
 
-
-class TestTemperature:
-    @staticmethod
-    async def _call(**kwargs: object) -> dict:
-        message = MagicMock()
-        message.content = [MagicMock(type="text", text="{}")]
-        message.stop_reason = "end_turn"
-        message.usage.input_tokens = 1
-        message.usage.output_tokens = 1
-        create = AsyncMock(return_value=message)
-        with (
-            patch.object(claude_service, "create_with_backoff", create),
-            patch.object(claude_service, "_record_log", AsyncMock()),
-        ):
-            await claude_service.call_claude_with_meta(
-                system_prompt="s", user_content="u", context_type="t",
-                user_id=uuid.uuid4(), retry_policy=MagicMock(max_attempts=1, max_wait_seconds=1.0),
-                **kwargs,
-            )
-        return create.call_args.kwargs
-
-    @pytest.mark.asyncio
-    async def test_default_leaves_the_provider_temperature_alone(self) -> None:
-        assert "temperature" not in await self._call()
-
-    @pytest.mark.asyncio
-    async def test_explicit_temperature_is_sent(self) -> None:
-        assert (await self._call(temperature=0.0))["temperature"] == 0.0

@@ -15,7 +15,7 @@ import { SHOWN } from "@platform/mobile/test-support/shown";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: (path: string) => mockPush(path), back: () => mockBack(), canGoBack: () => true } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: (path: string) => mockPush(path), back: () => mockBack(), canGoBack: () => true } }));
 
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
@@ -178,7 +178,7 @@ describe("ApplicantDetailScreen", () => {
       await chooseStage("Approved");
       await fireEvent.changeText(screen.getByLabelText("Note (optional)"), "Not sure");
       await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
-      expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+      expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
       expect(screen.getByLabelText("Note (optional)").props.value).toBe("Not sure");
       await pressAlertButton(alert, DISCARD_MESSAGES.discard);
       expect(server.requests.some((request) => request.method === "patch")).toBe(false);

@@ -22,6 +22,7 @@ export const PRICE_MESSAGES = {
   houseLegend: "Auction house",
   houseAnnouncement: (label: string) => `${label} auction house`,
   noPrice: "No auction price",
+  atLeast: "at least",
 } as const;
 
 export const PRICE_TEST_IDS = {

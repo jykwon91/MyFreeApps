@@ -20,6 +20,7 @@ from app.models.order.order import Order
 from app.repositories.customer import customer_repo
 from app.repositories.drop import drop_repo
 from app.repositories.menu import menu_repo
+from app.repositories.order import order_repo
 from app.schemas.public.public_schemas import (
     PublicCustomerLookup,
     PublicDropRead,
@@ -148,6 +149,16 @@ async def build_order_confirmation(
         total=total,
         created_at=order.created_at,
     )
+
+
+async def build_public_order(
+    db: AsyncSession, order_id: uuid.UUID,
+) -> PublicOrderConfirmation | None:
+    """Return the confirmation payload for an existing order, or ``None`` when unknown."""
+    order = await order_repo.get_order(db, order_id)
+    if order is None:
+        return None
+    return await build_order_confirmation(db, order)
 
 
 async def build_customer_lookup(

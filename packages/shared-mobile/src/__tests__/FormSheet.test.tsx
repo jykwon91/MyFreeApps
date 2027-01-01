@@ -8,6 +8,9 @@ import { DISCARD_MESSAGES } from "@platform/core/constants/discard";
 import { FORM_SHEET_TEST_ID } from "../constants/formSheet";
 import { SHEET_MODAL_ROOT_TEST_ID } from "../constants/sheetModal";
 
+/** How `askChoice` opens every dialog: Back and a tap outside dismiss it, as its first button. */
+const CANCELABLE = { cancelable: true, onDismiss: expect.any(Function) };
+
 const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 
 function lastAlertButton(label: string): AlertButton {
@@ -94,7 +97,7 @@ describe("FormSheet closing with unsaved changes", () => {
     expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, [
       { text: DISCARD_MESSAGES.keepEditing, style: "cancel" },
       { text: DISCARD_MESSAGES.discard, style: "destructive", onPress: expect.any(Function) },
-    ]);
+    ], CANCELABLE);
     expect(lastAlertButton(DISCARD_MESSAGES.keepEditing).onPress).toBeUndefined();
     expect(screen.getByDisplayValue("Leaky tap")).toBeTruthy();
   });

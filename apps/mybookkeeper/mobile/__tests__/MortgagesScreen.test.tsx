@@ -20,7 +20,7 @@ const mockPush = jest.fn();
 const mockBack = jest.fn();
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: (path: string) => mockPush(path), back: () => mockBack(), canGoBack: () => true },
 }));
 
@@ -35,7 +35,7 @@ function aLoan(overrides: Partial<Mortgage> = {}): Mortgage {
     property_name: "Oak Street",
     source_document_id: null,
     lender: "First Bank",
-    account_number: "1234564944",
+    account_number: "0000009999",
     current_balance_cents: 41_200_000,
     statement_date: "2026-08-13",
     original_principal_cents: 45_000_000,
@@ -98,7 +98,7 @@ afterEach(() => {
 
 describe("maskedNumber", () => {
   it("keeps only the last four", () => {
-    expect(maskedNumber("1234564944")).toBe("•••• 4944");
+    expect(maskedNumber("0000009999")).toBe("•••• 9999");
   });
 
   it("hides a number too short to have a safe last four", () => {
@@ -184,7 +184,7 @@ describe("MortgagesScreen", () => {
     await show(<MortgagesScreen />);
     await screen.findByText("First Bank · 2.990%");
     expect(screen.getByText("$412,000 as of Aug 13, 2026")).toBeTruthy();
-    expect(screen.queryByText(/4944/)).toBeNull();
+    expect(screen.queryByText(/9999/)).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Oak Street, First Bank, 2.990%, $412,000 as of Aug 13, 2026" }));
     expect(mockPush).toHaveBeenCalledWith("/mortgages/m1");
   });
@@ -268,12 +268,12 @@ describe("MortgageDetailScreen", () => {
   it("keeps the loan number hidden until asked, and hides it again", async () => {
     startServer(aPage([]));
     await show(<MortgageDetailScreen id="m1" />);
-    await screen.findByText("•••• 4944");
-    expect(screen.queryByText("1234564944")).toBeNull();
+    await screen.findByText("•••• 9999");
+    expect(screen.queryByText("0000009999")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Show the full loan number", expanded: false }));
-    expect(screen.getByText("1234564944")).toBeTruthy();
+    expect(screen.getByText("0000009999")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Hide the full loan number", expanded: true }));
-    expect(screen.queryByText("1234564944")).toBeNull();
+    expect(screen.queryByText("0000009999")).toBeNull();
   });
 
   it("treats a blank loan number as none, and ignores stray spaces", async () => {
@@ -283,9 +283,9 @@ describe("MortgageDetailScreen", () => {
     expect(screen.queryByText("Loan number")).toBeNull();
 
     store.dispatch(baseApi.util.resetApiState());
-    startServer(aPage([]), aLoan({ account_number: " 1234564944 " }));
+    startServer(aPage([]), aLoan({ account_number: " 0000009999 " }));
     await show(<MortgageDetailScreen id="m2" />);
-    await screen.findByText("•••• 4944");
+    await screen.findByText("•••• 9999");
   });
 
   it("leaves out what the loan doesn't have", async () => {

@@ -63,7 +63,7 @@ describe("leaving an untouched draft", () => {
     expect(mockGuard.prevent).toBe(true);
     await act(async () => mockGuard.ask?.({ repeat: mockRepeat }));
     const copy = DRAFT_DISCARD_COPY.photo;
-    expect(alert).toHaveBeenCalledWith(copy.discardTitle, copy.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(copy.discardTitle, copy.discardBody, expect.any(Array), expect.anything());
   });
 
   it("doesn't ask for a discovered recipe, which can be opened again", async () => {

@@ -3,6 +3,7 @@ from app.repositories.extraction import extraction_prompt_repo  # noqa: F401
 from app.repositories.documents import document_repo  # noqa: F401
 from app.repositories.documents import document_list_repo  # noqa: F401
 from app.repositories.email import email_queue_repo  # noqa: F401
+from app.repositories.email import email_payment_proof_repo  # noqa: F401
 from app.repositories.email import email_filter_log_repo  # noqa: F401
 from app.repositories.email import gmail_skipped_message_repo  # noqa: F401
 from app.repositories.email import processed_email_repo  # noqa: F401
@@ -69,4 +70,3 @@ from app.repositories.user import user_repo  # noqa: F401
 from app.repositories.classification import classification_rule_repo  # noqa: F401
 from app.repositories.demo import demo_repo  # noqa: F401
 from app.repositories.analytics import utility_trends_repo  # noqa: F401
-from app.repositories import db_admin_repo  # noqa: F401

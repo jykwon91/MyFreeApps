@@ -5,7 +5,8 @@ import ts from "typescript";
 import type { RelativeImport } from "./types/RelativeImport";
 
 const TEXT_INPUT = /<(?:TextInput|FormField|SearchField|SecondFactorCodeField)\b/;
-const KEYBOARD_AWARE_SCROLL = /<KeyboardAwareScroll[\s/>]/;
+// The component itself, or the list render function that puts it under a FlatList.
+const KEYBOARD_AWARE_SCROLL = /<KeyboardAwareScroll[\s/>]|renderScrollComponent=\{renderKeyboardAwareScroll\}/;
 const HEADER_KEYBOARD_AVOIDING_VIEW = /<HeaderKeyboardAvoidingView[\s/>]/;
 // The one place a KeyboardAvoidingView belongs: the shared view every pinned bar's screen uses.
 const SHARED_AVOIDING_VIEW = resolve(__dirname, "..", "src", "components", "HeaderKeyboardAvoidingView.tsx");

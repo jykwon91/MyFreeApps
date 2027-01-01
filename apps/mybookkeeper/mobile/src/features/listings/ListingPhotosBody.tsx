@@ -1,9 +1,9 @@
 import type { ListingPhoto } from "@mybookkeeper/api-client/types/listing/listing-photo";
 import type { ListingResponse } from "@mybookkeeper/api-client/types/listing/listing-response";
 import { moveId, sortPhotos } from "@mybookkeeper/api-client/utils/listingPhotoOrder";
-import { Banner, EmptyState, LoadingButton, useAnnouncement, useConfirmLeave, useTheme } from "@platform/mobile";
+import { Banner, EmptyState, LoadingButton, useAnnouncement, useConfirmLeave, useTheme, askChoice } from "@platform/mobile";
 import { useRef, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { preparingProgress } from "../../constants/uploads";
 import { LISTING_PHOTO_MESSAGES as MESSAGES, removeManyBody, removeManyTitle, selectedCount, uploadProgress } from "../../constants/listingPhotos";
 import { askOnce } from "../../lib/askOnce";
@@ -36,7 +36,7 @@ export default function ListingPhotosBody({ listing }: { listing: ListingRespons
   if (viewingId !== null && viewingIndex < 0) setViewingId(null);
 
   useConfirmLeave(isAdding, (leave) => {
-    Alert.alert(MESSAGES.discardTitle, MESSAGES.discardBody, [
+    askChoice(MESSAGES.discardTitle, MESSAGES.discardBody, [
       { text: MESSAGES.stay, style: "cancel" },
       { text: MESSAGES.leave, style: "destructive", onPress: leave },
     ]);

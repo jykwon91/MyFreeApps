@@ -12,9 +12,8 @@ Security notes:
   * ``share_pin`` is stored via ``EncryptedString`` (reversible Fernet
     ciphertext), never a one-way hash — the host needs to view/copy the
     current PIN in their editor to re-share it.
-  * Guest-submitted PINs are verified with ``hmac.compare_digest``
-    (constant-time) so a timing side-channel can't narrow down correct
-    digits one at a time.
+  * Guest-submitted PINs are verified with ``constant_time_equals``, so a
+    timing side-channel can't narrow down correct digits one at a time.
   * Guessing is bounded in three layers, all counting wrong PINs only, so a
     guest reopening the guide with the right code (v1 re-prompts on every
     refresh) is never slowed:
@@ -59,7 +58,6 @@ Security notes:
 """
 from __future__ import annotations
 
-import hmac
 import logging
 import secrets
 import uuid
@@ -69,6 +67,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.auth_messages import RATE_LIMIT_GENERIC_DETAIL
+from platform_shared.core.constant_time import constant_time_equals
 from platform_shared.core.tracked_task import spawn_tracked
 
 from app.core.security import guide_unlock_network_digest
@@ -400,7 +399,7 @@ async def unlock_public(
         )
 
         froze = locked_out = False
-        unlocked = hmac.compare_digest(pin, share_pin)
+        unlocked = constant_time_equals(pin, share_pin)
         if unlocked:
             # Correct PIN — this network's misses were most likely a guest's
             # typos: take them back off the manual's count (capped, within the

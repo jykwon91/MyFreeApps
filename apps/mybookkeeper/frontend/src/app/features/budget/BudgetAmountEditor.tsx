@@ -3,12 +3,12 @@ import { Button, LoadingButton, showError, showSuccess } from "@platform/ui";
 import { NUMBER_INPUT_DECIMAL_SEPARATOR } from "@platform/ui/constants/number-input-decimal-separator";
 import { useSetCategoryBudgetMutation } from "@mybookkeeper/api-client/store/budgetApi";
 import type { BudgetLine } from "@mybookkeeper/api-client/types/budget/budget-line";
-import { centsToBalanceText } from "@mybookkeeper/api-client/utils/financialAccountForm";
+import { centsToBalanceText } from "@mybookkeeper/api-client/utils/centsToBalanceText";
 import { formatMonthLong } from "@mybookkeeper/api-client/utils/monthText";
 import { moneyInputError } from "@mybookkeeper/api-client/utils/moneyInputError";
 import { moneyTextToCents } from "@mybookkeeper/api-client/utils/moneyTextToCents";
 import { rejectedWriteDetail } from "@mybookkeeper/api-client/utils/rejectedWriteDetail";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 
 export interface BudgetAmountEditorProps {
   line: BudgetLine;

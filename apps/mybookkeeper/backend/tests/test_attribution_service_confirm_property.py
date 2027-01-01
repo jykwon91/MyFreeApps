@@ -327,7 +327,7 @@ async def test_confirm_applicant_promotes_unverified_to_approved(db: AsyncSessio
         organization_id=org_id,
         user_id=user_id,
         stage="lease_signed",
-        legal_name="Andrew Le",
+        legal_name="Blake Demo",
     )
     txn = _txn(org_id, user_id, status="unverified")
     review = _review(org_id, user_id, txn.id, proposed_applicant_id=applicant.id)

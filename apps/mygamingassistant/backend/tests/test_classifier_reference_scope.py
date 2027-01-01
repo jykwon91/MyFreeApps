@@ -13,9 +13,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.game.agent import Agent
 from app.models.game.game import Game
+from app.models.game.lineup import Lineup
 from app.models.game.map import Map
 from app.models.game.map_zone import MapZone
 from app.models.game.utility_type import UtilityType
@@ -25,7 +28,11 @@ from app.repositories.game.reference_repo import (
     load_reference_data,
 )
 from app.services.classification.grid_classifier import classify_frames_for_lineup_decision
-from app.services.classification.reference_scope import load_scoped_reference
+from app.services.classification.reference_scope import load_scoped_reference, validate_source_hints
+from app.services.classification.scope_guards import CROSS_GAME_CONFIDENCE_PENALTY
+from app.services.classification.single_image_classifier import classify_lineup
+
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH, async_anthropic_client
 
 _SFX = uuid.uuid4().hex[:8]
 _FRAMES = [b"\x89PNG", b"\x89PNG", b"\x89PNG"]
@@ -64,17 +71,18 @@ def _response(payload: dict) -> MagicMock:
 async def _classify(db: AsyncSession, payload: dict, **hints: str):
     with (
         patch("app.services.classification.grid_classifier.settings") as s,
-        patch("app.services.classification.grid_classifier.anthropic.Anthropic") as cls,
+        patch(CLASSIFIER_CALL_PATCH) as cls,
     ):
         s.anthropic_api_key = "sk-test"
         s.claude_classifier_model = "claude-haiku-4-5-20251001"
-        client = MagicMock()
+        client = async_anthropic_client()
         cls.return_value = client
         client.messages.create.return_value = _response(payload)
         result = await classify_frames_for_lineup_decision(
             db, frames=_FRAMES, chapter_title="t", attribution_author="a", **hints
         )
-    return result, client.messages.create.call_args.kwargs
+    call = client.messages.create.call_args  # None when the scope failed before Claude
+    return result, (call.kwargs if call else None)
 
 
 def _payload(game: str, map_: str, zone: str, ut: str) -> dict:
@@ -131,10 +139,84 @@ async def test_scope_precedence_and_pinning(db, two_games):
     assert pinned is None and len(ref["games"]) > 1
 
 
-@pytest.mark.parametrize("hints", [{"game_hint": "nope-game"}, {"map_hint": "nope-map"}, {"agent_hint": "nope-agent"}])
-async def test_unknown_hint_is_loud_not_all_games(db, two_games, hints):
-    with pytest.raises(ReferenceScopeError):
+async def _classify_single(db: AsyncSession, payload: dict, **hints: str):
+    """Run the single-image classifier on a lineup row with the SDK mocked."""
+    lineup = Lineup(
+        title="t", chapter_title="t", attribution_author="a",
+        stand_screenshot_url="pending/v/0-stand.png",
+        aim_screenshot_url="pending/v/0-aim.png", status="pending_review",
+    )
+    db.add(lineup)
+    await db.flush()
+    with (
+        patch(
+            "app.services.classification.single_image_classifier.fetch_screenshot_bytes",
+            return_value=b"\x89PNG",
+        ),
+        patch("app.services.classification.single_image_classifier.settings") as s,
+        patch(CLASSIFIER_CALL_PATCH) as cls,
+    ):
+        s.anthropic_api_key = "sk-test"
+        s.claude_classifier_model = "claude-haiku-4-5-20251001"
+        cls.return_value = async_anthropic_client()
+        cls.return_value.messages.create.return_value = _response(payload)
+        return await classify_lineup(db, lineup.id, **hints)
+
+
+async def _classify_grid(db: AsyncSession, payload: dict, **hints: str):
+    result, _ = await _classify(db, payload, **hints)
+    return result
+
+
+_CLASSIFIERS = [pytest.param(_classify_grid, id="grid"), pytest.param(_classify_single, id="single")]
+
+
+@pytest.mark.parametrize(
+    ("hints", "scope"),
+    [
+        ({"game_hint": "nope-game"}, "game_hint"),
+        ({"map_hint": "nope-map"}, "map_hint"),
+        ({"agent_hint": "nope-agent"}, "agent_hint"),
+    ],
+)
+async def test_unknown_hint_is_loud_not_all_games(db, two_games, hints, scope):
+    with pytest.raises(ReferenceScopeError) as exc_info:
         await load_scoped_reference(db, **hints)
+    assert exc_info.value.code == f"reference_scope_error:{scope}"
+
+
+async def test_validate_source_hints_rejects_unknown_agent_beside_valid_map(db, two_games):
+    with pytest.raises(ReferenceScopeError) as exc_info:
+        await validate_source_hints(
+            db, map_hint=f"val-map-{_SFX}", game_hint=f"val-{_SFX}", agent_hint="nope-agent"
+        )
+    assert exc_info.value.code == "reference_scope_error:agent_hint"
+
+
+async def test_validate_source_hints_accepts_known_agent_beside_valid_map(db, two_games):
+    db.add(Agent(game_id=two_games["val"].id, slug=f"sova-{_SFX}", name="Sova"))
+    await db.flush()
+    await validate_source_hints(
+        db, map_hint=f"val-map-{_SFX}", agent_hint=f"sova-{_SFX}"
+    )
+
+
+@pytest.mark.parametrize("classify", _CLASSIFIERS)
+@pytest.mark.parametrize(
+    ("hints", "scope"),
+    [({"map_hint": "nope-map"}, "map_hint"), ({"game_hint": "nope-game"}, "game_hint")],
+)
+async def test_scope_failure_result_has_a_stable_code_and_detail_in_reasoning(
+    db, two_games, classify, hints, scope
+):
+    payload = _payload(
+        f"cs2-{_SFX}", f"cs2-map-{_SFX}", f"cs2-zone-{_SFX}", f"cs2-smoke-{_SFX}"
+    )
+    result = await classify(db, payload, **hints)
+
+    assert result.success is False
+    assert result.error_codes == [f"reference_scope_error:{scope}"]
+    assert "nope-" in result.reasoning
 
 
 async def test_cs2_source_with_valorant_slugs_does_not_resolve_valorant_zones(
@@ -184,6 +266,15 @@ async def test_unscoped_source_offers_every_game(db, two_games):
     prompt = json.dumps(kwargs["messages"])
     assert f"val-zone-{_SFX}" in prompt and f"cs2-zone-{_SFX}" in prompt
     assert result.suggested_target_zone_id == two_games["val_zone"].id
+
+
+async def test_reclassify_stores_the_codes_on_the_lineup(db, two_games):
+    payload = _payload(f"cs2-{_SFX}", f"cs2-map-{_SFX}", "made-up-zone", f"cs2-smoke-{_SFX}")
+    result = await _classify_single(db, payload, game_hint=f"cs2-{_SFX}")
+    lineup = (await db.execute(select(Lineup))).scalars().one()
+
+    assert any(c.startswith("unresolved_slug:target_zone:made-up-zone") for c in result.error_codes)
+    assert lineup.classification_error_codes == result.error_codes
 
 
 async def test_unresolved_slug_on_unknown_slug_is_surfaced(db, two_games, caplog):
@@ -254,3 +345,44 @@ async def test_game_override_reduces_confidence_and_emits_code():
     codes = []
     out = apply_map_hint(same, ref, "mirage", [], codes)
     assert out["confidence"] == 0.9 and codes == []
+
+
+@pytest.mark.parametrize("classify", _CLASSIFIERS)
+@pytest.mark.parametrize("pin", ["map_hint", "game_hint"])
+async def test_cross_game_penalty_is_applied_once_when_a_hint_pins_the_game(
+    db, two_games, classify, pin
+):
+    """Claude answers in Valorant slugs for a CS2-pinned source: one penalty, not two."""
+    payload = _payload(
+        f"val-{_SFX}", f"val-map-{_SFX}", f"val-zone-{_SFX}", f"val-smoke-{_SFX}"
+    )
+    hints = {pin: f"cs2-map-{_SFX}" if pin == "map_hint" else f"cs2-{_SFX}"}
+    result = await classify(db, payload, **hints)
+
+    assert result.success
+    assert result.confidence == pytest.approx(0.9 - CROSS_GAME_CONFIDENCE_PENALTY)
+    assert sum(c.startswith("game_hint_override:") for c in result.error_codes) == 1
+
+
+@pytest.mark.parametrize("classify", _CLASSIFIERS)
+async def test_cross_game_penalty_is_applied_once_on_the_unpinned_path(
+    db, two_games, classify
+):
+    """No hint: Claude names CS2 but a Valorant map; the consistency guard penalises once."""
+    payload = _payload(
+        f"cs2-{_SFX}", f"val-map-{_SFX}", f"cs2-zone-{_SFX}", f"cs2-smoke-{_SFX}"
+    )
+    result = await classify(db, payload)
+
+    assert result.success
+    assert result.confidence == pytest.approx(0.9 - CROSS_GAME_CONFIDENCE_PENALTY)
+    assert sum(c.startswith("cross_game_rejected:") for c in result.error_codes) == 1
+
+
+@pytest.mark.parametrize("classify", _CLASSIFIERS)
+async def test_no_penalty_when_the_answer_matches_the_pinned_game(db, two_games, classify):
+    payload = _payload(
+        f"cs2-{_SFX}", f"cs2-map-{_SFX}", f"cs2-zone-{_SFX}", f"cs2-smoke-{_SFX}"
+    )
+    result = await classify(db, payload, map_hint=f"cs2-map-{_SFX}")
+    assert result.confidence == pytest.approx(0.9)

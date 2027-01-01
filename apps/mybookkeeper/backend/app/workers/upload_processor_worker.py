@@ -6,7 +6,7 @@ Self-healing: transient errors trigger exponential backoff retries.
 
 Liveness: the poll loop touches a heartbeat file after every successful look
 for work and after every document it finishes; the container healthcheck
-(``app.workers.upload_processor_healthcheck``) reports unhealthy once it goes
+(a shell age test declared in ``app.yaml``) reports unhealthy once it goes
 stale. A failure to reach the database propagates and exits the process, so
 ``restart: unless-stopped`` restarts it.
 

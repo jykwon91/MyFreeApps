@@ -15,7 +15,7 @@ const KEYBOARD_AWARE = [
 
 describe("keyboard handling", () => {
   it.each(KEYBOARD_AWARE)("%s keeps its fields above the keyboard with the shared keyboard-aware scroll view", (feature) => {
-    expect(codeOf(join(FEATURES, `${feature}.tsx`))).toMatch(/<KeyboardAwareScroll[\s/>]/);
+    expect(codeOf(join(FEATURES, `${feature}.tsx`))).toMatch(/<KeyboardAwareScroll[\s/>]|renderScrollComponent=\{renderKeyboardAwareScroll\}/);
   });
 
   it("nothing in the app leaves a field under the keyboard on Android", () => {

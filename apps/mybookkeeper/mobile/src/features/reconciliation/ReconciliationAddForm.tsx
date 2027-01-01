@@ -4,6 +4,7 @@ import {
 } from "@mybookkeeper/api-client/constants/reconciliationSourceTypes";
 import { useUpload1099Mutation } from "@mybookkeeper/api-client/store/reconciliationApi";
 import { normalizeMoneyText } from "@mybookkeeper/api-client/utils/normalizeMoneyText";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, confirmDiscard, deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, useConfirmLeave, useFieldChain, useTheme, useToast } from "@platform/mobile";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -72,7 +73,7 @@ export default function ReconciliationAddForm({ year }: { year: number }) {
       >
         {failure ? <Banner message={failure} /> : null}
         <PickerField label={MESSAGES.type} onPress={() => setIsChoosingType(true)} valueLabel={sourceTypeLabel(sourceType)} />
-        <FormField {...fields.field("issuer")} hint={MESSAGES.issuerHint} label={MESSAGES.issuer} maxLength={ISSUER_MAX_LENGTH} onChangeText={setIssuer} value={issuer} />
+        <FormField {...fields.field("issuer")} hint={MESSAGES.issuerHint} label={MESSAGES.issuer} counter={characterCount(issuer, ISSUER_MAX_LENGTH)} maxLength={ISSUER_MAX_LENGTH} onChangeText={setIssuer} value={issuer} />
         <FormField
           {...FIELD_PRESETS.decimal}
           {...fields.field("amount")}

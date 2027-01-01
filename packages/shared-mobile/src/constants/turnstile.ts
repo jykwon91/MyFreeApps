@@ -1,4 +1,7 @@
 /** Where Cloudflare serves the widget from. The only origin, besides the app's own page, the check may load. */
+/** Cloudflare's own rule for a widget action: letters, digits, "_" and "-", at most 32 characters. */
+export const TURNSTILE_ACTION_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
+
 export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 
 /** Explicit rendering, so the page renders the widget itself once the script has loaded. */
@@ -15,6 +18,12 @@ export const TURNSTILE_PAGE_CSP = [
 
 /** Cloudflare's tokens are up to 2048 characters; anything longer isn't one. */
 export const TURNSTILE_TOKEN_MAX_LENGTH = 2048;
+
+/**
+ * Cloudflare tokens expire after 300 s. A token older than this is treated as expired, so one the widget never got to report as
+ * expired (iOS suspends the page's JavaScript while the app is in the background) isn't sent and refused.
+ */
+export const TURNSTILE_TOKEN_MAX_AGE_MS = 290_000;
 
 /** The widget's "normal" size is 300 by 65, plus a little room. */
 export const TURNSTILE_FRAME_HEIGHT = 72;

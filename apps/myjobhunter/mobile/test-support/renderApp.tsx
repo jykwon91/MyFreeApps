@@ -13,7 +13,9 @@ import CompanyRoute from "../app/(app)/companies/[id]";
 import CompaniesRoute from "../app/(app)/companies/index";
 import DeleteAccountRoute from "../app/(app)/delete-account";
 import DiscoverRoute from "../app/(app)/discover";
+import DiscoverPeopleRoute from "../app/(app)/discover-people/[companyId]";
 import DocumentsRoute from "../app/(app)/documents";
+import PeopleRoute from "../app/(app)/people";
 import ResumeRoute from "../app/(app)/resume";
 import SecurityRoute from "../app/(app)/security/index";
 import SecurityTurnOnRoute from "../app/(app)/security/turn-on";
@@ -36,7 +38,9 @@ export const APP_ROUTES = {
   "(app)/companies/index": CompaniesRoute,
   "(app)/delete-account": DeleteAccountRoute,
   "(app)/discover": DiscoverRoute,
+  "(app)/discover-people/[companyId]": DiscoverPeopleRoute,
   "(app)/documents": DocumentsRoute,
+  "(app)/people": PeopleRoute,
   "(app)/resume": ResumeRoute,
   "(app)/security/index": SecurityRoute,
   "(app)/security/turn-on": SecurityTurnOnRoute,

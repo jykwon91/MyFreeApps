@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import datetime as _dt
 import uuid
-
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -41,6 +40,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.applicant_enums import APPLICANT_STAGES_SQL
 from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
+from app.core.lease_recency import tenancy_end
 from app.db.base import Base
 
 if TYPE_CHECKING:
@@ -75,15 +76,15 @@ class Applicant(Base):
     # PII — encrypted at rest via EncryptedString TypeDecorator.
     # ``key_version`` (further down) is per-row and covers ALL PII
     # columns below; one rotation re-encrypts the whole row.
-    legal_name: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
+    legal_name: Mapped[str | None] = mapped_column(EncryptedText(255), nullable=True)
     # ``dob`` is stored as ISO-8601 date string so it can be encrypted as text.
     # The repo / service layer is responsible for ISO formatting on write.
-    dob: Mapped[str | None] = mapped_column(EncryptedString(50), nullable=True)
+    dob: Mapped[str | None] = mapped_column(EncryptedText(50), nullable=True)
     employer_or_hospital: Mapped[str | None] = mapped_column(
-        EncryptedString(255), nullable=True,
+        EncryptedText(255), nullable=True,
     )
     vehicle_make_model: Mapped[str | None] = mapped_column(
-        EncryptedString(255), nullable=True,
+        EncryptedText(255), nullable=True,
     )
     # Contact channels — copied from inquiries.inquirer_email /
     # inquirer_phone on inquiry → applicant promotion (see
@@ -103,10 +104,9 @@ class Applicant(Base):
     )
 
     contract_start: Mapped[_dt.date | None] = mapped_column(Date, nullable=True)
-    # ``contract_end`` is no longer stored — it's derived from the latest
-    # non-deleted signed lease's ``ends_on`` via the ``contract_end``
-    # property below. Pre-signature there is no lease, so the value is
-    # ``None`` (the host enters the end date when creating the lease).
+    # ``contract_end`` is no longer stored — it's derived from the tenant's
+    # non-deleted leases via the ``contract_end`` property below. With no
+    # lease the value is ``None`` (the host enters the end date when creating one).
     # The frontend continues to display ``contract_end`` as a read-only
     # field surfaced through the response schemas.
 
@@ -154,9 +154,10 @@ class Applicant(Base):
         server_default=func.now(),
     )
 
-    # All signed leases for this applicant. Ordered descending by
-    # ``ends_on`` so ``signed_leases[0]`` is the latest term — the
-    # source of the derived ``contract_end`` below. Read paths that
+    # All live leases for this applicant, ordered descending by ``ends_on``.
+    # The derived ``contract_end`` below is ``lease_recency.tenancy_end`` over
+    # them: executed leases decide, and the order here does not matter.
+    # Read paths that
     # surface ``contract_end`` MUST eager-load this relationship
     # (``selectinload(Applicant.signed_leases)``) — without the load
     # the property silently returns ``None``.
@@ -177,27 +178,23 @@ class Applicant(Base):
 
     @property
     def contract_end(self) -> _dt.date | None:
-        """Latest non-deleted signed lease's ``ends_on`` for this applicant.
+        """When this applicant's tenancy ends, from their non-deleted leases (``tenancy_end``).
 
-        Returns ``None`` when:
-        - no signed lease exists yet (pre-signature),
-        - no signed lease has an ``ends_on`` populated, OR
+        Executed leases decide; a draft, generated or sent lease counts only while the tenant
+        has no executed lease at all. Returns ``None`` when:
+        - the applicant has no lease,
+        - no counted lease has an end (``ends_on``, or the day it was ended), or the latest
+          running one has no ``ends_on`` (month-to-month), OR
         - the ``signed_leases`` relationship has not been eager-loaded —
           we deliberately do NOT trigger a lazy-load here because the
           ORM is wired to an async session and a sync lazy-load raises
           ``MissingGreenlet``. Callers must ``selectinload`` to get a
           non-None result.
-
-        The relationship is ordered ``ends_on DESC NULLS LAST`` so the
-        head row is the latest.
         """
         state = sa_inspect(self)
         if "signed_leases" not in state.dict:
             return None
-        for lease in self.signed_leases:
-            if lease.ends_on is not None:
-                return lease.ends_on
-        return None
+        return tenancy_end(self.signed_leases)
 
     __table_args__ = (
         CheckConstraint(

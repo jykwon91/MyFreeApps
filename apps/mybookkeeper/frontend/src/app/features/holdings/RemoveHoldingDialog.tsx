@@ -1,7 +1,7 @@
 import { ConfirmDialog, showError, showSuccess } from "@platform/ui";
 import { useDeleteHoldingMutation } from "@mybookkeeper/api-client/store/holdingsApi";
 import type { Holding } from "@mybookkeeper/api-client/types/investments/holding";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 
 export interface RemoveHoldingDialogProps {
   holding: Holding;

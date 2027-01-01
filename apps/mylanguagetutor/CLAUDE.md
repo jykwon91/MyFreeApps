@@ -60,13 +60,24 @@ every attempt, so it resets after each). It returns `canStart`; Send and the mic
 fake widget (plus one smoke test on Cloudflare's always-pass TEST site key) through `playwright.turnstile.config.ts` (its own dev
 server, so the mocked suite never sees the check).
 
+**Full-stack E2E.** `frontend/e2e/full-stack/` (`npm run test:fullstack`, `playwright.fullstack.config.ts`) boots the real
+backend and the dev server against a migrated Postgres. It refuses to start unless `DATABASE_URL` and `DATABASE_URL_SYNC` are set, so it never falls back to a developer's `backend/.env` database, and each test deletes its conversations in `afterEach`. Sign-in is the boot-seeded admin, and Claude is replaced by a
+scripted fake (`APP_FAKE_CLAUDE=1`, `app/test_helpers/fake_claude.py`, the same class the pytest `fake_claude` fixture uses).
+The flag is behind the same boot guard as `APP_ENABLE_TEST_HELPERS`: it refuses to boot outside an explicit
+development/test `ENVIRONMENT`. CI runs it as `frontend-fullstack-e2e / mylanguagetutor`; the mocked specs stay for
+states a real backend can't be put in on demand.
+
 API (router prefixes are resource names, never `/api`; all require a verified
 user at the router level): `GET /languages`, `GET /scenarios?language=es`,
 `POST /sessions`, `GET /sessions` (paginated, newest first),
 `GET /sessions/{id}` (turns by seq), `POST /sessions/{id}/end`,
 `DELETE /sessions/{id}`, `GET|PUT /profile` (`null` before onboarding),
 `GET /usage/today[?session_id=]` (caller's remaining fraction only; `cap_reached` sized for that conversation's next turn, or a first turn),
-`POST /sessions/{id}/turns` (SSE).
+`POST /sessions/{id}/turns` (SSE), `POST /feedback/corrections` (204; body `turn_id` + `correction_index`).
+
+Each correction card (website and phone) has a quiet "Not right?" that posts to `/feedback/corrections`. The backend checks the turn is the caller's and the index names a real correction (404 `correction_not_found` otherwise), then logs a WARNING with user, session, turn ids and the index, never any text; it is searchable by turn id and is not stored. The ids are in the log message itself, because the app's log format prints only the message. Sending once per correction is enforced by the clients only (the card turns into "Thanks, noted."); the server logs every POST it accepts and is bounded only by the per-user limiter (`report_limiter`, 20/min, per worker). A tap in the few milliseconds before a turn's corrections are saved gets a 404 and shows the retry message.
+
+The website's `/history` lists the caller's conversations (`GET /sessions`, newest 100) and `/history/:sessionId` shows one read-only with its corrections and a confirmed delete. Rows show the scenario, date and turn count, never a mistake count. The phone has no history screen yet (`not_on_mobile` in `mobile/screen-map.yaml`).
 
 Phone sign-in (`backend/app/api/mobile_auth.py`, routes from
 `platform_shared.api.mobile_auth_router`, file identical to MyBookkeeper's):

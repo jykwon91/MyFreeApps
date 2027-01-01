@@ -1,8 +1,9 @@
 import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
+import DirectionsLinkSkeleton from "../shared/DirectionsLinkSkeleton";
 import { FOOD_ICON_SIZE, FOOD_MESSAGES, FOOD_SKELETON, FOOD_TEST_IDS } from "../../../constants/wowFood";
 
-/** Stands in for the food page: its name and summary, then the effect, recipe, price, ingredients and cooking-spot cards. */
+/** Stands in for the food page: its name and summary, then the effect, recipe, price, ingredients (each with where to get it and its Directions link) and cooking-spot cards. */
 export default function FoodDetailSkeleton() {
   const { colors, spacing, radius, fontSize } = useTheme();
   const card = { gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderRadius: radius.md, borderColor: colors.border, backgroundColor: colors.card } as const;
@@ -38,6 +39,7 @@ export default function FoodDetailSkeleton() {
           <View key={index} style={{ gap: spacing.sm }} testID={FOOD_TEST_IDS.reagent}>
             <Skeleton height={MIN_TOUCH_TARGET} />
             <Skeleton height={fontSize.md} width="60%" />
+            <DirectionsLinkSkeleton testID={FOOD_TEST_IDS.directionsSkeleton} />
           </View>
         ))}
       </View>

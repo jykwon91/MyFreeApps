@@ -5,6 +5,9 @@ import { Alert, type AlertButton, Text } from "react-native";
 import { DISCARD_MESSAGES } from "@platform/core/constants/discard";
 import { useDiscardPrompt } from "../hooks/useDiscardPrompt";
 
+/** How `askChoice` opens every dialog: Back and a tap outside dismiss it, as its first button. */
+const CANCELABLE = { cancelable: true, onDismiss: expect.any(Function) };
+
 const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 
 function lastAlertButton(label: string): AlertButton {
@@ -39,7 +42,7 @@ it("asks before unsaved changes are thrown away, and stays on Keep editing", asy
   expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, [
     { text: DISCARD_MESSAGES.keepEditing, style: "cancel" },
     { text: DISCARD_MESSAGES.discard, style: "destructive", onPress: expect.any(Function) },
-  ]);
+  ], CANCELABLE);
   expect(screen.getByText("form-screen")).toBeTruthy();
 });
 

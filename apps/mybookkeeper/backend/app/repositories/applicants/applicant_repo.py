@@ -16,30 +16,12 @@ import datetime as _dt
 import uuid
 
 from platform_shared.repositories.audited_writes import update_rows
-from sqlalchemy import delete, desc, func, or_, select
+from sqlalchemy import delete, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.applicants.applicant import Applicant
-from app.models.leases.signed_lease import SignedLease
-
-
-def _latest_lease_ends_on_subquery():
-    """Scalar subquery: max ``ends_on`` from non-deleted signed leases.
-
-    Used by tenant-list filters that need to know "is this applicant's
-    contract still in force?" — replaces the old ``Applicant.contract_end``
-    column predicate after the column was dropped in PR 1b.
-    """
-    return (
-        select(func.max(SignedLease.ends_on))
-        .where(
-            SignedLease.applicant_id == Applicant.id,
-            SignedLease.deleted_at.is_(None),
-        )
-        .correlate(Applicant)
-        .scalar_subquery()
-    )
+from app.repositories.applicants.contract_in_force import contract_in_force_predicate
 
 
 async def create(
@@ -64,8 +46,7 @@ async def create(
     """Persist an Applicant. PII args are plaintext — encryption is automatic.
 
     ``contract_end`` is intentionally absent: it is derived from the
-    latest signed lease's ``ends_on`` (see ``Applicant.contract_end``
-    property). Callers that want the post-signature end date should
+    tenant's leases (see ``Applicant.contract_end`` and ``lease_recency.tenancy_end``). Callers that want the post-signature end date should
     look at the lease, not write to the applicant.
     """
     applicant = Applicant(
@@ -392,9 +373,10 @@ def is_ended(applicant: Applicant, today: _dt.date) -> bool:
 
     True if:
     - ``tenant_ended_at`` is set (manual end by host), OR
-    - the latest signed lease's ``ends_on`` is set and is before today
-      (contract expired). Reads ``applicant.contract_end`` — caller MUST
-      eager-load ``signed_leases`` or this returns ``False`` regardless
+    - the tenancy's end (``Applicant.contract_end``: the latest end among the
+      executed leases, or among the others while there is none; a host-ended lease
+      ends when it was ended) is before today. Reads ``applicant.contract_end``;
+      the caller MUST eager-load ``signed_leases`` or this returns ``False`` regardless
       of the actual lease state.
     """
     if applicant.tenant_ended_at is not None:
@@ -409,7 +391,7 @@ async def list_tenants(
     *,
     organization_id: uuid.UUID,
     user_id: uuid.UUID,
-    today: _dt.date,
+    today: _dt.date | None = None,
     include_ended: bool = False,
     limit: int = 50,
     offset: int = 0,
@@ -419,8 +401,10 @@ async def list_tenants(
     By default, excludes ended tenants (both manually ended and
     contract-expired). Pass ``include_ended=True`` for the "Show ended" toggle.
     ``today`` is the host's date, so a lease ends at their midnight, not the
-    server's.
+    server's. Required unless ``include_ended`` is set (then no date is read).
     """
+    if not include_ended and today is None:
+        raise ValueError("today is required when ended tenants are excluded")
     stmt = select(Applicant).where(
         Applicant.organization_id == organization_id,
         Applicant.user_id == user_id,
@@ -428,10 +412,9 @@ async def list_tenants(
         Applicant.deleted_at.is_(None),
     )
     if not include_ended:
-        latest_ends_on = _latest_lease_ends_on_subquery()
         stmt = stmt.where(
             Applicant.tenant_ended_at.is_(None),
-            or_(latest_ends_on.is_(None), latest_ends_on >= today),
+            contract_in_force_predicate(today),
         )
     stmt = (
         stmt.options(selectinload(Applicant.signed_leases))
@@ -459,10 +442,9 @@ async def count_tenants(
         Applicant.deleted_at.is_(None),
     )
     if not include_ended:
-        latest_ends_on = _latest_lease_ends_on_subquery()
         stmt = stmt.where(
             Applicant.tenant_ended_at.is_(None),
-            or_(latest_ends_on.is_(None), latest_ends_on >= today),
+            contract_in_force_predicate(today),
         )
     result = await db.execute(stmt)
     return int(result.scalar_one())

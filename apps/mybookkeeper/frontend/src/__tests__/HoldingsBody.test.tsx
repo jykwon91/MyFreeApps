@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import type { Holding } from "@mybookkeeper/api-client/types/investments/holding";
 import type { HoldingList } from "@mybookkeeper/api-client/types/investments/holding-list";
 import HoldingsBody, { type HoldingsBodyProps } from "@/app/features/holdings/HoldingsBody";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
 
 vi.mock("recharts", () => ({
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -39,7 +40,7 @@ const LOADED: HoldingList = {
       gain_loss_cents: -10_000, gain_loss_percent: -16.67,
     }),
   ],
-  totals: { value_cents: 312_500, cost_basis_cents: 260_000, gain_loss_cents: 52_500, gain_loss_percent: 20.19 },
+  totals: { value_cents: 312_500, known_value_cents: 312_500, unpriced_count: 0, cost_basis_cents: 260_000, gain_loss_cents: 52_500, gain_loss_percent: 20.19 },
   allocation: [
     { security_type: "etf", value_cents: 262_500, percent: 84 },
     { security_type: "fixed_income", value_cents: 50_000, percent: 16 },
@@ -82,6 +83,45 @@ describe("HoldingsBody", () => {
     expect(new Set(fills).size).toBe(2);
     expect(screen.getByTestId("holdings-allocation-list")).toHaveTextContent("ETF");
     expect(screen.getByTestId("holdings-allocation-list")).toHaveTextContent("84.0%");
+  });
+
+  it("says nothing about coverage when every holding has a value", () => {
+    renderBody();
+    expect(screen.queryByTestId("holdings-value-coverage")).not.toBeInTheDocument();
+  });
+
+  it("shows $0.00, not 'Not available', and no coverage note for a holding that is genuinely worth nothing", () => {
+    const worthless = holding({
+      id: "h4", price: "0.00000000", value_cents: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null,
+    });
+    renderBody({ data: { ...LOADED, holdings: [worthless], totals: { value_cents: 0, known_value_cents: 0, unpriced_count: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } } });
+    expect(screen.getByTestId("holdings-total-value")).toHaveTextContent("$0.00");
+    expect(screen.queryByTestId("holdings-value-coverage")).not.toBeInTheDocument();
+  });
+
+  it("keeps the partial total and says how many holdings it leaves out", () => {
+    const unpriced = holding({
+      id: "h3", ticker_symbol: "XYZ", price: null, price_as_of: null, value_cents: null,
+      cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null,
+    });
+    renderBody({ data: { ...LOADED, holdings: [...LOADED.holdings, unpriced], totals: { ...LOADED.totals, unpriced_count: 1 } } });
+    expect(screen.getByTestId("holdings-total-value")).toHaveTextContent("$3,125.00");
+    expect(screen.getByTestId("holdings-value-coverage")).toHaveTextContent("1 holding has no value and isn't counted.");
+  });
+
+  it("never shows $0.00 when no holding has a value", () => {
+    const unpriced = (id: string) => holding({
+      id, price: null, price_as_of: null, value_cents: null, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null,
+    });
+    renderBody({
+      data: {
+        ...LOADED, holdings: [unpriced("h1"), unpriced("h2")], allocation: [],
+        totals: { value_cents: 0, known_value_cents: null, unpriced_count: 2, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null },
+      },
+    });
+    expect(screen.getByTestId("holdings-total-value")).toHaveTextContent("Not available");
+    expect(screen.getByTestId("holdings-total-value")).not.toHaveTextContent("$0.00");
+    expect(screen.getByTestId("holdings-value-coverage")).toHaveTextContent("2 holdings have no value and aren't counted.");
   });
 
   it("lists each holding with its value, gain and loss, and names the account across all accounts", () => {
@@ -129,14 +169,14 @@ describe("HoldingsBody", () => {
   });
 
   it("an empty manual account offers to add the first holding", async () => {
-    const props = renderBody({ data: { ...LOADED, holdings: [], allocation: [] } });
+    const props = renderBody({ data: { ...LOADED, holdings: [], allocation: [], totals: { value_cents: 0, known_value_cents: 0, unpriced_count: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } } });
     expect(screen.getByText(MSG.noHoldingsManual)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: MSG.addFirst }));
     expect(props.onAdd).toHaveBeenCalled();
   });
 
   it("an empty synced account says they come with the next sync", () => {
-    renderBody({ data: { ...LOADED, holdings: [], allocation: [] }, canAddManually: false });
+    renderBody({ data: { ...LOADED, holdings: [], allocation: [], totals: { value_cents: 0, known_value_cents: 0, unpriced_count: 0, cost_basis_cents: null, gain_loss_cents: null, gain_loss_percent: null } }, canAddManually: false });
     expect(screen.getByText(MSG.noHoldingsSynced)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: MSG.addFirst })).not.toBeInTheDocument();
   });

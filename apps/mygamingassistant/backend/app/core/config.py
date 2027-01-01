@@ -12,7 +12,7 @@ primitives never need to be re-added if this app ever becomes multi-user.
 """
 
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from platform_shared.core.settings import BaseAppSettings
 
 from app.core.wow_sim_export import SIM_EXPORT_TOKEN_MIN_LENGTH
@@ -33,8 +33,9 @@ class Settings(BaseAppSettings):
     #   - The seed-operator user IS created; SEED_USER_* are REQUIRED in
     #     production, as in full-auth mode.
     #   - The Turnstile + email boot guards are skipped (login has no CAPTCHA
-    #     and sends no email; forgot-password is not mounted), so TURNSTILE_* /
-    #     EMAIL_*/SMTP_* are NOT required for boot.
+    #     and forgot-password is not mounted), so TURNSTILE_* / EMAIL_*/SMTP_*
+    #     are NOT required for boot. The one email sent, "two-step sign-in was
+    #     turned off", logs an ERROR if it can't be sent.
     # This is the production shape: the operator authors lineups LOCALLY
     # (full auth) and seeds prod via the ``import-lineups`` CLI.
     #
@@ -109,7 +110,7 @@ class Settings(BaseAppSettings):
     item_extract_max_image_bytes: int = 5 * 1024 * 1024  # 5 MB
     item_extract_max_text_chars: int = 4000
     # Per-IP throttle (in-process; bounds one caller).
-    item_extract_rate_limit_threshold: int = 20
+    item_extract_rate_limit_threshold: int = Field(20, ge=1)
     item_extract_rate_limit_window_seconds: int = 3600
     # Global Claude calls per UTC day, across restarts + workers (DB-backed,
     # daily_usage_counters). 0 turns the reader off (503).
@@ -125,9 +126,9 @@ class Settings(BaseAppSettings):
     claude_feature_refiner_model: str = "claude-haiku-5-5"
     # Global Claude refinements per UTC day (daily_usage_counters). 0 = off (503).
     wow_feature_request_daily_cap: int = 100
-    wow_feature_submit_rate_limit_per_hour: int = 5
-    wow_feature_submit_rate_limit_per_day: int = 20
-    wow_feature_vote_rate_limit_per_hour: int = 60
+    wow_feature_submit_rate_limit_per_hour: int = Field(5, ge=1)
+    wow_feature_submit_rate_limit_per_day: int = Field(20, ge=1)
+    wow_feature_vote_rate_limit_per_hour: int = Field(60, ge=1)
 
     # ------------------------------------------------------------------
     # WoW Forever "Ask" chat relay (POST /wow/chat/turn — PUBLIC, both modes).
@@ -146,9 +147,9 @@ class Settings(BaseAppSettings):
     # The same budget per network (IPv4 / IPv6 /64), keyed by an HMAC. 0 = off.
     wow_chat_ip_daily_token_cap: int = 250_000
     # In-process per-IP limits: new questions per hour / day, tool rounds per hour.
-    wow_chat_turn_rate_limit_per_hour: int = 20
-    wow_chat_turn_rate_limit_per_day: int = 60
-    wow_chat_continuation_rate_limit_per_hour: int = 60
+    wow_chat_turn_rate_limit_per_hour: int = Field(20, ge=1)
+    wow_chat_turn_rate_limit_per_day: int = Field(60, ge=1)
+    wow_chat_continuation_rate_limit_per_hour: int = Field(60, ge=1)
 
     # ------------------------------------------------------------------
     # WoW Forever sim export (GET /wow/sim-export/members, both modes): the
@@ -184,6 +185,13 @@ class Settings(BaseAppSettings):
     # Public key (hex) from the Developer Portal — used to verify Ed25519
     # signatures on every incoming interaction.
     discord_public_key: str = ""
+    # Unsigned or badly signed interactions per client network a minute. Only a
+    # request that fails the signature check is counted: every real interaction
+    # comes from Discord's servers, so a per-network budget on those would be one
+    # switch any Discord user could trip for everyone.
+    discord_interactions_rate_limit_per_minute: int = Field(600, ge=1)
+    # Signed interactions per Discord user a minute (autocomplete sends one per keystroke).
+    discord_interactions_per_user_per_minute: int = Field(120, ge=1)
     # Bot token — used by the REST client (bulk_overwrite_*_commands, follow-ups).
     # Treat as a secret: never log it. Plain str matches the existing convention
     # in this codebase (all secrets are str, not SecretStr — see minio_secret_key
@@ -198,8 +206,25 @@ class Settings(BaseAppSettings):
     # ------------------------------------------------------------------
     # Per-IP login throttle — matches MJH defaults
     # ------------------------------------------------------------------
-    login_rate_limit_threshold: int = 10
+    login_rate_limit_threshold: int = Field(10, ge=1)
     login_rate_limit_window_seconds: int = 300
+
+    # ------------------------------------------------------------------
+    # Signed-out public reads: ONE budget per IPv6 /48, or per IPv4 address
+    # (``wide_network_only``, no per-/64 tier). Generous: they only stop a
+    # flood. Reads are the game catalogue, lineups and packages, map captures,
+    # AH prices, server status and the feature board; assets are the in-game
+    # icons, satellite tiles and Discord raid art, of which one page can load
+    # hundreds. Sized for the whole Discord Activity behind one address: its
+    # users reach the site through Discord's proxy, so many of them share a
+    # budget. Per /48 rather than per /64 because a per-/64 budget this large
+    # separates nobody, and would let one /48 make a key per request.
+    # A refusal logs a throttled WARNING naming the route.
+    # ------------------------------------------------------------------
+    public_read_rate_limit_threshold: int = Field(6000, ge=1)
+    public_read_rate_limit_window_seconds: int = Field(300, ge=1)
+    public_asset_rate_limit_threshold: int = Field(30000, ge=1)
+    public_asset_rate_limit_window_seconds: int = Field(300, ge=1)
 
     # ------------------------------------------------------------------
     # TOTP enrollment branding — baked into the otpauth:// URI.

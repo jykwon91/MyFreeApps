@@ -17,10 +17,10 @@ async function createPropertyViaUI(
 ) {
   const section = page.locator("section").first();
   await section.locator("input").first().fill(name);
-  await page.getByPlaceholder(/6738 Peerless St/i).fill(opts.street ?? "123 Test Street");
+  await page.getByPlaceholder(/106 Example St/i).fill(opts.street ?? "123 Test Street");
   await page.getByPlaceholder("Houston").fill(opts.city ?? "Austin");
   await page.getByPlaceholder("TX").fill(opts.state ?? "TX");
-  await page.getByPlaceholder("77023").fill(opts.zip ?? "78701");
+  await page.getByPlaceholder("00001").fill(opts.zip ?? "78701");
   await classificationTile(section, opts.classification ?? "investment").click();
   if (opts.type) {
     await selectByLabel(section, "Rental type").selectOption(opts.type);

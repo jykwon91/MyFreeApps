@@ -161,6 +161,32 @@ def test_the_refresh_date_alone_is_not_a_data_change(tmp_path: Path) -> None:
     assert _changed_generated_files(tmp_path) == []
 
 
+@pytest.fixture(autouse=True)
+def _cache_is_fresh(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests pass a placeholder cache path; the freshness check has its own tests."""
+    monkeypatch.setattr(refresh, "refuse_stale_hotfix_cache", lambda _path: None)
+
+
+def test_apply_stops_before_anything_is_fetched_or_repinned_when_the_hotfix_cache_is_stale(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    pins = tmp_path / "sources.py"
+    pins.write_text("pins", encoding="utf-8")
+    monkeypatch.setattr(refresh, "SOURCES_FILE", pins)
+    monkeypatch.setattr(refresh, "blizzard_credentials", lambda: ("id", "secret"))
+    monkeypatch.setattr(refresh, "hotfix_cache_path", lambda _value: Path("cache"))
+
+    def stale(_path: Path) -> None:
+        raise SystemExit("The WoW Forever hotfix cache is older")
+
+    monkeypatch.setattr(refresh, "refuse_stale_hotfix_cache", stale)
+    monkeypatch.setattr(refresh, "fetch_builds", lambda: pytest.fail("fetched builds with a stale cache"))
+    monkeypatch.setattr(refresh.subprocess, "run", lambda *_a, **_k: pytest.fail("ran a generator with a stale cache"))
+    with pytest.raises(SystemExit, match="hotfix cache is older"):
+        refresh.apply(art=False, hotfix_cache=None, quest_cache=None, creature_cache=None)
+    assert pins.read_text(encoding="utf-8") == "pins"
+
+
 def test_apply_stops_before_repinning_without_blizzard_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(blizzard_api.settings, "blizzard_client_secret", "")
 

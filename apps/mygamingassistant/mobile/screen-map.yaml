@@ -47,10 +47,12 @@ routes:
   # The WoW Forever menu, listing the pages the app has.
   /wow-forever:
     screen: (app)/wow-forever/index
+  # What the selected character should be doing next, from Blizzard's data and the two SavedVariables files picked from the phone's files.
   /wow-forever/advisor:
-    not_on_mobile: Needs the game's SavedVariables files from the PC it runs on; the phone version is not built yet.
+    screen: (app)/wow-forever/advisor
+  # Ask where something is, or about rares, professions, gold, macros, prices and server status.
   /wow-forever/ask:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/ask
   # What items sell for on one US auction house, from Blizzard.
   /wow-forever/auction-house:
     screen: (app)/wow-forever/auction-house
@@ -81,10 +83,12 @@ routes:
   # Every dungeon with its level, where it is and how many bosses.
   /wow-forever/dungeons:
     screen: (app)/wow-forever/dungeons/index
+  # Pick how you want to play (tankiest, your spec, drain tank, PvP, by stat): the talents, the best gear for every slot and where to get each piece.
   /wow-forever/builds:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/builds/index
+  # The same screen, opened on one playstyle.
   /wow-forever/builds/:style:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/builds/[style]
   # One dungeon: when to go, where it is, what to pick up first, its quests, bosses and loot.
   /wow-forever/dungeons/:slug:
     screen: (app)/wow-forever/dungeons/[slug]
@@ -92,8 +96,9 @@ routes:
     screen: (app)/wow-forever/food/index
   /wow-forever/food/:foodId:
     screen: (app)/wow-forever/food/[foodId]
+  # The top items per slot for your class, spec and level: while leveling, then the level 60 pre-raid list. "My lists" (your own to share) is still on the web.
   /wow-forever/gear:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/gear
   # How to make gold while leveling: a plan for your level, where to farm, your class, herbs to sell, what to keep.
   /wow-forever/gold:
     screen: (app)/wow-forever/gold
@@ -117,12 +122,15 @@ routes:
   # Ready-made macros by class, hover-cast macros and the tag macro.
   /wow-forever/macros:
     screen: (app)/wow-forever/macros
+  # Find a place and see it on the map: where you are, search, directions between two places, the map and its list. Marks and sharing a view are still on the web.
   /wow-forever/map:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/map
+  # The best pre-raid item and enchant per slot, every way to get each, the dungeon runs and the route, one part at a time. A bags file is added in the Advisor, which this screen links to.
   /wow-forever/pre-bis:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/pre-bis
+  # What to do before each raid, stage by stage: Barrow Deeps, Hyjal Summit and Onyxia's Lair (attunement quests, resistance gear).
   /wow-forever/raid-prep:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/raid-prep
   # How to train each profession and the fastest route to 300, with prices.
   /wow-forever/professions:
     screen: (app)/wow-forever/professions
@@ -138,10 +146,13 @@ routes:
   # One race and its racials.
   /wow-forever/races/:race:
     screen: (app)/wow-forever/races/[race]
+  # A posted raid, read-only, for anyone with its link. The website reaches it from the raid's Discord post, which the phone can't open; the phone's own
+  # (app)/wow-forever/raids/index takes the link pasted in (a row on the WoW menu).
   /wow-forever/raids/:webId:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/raids/[webId]
+  # The leader's group planner. It saves groups on the leader's two-hour Discord link, which the public phone app can't take.
   /wow-forever/raids/:webId/plan:
-    not_on_mobile: Not built for the phone yet.
+    not_on_mobile: "The leader's group planner: it needs the leader's two-hour link from Discord and saves changes, and the public phone app has no sign-in."
   # The rare and rare elite creatures: where they spawn, what they drop, and a list to tick.
   /wow-forever/rares:
     screen: (app)/wow-forever/rares
@@ -149,9 +160,9 @@ routes:
     screen: (app)/wow-forever/recipe-drops
   # Every recipe from every profession: search it, see what goes in and where to learn it.
   /wow-forever/recipes:
-    screen: (app)/wow-forever/recipes
+    screen: (app)/wow-forever/recipes/index
   /wow-forever/recipes/farm:
-    not_on_mobile: Not built for the phone yet; opened from a recipe.
+    screen: (app)/wow-forever/recipes/farm
   # Items and recipes behind a faction standing: what they need, where they are sold, how to earn the standing.
   /wow-forever/reputation:
     screen: (app)/wow-forever/reputation
@@ -187,9 +198,10 @@ routes:
   # Every Craftsman's Writ with what it and its item cost on one auction house, from Blizzard's prices.
   /wow-forever/writs:
     screen: (app)/wow-forever/writs
+  # The professions and recipes you want, worked into one route: trainers and shops in travel order, the crafting between them, one shopping list.
   GOAL_PLANNER_PATH:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/goal-planner
   GUILD_LEGACY_PATH:
     not_on_mobile: A redirect on the website, not a page.
   GUILD_PAGE_PATH:
-    not_on_mobile: Not built for the phone yet.
+    screen: (app)/wow-forever/topdeadcenter

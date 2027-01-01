@@ -1,10 +1,9 @@
 import { decodeClientItems } from "./decodeClientItems";
 import { getWowPlatform } from "./platform/wowPlatform";
 import type { ClientItemList } from "../types/clientItemList";
+import { memoizeUntilFailure } from "@platform/core/utils/memoizeUntilFailure";
 
 // ~600 KB (~100 KB gzipped), loaded the first time the item search is shown, then shared by every card.
-let pending: Promise<ClientItemList> | null = null;
-
 async function fetchList(): Promise<ClientItemList> {
   const [items, suffix] = await Promise.all([
     getWowPlatform().dataFiles.items(),
@@ -15,15 +14,7 @@ async function fetchList(): Promise<ClientItemList> {
 }
 
 /** The item list, loaded once. A failed load is forgotten so the next call tries again. */
-export function loadClientItems(): Promise<ClientItemList> {
-  if (!pending) {
-    pending = fetchList().catch((error: unknown) => {
-      pending = null;
-      throw error;
-    });
-  }
-  return pending;
-}
+export const loadClientItems = memoizeUntilFailure<ClientItemList>(fetchList);
 
 /** Start loading in the background; a failure shows when the search asks for the list. */
 export function prefetchClientItems(): void {

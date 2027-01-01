@@ -941,7 +941,7 @@ describe("leaving", () => {
     await fireEvent.changeText(field(MESSAGES.linkLabel), LINK);
 
     await act(async () => router.back());
-    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
     await act(async () => alertButton(DISCARD_MESSAGES.keepEditing).onPress?.());
     expect(screen).toHavePathname("/applications/new");
     expect(field(MESSAGES.linkLabel).props.value).toBe(LINK);
@@ -984,6 +984,60 @@ describe("leaving", () => {
     await act(async () => router.back());
     expect(alert).toHaveBeenCalledTimes(1);
     expect(screen).toHavePathname("/applications/new");
+  });
+
+  it("asks before Back drops what was changed on the review, and goes back only on Discard", async () => {
+    serveAdd({ "POST /applications/extract-from-url": ok(extracted()) });
+    await openAddScreen({ fromList: true });
+    await readLink();
+    await screen.findByText(MESSAGES.reviewHeading);
+    await fireEvent.changeText(field(MESSAGES.notesLabel), "Referred by Sam");
+
+    await act(async () => router.back());
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
+    await act(async () => alertButton(DISCARD_MESSAGES.keepEditing).onPress?.());
+    expect(screen.getByText(MESSAGES.reviewHeading)).toBeTruthy();
+    expect(field(MESSAGES.notesLabel).props.value).toBe("Referred by Sam");
+
+    await act(async () => router.back());
+    await act(async () => alertButton(DISCARD_MESSAGES.discard).onPress?.());
+    await waitFor(() => expect(screen.queryByText(MESSAGES.reviewHeading)).toBeNull());
+    expect(screen).toHavePathname("/applications/new");
+    expect(field(MESSAGES.linkLabel).props.value).toBe(LINK);
+  });
+
+  it.each([
+    { what: "another tracked company picked in the picker", search: "airbnb", button: "Airbnb, airbnb.com", shown: MESSAGES.companyTracked },
+    { what: "a company typed into the picker", search: "Linear", button: `${MESSAGES.addCompany} “Linear”`, shown: MESSAGES.companyNew },
+  ])("asks before Back drops $what, and keeps it on Keep editing", async ({ search, button, shown }) => {
+    serveAdd({ "POST /applications/extract-from-url": ok(extracted()) });
+    await openAddScreen({ fromList: true });
+    await readLink();
+    await screen.findByText(MESSAGES.reviewHeading);
+    await fireEvent.press(screen.getByRole("button", { name: `${MESSAGES.companyLabel}, Stripe` }));
+    await fireEvent.changeText(await screen.findByLabelText(MESSAGES.searchLabel), search);
+    await fireEvent.press(await screen.findByRole("button", { name: button }));
+    await screen.findByText(shown);
+
+    await act(async () => router.back());
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
+    await act(async () => alertButton(DISCARD_MESSAGES.keepEditing).onPress?.());
+    expect(screen).toHavePathname("/applications/new");
+    expect(screen.getByText(shown)).toBeTruthy();
+  });
+
+  it("doesn't count picking the company the review already shows as a change", async () => {
+    serveAdd({ "POST /applications/extract-from-url": ok(extracted()) });
+    await openAddScreen({ fromList: true });
+    await readLink();
+    await screen.findByText(MESSAGES.reviewHeading);
+    await fireEvent.press(screen.getByRole("button", { name: `${MESSAGES.companyLabel}, Stripe` }));
+    await fireEvent.changeText(await screen.findByLabelText(MESSAGES.searchLabel), "stripe");
+    await fireEvent.press(await screen.findByRole("button", { name: "Stripe, stripe.com" }));
+
+    await act(async () => router.back());
+    expect(alert).not.toHaveBeenCalled();
+    expect(screen.queryByText(MESSAGES.reviewHeading)).toBeNull();
   });
 
   it("goes back from the review of pasted text with the text still entered", async () => {

@@ -1,6 +1,7 @@
 import { LoadingRegion } from "@platform/ui";
 import { useEffect, useRef, useState } from "react";
 import * as mammoth from "mammoth";
+import { sanitizeDocumentHtml } from "@/shared/lib/sanitize-document-html";
 
 export interface AttachmentViewerDocxBodyProps {
   url: string;
@@ -37,7 +38,7 @@ export default function AttachmentViewerDocxBody({
           console.warn("[AttachmentViewerDocxBody] mammoth warnings:", messages);
         }
         if (!controller.signal.aborted) {
-          setState({ status: "success", html });
+          setState({ status: "success", html: sanitizeDocumentHtml(html) });
         }
       } catch (err) {
         if (controller.signal.aborted) return;

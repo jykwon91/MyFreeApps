@@ -12,8 +12,7 @@ class WelcomeManualUnlockRequest(BaseModel):
 
     # Digits only, 1-12: the real PIN is ``SHARE_PIN_LENGTH`` digits (shorter
     # if set before that grew) and the guest form bounds entry at 12. Anything
-    # else is refused with 422 before the service, so it is never counted, and
-    # ``hmac.compare_digest`` (which raises on non-ASCII text) only sees ASCII.
+    # else is refused with 422 before the service, so it is never counted.
     pin: str = Field(pattern=SHARE_UNLOCK_PIN_PATTERN)
 
     model_config = ConfigDict(extra="forbid")

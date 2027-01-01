@@ -11,13 +11,22 @@ import logging
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
-from platform_shared.core.client_network import client_network_key
+from platform_shared.core.limit_refusal_log_constants import LIMIT_REFUSAL_LOG_INTERVAL_SECONDS
+from platform_shared.core.log_throttle import LogThrottle
+from platform_shared.core.provider_webhook_limit import make_check_provider_webhook_limit
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write
-from app.core.plaid_constants import PLAID_ERROR_INVALID_PRODUCT
+from app.core.plaid_constants import (
+    PLAID_DISCONNECTS_PER_HOUR,
+    PLAID_ERROR_INVALID_PRODUCT,
+    PLAID_LIMIT_WINDOW_SECONDS,
+    PLAID_LINK_CONFIG_ERROR_CODES,
+    PLAID_LINK_TOKENS_PER_HOUR,
+    PLAID_SYNC_TRIGGERS_PER_HOUR,
+)
 from app.core.plaid_not_configured_error import PlaidNotConfiguredError
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import ClientNetworkLimiter, RateLimiter
 from app.schemas.plaid.plaid_item_create_request import PlaidItemCreateRequest
 from app.schemas.plaid.plaid_item_response import PlaidItemResponse
 from app.schemas.plaid.plaid_link_token_request import PlaidLinkTokenRequest
@@ -46,9 +55,15 @@ _PLAID_UNAVAILABLE = "The bank connection service didn't answer. Try again in a 
 _LOGIN_REQUIRED = "login_required"
 _INVESTMENTS_UNAVAILABLE = "Investment syncing isn't turned on for this server yet"
 # Plaid sends a handful of webhooks per item per day; this only stops floods.
-_webhook_limiter = RateLimiter(max_attempts=120, window_seconds=60)
-# "Sync now" calls Plaid each time.
-_sync_limiter = RateLimiter(max_attempts=30, window_seconds=3600)
+_webhook_limiter = ClientNetworkLimiter(max_attempts=120, window_seconds=60)
+# Anyone can send a badly signed webhook: one WARNING a while, with the count held back.
+rejected_webhook_log = LogThrottle(LIMIT_REFUSAL_LOG_INTERVAL_SECONDS)
+check_webhook_limit = make_check_provider_webhook_limit(_webhook_limiter, "Plaid webhook")
+# Everything a signed-in person can press that calls Plaid is charged to their own user id, before the call:
+# "Sync now", connect and reconnect (each queues a background sync) share one budget.
+_sync_limiter = RateLimiter(max_attempts=PLAID_SYNC_TRIGGERS_PER_HOUR, window_seconds=PLAID_LIMIT_WINDOW_SECONDS)
+_link_token_limiter = RateLimiter(max_attempts=PLAID_LINK_TOKENS_PER_HOUR, window_seconds=PLAID_LIMIT_WINDOW_SECONDS)
+_disconnect_limiter = RateLimiter(max_attempts=PLAID_DISCONNECTS_PER_HOUR, window_seconds=PLAID_LIMIT_WINDOW_SECONDS)
 
 
 def _plaid_failure() -> HTTPException:
@@ -61,12 +76,14 @@ async def create_link_token(
     payload: PlaidLinkTokenRequest,
     ctx: RequestContext = Depends(reject_demo_org_write),
 ) -> PlaidLinkTokenResponse:
+    _link_token_limiter.check(f"plaid-link-token:{ctx.user_id}")
     try:
         return await plaid_item_service.create_link_token(
             user_id=ctx.user_id,
             organization_id=ctx.organization_id,
             item_id=payload.item_id,
             add_investments=payload.add_investments,
+            platform=payload.platform,
         )
     except PlaidItemNotFoundError as exc:
         raise HTTPException(status_code=404, detail=_NOT_FOUND) from exc
@@ -75,6 +92,13 @@ async def create_link_token(
     except PlaidApiError as exc:
         if payload.add_investments and exc.error_code == PLAID_ERROR_INVALID_PRODUCT:
             raise HTTPException(status_code=503, detail=_INVESTMENTS_UNAVAILABLE) from exc
+        if exc.error_code in PLAID_LINK_CONFIG_ERROR_CODES:
+            logger.error(
+                "Plaid refused a Link token over this server's setup: error_type=%s error_code=%s "
+                "request_id=%s platform=%s",
+                exc.error_type, exc.error_code, exc.request_id, payload.platform,
+            )
+            raise HTTPException(status_code=503, detail=_NOT_CONFIGURED) from exc
         raise _plaid_failure() from exc
 
 
@@ -91,6 +115,7 @@ async def connect_item(
     background_tasks: BackgroundTasks,
     ctx: RequestContext = Depends(reject_demo_org_write),
 ) -> PlaidItemResponse:
+    _sync_limiter.check(f"plaid-sync:{ctx.user_id}")
     try:
         item = await plaid_item_service.connect(
             user_id=ctx.user_id, organization_id=ctx.organization_id, payload=payload,
@@ -131,6 +156,7 @@ async def mark_reconnected(
     background_tasks: BackgroundTasks,
     ctx: RequestContext = Depends(reject_demo_org_write),
 ) -> PlaidItemResponse:
+    _sync_limiter.check(f"plaid-sync:{ctx.user_id}")
     try:
         item = await plaid_item_service.mark_reconnected(
             item_id=item_id, user_id=ctx.user_id, organization_id=ctx.organization_id,
@@ -146,6 +172,7 @@ async def disconnect_item(
     item_id: uuid.UUID,
     ctx: RequestContext = Depends(reject_demo_org_write),
 ) -> Response:
+    _disconnect_limiter.check(f"plaid-disconnect:{ctx.user_id}")
     try:
         await plaid_item_service.disconnect(
             item_id=item_id, user_id=ctx.user_id, organization_id=ctx.organization_id,
@@ -159,7 +186,11 @@ async def disconnect_item(
     return Response(status_code=204)
 
 
-@router.post("/webhook", status_code=200)
+@router.post(
+    "/webhook",
+    status_code=200,
+    dependencies=[Depends(check_webhook_limit)],
+)
 async def plaid_webhook(
     request: Request,
     background_tasks: BackgroundTasks,
@@ -167,12 +198,11 @@ async def plaid_webhook(
 ) -> Response:
     """Webhooks from Plaid. Public; authenticated by Plaid's signed JWT over
     the exact body bytes."""
-    _webhook_limiter.check(f"plaid-webhook:{client_network_key(request)}")
     body = await request.body()
     try:
         await plaid_webhook_verifier.verify(body, plaid_verification)
     except PlaidWebhookVerificationError as exc:
-        logger.warning("Rejected Plaid webhook: %s", exc)
+        rejected_webhook_log.warning(logger, "plaid", "Rejected Plaid webhook: %s", exc)
         raise HTTPException(status_code=401, detail="Invalid webhook signature") from exc
     except PlaidNotConfiguredError as exc:
         logger.error("Plaid webhook received but Plaid is not configured")

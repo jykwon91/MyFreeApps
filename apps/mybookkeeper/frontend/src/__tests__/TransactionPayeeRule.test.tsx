@@ -59,7 +59,7 @@ vi.mock("@platform/ui", async (importOriginal) => ({
 }));
 
 const PAYEE = "Zelle payment to Jason Law";
-const HOUSES = ["p-6732", "p-6734", "p-6738"];
+const HOUSES = ["p-100", "p-102", "p-106"];
 
 const TXN = {
   id: "00000000-0000-0000-0000-000000000001",
@@ -170,7 +170,7 @@ describe("Always file payments to this payee like this", () => {
   });
 
   it("uses the category as saved, and says so once, after a recategorise", async () => {
-    updateUnwrap.mockResolvedValue({ ...TXN, category: "cleaning_expense", property_splits: [], property_id: "p-6734", retroactive_count: 2 });
+    updateUnwrap.mockResolvedValue({ ...TXN, category: "cleaning_expense", property_splits: [], property_id: "p-102", retroactive_count: 2 });
     const onClose = renderPanel();
     await userEvent.clear(screen.getByRole("textbox", { name: "Category" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Category" }), "cleaning_expense");
@@ -178,7 +178,7 @@ describe("Always file payments to this payee like this", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(createRule).toHaveBeenCalledWith(expect.objectContaining({ category: "cleaning_expense", property_id: "p-6734" }));
+    expect(createRule).toHaveBeenCalledWith(expect.objectContaining({ category: "cleaning_expense", property_id: "p-102" }));
     expect(onVendorLearned).not.toHaveBeenCalled();
   });
 

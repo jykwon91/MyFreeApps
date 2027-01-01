@@ -48,7 +48,7 @@ pytestmark = pytest.mark.usefixtures("bound_unit_of_work")
 
 @pytest.fixture(autouse=True)
 def _reset_guild_limiter() -> None:
-    wow_guilds.guild_limiter._buckets.clear()
+    wow_guilds.guild_limiter.reset()
 
 
 def _statistics(cleared: int) -> dict[str, Any]:

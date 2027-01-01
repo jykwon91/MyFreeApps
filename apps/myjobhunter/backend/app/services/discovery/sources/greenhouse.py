@@ -16,11 +16,13 @@ Key design decisions
   (caller should pause the source and surface to the operator).
 - **429 / 5xx = transient** — retried up to 3 times with exponential
   backoff via tenacity.
-- **HTML description stripping** — Greenhouse returns job content as raw
-  HTML (``content`` field).  We strip tags to get plain text so Claude
-  can score without noise.  A lightweight regex-based stripper is used to
-  avoid a heavy BeautifulSoup dependency; it handles the common patterns
-  (``<br>``, ``<p>``, ``<li>``, ``<h2>``...) Greenhouse emits.
+- **Escaped HTML description** — Greenhouse returns job content as
+  entity-escaped HTML (``&lt;p&gt;...``, with the text's own entities escaped
+  a second time).  ``html_text.escaped_html_to_text`` unescapes once to
+  recover the markup, strips the tags, then decodes the text's entities.  A
+  small regex stripper is used rather than BeautifulSoup: it keeps a space
+  at block boundaries without splitting words at inline tags
+  (``<strong>engineer</strong>.`` stays ``engineer.``).
 - **company_name derivation** — the jobs feed does not include the company
   name directly.  We fetch it from the board metadata endpoint on the first
   call and cache it per-adapter-call.
@@ -35,7 +37,6 @@ failure reason without needing a debug endpoint.
 from __future__ import annotations
 
 import logging
-import re
 from datetime import datetime
 
 import httpx
@@ -50,6 +51,7 @@ from app.core.discovery_placeholders import PLACEHOLDER_TITLE, UNKNOWN_REMOTE_TY
 from app.schemas.discovery.greenhouse_source_config import (
     GreenhouseSourceConfig,
 )
+from app.services.text.html_text import escaped_html_to_text
 
 logger = logging.getLogger(__name__)
 
@@ -60,13 +62,6 @@ USER_AGENT = "MyJobHunter/1.0 (+https://myjobhunter.myfreeapps.org)"
 
 # HTTP statuses that warrant exponential backoff + retry.
 _TRANSIENT_STATUS = frozenset({429, 500, 502, 503, 504})
-
-# Greenhouse JD HTML is well-structured but may contain inline styles,
-# scripts (rare), and nested tags.  This stripper handles the common
-# patterns; it is intentionally minimal so we don't take on BeautifulSoup
-# as a dep for a secondary concern.
-_HTML_TAG_RE = re.compile(r"<[^>]+>", re.IGNORECASE)
-_WHITESPACE_RE = re.compile(r"\s{2,}")
 
 # Cap description length consistent with jsearch.py.
 _MAX_DESCRIPTION_CHARS = 12_000
@@ -280,7 +275,7 @@ async def _fetch_company_name(board_token: str, headers: dict) -> str:
 def _normalize(raw: dict, *, company_name: str) -> dict:
     """Map one Greenhouse job object to the DiscoveredJob column shape."""
     description_html = raw.get("content") or ""
-    description = _strip_html(description_html)
+    description = escaped_html_to_text(description_html)
     if len(description) > _MAX_DESCRIPTION_CHARS:
         description = description[: _MAX_DESCRIPTION_CHARS - 1] + "…"
     description = description or None
@@ -314,25 +309,20 @@ def _normalize(raw: dict, *, company_name: str) -> dict:
         # Expiry for Greenhouse is detected by disappearance from the feed
         # (the fetch service sets ``expired_at`` on rows that stop appearing).
         "source_expires_at": None,
+        # Salary stays unmapped on purpose. A job carries ``pay_input_ranges``
+        # (``min_cents``, ``max_cents``, ``currency_type``) only when the feed is
+        # requested with ``pay_transparency=true``, and no field says whether an
+        # amount is per hour, month or year: live boards mix 2300-2700 (an
+        # hourly wage) with 15400000 (a yearly salary) and a "1-2 Annual Salary"
+        # placeholder. An amount with a guessed period would pass or fail the
+        # salary floor wrongly, so none is stored. Lever, which states its
+        # interval, is mapped (``lever_salary``).
         "salary_min": None,
         "salary_max": None,
-        "salary_currency": "USD",
+        "salary_currency": None,
         "salary_period": None,
         "raw_payload": raw,
     }
-
-
-def _strip_html(html: str) -> str:
-    """Remove HTML tags and normalize whitespace to plain text."""
-    # Replace block-level closing tags with newlines so paragraphs
-    # become separate lines of plain text.
-    text = re.sub(r"</?(p|br|li|h[1-6]|div|section|article)[^>]*>",
-                  " ", html, flags=re.IGNORECASE)
-    # Remove remaining tags.
-    text = _HTML_TAG_RE.sub("", text)
-    # Collapse multiple whitespace characters.
-    text = _WHITESPACE_RE.sub(" ", text)
-    return text.strip()
 
 
 def _infer_remote_type(location: str | None) -> str:

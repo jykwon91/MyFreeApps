@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@platform/ui";
 import AdviceFlagCard from "@/games/wow-forever/components/advisor/AdviceFlagCard";
 import { FLAGS_SHOWN } from "@mygamingassistant/api-client/wow/data/advisor/advisorConfig";
-import type { ADVICE_GROUPS } from "@mygamingassistant/api-client/wow/data/advisor/advisorCopy";
+import { ADVISOR_COPY, type ADVICE_GROUPS } from "@mygamingassistant/api-client/wow/data/advisor/advisorCopy";
 import type { AdviceFlag } from "@mygamingassistant/api-client/wow/types/advisor/adviceFlag";
 
 interface AdviceGroupSectionProps {
@@ -27,7 +27,7 @@ export default function AdviceGroupSection({ group, flags }: AdviceGroupSectionP
       </ul>
       {flags.length > FLAGS_SHOWN ? (
         <Button type="button" variant="secondary" size="sm" onClick={() => setAll(!all)} aria-expanded={all} className="min-h-[44px]">
-          {all ? "Show fewer" : `Show ${flags.length - FLAGS_SHOWN} more`}
+          {all ? ADVISOR_COPY.showFewer : ADVISOR_COPY.showMore(flags.length - FLAGS_SHOWN)}
         </Button>
       ) : null}
     </section>

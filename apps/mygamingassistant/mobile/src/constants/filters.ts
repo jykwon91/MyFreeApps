@@ -15,3 +15,6 @@ export const FILTERS_ICON_SIZE = 18;
 
 /** Trails an active-filter chip: tapping it removes the filter. */
 export const REMOVE_GLYPH = "×";
+
+/** A chip's width in a filter group's loading outline. */
+export const FILTER_CHIP_SKELETON_WIDTH = 84;

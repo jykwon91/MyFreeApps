@@ -28,6 +28,7 @@ export default function NewLeaseDetailsLoader({ flow }: { flow: NewLeaseFlow }) 
         computed={computedFields(defaults.currentData.placeholders)}
         fields={askedFields(defaults.currentData.placeholders)}
         flow={flow}
+        inquiryId={applicant.currentData.inquiry_id}
         onOutOfDate={() => void defaults.refetch()}
         templateNames={templateNames}
       />

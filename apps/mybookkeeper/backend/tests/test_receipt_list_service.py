@@ -93,16 +93,16 @@ async def test_ready_row_carries_payment_and_tenant(
 ) -> None:
     txn_id = await seed_receipt(
         db, org=test_org, user=test_user,
-        payer_name="A LE", vendor="Chase", payment_method="bank_transfer",
+        payer_name="B DEMO", vendor="Chase", payment_method="bank_transfer",
     )
 
     [row] = await _list(test_org, test_user)
 
     assert row.transaction_id == txn_id
-    assert row.tenant_name == "Andrew Le"
+    assert row.tenant_name == "Blake Demo"
     assert row.amount == Decimal("1500.00")
     assert row.transaction_date == PERIOD_START
-    assert row.payer_name == "A LE"
+    assert row.payer_name == "B DEMO"
     assert row.vendor == "Chase"
     assert row.payment_method == "bank_transfer"
     assert row.period_start_date == PERIOD_START
@@ -190,7 +190,7 @@ async def test_teammates_tenant_says_only_they_can_send(
         )
 
     [own_row] = await _list(test_org, test_user)
-    assert own_row.tenant_name == "Andrew Le"
+    assert own_row.tenant_name == "Blake Demo"
     assert own_row.send_blocker is None
 
 
@@ -198,9 +198,9 @@ async def test_teammates_tenant_says_only_they_can_send(
 @pytest.mark.parametrize(
     ("inquiry_email", "contact_email", "expected"),
     [
-        (None, "andrew.le@work.example", "andrew.le@work.example"),
-        ("andrew@example.com", "andrew.le@work.example", "andrew.le@work.example"),
-        ("andrew@example.com", None, "andrew@example.com"),
+        (None, "blake.demo@work.example", "blake.demo@work.example"),
+        ("blake@example.com", "blake.demo@work.example", "blake.demo@work.example"),
+        ("blake@example.com", None, "blake@example.com"),
     ],
 )
 @pytest.mark.usefixtures("receipt_storage")

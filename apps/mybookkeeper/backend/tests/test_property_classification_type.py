@@ -47,7 +47,7 @@ def test_unclassified_is_left_alone(any_type):
 def test_create_request_still_reconciles():
     """PropertyCreate delegates to the same rule rather than repeating it."""
     created = PropertyCreate(
-        name="6734 Peerless", address="6734 Peerless St", classification=PRIMARY,
+        name="102 Example", address="102 Example St", classification=PRIMARY,
         type=SHORT_TERM,
     )
     assert created.type is None
@@ -55,6 +55,6 @@ def test_create_request_still_reconciles():
 
 def test_create_request_defaults_an_investment_type():
     created = PropertyCreate(
-        name="6738 Peerless", address="6738 Peerless St", classification=INVESTMENT,
+        name="106 Example", address="106 Example St", classification=INVESTMENT,
     )
     assert created.type is SHORT_TERM

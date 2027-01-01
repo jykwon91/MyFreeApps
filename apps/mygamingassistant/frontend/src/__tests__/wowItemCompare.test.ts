@@ -304,14 +304,14 @@ describe("the saved character", () => {
   });
 
   it("keeps a valid saved slug and drops a malformed one", () => {
-    expect(parsePlayerSettings({ ...stored, characterSlug: "jason-kwon" })?.characterSlug).toBe("jason-kwon");
+    expect(parsePlayerSettings({ ...stored, characterSlug: "test-character" })?.characterSlug).toBe("test-character");
     expect(parsePlayerSettings({ ...stored, characterSlug: "not a slug!" })?.characterSlug).toBeNull();
     expect(parsePlayerSettings({ ...stored, characterSlug: 7 })?.characterSlug).toBeNull();
   });
 
   it("names the character in the settings it asks for", () => {
-    const character = { slug: "jason-kwon", faction: "alliance", class_name: "Warlock", level: 37 } as CharacterResponse;
+    const character = { slug: "test-character", faction: "alliance", class_name: "Warlock", level: 37 } as CharacterResponse;
     const wanted = playerSettingsFromCharacter(character);
-    expect(wanted).toEqual({ faction: "A", classId: "warlock", level: 37, characterSlug: "jason-kwon" });
+    expect(wanted).toEqual({ faction: "A", classId: "warlock", level: 37, characterSlug: "test-character" });
   });
 });

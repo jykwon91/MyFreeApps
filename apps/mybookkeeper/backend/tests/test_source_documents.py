@@ -363,7 +363,7 @@ class TestSourceDocumentsService:
             id=uuid.uuid4(),
             organization_id=org.id,
             user_id=owner.id,
-            name="6738 Peerless Ave",
+            name="106 Example Ave",
             type=PropertyType.SHORT_TERM,
         )
         db.add(prop)
@@ -389,7 +389,7 @@ class TestSourceDocumentsService:
         mortgage_items = [c for c in result.checklist if c.expected_type == "1098"]
         assert len(mortgage_items) == 1
         assert mortgage_items[0].status == "missing"
-        assert "6738 Peerless" in mortgage_items[0].reason
+        assert "106 Example" in mortgage_items[0].reason
 
     @pytest.mark.asyncio
     async def test_checklist_detects_missing_1099misc_from_management_fees(

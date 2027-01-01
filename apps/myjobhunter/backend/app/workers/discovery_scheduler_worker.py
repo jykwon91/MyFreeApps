@@ -33,6 +33,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
+from platform_shared.core.http_client_logging import quiet_http_client_loggers
 from platform_shared.workers.entrypoint import run_until_signalled, run_worker
 from platform_shared.workers.heartbeat import clear_heartbeat
 from platform_shared.workers.heartbeat_loop import run_heartbeat_loop
@@ -92,6 +93,7 @@ async def main() -> None:
 
 
 def run() -> None:
+    quiet_http_client_loggers()
     run_worker(main)
 
 

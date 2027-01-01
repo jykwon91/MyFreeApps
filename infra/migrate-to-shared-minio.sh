@@ -142,9 +142,9 @@ fi
 [[ -f "$MBK_COMPOSE" ]]   || { red "missing: $MBK_COMPOSE"; exit 1; }
 [[ -f "$MBK_ENV_FILE" ]]  || { red "missing: $MBK_ENV_FILE — needed to copy MinIO credentials"; exit 1; }
 
-# Required env keys must exist in MBK env so we can copy them.
+# Required env keys must exist in MBK env so we can copy them, until infra/.env has them.
 for key in MINIO_ROOT_USER MINIO_ROOT_PASSWORD MINIO_KMS_SECRET_KEY; do
-  if ! grep -q "^${key}=" "$MBK_ENV_FILE"; then
+  if [[ ! -f "$INFRA_ENV" ]] && ! grep -q "^${key}=" "$MBK_ENV_FILE"; then
     red "MBK env $MBK_ENV_FILE missing required key $key"
     exit 1
   fi
@@ -327,20 +327,20 @@ MBK_BUCKET="${MBK_BUCKET:-mybookkeeper-files}"
 docker exec "$NEW_CONTAINER" mc mb --ignore-existing "local/${MBK_BUCKET}"
 
 # Recreate the MBK service-account user from its existing env.
-MBK_ACCESS_KEY="$(grep '^MINIO_ACCESS_KEY=' "$MBK_ENV_FILE" | cut -d= -f2- | tr -d '\r')"
-MBK_SECRET_KEY="$(grep '^MINIO_SECRET_KEY=' "$MBK_ENV_FILE" | cut -d= -f2- | tr -d '\r')"
-if [[ -n "$MBK_ACCESS_KEY" && -n "$MBK_SECRET_KEY" ]]; then
+MBK_ACCESS_KEY="$(sed -n 's/^MINIO_ACCESS_KEY=//p' "$MBK_ENV_FILE" | tr -d '\r')"
+MBK_SECRET_KEY="$(sed -n 's/^MINIO_SECRET_KEY=//p' "$MBK_ENV_FILE" | tr -d '\r')"
+if [[ -n "$MBK_ACCESS_KEY" && -n "$MBK_SECRET_KEY" && "$MBK_ACCESS_KEY" != "$ROOT_USER" ]]; then
   if docker exec "$NEW_CONTAINER" mc admin user info local "$MBK_ACCESS_KEY" >/dev/null 2>&1; then
     yellow "  user $MBK_ACCESS_KEY already exists — skipping create"
   else
     docker exec "$NEW_CONTAINER" mc admin user add local "$MBK_ACCESS_KEY" "$MBK_SECRET_KEY"
-    docker exec "$NEW_CONTAINER" mc admin policy attach local readwrite \
-      --user="$MBK_ACCESS_KEY" 2>/dev/null || true
-    green "  recreated MBK service account + readwrite policy"
+    green "  recreated MBK service account"
   fi
+  # Limits the key to MBK's own bucket.
+  bash "$REPO_ROOT/infra/bootstrap-app-minio.sh" mybookkeeper --scope
 else
-  yellow "  no MINIO_ACCESS_KEY/SECRET_KEY in MBK env — skipping IAM recreation."
-  yellow "  MBK is using root creds for API access; no service-account migration needed."
+  yellow "  MBK has no key of its own — creating one. Its containers don't start without it."
+  bash "$REPO_ROOT/infra/bootstrap-app-minio.sh" mybookkeeper
 fi
 
 # Verify the bucket is now visible.
@@ -412,3 +412,5 @@ yellow "  1. Open MBK in a browser; verify listing photos / lease attachments lo
 yellow "  2. Send a test rent receipt; verify the PDF generates + uploads."
 yellow "  3. After 24h of stable operation, remove $OLD_VOLUME"
 yellow "     (or pass --drop-old-volume on the next run)."
+yellow "  4. Remove MINIO_ROOT_USER, MINIO_ROOT_PASSWORD and MINIO_KMS_SECRET_KEY from"
+yellow "     $MBK_ENV_FILE. $INFRA_ENV has them now, and they open every app's files."

@@ -9,6 +9,7 @@ import type { InviteRequest } from "../../types/InviteRequest";
 import { isServerAnswer } from "../../utils/isServerAnswer";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
+import { isDisposableEmailRefusal } from "@platform/core/utils/isDisposableEmailRefusal";
 import { isInviteExpired } from "@mybookkeeper/api-client/utils/isInviteExpired";
 import { isSameEmail } from "./membersDisplay";
 import { useAccessRefused } from "./useAccessRefused";
@@ -56,7 +57,7 @@ export function useInviteActions(orgId: string, orgName: string) {
       accessRefused(error);
       return null;
     }
-    if (status === 422) return MESSAGES.invalidEmail;
+    if (status === 422) return isDisposableEmailRefusal(error) ? MESSAGES.disposableEmail : MESSAGES.invalidEmail;
     if (status === 400) {
       const detail = (error as { data?: { detail?: unknown } }).data?.detail;
       return detail === ALREADY_MEMBER_DETAIL ? MESSAGES.alreadyIn(email, orgName) : MESSAGES.couldntSendServer;

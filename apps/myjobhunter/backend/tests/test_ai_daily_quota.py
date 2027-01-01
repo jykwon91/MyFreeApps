@@ -4,14 +4,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
 from contextlib import ExitStack
 from datetime import date, datetime, timezone
-from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from httpx import AsyncClient
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +25,7 @@ from app.core.ai_quota_constants import (
     DISCOVERY_SCORE_COST_MICRO_USD,
     GLOBAL_BUCKET,
     AiCallKind,
+    BackgroundAiJob,
 )
 from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY
 from app.core.config import Settings, settings
@@ -42,16 +40,16 @@ from app.services.extraction.jd_url_parser import ExtractedJD
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
 from app.services.resume_refinement import session_helpers
 from app.services.user import account_deletion_service
+from tests.ai_budget_fixtures import allowance_for
 from tests.ai_route_cases import PLAIN_PAGE_HTML, ROUTES, QuotaRoute, post_to_route, stub_route
 from tests.refinement_session_support import fresh_rewrite, make_session, patch_rewrite, setup, two_targets
+from tests.fixture_types import AsUser, UserFactory
 
 _DAY_ONE = date(2030, 1, 1)
 _DAY_TWO = date(2030, 1, 2)
 _TURN = AI_CALL_WEIGHTS[AiCallKind.TURN]
 _UNIT_MICRO_USD = 50_000  # $0.05, the default cost of one unit
 
-UserFactory = Callable[[], Awaitable[dict[str, Any]]]
-AsUser = Callable[[dict[str, Any]], Awaitable[AsyncClient]]
 
 
 @pytest.fixture(autouse=True)
@@ -141,6 +139,9 @@ def test_the_ceiling_plus_one_largest_call_must_fit_the_counter_column() -> None
         {"discovery_daily_budget_usd_hard_cap": float("nan")},
         {"discovery_daily_budget_usd_hard_cap": float("inf")},
         {"discovery_daily_budget_usd_hard_cap": 2001},
+        {"discovery_score_top_n": 0},
+        {"discovery_score_top_n": -5},
+        {"discovery_score_top_n": 1001},
     ],
 )
 def test_out_of_range_discovery_budgets_stop_the_boot(bad: dict[str, float]) -> None:
@@ -347,7 +348,7 @@ async def test_a_cached_proposal_is_served_without_a_charge(db: AsyncSession, us
     with patch_rewrite(rewrite):
         await session_helpers._generate_next_proposal(
             db, session, user_id=user_id, hint=None, use_cache=True,
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=True,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, prepaid=None,
         )
     rewrite.assert_not_awaited()
     assert await _user_used(db, user_id) == 0
@@ -360,7 +361,7 @@ async def test_a_cache_miss_charges_one_turn_before_claude(db: AsyncSession, use
     with patch_rewrite(rewrite):
         await session_helpers._generate_next_proposal(
             db, session, user_id=user_id, hint=None, use_cache=True,
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=True,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, prepaid=None,
         )
     rewrite.assert_awaited_once()
     assert await _user_used(db, user_id) == _TURN
@@ -375,7 +376,7 @@ async def test_a_turn_over_quota_never_reaches_claude(db: AsyncSession, user_fac
     with patch_rewrite(rewrite), pytest.raises(AiQuotaExceeded):
         await session_helpers._generate_next_proposal(
             db, session, user_id=user_id, hint=None, use_cache=False,
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=True,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, prepaid=None,
         )
     rewrite.assert_not_awaited()
 
@@ -409,7 +410,7 @@ async def test_session_preparation_is_not_charged_per_call(db: AsyncSession, use
     with patch_rewrite(rewrite):
         await session_helpers._generate_next_proposal(
             db, session, user_id=user_id, hint=None, use_cache=False,
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=False,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, prepaid=allowance_for(user_id, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     rewrite.assert_awaited_once()
     assert await _user_used(db, user_id) == 0

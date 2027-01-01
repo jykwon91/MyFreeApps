@@ -17,6 +17,10 @@ describe("tabBarIcon", () => {
     expect(await nameFor(true)).toMatchObject({ name: "home", size: 24, style: { color: "red" } });
     expect((await nameFor(false)).name).toBe("home-outline");
   });
+
+  it("hides the glyph from screen readers, so the tab is named by its title alone", async () => {
+    expect(await nameFor(true)).toMatchObject({ accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" });
+  });
 });
 
 describe("the People tab", () => {

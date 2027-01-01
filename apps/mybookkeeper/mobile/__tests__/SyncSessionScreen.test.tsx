@@ -4,11 +4,13 @@ import { Alert, type AlertButton } from "react-native";
 import { EMAIL_QUEUE_STATUS_LABELS, INTEGRATIONS_MESSAGES as MESSAGES } from "../src/constants/integrations";
 import SyncSessionScreen from "../src/features/integrations/SyncSessionScreen";
 import { aQueueItem, aSyncLog, startIntegrationsServer, writesMade } from "../test-support/integrationsServer";
+import { permitAi } from "../test-support/permitAi";
 import { renderScreen, resetSignedInStore } from "../test-support/renderScreen";
+import { router } from "expo-router";
 
 const mockBack = jest.fn();
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: jest.fn(), back: () => mockBack(), canGoBack: () => true },
 }));
 
@@ -17,6 +19,7 @@ const originalAdapter = api.defaults.adapter;
 beforeEach(() => {
   resetSignedInStore();
   jest.clearAllMocks();
+  permitAi();
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 });
 
@@ -179,6 +182,15 @@ describe("SyncSessionScreen: the emails", () => {
     await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.retry }));
     await screen.findByText(MESSAGES.itemRetried);
     expect(writesMade(server)).toEqual(["POST /integrations/gmail/queue/q1/retry"]);
+  });
+
+  it("opens the permission screen instead of retrying a failed email without Claude's permission", async () => {
+    permitAi().mockReturnValue(false);
+    const server = startIntegrationsServer({ logs: [aSyncLog()], queue: [aQueueItem({ status: "failed", error: "bad" })] });
+    await renderScreen(<SyncSessionScreen id={1} />);
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.retry }));
+    expect(router.push).toHaveBeenCalledWith("/ai-permission");
+    expect(writesMade(server)).toEqual([]);
   });
 
   it("says when a retry failed", async () => {

@@ -39,13 +39,14 @@ export default function CookBarButton({
         backgroundColor: isPrimary ? colors.primary : "transparent",
         borderWidth: isOutlined ? 1 : 0,
         borderColor: colors.inputBorder,
-        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+        opacity: disabled && isPrimary ? 0.4 : pressed ? 0.7 : 1,
       })}
     >
       <Text
         maxFontSizeMultiplier={COOK_LABEL_MAX_SCALE}
         style={{
-          color: isPrimary ? colors.primaryForeground : colors.foreground,
+          // A disabled plain button is greyed by colour, not by fading: opacity left its label at 2.7:1 on white.
+          color: isPrimary ? colors.primaryForeground : disabled ? colors.mutedForeground : colors.foreground,
           fontSize: fontSize.md,
           fontVariant: ["tabular-nums"],
           fontWeight: "600",

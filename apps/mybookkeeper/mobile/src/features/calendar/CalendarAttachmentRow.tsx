@@ -1,8 +1,8 @@
 import { formatFileSize } from "@mybookkeeper/api-client/utils/file-size";
 import type { ListingBlackoutAttachment } from "@mybookkeeper/api-client/types/calendar/listing-blackout-attachment";
 import { useDeleteBlackoutAttachmentMutation } from "@mybookkeeper/api-client/store/calendarApi";
-import { LoadingButton, useTheme, useToast } from "@platform/mobile";
-import { Alert, Text, View } from "react-native";
+import { LoadingButton, useTheme, useToast, askChoice } from "@platform/mobile";
+import { Text, View } from "react-native";
 import { EVENT_MESSAGES } from "../../constants/calendarEventDetail";
 import { attachmentRemoveFailure } from "./calendarEventFailures";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
@@ -21,7 +21,7 @@ export default function CalendarAttachmentRow({ file, canWrite, isOpening, isOpe
   const [deleteAttachment, { isLoading: isRemoving }] = useDeleteBlackoutAttachmentMutation();
 
   function confirmRemove(): void {
-    Alert.alert(EVENT_MESSAGES.removeTitle, EVENT_MESSAGES.removeBody, [
+    askChoice(EVENT_MESSAGES.removeTitle, EVENT_MESSAGES.removeBody, [
       { text: EVENT_MESSAGES.cancel, style: "cancel" },
       {
         text: EVENT_MESSAGES.remove,

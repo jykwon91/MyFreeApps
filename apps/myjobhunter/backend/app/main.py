@@ -6,7 +6,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from platform_shared.core.boot_guards import check_test_mode_off
-from platform_shared.core.git import resolve_git_commit
+from platform_shared.core.http_client_logging import quiet_http_client_loggers
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
@@ -15,6 +15,7 @@ from platform_shared.api.admin_router import build_admin_router
 from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
+from platform_shared.services.daily_usage_prune_service import build_daily_usage_prune_hook
 
 from app.api.ai_quota_guard import ai_features_not_enabled_handler, ai_quota_exceeded_handler
 from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
@@ -25,10 +26,15 @@ from app.core.claude_call_tracking_middleware import ClaudeCallTrackingMiddlewar
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.config import settings
+from app.core.version import GIT_COMMIT
 from app.core.observability import init_sentry
+from app.db.session import unit_of_work
 from app.core.rate_limit import (
     check_account_not_locked,
+    check_email_verify_rate_limit,
     check_login_rate_limit,
+    check_password_reset_rate_limit,
+    check_register_rate_limit,
     require_turnstile,
 )
 from app.schemas.user import UserCreate, UserRead, UserUpdate
@@ -64,9 +70,7 @@ async def _on_startup() -> None:
         )
 
 
-# Used by the deploy workflow's freshness tripwire and by /api/version +
-# /health for deploy verification.
-GIT_COMMIT = resolve_git_commit()
+# Used by /api/version for deploy verification.
 STARTUP_TIMESTAMP = datetime.now(timezone.utc).isoformat()
 
 logging.basicConfig(
@@ -78,6 +82,7 @@ logging.basicConfig(
 # value can never forge a log record (log injection). Applied at the handler
 # boundary, so it covers every call site in the process without per-call work.
 install_crlf_safe_logging()
+quiet_http_client_loggers()
 logger = logging.getLogger("app")
 
 
@@ -85,6 +90,7 @@ lifespan = create_app_lifespan(
     settings=settings,
     audit_config=AUDIT_CONFIG,
     prune_client_errors=client_errors.prune_on_startup,
+    prune_daily_usage=build_daily_usage_prune_hook(unit_of_work_factory=unit_of_work),
     init_sentry=init_sentry,
     bucket_init=ensure_bucket,
     anthropic_required=True,
@@ -96,6 +102,7 @@ app = FastAPI(
     title="MyJobHunter API",
     lifespan=lifespan,
     root_path=settings.backend_root_path,
+    redirect_slashes=False,
     **docs_kwargs(settings.environment),
 )
 
@@ -135,12 +142,12 @@ app.include_router(
     tags=["auth"],
 )
 
-# Registration is gated behind Turnstile CAPTCHA (PR C1) — no-op when secret is empty.
+# Registration: per-network limit, then Turnstile CAPTCHA (PR C1; no-op when the secret is empty).
 app.include_router(
     fastapi_users.get_register_router(UserRead, UserCreate),
     prefix="/auth",
     tags=["auth"],
-    dependencies=[Depends(require_turnstile)],
+    dependencies=[Depends(check_register_rate_limit), Depends(require_turnstile)],
 )
 
 # Reset-password router exposes both /forgot-password and /reset-password.
@@ -153,6 +160,7 @@ app.include_router(
     _reset_router,
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_password_reset_rate_limit)],
 )
 
 # Email verification routes (PR C4) — /auth/request-verify-token and /auth/verify
@@ -160,6 +168,7 @@ app.include_router(
     fastapi_users.get_verify_router(UserRead),
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_email_verify_rate_limit)],
 )
 
 # Register account self-service routes BEFORE fastapi-users users router so that

@@ -128,7 +128,7 @@ async def seed_receipt(
     user: User,
     with_lease: bool = True,
     with_integration: bool = True,
-    tenant_email: str | None = "andrew@example.com",
+    tenant_email: str | None = "blake@example.com",
     attributed: bool = True,
     payer_name: str | None = None,
     vendor: str | None = None,
@@ -147,7 +147,7 @@ async def seed_receipt(
         user_id=user.id,
         source="direct",
         received_at=_dt.datetime.now(_dt.timezone.utc),
-        inquirer_name="Andrew Le",
+        inquirer_name="Blake Demo",
         inquirer_email=tenant_email,
     )
     applicant = Applicant(
@@ -155,7 +155,7 @@ async def seed_receipt(
         organization_id=org.id,
         user_id=user.id,
         stage="lease_signed",
-        legal_name="Andrew Le",
+        legal_name="Blake Demo",
         inquiry_id=inquiry.id,
     )
     db.add(applicant)

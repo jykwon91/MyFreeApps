@@ -10,7 +10,7 @@ const row = (spell: number, skill: number, spec: string | null = null): TrainerR
   spell, name: `Recipe ${spell}`, skill, cost: 0, spec, status: "needs-data",
 });
 
-const MINE: MyProfession = { characterName: "Jason Kwon", skill: 100, maxSkill: 150, knownSpells: new Set([1, 4]) };
+const MINE: MyProfession = { characterName: "Test Character", skill: 100, maxSkill: 150, knownSpells: new Set([1, 4]) };
 
 describe("markTrainerRecipes", () => {
   const rows = [row(1, 50), row(2, 50), row(3, 115), row(4, 120), row(5, 90, "Mooncloth")];
@@ -62,7 +62,7 @@ describe("panelSummary", () => {
 describe("recipeMarks", () => {
   it("only a ready state marks; another faction marks Known only", () => {
     expect(recipeMarks({ kind: "none" })).toBeNull();
-    expect(recipeMarks({ kind: "not-learned", characterName: "Jason Kwon" })).toBeNull();
+    expect(recipeMarks({ kind: "not-learned", characterName: "Test Character" })).toBeNull();
     expect(recipeMarks({ kind: "ready", mine: MINE, lastLogin: null, otherFaction: null })).toEqual({ mine: MINE, knownOnly: false });
     expect(recipeMarks({ kind: "ready", mine: MINE, lastLogin: null, otherFaction: "Horde" })?.knownOnly).toBe(true);
   });
@@ -70,19 +70,19 @@ describe("recipeMarks", () => {
 
 describe("myProfession", () => {
   const character = (primaries: unknown[] | null) =>
-    ({ name: "Jason", surname: "Kwon", professions: primaries ? { primaries, secondaries: [] } : null }) as unknown as CharacterResponse;
+    ({ name: "Test", surname: "Character", professions: primaries ? { primaries, secondaries: [] } : null }) as unknown as CharacterResponse;
 
   it("reads the profession's skill and maps Blizzard recipe ids to recipe spells", () => {
     // 4002 → Woolen Bag (3757); 999999 isn't a known recipe id and is dropped.
     const mine = myProfession(character([
       { id: 197, name: "Tailoring", skill: 204, max_skill: 225, recipes: [{ id: 4002, name: "Woolen Bag" }, { id: 999999, name: "?" }] },
     ]), "tailoring");
-    expect(mine).toEqual({ characterName: "Jason Kwon", skill: 204, maxSkill: 225, knownSpells: new Set([3757]) });
+    expect(mine).toEqual({ characterName: "Test Character", skill: 204, maxSkill: 225, knownSpells: new Set([3757]) });
   });
 
   it("reads First Aid from the secondary professions", () => {
     const withFirstAid = {
-      name: "Jason", surname: "Kwon",
+      name: "Test", surname: "Character",
       professions: { primaries: [], secondaries: [{ id: 129, name: "First Aid", skill: 150, max_skill: 225, recipes: [] }] },
     } as unknown as CharacterResponse;
     expect(myProfession(withFirstAid, "firstaid")?.skill).toBe(150);

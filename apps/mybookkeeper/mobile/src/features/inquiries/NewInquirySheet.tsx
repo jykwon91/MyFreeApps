@@ -11,6 +11,7 @@ import {
   inquiryFormToCreateRequest,
   needsExternalInquiryId,
 } from "@mybookkeeper/api-client/utils/inquiryForm";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { ChoiceGroup, FIELD_PRESETS, FormField, FormSheet, FormSheetCancelButton, LoadingButton, useFieldChain, useTheme, useToast } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -73,6 +74,7 @@ export default function NewInquirySheet({ onClose, onCreated }: NewInquirySheetP
             editable={!isBusy}
             error={problems.external_inquiry_id}
             label={externalInquiryIdLabel(values.source)}
+            counter={characterCount(values.external_inquiry_id, MAX_LENGTH.externalId)}
             maxLength={MAX_LENGTH.externalId}
             onChangeText={(external_inquiry_id) => update({ external_inquiry_id })}
             placeholder={PLACEHOLDERS.externalId}
@@ -86,6 +88,7 @@ export default function NewInquirySheet({ onClose, onCreated }: NewInquirySheetP
           editable={!isBusy}
           error={problems.inquirer_name}
           label={LABELS.name}
+          counter={characterCount(values.inquirer_name, MAX_LENGTH.name)}
           maxLength={MAX_LENGTH.name}
           onChangeText={(inquirer_name) => update({ inquirer_name })}
           required
@@ -96,6 +99,7 @@ export default function NewInquirySheet({ onClose, onCreated }: NewInquirySheetP
           {...fields.field("email")}
           editable={!isBusy}
           label={LABELS.email}
+          counter={characterCount(values.inquirer_email, MAX_LENGTH.email)}
           maxLength={MAX_LENGTH.email}
           onChangeText={(inquirer_email) => update({ inquirer_email })}
           value={values.inquirer_email}
@@ -105,6 +109,7 @@ export default function NewInquirySheet({ onClose, onCreated }: NewInquirySheetP
           {...fields.field("phone")}
           editable={!isBusy}
           label={LABELS.phone}
+          counter={characterCount(values.inquirer_phone, MAX_LENGTH.phone)}
           maxLength={MAX_LENGTH.phone}
           onChangeText={(inquirer_phone) => update({ inquirer_phone })}
           value={values.inquirer_phone}
@@ -114,6 +119,7 @@ export default function NewInquirySheet({ onClose, onCreated }: NewInquirySheetP
           {...fields.field("employer")}
           editable={!isBusy}
           label={LABELS.employer}
+          counter={characterCount(values.inquirer_employer, MAX_LENGTH.employer)}
           maxLength={MAX_LENGTH.employer}
           onChangeText={(inquirer_employer) => update({ inquirer_employer })}
           placeholder={PLACEHOLDERS.employer}
@@ -140,6 +146,7 @@ export default function NewInquirySheet({ onClose, onCreated }: NewInquirySheetP
           {...fields.target("notes")}
           editable={!isBusy}
           label={LABELS.notes}
+          counter={characterCount(values.notes, MAX_LENGTH.notes)}
           maxLength={MAX_LENGTH.notes}
           multiline
           onChangeText={(notes) => update({ notes })}

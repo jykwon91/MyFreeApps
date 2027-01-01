@@ -1,0 +1,348 @@
+# MyQuickList -- CLAUDE.md
+
+## Project
+
+**MyQuickList** -- single-user, self-hosted app on the MyFreeApps platform.
+
+**Single-user app:** There is NO `/register` route. The operator account is seeded at
+boot time from `SEED_USER_EMAIL` + `SEED_USER_PASSWORD_HASH` env vars. Production boot
+fails loudly if those vars are missing.
+
+## Canonical App
+
+**MyBookkeeper is the canonical app.** MyQuickList mirrors MBK for all Tier-1
+and Tier-2 infrastructure byte-for-byte (auth, security, Docker, Caddy, deploy workflow)
+except for:
+- App name, ports, and domain
+- Single-user design (no /register route, seed user from env)
+- App-specific domain models
+
+Before adding any infrastructure feature, open the matching MBK file first.
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Backend | FastAPI, Python 3.12, SQLAlchemy 2.0 (async), PostgreSQL 16, Alembic, Pydantic 2 |
+| Auth | fastapi-users, JWT Bearer |
+| Frontend | React 19, Vite, TypeScript, Tailwind, @platform/ui |
+| Shared infra | `packages/shared-backend/platform_shared`, `packages/shared-frontend/@platform/ui` |
+
+## Directory Map
+
+```
+apps/myquicklist/
+|-- backend/
+|   |-- alembic/               DB migrations
+|   |-- app/
+|   |   |-- api/               Flat route handlers (thin -- delegate to services)
+|   |   |-- cli/               CLI entrypoint -- python -m app.cli <command>
+|   |   |-- core/              Config, auth, security, permissions
+|   |   |-- db/                Session factory + Base (re-exports from platform_shared)
+|   |   |-- models/            Domain-per-directory ORM models
+|   |   |-- schemas/           Domain-per-directory Pydantic schemas
+|   |   `-- services/          Business logic services
+|   `-- tests/
+|-- docker/
+|-- docker-compose.yml
+`-- CLAUDE.md
+```
+
+## Port Assignments
+
+| Service | Port |
+|---|---|
+| Caddy (docker) | 8106 (host) -> :80 (container) |
+| Backend (uvicorn) | 8012 |
+| Frontend (dev) | 5188 |
+| Frontend (mocked Playwright) | 5189 |
+| PostgreSQL (dev) | see docker-compose.yml |
+
+Domain: `myquicklist.myfreeapps.org`
+
+## Commands
+
+**Backend** (from `apps/myquicklist/backend/`):
+```bash
+source .venv/bin/activate
+uvicorn app.main:app --reload --reload-dir app --port 8012
+alembic upgrade head
+alembic revision -m "description"
+pytest
+```
+
+**Backend dependency management**:
+```bash
+uv sync                                                # first-time setup
+uv add <pkg>                                           # add dep
+uv export --format requirements-txt --no-hashes \
+  --no-emit-project --output-file requirements.txt    # regenerate after dep changes
+git add pyproject.toml uv.lock requirements.txt
+```
+
+**Frontend** (from `apps/myquicklist/frontend/`):
+```bash
+npm run dev       # Dev server on :5188 -- requires backend on :8012
+npm run build     # TypeScript check + Vite build
+npm run typecheck
+npm run lint
+npm test
+npm run typecheck:e2e
+CI=1 npx playwright test -c playwright.layout.config.ts   # mocked suite, no backend
+```
+
+**Mocked E2E (no backend)**: specs in `frontend/e2e/mocked/*-mock.spec.ts` answer every API call
+with `page.route()`. They run against a Vite server on :5189 (the dev port + 1);
+`PW_PORT=<port>` overrides it. Every spec imports `test`/`expect` from
+`@platform/ui/test-support/crashGuard` (CI enforces it). Shared stubs and constants (`stubSignedInShell`,
+`stubLogin`, `routeControls`, `constants/*`) live in `@platform/ui/test-support/`. `new_app` refuses
+ports another app already uses, including this mocked port. The `web-scaffold` job in
+`ci-shared-frontend.yml` runs this suite against a freshly generated app.
+
+## Architecture Rules
+
+**No register route.** `fastapi_users.get_register_router()` is never mounted.
+
+**Seed user.** `_on_startup()` calls `seed_operator_user()` which checks for
+`SEED_USER_EMAIL` + `SEED_USER_PASSWORD_HASH` in production and creates the user only while
+the deployment has never been seeded (no row in `operator_seed`). If either env var is absent
+in production, the app refuses to start. An owner who deletes the account in the app (`DELETE
+/users/me`) stays deleted across restarts: the marker row has no foreign key to the user, so
+the deletion leaves it. To bring the account back on purpose, run on the server (the account
+starts empty; refuses if that email already has an account):
+
+```bash
+docker compose exec api python -m app.cli seed-operator
+```
+
+**Layered:**
+- Routes -> Services -> Repositories; never import ORM/DB in route handlers
+- One model per file, one schema per file
+
+**Enums:**
+- App domain enums are `String(N)` + `CheckConstraint("col IN (...)")` -- never SQLAlchemy Enum type
+- Exception: the platform `user.role` column uses the postgres `user_role` ENUM
+  (the shared User model binds `SAEnum(Role, name="user_role")`); migration `0001`
+  creates the type. Don't model `user.role` as `String` -- that mismatches the model
+  and the app fails the first auth INSERT with `type "user_role" does not exist`.
+- Table names are singular (`user`, etc.). Multi-user apps that mount the register
+  router use the plural `users` (matches MyBookkeeper + MyJobHunter + the shared
+  register test factory's raw SQL); rename the table when converting to multi-user.
+
+**Timestamps:**
+- `DateTime(timezone=True)` on every datetime column
+- `created_at` + `updated_at` with both Python and server defaults
+
+**UUIDs:**
+- `uuid.uuid4()` Python default -- never `uuid-ossp` Postgres extension
+
+## Capture API
+
+Types and endpoints live in `apps/myquicklist/api-client` (`@myquicklist/api-client`), shared by web and phone.
+
+| Route | Does |
+|---|---|
+| `GET /lists` | Every list with `open_count` (entries not done), from one grouped query. The first call seeds Unsorted and the starter lists. |
+| `POST /lists`, `PATCH /lists/{id}` | Add or edit a list. Unsorted can't be renamed or given another kind. |
+| `POST /entries` | Save a note on Unsorted as `pending`: 201, or 200 with the same entry for a `client_id` it already has. The web client keeps one capture's `client_id` (and `captured_at`) across retries until a save succeeds. |
+| `GET /entries` | Newest first; `list_id`, `done`, `q`, `limit`, `cursor` (pass back `next_cursor`). |
+| `PATCH /entries/{id}` | `list_id` is the owner's decision (`corrected`, recorded as a correction). Also `done`, `consume_tag` and `text`. |
+| `DELETE /entries/{id}` | 204. |
+| `POST /entries/{id}/categorize` | Ask the categorizer again now: 202, with the entry back to `pending`. |
+
+When the categorizer is unsure (below `CONFIDENCE_THRESHOLD`), the entry stays put as `failed` +
+`low_confidence`, and its guess is kept in `suggested_list_id` (null if the guess was Unsorted) so the
+screen can offer "Groceries?" as a one-tap confirm. A later sort, move or re-sort clears it.
+Screens never show `confidence`, `category_error`, timestamps or `client_id`.
+
+The retry sweep (run when entries are listed) picks up, with no call working on them, `pending` and
+`failed` entries under the attempt cap (`MAX_AUTO_ATTEMPTS`; `low_confidence` failures excepted), plus
+any `pending` entry never claimed (`category_attempted_at` null), whatever its attempts: that is a
+queued manual retry lost to a restart, which spent nothing. A claimed entry past the cap is never swept
+again. A call that crashes (any exception, or a failed result write) settles the entry as `failed` +
+`unknown_failure`. The manual claim takes only that queued state, so repeated "Try sorting again" taps
+on any worker make one call.
+
+**Daily cap.** Each categorizer call spends one unit of the user's day (UTC) in `daily_usage_counters`
+(bucket `myquicklist:user:<id>`), charged after the claim and before the call (`daily_cap_service`). The
+operator gets `DAILY_CATEGORIZE_CAP` (300), a review account (a `review_account` row) `REVIEW_USER_DAILY_CAP`
+(25); both must be at least 1. A spent day leaves the entry `failed` + `daily_cap_reached` (chip "Daily limit
+reached, try again later"). A refused charge changes nothing and gives the claim's attempt back, so sweeps and
+retries of a capped entry cost nothing, make no call and never use up `MAX_AUTO_ATTEMPTS`; once the UTC day
+rolls over the sweep sorts it. Deleting the account (any route) deletes the counter.
+
+## Phone outbox (offline saving)
+
+On the phone, Save writes the note to a SQLite outbox (`mobile/src/features/outbox/outboxDb.ts`, the only
+module with SQL) before anything is sent; `drainOutbox.ts` sends one note at a time, oldest first, always
+with the note's own `client_id` and `captured_at`, so the server dedupes a resend. Sent: the row goes. No
+answer, 5xx, 408, 429: exponential backoff (2 s doubling to 5 min, jittered, at least Retry-After); a
+reconnect sends at once. 401 with the sign-in over: pause until the next sign-in or the app's return to the
+foreground (a 401 the sign-in couldn't be renewed for, server unreachable, reads as no answer and backs off). Any other 4xx: the row
+is marked `failed` and only the owner's Try again sends it again. The cap is `OUTBOX_LIMIT` (500).
+Edits (move, tick, tag) are never queued; a note still on the phone can only be deleted.
+
+**Privacy:** the outbox is the note text, unencrypted, in the app's private storage on the phone,
+keyed by the account (`account_id` = the signed-in email). That's acceptable for a single-user phone:
+only the account that wrote a note ever sends it, and signing out (after a confirm that says how many
+notes will be lost) clears that account's rows. Never log note text from the outbox: error types only.
+Notes from a session the server ended stay on the phone (readable by anyone with the unlocked phone and
+the app's data) until the same account signs in again, when they sync, or someone signs out and confirms
+clearing them. A separate "discard unsynced notes" control is out of scope for now. The account key is
+the email trimmed and lowercased (the phone's session has no server user id), so signing back in with
+different capitals finds the same notes.
+
+If the store can't be opened or written, Save sends the note straight away and says the phone couldn't
+keep it; the words stay in the box (taking no typing) until the server answers. The open is retried with
+backoff on the next use; signing out is still allowed then, with a confirm saying the notes couldn't be
+checked. One capture (`client_id` + `captured_at`) belongs to the words in the box until it's stored or
+confirmed sent, whichever path Save takes, so a send whose answer was lost is never a second note. Each note backs off on its own: one the server keeps failing doesn't hold the
+rest. So notes can reach the server out of the order they were jotted, by design: each carries its
+`captured_at`, and the server lists by `captured_at DESC, id DESC`, so they show in jotting order. Retry-After is read by `@platform/core/utils/retryAfterSeconds` and waited at most an hour; the
+table's layout is `PRAGMA user_version` 1.
+
+## Phone releases (`mobile_release: true`)
+
+Installed store copies (TestFlight / App Store) get merged changes two ways, from workflows rendered
+from `infra/templates/.github/workflows/mobile-{update,release}.yml.j2`. Both run only from main, only
+on a commit that passed "MyQuickList Mobile CI" on main (`choose_deploy_commit.py`, which on a manual
+run takes the newest such commit), and run eas-cli from its own lockfile in `infra/eas-cli/` (kept out
+of the root workspaces so the other apps' installs don't carry it). Its `overrides` lift packages eas-cli 28.5.0 pins
+at vulnerable versions (tar, node-forge, ws, semver, uuid, glob, ts-deepmerge) to patched ones; the
+`ts-deepmerge` 8 override breaks `eas new`, which nothing here runs. Drop an override when an eas-cli
+bump ships the fix itself. Regenerate its lockfile with Node 22: `infra/eas-cli/README.md`.
+
+- **JS-only changes: over the air.** "Update MyQuickList app (OTA)" (`mobile-update-myquicklist.yml`)
+  runs after mobile CI passes on main and publishes `eas update` to channel `production`. The app
+  checks on launch (`checkAutomatically: ON_LOAD`) without waiting (`fallbackToCacheTimeout: 0`): it
+  starts from the cached or embedded bundle, offline included, and a downloaded update applies on the
+  next launch. expo-updates rolls back to the embedded bundle if an update crashes on launch.
+- **Native changes: a new binary.** `runtimeVersion` is the native fingerprint (policy `fingerprint`),
+  so an update only reaches binaries with identical native code. A new native dependency, an SDK
+  upgrade or native `app.json` config changes it: the OTA run then fails with "A new binary is
+  required" and publishes nothing. Run "Release MyQuickList app" (`mobile-release-myquicklist.yml`,
+  Actions > Run workflow; tick Android to also build for Play): it builds the `production` profile
+  on EAS from a clean `npm ci`, submits it to App Store Connect, and then starts the OTA workflow,
+  so JS commits refused while the native change waited reach the new binary.
+- The gate is `.github/scripts/eas_release_gate.py`: it compares the commit's fingerprint with the
+  newest finished store build's (`runtime.version` in `eas build:list --json`) before publishing, and
+  after publishing fails the run if `eas update` published under another runtime version.
+- The `apk` profile (internal Android installs) is on channel `preview`, which nothing publishes to
+  automatically; `eas update --channel preview` targets it by hand.
+
+**One-time operator setup** (no secret goes in the repo or in chat). The commands use the locked CLI:
+from the repo root run `npm ci --prefix infra/eas-cli --ignore-scripts`, then
+`EAS="$PWD/infra/eas-cli/node_modules/.bin/eas"`, and run `$EAS ...` from `apps/myquicklist/mobile`.
+
+1. Create or edit two GitHub environments (Settings > Environments): `mobile-update` and
+   `mobile-release`. The first mobile CI run on main after this merges creates `mobile-update` by
+   itself, with no branch rule, so edit it then. For each, set Deployment branches and tags to
+   "Selected branches" with only `main`. At expo.dev, signed in as `jykwon91`, create an access token
+   (Settings > Access tokens) and add it to both environments as the secret `EXPO_TOKEN`. Until then
+   both workflows check out the repo and then fail at "Check that EXPO_TOKEN is set". To make every
+   store release wait for approval, add yourself under "Required reviewers" on `mobile-release` only
+   (a reviewer on `mobile-update` would hold every OTA update).
+2. `$EAS credentials --platform ios`, once, interactively: let EAS create or reuse the distribution
+   certificate and provisioning profile, and add an App Store Connect API key. EAS stores them; GitHub
+   never holds Apple credentials. The workflow passes `--freeze-credentials`, so it never creates them.
+3. Put the app's Apple ID (App Store Connect > the app > App Information > Apple ID, digits only) in
+   `eas.json` as `submit.production.ios.ascAppId`, in a PR. The release workflow refuses to build
+   without it, because a non-interactive submit needs it.
+4. Run "Release MyQuickList app" for the first store build. Don't build the first release on the Mac:
+   a worktree's `node_modules` can differ from a clean install, and the runner's clean `npm ci` is
+   what the OTA gate computes fingerprints from. That build contains expo-updates, so OTA updates can
+   reach it.
+5. Android (optional): `$EAS credentials --platform android`, add a Google service account key for Play
+   submissions, and upload the first build to Play by hand (Google requires it). Then tick Android when
+   running the release workflow.
+
+**Verify the first time:** `$EAS build:list --platform ios --channel production --distribution store
+--status finished --limit 1 --json` shows the build's `runtime.version`; the OTA run's "Compare the
+native fingerprint" step logs the same value for an unchanged native tree. After the next JS-only merge,
+the OTA run's summary names the platforms published, `$EAS update:list --branch production --limit 1`
+lists it, and the TestFlight app shows the change after two cold starts (download, then apply).
+
+**Rolling back a bad update:** `$EAS update:rollback <bad-group-id>` (the group must be the newest on its
+branch and runtime version; it republishes the group before it, or the binary's embedded bundle if
+there is none), or `$EAS update:republish --group <good-group-id>` to republish a specific earlier
+group. Group ids come from `$EAS update:list --branch production`. Then revert the bad PR right away:
+otherwise the next mobile CI run on main publishes the bad commit again. A bad binary can't be pulled
+from installed phones: expire it in TestFlight and release a fixed one.
+
+## Review account (App Store review)
+
+Apple's reviewers sign in with a throwaway non-superuser account made by the CLI on the server. It is
+verified, has no 2FA, gets sample notes already sorted (no Claude call; running create again adds
+nothing) and the lower `REVIEW_USER_DAILY_CAP`. Every command refuses `SEED_USER_EMAIL` and any
+superuser, and act only on accounts `create-review-user` made (they have a `review_account` row), never on an
+ordinary user. The commands, the `review_account` table and the daily-cap rule are the shared
+`platform_shared` ones (`review_user_service`, `cli.review_user_commands`, `user_daily_cap_service`); this app
+supplies its user manager, sample notes and account deletion (`services/user/review_user_service.py`). Run them from the DigitalOcean console, in `/srv/myfreeapps/apps/myquicklist`:
+
+```bash
+docker compose exec api python -m app.cli create-review-user --email <an address you control>
+docker compose exec api python -m app.cli disable-review-user --email <same address>   # after approval
+docker compose exec api python -m app.cli enable-review-user --email <same address>    # if it was switched off
+docker compose exec api python -m app.cli delete-review-user --email <same address>    # afterwards
+```
+
+`create-review-user` asks for the password at a hidden prompt, twice (at least 12 characters, not
+breached). Type it there and enter it ONLY in App Store Connect's review fields: never in chat, git, an
+argument or an env var. To change it, delete the account and create it again. Five failed sign-ins
+lock the account (`LOCKOUT_THRESHOLD`). Disable it once the app is approved, delete it when it is no
+longer needed (this removes its lists, notes, sessions, error reports and daily counter).
+
+## Deployment
+
+**VPS path:** `/srv/myfreeapps/apps/myquicklist`
+
+**Required env files (must exist on VPS before first deploy):**
+
+| File | What it is |
+|---|---|
+| `apps/myquicklist/.env` | Compose-level -- only `DB_PASSWORD` |
+| `apps/myquicklist/backend/.env.docker` | App-level -- all other secrets; see `backend/.env.docker.example` |
+
+Seed both in one shot on the VPS -- secrets are auto-generated, deploy values
+stamped, and the command prints a checklist of operator-external values
+(Sentry DSN, SMTP, Turnstile) to fill in. Re-run with `--check` to verify:
+
+```bash
+cd /srv/myfreeapps
+PYTHONPATH=packages/shared-backend python3 -m platform_shared.infra.seed_env --app myquicklist
+```
+
+No-SSH alternative: set the per-app repo secrets (slug uppercased +
+`_SENTRY_DSN`, `_SMTP_USER`, `_SMTP_PASSWORD`, `_EMAIL_FROM_ADDRESS`,
+`_TURNSTILE_SECRET_KEY`, `_MINIO_ACCESS_KEY`, `_MINIO_SECRET_KEY`, single-user
+apps also `_SEED_USER_EMAIL` + `_SEED_USER_PASSWORD_HASH`) via `gh secret set`,
+then dispatch the "Seed VPS env files" workflow:
+`gh workflow run seed-env.yml -f app=myquicklist`.
+
+**Critical env vars:**
+
+| Var | Required | Notes |
+|---|---|---|
+| `SEED_USER_EMAIL` | Yes (prod) | Operator login email |
+| `SEED_USER_PASSWORD_HASH` | Yes (prod) | bcrypt hash -- generate with `python -c "from passlib.hash import bcrypt; print(bcrypt.hash('yourpassword'))"` |
+| `SECRET_KEY` | Yes | JWT signing key -- generate with `openssl rand -hex 32` |
+| `ENCRYPTION_KEY` | Yes | Fernet key for PII -- generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
+| `DATABASE_URL` | Yes | Full async postgres URL |
+| `TURNSTILE_SECRET_KEY` | Yes (prod) | /forgot-password is behind Turnstile and the boot guard refuses to start in production without it (empty only in dev/test) |
+
+**Routing:**
+- Domain: `myquicklist.myfreeapps.org`
+- Host Caddy proxies to docker Caddy on `127.0.0.1:8106`
+- Docker Caddy owns `/api/*` -> backend proxy, SPA fallback, security headers
+
+**Health check:**
+```bash
+curl http://127.0.0.1:8106/health
+```
+
+## Tech Debt Policy
+
+mode: log-only
+
+New project. Fix only Critical severity items that directly block the current
+feature. Log everything else as a tech-debt ticket in the backlog tracker.

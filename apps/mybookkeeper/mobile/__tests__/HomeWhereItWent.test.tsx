@@ -7,6 +7,7 @@ import { startTransactionServer } from "../test-support/transactionsServer";
 const mockNavigate = jest.fn();
 jest.mock("expo-router", () => ({
   router: { navigate: (path: string) => mockNavigate(path), push: jest.fn() },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);
@@ -67,11 +68,11 @@ describe("Home where it went", () => {
     await renderHome();
     await fireEvent.press(await screen.findByRole("button", { name: "Utilities, 300 dollars" }));
     expect(mockNavigate).toHaveBeenLastCalledWith(
-      "/money?segment=transactions&view=all&period=thisMonth&month=&from=&to=&type=expense&property=&category=utilities&vendor=&status=approved&tax=&scope=&sort=&order=",
+      "/money?segment=transactions&view=all&period=thisMonth&month=&from=&to=&type=expense&property=&account=&category=utilities&vendor=&status=approved&tax=&scope=&sort=&order=",
     );
     await fireEvent.press(screen.getByRole("button", { name: "See all expenses" }));
     expect(mockNavigate).toHaveBeenLastCalledWith(
-      "/money?segment=transactions&view=all&period=thisMonth&month=&from=&to=&type=expense&property=&category=&vendor=&status=approved&tax=&scope=&sort=&order=",
+      "/money?segment=transactions&view=all&period=thisMonth&month=&from=&to=&type=expense&property=&account=&category=&vendor=&status=approved&tax=&scope=&sort=&order=",
     );
   });
 

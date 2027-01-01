@@ -2,7 +2,7 @@ import { CASH_FLOW_SCOPES } from "@mybookkeeper/api-client/constants/budget";
 import { MONTHLY_EXPENSE_RANGES } from "@mybookkeeper/api-client/constants/monthlyExpenses";
 import type { MonthlyExpensesQuery } from "@mybookkeeper/api-client/types/monthly-expenses/monthly-expenses-query";
 import SegmentedControl from "@/shared/components/ui/SegmentedControl";
-import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@/shared/lib/monthly-expenses-messages";
+import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/monthlyExpensesMessages";
 
 export interface MonthlyExpensesControlsProps {
   value: MonthlyExpensesQuery;

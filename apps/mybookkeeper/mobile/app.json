@@ -15,7 +15,11 @@
       "config": {
         "usesNonExemptEncryption": false
       },
-      "bundleIdentifier": "org.myfreeapps.mybookkeeper"
+      "bundleIdentifier": "org.myfreeapps.mybookkeeper",
+      "appleTeamId": "68C2M8JL6K",
+      "associatedDomains": [
+        "applinks:mybookkeeper.myfreeapps.org"
+      ]
     },
     "android": {
       "allowBackup": false,
@@ -37,7 +41,6 @@
         "expo-image-picker",
         {
           "photosPermission": "I need your photos to read the receipts you choose.",
-          "cameraPermission": false,
           "microphonePermission": false
         }
       ],
@@ -48,7 +51,15 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 25
+          }
+        }
+      ]
     ],
     "extra": {
       "router": {

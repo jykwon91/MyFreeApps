@@ -1,16 +1,20 @@
 name: Dependabot auto-merge
 
-# Auto-merges Dependabot PRs once EVERYTHING on the head commit is green — EXCEPT
-# major bumps, which are labelled and held for manual review. Effect: patch /
+# Auto-merges patch and minor Dependabot PRs once EVERYTHING on the head commit is green.
+# Major bumps are labelled and held for manual review, and so is any bump of unknown size. Effect: patch /
 # minor / security updates flow through invisibly; only a breaking-change major
 # ever needs your attention. React is the exception: dependabot.yml ignores it
 # because the Expo SDK pins it, so a React CVE needs a manual bump.
 #
-# The job waits until every workflow run on the PR's head commit has finished
-# green, then approves that exact commit (github-actions[bot]) and enables
-# `gh pr merge --auto` pinned to it. GitHub performs the merge server-side.
+# Two workflows, so that no runner sits waiting for the other checks:
+#   1. this one, on every push to the PR: reads what is being bumped, holds majors, and
+#      records the commit as eligible (the last step below) or not;
+#   2. dependabot-approve.yml, each time a check on the PR finishes: once every workflow run
+#      on the PR's head commit has finished green, enables `gh pr merge --auto` pinned to that
+#      exact commit and approves it (github-actions[bot]). GitHub performs the merge
+#      server-side.
 #
-# Why wait here instead of trusting GitHub's native auto-merge: native auto-merge
+# Why check every run instead of trusting GitHub's native auto-merge: native auto-merge
 # waits only for the branch-protection REQUIRED contexts, and those cannot cover
 # the path-filtered app workflows (myrecipes / mygamingassistant / mypizzatracker
 # / mylanguagetutor) — a path-filtered workflow never reports on unrelated PRs,
@@ -21,8 +25,8 @@ name: Dependabot auto-merge
 #
 # Why that is sufficient: main enforces 1 approving review + dismiss_stale_reviews
 # + require_last_push_approval, and Dependabot cannot approve its own PR. The
-# approval below is bound to the verified commit (commit_id), and any later push
-# dismisses it, so GitHub cannot merge a commit this job has not verified. Any
+# approval is bound to the verified commit (commit_id), and any later push
+# dismisses it, so GitHub cannot merge a commit that was not verified. Any
 # auto-merge left enabled from an earlier commit is revoked first, belt-and-braces.
 #
 # Because GitHub (not this token) does the actual merge, this also lands
@@ -48,8 +52,8 @@ permissions:
   contents: read
   pull-requests: read
 
-# One gate per PR. A new push (Dependabot rebase, relock commit) supersedes the
-# in-flight wait for the old commit, which could never be merged anyway.
+# A new push (Dependabot rebase, relock commit) supersedes the run for the old commit, which
+# could never be merged anyway.
 concurrency:
   group: dependabot-auto-merge-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -58,6 +62,7 @@ jobs:
   metadata:
     name: dependabot metadata
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
     outputs:
       update-type: ${{ steps.meta.outputs.update-type }}
@@ -68,18 +73,39 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-  auto-merge:
-    name: auto-merge
-    needs: metadata
+  revoke:
+    name: revoke earlier auto-merge
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
     permissions:
       contents: write
       pull-requests: write
-      # Read the workflow runs on the head commit (the green gate below).
-      actions: read
     runs-on: ubuntu-latest
-    # Bounded by the slowest CI a Dependabot PR can trigger (sharded backend
-    # tests + the Playwright layout e2e), with headroom for runner queueing.
-    timeout-minutes: 90
+    timeout-minutes: 5
+    steps:
+      - name: Revoke auto-merge enabled for an earlier commit
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Auto-merge survives pushes. Without this, an enablement granted for a
+          # previous (verified) commit would carry over to this unverified one. A job
+          # of its own that needs nothing, so it runs for every commit whatever else fails: a major
+          # or a human's needs it most.
+          if [ "$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
+            gh pr merge --disable-auto "$PR_URL"
+            echo "Revoked auto-merge from an earlier commit; it is re-enabled only if this commit goes green."
+          fi
+
+  auto-merge:
+    name: auto-merge
+    needs: [metadata, revoke]
+    permissions:
+      contents: read
+      # Label and comment on a held PR.
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     # Gate on the PR AUTHOR, not github.actor. When the relock workflow pushes
     # its lockfile-sync commit, the resulting `synchronize` event carries
     # github.actor = the PAT owner, so an actor gate SKIPS the run entirely —
@@ -101,21 +127,47 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: python
         run: |
-          set -euo pipefail
-          # Only dependabot[bot]'s own commits and the relock workflow's
-          # github-actions[bot] lockfile-sync commit may be auto-approved.
-          # Anything else means a human pushed to this branch — never
-          # rubber-stamp that, which is the risk author-gating would otherwise
-          # introduce over the old actor gate.
-          FOREIGN="$(gh api "repos/$REPO/pulls/$PR_NUMBER/commits" --paginate --jq '.[] | select((.commit.author.name // "") as $n | $n != "dependabot[bot]" and $n != "github-actions[bot]") | .sha[0:8] + " " + (.commit.author.name // "?")')"
-          if [ -n "$FOREIGN" ]; then
-            echo "::warning::Non-bot commits on this PR — skipping auto-approve:"
-            echo "$FOREIGN"
-            echo "safe=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "safe=true" >> "$GITHUB_OUTPUT"
-          fi
+          import json, os, re, subprocess
+
+          REPO = os.environ["REPO"]
+          LOCK_FILE = re.compile(r"(apps/[a-z0-9-]+/backend|packages/shared-backend)/(uv\.lock|requirements\.txt)")
+
+
+          def pages(path):
+              out = subprocess.run(["gh", "api", "--paginate", "--slurp", f"repos/{REPO}/{path}"], check=True, stdout=subprocess.PIPE, text=True).stdout
+              return json.loads(out)
+
+
+          def is_ours(commit):
+              """Dependabot's own signed commit, or the relock workflow's. Anything else means someone
+              else pushed to this branch: never rubber-stamp that. The account is the one GitHub
+              matched to the commit, not the name written in it."""
+              account = (commit["author"] or {}).get("login")
+              if account == "dependabot[bot]":
+                  # The signature is the committer's: GitHub's own, for a commit Dependabot makes.
+                  return commit["commit"]["verification"]["verified"] and (commit["committer"] or {}).get("login") == "web-flow"
+              # For a merge commit, the files below are only the changes from its first parent.
+              if account != "github-actions[bot]" or len(commit["parents"]) != 1:
+                  return False
+              # The relock workflow's commits are unsigned, so they are held to what they may change.
+              files = [file for page in pages(f"commits/{commit['sha']}?per_page=100") for file in page["files"]]
+              return bool(files) and all(file["status"] == "modified" and LOCK_FILE.fullmatch(file["filename"]) for file in files)
+
+
+          commits = [commit for page in pages(f"pulls/{os.environ['PR_NUMBER']}/commits?per_page=100") for commit in page]
+          foreign = [commit["sha"][:8] for commit in commits if not is_ours(commit)]
+          # GitHub lists at most 250 commits of a PR, and right after a push the list can lack the new one.
+          complete = len(commits) < 250 and os.environ["HEAD_SHA"] in [commit["sha"] for commit in commits]
+          safe = complete and not foreign
+          if foreign:
+              print(f"::warning::Skipping auto-approve: {', '.join(foreign)} not made by Dependabot or the relock workflow.")
+          elif not complete:
+              print(f"::warning::Skipping auto-approve: the {len(commits)} commits GitHub listed may not be all of them. Re-run this workflow.")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"safe={str(safe).lower()}\n")
 
       - name: Hold majors for manual review
         if: ${{ needs.metadata.outputs.update-type == 'version-update:semver-major' }}
@@ -127,91 +179,20 @@ jobs:
           gh pr comment "$PR_URL" --body \
             "🚧 Major version bump — held for manual review, not auto-merged. Merge deliberately once you've assessed the breaking changes."
 
-      - name: Revoke auto-merge enabled for an earlier commit
-        if: ${{ needs.metadata.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
+      - name: Hold an unrecognised bump for manual review
+        if: ${{ !contains(fromJSON('["version-update:semver-patch", "version-update:semver-minor", "version-update:semver-major"]'), needs.metadata.outputs.update-type) }}
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
-          # Auto-merge survives pushes. Without this, an enablement granted for a
-          # previous (verified) commit would carry over to this unverified one.
-          if [ "$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
-            gh pr merge --disable-auto "$PR_URL"
-            echo "Revoked auto-merge from an earlier commit; it is re-enabled below only if this commit goes green."
-          fi
+          gh pr comment "$PR_URL" --body \
+            "Couldn't tell whether this is a patch, minor or major bump, so it won't merge by itself. Review and merge it by hand."
 
-      - name: Wait for every workflow on this commit to finish green
-        if: ${{ needs.metadata.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          # Every workflow triggered by this push is created (queued) when the
-          # event is dispatched; the settle delay covers dispatch skew so a
-          # just-created run is never missed.
-          sleep 60
-          SELF_WORKFLOW_ID="$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '.workflow_id')"
-          # Latest run per workflow on the head commit, excluding this workflow.
-          # Older runs of the same workflow were superseded (concurrency cancels
-          # them), so only the newest one decides. Emits one line per workflow:
-          # name<TAB>status<TAB>conclusion. The first line is the total count.
-          FILTER='.total_count, ([.workflow_runs[] | select(.workflow_id != '"$SELF_WORKFLOW_ID"')] | group_by(.workflow_id) | map(max_by(.id)) | .[] | [.name, .status, (.conclusion // "")] | @tsv)'
-          while :; do
-            RESP="$(gh api "repos/$REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100" --jq "$FILTER")"
-            TOTAL="$(printf '%s\n' "$RESP" | head -n 1)"
-            ROWS="$(printf '%s\n' "$RESP" | tail -n +2)"
-            if [ "$TOTAL" -gt 100 ]; then
-              echo "::error::More than 100 workflow runs on $HEAD_SHA; this gate reads one page. Refusing to approve on a partial view."
-              exit 1
-            fi
-            if [ -z "$ROWS" ]; then
-              echo "::error::No other workflow ran on $HEAD_SHA, so nothing verified it. Not approving."
-              exit 1
-            fi
-            FAILED="$(printf '%s\n' "$ROWS" | awk -F'\t' '$2 == "completed" && $3 != "success" && $3 != "skipped" && $3 != "neutral"')"
-            if [ -n "$FAILED" ]; then
-              echo "::error::Not auto-merging: workflow(s) on $HEAD_SHA did not pass (name / status / conclusion):"
-              printf '%s\n' "$FAILED"
-              exit 1
-            fi
-            PENDING="$(printf '%s\n' "$ROWS" | awk -F'\t' '$2 != "completed"')"
-            if [ -z "$PENDING" ]; then
-              echo "Every workflow on $HEAD_SHA passed:"
-              printf '%s\n' "$ROWS"
-              exit 0
-            fi
-            echo "Waiting on: $(printf '%s\n' "$PENDING" | cut -f1 | paste -sd, -)"
-            sleep 30
-          done
-
-      - name: Approve the verified commit
-        if: ${{ needs.metadata.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          # main requires 1 approving review and Dependabot can't approve its own
-          # PR. github-actions[bot] is neither the author nor the last pusher, so
-          # require_last_push_approval is met. The approval is bound to the
-          # commit verified above (commit_id): if the branch moved meanwhile it is
-          # stale, dismiss_stale_reviews discards it, and the run for the new
-          # commit decides. Errors deliberately propagate: a swallowed failure on
-          # this step once hid a repo-settings block for months.
-          gh api -X POST "repos/$REPO/pulls/$PR_NUMBER/reviews" \
-            -f commit_id="$HEAD_SHA" -f event=APPROVE --silent
-
-      - name: Enable auto-merge for the verified commit
-        if: ${{ needs.metadata.outputs.update-type != 'version-update:semver-major' && steps.authors.outputs.safe == 'true' }}
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        # --match-head-commit: refuse if the branch moved since verification.
-        run: gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+      # dependabot-approve.yml approves a commit only when this step ran on it, so anything but a
+      # patch or minor bump, a human's commit, or a failure above is never approved. Renaming it
+      # means renaming it there.
+      - name: Eligible for auto-merge
+        if: >-
+          ${{ steps.authors.outputs.safe == 'true'
+          && contains(fromJSON('["version-update:semver-patch", "version-update:semver-minor"]'), needs.metadata.outputs.update-type) }}
+        run: echo "Approved and merged once every check on this commit passes."

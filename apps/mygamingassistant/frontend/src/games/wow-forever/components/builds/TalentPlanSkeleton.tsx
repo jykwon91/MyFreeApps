@@ -1,4 +1,6 @@
-const LINES = [0, 1, 2, 3, 4];
+import { TALENT_PLAN_SKELETON_LINES } from "@mygamingassistant/api-client/wow/data/builds/buildsConfig";
+
+const LINES = Array.from({ length: TALENT_PLAN_SKELETON_LINES }, (_, i) => i);
 
 /** The talent card while the class's trees load. */
 export default function TalentPlanSkeleton() {

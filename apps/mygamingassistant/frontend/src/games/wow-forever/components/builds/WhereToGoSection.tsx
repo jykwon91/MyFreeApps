@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import PlaceGroupCard from "@/games/wow-forever/components/builds/PlaceGroupCard";
 import PlacesSkeleton from "@/games/wow-forever/components/builds/PlacesSkeleton";
+import { BUILDS_COPY } from "@mygamingassistant/api-client/wow/data/builds/buildsCopy";
 import { useItemPlaces } from "@mygamingassistant/api-client/wow/hooks/useItemPlaces";
 import { groupPlaces } from "@mygamingassistant/api-client/wow/lib/builds/groupPlaces";
 import type { PlaceSeeker } from "@mygamingassistant/api-client/wow/types/builds/placeSeeker";
@@ -21,16 +22,13 @@ export default function WhereToGoSection({ slots, seeker }: WhereToGoSectionProp
     <section aria-labelledby="where-to-go" className="space-y-3">
       <div className="space-y-1">
         <h2 id="where-to-go" className="text-lg font-semibold">
-          Where to go
+          {BUILDS_COPY.whereToGoHeading}
         </h2>
-        <p className="text-sm text-muted-foreground">
-          For each slot, the best item we know a way to get (two rings and two trinkets), grouped by the most practical way. &quot;Where to
-          get it&quot; under an item below shows every other way.
-        </p>
+        <p className="text-sm text-muted-foreground">{BUILDS_COPY.whereToGoIntro}</p>
       </div>
       {state.status === "loading" ? <PlacesSkeleton /> : null}
       {state.status === "error" ? (
-        <LoadErrorRetry message="Couldn't load where these items come from." onRetry={state.retry} retrying={state.retrying} />
+        <LoadErrorRetry message={BUILDS_COPY.whereToGoLoadError} onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {state.status === "ready" ? (
         <ul className="grid gap-4 sm:grid-cols-2">

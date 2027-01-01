@@ -151,7 +151,7 @@ class TestBothIngestPathsPromoteUsage:
     def _payload(self) -> dict:
         return _bill(
             tags=["utilities"], sub_category="electricity", category="utilities",
-            vendor="Constellation", amount="187.54", date="2025-08-01",
+            vendor="Constellation", amount="123.45", date="2025-08-01",
         )
 
     def test_upload_path_promotes_usage(self) -> None:
@@ -170,7 +170,7 @@ class TestBothIngestPathsPromoteUsage:
             self._payload(),
             organization_id=uuid.uuid4(), user_id=uuid.uuid4(), property_id=None,
             extraction_id=uuid.uuid4(), doc_date=datetime(2025, 8, 1),
-            amount=Decimal("187.54"), vendor="Constellation", category="utilities",
+            amount=Decimal("123.45"), vendor="Constellation", category="utilities",
             tags=["utilities"], txn_type="expense",
         )
         assert txn.usage_quantity == Decimal("1042.000")

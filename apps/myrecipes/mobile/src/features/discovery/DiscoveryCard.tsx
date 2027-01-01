@@ -4,7 +4,7 @@ import { formatTotalMinutes } from "@myrecipes/api-client/utils/formatTotalMinut
 import { hostLabel } from "@myrecipes/api-client/utils/hostLabel";
 import { ClampedText, LARGE_TEXT_PREVIEW_LINES, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
-import { DISCOVERY_CARD_IMAGE_ASPECT } from "../../constants/discovery";
+import { DISCOVERY_CARD_IMAGE_ASPECT, DISCOVERY_CARD_PLACEHOLDER_ASPECT } from "../../constants/discovery";
 import DiscoverySourceLine from "./DiscoverySourceLine";
 import DiscoveryThumbnail from "./DiscoveryThumbnail";
 
@@ -35,7 +35,7 @@ export default function DiscoveryCard({ recipe, onPress }: { recipe: DiscoveredR
         backgroundColor: pressed ? colors.muted : colors.card,
       })}
     >
-      <DiscoveryThumbnail aspectRatio={DISCOVERY_CARD_IMAGE_ASPECT} path={recipe.image_url} />
+      <DiscoveryThumbnail aspectRatio={DISCOVERY_CARD_IMAGE_ASPECT} path={recipe.image_url} placeholderAspectRatio={DISCOVERY_CARD_PLACEHOLDER_ASPECT} />
       <View style={{ padding: spacing.lg, gap: spacing.sm }}>
         <ClampedText numberOfLines={2} style={{ color: colors.foreground, fontSize: fontSize.md, fontWeight: "600" }}>
           {recipe.title}

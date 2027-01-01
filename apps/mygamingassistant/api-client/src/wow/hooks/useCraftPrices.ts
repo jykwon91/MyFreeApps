@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ENCHANT_SLOTS, type EnchantSlot } from "../crafting/cheapestRoute";
 import { MAX_PRICE_COPPER, type EnteredPrices } from "../crafting/matPrices";
 import { isCraftingProfession } from "../lib/guideProfession";
@@ -58,6 +58,8 @@ export interface PriceOverrides {
   setPrice: (itemId: number, copper: number | null) => void;
   /** Replace every override at once (reset to auction prices, and undo the reset). */
   replaceAll: (prices: EnteredPrices) => void;
+  /** Puts back prices that were cleared (an Undo), without touching any price typed since: a price you hold now wins. */
+  restoreMissing: (prices: EnteredPrices) => void;
 }
 
 function readOverrides(): EnteredPrices {
@@ -68,23 +70,30 @@ function readOverrides(): EnteredPrices {
 /** Prices you typed over the auction price, saved on this device. Without storage it never throws; they just won't persist. */
 export function usePriceOverrides(): PriceOverrides {
   const [prices, setPrices] = useState<EnteredPrices>(readOverrides);
+  // The latest prices, kept beside the state so a price typed just as its screen goes away is still saved (an updater function would not run once unmounted).
+  const latest = useRef<EnteredPrices>(prices);
 
-  const replaceAll = useCallback((next: EnteredPrices) => {
+  const save = useCallback((next: EnteredPrices) => {
+    latest.current = next;
     writeStored(PRICE_OVERRIDES_STORAGE_KEY, next);
     setPrices(next);
   }, []);
 
-  const setPrice = useCallback((itemId: number, copper: number | null) => {
-    setPrices((prev) => {
-      const next = { ...prev };
+  const replaceAll = useCallback((next: EnteredPrices) => save(next), [save]);
+
+  const setPrice = useCallback(
+    (itemId: number, copper: number | null) => {
+      const next = { ...latest.current };
       if (copper === null) delete next[String(itemId)];
       else next[String(itemId)] = copper;
-      writeStored(PRICE_OVERRIDES_STORAGE_KEY, next);
-      return next;
-    });
-  }, []);
+      save(next);
+    },
+    [save],
+  );
 
-  return { prices, setPrice, replaceAll };
+  const restoreMissing = useCallback((cleared: EnteredPrices) => save({ ...cleared, ...latest.current }), [save]);
+
+  return { prices, setPrice, replaceAll, restoreMissing };
 }
 
 /** The formulas you've ticked on each guide, read once (the Goal planner prices several professions at a time). */

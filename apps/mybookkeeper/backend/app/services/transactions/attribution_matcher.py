@@ -88,45 +88,25 @@ def _levenshtein(a: str, b: str) -> int:
     return prev[-1]
 
 
-def find_best_match(
+def _best_matches(
     payer_name: str,
     candidates: Sequence[Applicant],
-) -> tuple[Applicant | None, str | None]:
-    """Return (best_applicant, confidence) for ``payer_name``.
-
-    Confidence values:
-      - ``"auto_exact"``  — exactly ONE case-insensitive exact match
-      - ``"fuzzy"``       — exactly ONE best Levenshtein ≤ 2 match, no exact
-      - ``"ambiguous"``   — two or more candidates tie at the best score
-        (multiple exact matches, or multiple fuzzy matches at the same
-        smallest distance ≤ 2). Returns ``(None, "ambiguous")`` so the caller
-        queues the payment for manual review instead of silently
-        auto-attributing to whichever same-named tenant happened to sort
-        first — a wrong-attribution hazard when two ``lease_signed`` tenants
-        share a name.
-      - ``None``          — no acceptable match found (returns (None, None))
-    """
+) -> tuple[list[Applicant], str | None]:
+    """Every candidate tied at the best score, and the kind: exact, fuzzy or None."""
     if not payer_name:
-        return None, None
+        return [], None
 
     lower = payer_name.lower().strip()
 
-    # Pass 1 — exact (case-insensitive). A single exact match auto-confirms;
-    # two or more tenants sharing the name are ambiguous — do NOT guess.
     exact = [
         a
         for a in candidates
         if a.legal_name and a.legal_name.lower().strip() == lower
     ]
-    if len(exact) == 1:
-        return exact[0], "auto_exact"
-    if len(exact) > 1:
-        return None, "ambiguous"
+    if exact:
+        return exact, "exact"
 
-    # Pass 2 — fuzzy (Levenshtein ≤ 2). Track every candidate tied at the
-    # current smallest distance; a single closest candidate is a fuzzy
-    # proposal, a tie at the best distance is ambiguous (same hazard as
-    # duplicate exact names).
+    # Fuzzy (Levenshtein <= 2): track every candidate tied at the smallest distance.
     best_dist = 3  # exclusive upper bound — only distances 0..2 qualify
     tied: list[Applicant] = []
     for applicant in candidates:
@@ -140,10 +120,39 @@ def find_best_match(
             tied = [applicant]
         elif dist == best_dist:
             tied.append(applicant)
+    return tied, ("fuzzy" if tied else None)
 
-    if tied:  # best_dist is necessarily ≤ 2 here
-        if len(tied) == 1:
-            return tied[0], "fuzzy"
+
+def find_tied_matches(
+    payer_name: str,
+    candidates: Sequence[Applicant],
+) -> list[Applicant]:
+    """The candidates tied at the best score when ``find_best_match`` is ambiguous."""
+    tied, _ = _best_matches(payer_name, candidates)
+    return tied if len(tied) > 1 else []
+
+
+def find_best_match(
+    payer_name: str,
+    candidates: Sequence[Applicant],
+) -> tuple[Applicant | None, str | None]:
+    """Return (best_applicant, confidence) for ``payer_name``.
+
+    Confidence values:
+      - ``"auto_exact"``  — exactly ONE case-insensitive exact match
+      - ``"fuzzy"``       — exactly ONE best Levenshtein <= 2 match, no exact
+      - ``"ambiguous"``   — two or more candidates tie at the best score
+        (multiple exact matches, or multiple fuzzy matches at the same
+        smallest distance <= 2). Returns ``(None, "ambiguous")`` so the caller
+        queues the payment for manual review instead of silently
+        auto-attributing to whichever same-named tenant happened to sort
+        first — a wrong-attribution hazard when two ``lease_signed`` tenants
+        share a name.
+      - ``None``          — no acceptable match found (returns (None, None))
+    """
+    tied, kind = _best_matches(payer_name, candidates)
+    if not tied:
+        return None, None
+    if len(tied) > 1:
         return None, "ambiguous"
-
-    return None, None
+    return tied[0], "auto_exact" if kind == "exact" else "fuzzy"

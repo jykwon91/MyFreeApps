@@ -3,11 +3,13 @@ import { Button } from "@platform/ui";
 import CraftFormulaChecklist from "@/games/wow-forever/components/crafting/CraftFormulaChecklist";
 import CraftPriceField from "@/games/wow-forever/components/crafting/CraftPriceField";
 import CraftSlotChecklist from "@/games/wow-forever/components/crafting/CraftSlotChecklist";
-import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
+import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
 import type { EnchantSlot } from "@mygamingassistant/api-client/wow/crafting/cheapestRoute";
 import type { PriceItem } from "@mygamingassistant/api-client/wow/crafting/priceItems";
 import { autoPriceSource } from "@mygamingassistant/api-client/wow/crafting/autoPriceText";
-import { essencePartner, LESSER_PER_GREATER, type EnteredPrices } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { CRAFT_PRICES_COPY } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftPricesCopy";
+import type { EnteredPrices } from "@mygamingassistant/api-client/wow/crafting/matPrices";
+import { essenceHint, isOverridden, priceSummaryText } from "@mygamingassistant/api-client/wow/crafting/pricePanelText";
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
 import type { AutoPrice } from "@mygamingassistant/api-client/wow/types/autoPrice";
 import type { CraftRecipe } from "@mygamingassistant/api-client/wow/types/crafting";
@@ -34,33 +36,6 @@ interface CraftPricesPanelProps {
   /** Enchanting only. */
   slots: { excluded: ReadonlySet<EnchantSlot>; onToggle: (slot: EnchantSlot, allowed: boolean) => void } | null;
   place: CraftPlace;
-}
-
-function isOverridden(overrides: EnteredPrices, item: PriceItem): boolean {
-  return overrides[String(item.id)] !== undefined;
-}
-
-/** "Priced 11 of 18 automatically · 1 set by you", counted over what the default route needs. */
-function summaryText(
-  auction: AuctionPrices | null,
-  autoPrices: ReadonlyMap<number, AutoPrice>,
-  overrides: EnteredPrices,
-  main: readonly PriceItem[],
-): string {
-  const own = main.filter((i) => isOverridden(overrides, i)).length;
-  const ownText = own ? ` · ${own} set by you` : "";
-  if (!auction) return `Auction prices not loaded${ownText}`;
-  const priced = main.filter((i) => autoPrices.has(i.id)).length;
-  return `Priced ${priced} of ${main.length} automatically${ownText}`;
-}
-
-/** "3 make 1 Greater Astral Essence" under an essence, since a price for either half counts for both. */
-function essenceHint(item: PriceItem, names: ReadonlyMap<number, string>): string | undefined {
-  const partner = essencePartner(item.id);
-  const other = partner ? names.get(partner.id) : undefined;
-  if (!partner || !other) return undefined;
-  if (partner.perThis < 1) return `${LESSER_PER_GREATER} make 1 ${other}`;
-  return `Splits into ${LESSER_PER_GREATER} ${other}`;
 }
 
 /**
@@ -124,7 +99,7 @@ export default function CraftPricesPanel({
   }
 
   return (
-    <section className="rounded-xl border bg-card p-3 sm:p-4 space-y-2" aria-label="Prices">
+    <section className="rounded-xl border bg-card p-3 sm:p-4 space-y-2" aria-label={CRAFT_PRICES_COPY.title}>
       <button
         type="button"
         aria-expanded={open}
@@ -133,23 +108,19 @@ export default function CraftPricesPanel({
         className="w-full min-h-[44px] flex flex-col items-start text-left"
       >
         <span className="font-semibold">
-          Prices <span aria-hidden>{open ? "▲" : "▼"}</span>
+          {CRAFT_PRICES_COPY.title} <span aria-hidden>{open ? "▲" : "▼"}</span>
         </span>
-        <span className="text-sm text-muted-foreground">{summaryText(auction, autoPrices, overrides, items.main)}</span>
+        <span className="text-sm text-muted-foreground">{priceSummaryText(auction, autoPrices, overrides, items.main)}</span>
       </button>
 
       <div id={panelId} hidden={!open} className="space-y-4 pt-1">
-        <p className="text-sm text-muted-foreground">
-          Each material is filled in from the auction house. One nobody sells yet is worked out from what it's made of,
-          or from the other half of its essence pair. Type a price of your own only to change one, for example 0 for
-          something you farm yourself.
-        </p>
+        <p className="text-sm text-muted-foreground">{CRAFT_PRICES_COPY.intro}</p>
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">{items.main.map(field)}</ul>
         <p className="text-xs text-muted-foreground">{selfMadeNote}</p>
         {items.more.length ? (
           <details>
             <summary className="cursor-pointer min-h-[44px] flex items-center text-sm font-medium">
-              More materials other recipes use ({items.more.length})
+              {CRAFT_PRICES_COPY.moreMaterials(items.more.length)}
             </summary>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">{items.more.map(field)}</ul>
           </details>
@@ -157,11 +128,11 @@ export default function CraftPricesPanel({
 
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="link" className="min-h-[44px]" onClick={resetPrices} disabled={!anyOwn}>
-            Use auction prices for all
+            {CRAFT_PRICES_COPY.useAuctionPrices}
           </Button>
           {undo ? (
             <p className="text-sm flex items-center gap-2" role="status">
-              Back to auction prices.
+              {CRAFT_PRICES_COPY.backToAuction}
               <Button
                 variant="link"
                 className="min-h-[44px]"
@@ -170,14 +141,14 @@ export default function CraftPricesPanel({
                   setUndo(null);
                 }}
               >
-                Undo
+                {CRAFT_PRICES_COPY.undo}
               </Button>
             </p>
           ) : null}
         </div>
 
         <CraftFormulaChecklist
-          title="Recipes you've bought"
+          title={CRAFT_PRICES_COPY.formulasTitle}
           formulas={formulas}
           known={knownFormulas}
           assumed={assumedFormulas}

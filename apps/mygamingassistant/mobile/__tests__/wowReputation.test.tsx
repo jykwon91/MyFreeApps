@@ -1,3 +1,4 @@
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import { REPUTATION_PROFESSIONS_STORAGE_KEY, REPUTATION_REWARDS_SHOWN, REPUTATION_SKELETON_CARDS, REPUTATION_TEXT, REWARD_SHOW_LABEL } from "@mygamingassistant/api-client/wow/data/reputation/reputationConfig";
 import { REPUTATION_NOTE } from "@mygamingassistant/api-client/wow/data/reputation/reputationNote";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
@@ -21,6 +22,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { AccessibilityInfo } from "react-native";
 import { REPUTATION_COUNT_ANNOUNCE_DELAY_MS, REPUTATION_MESSAGES, REPUTATION_ROWS_PER_SKELETON_CARD, REPUTATION_TEST_ID, REPUTATION_TEST_IDS } from "../src/constants/wowReputation";
+import { directionsParams } from "../test-support/directionsParams";
 import { renderApp } from "../test-support/renderApp";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -104,6 +106,30 @@ describe("opening the reputation rewards", () => {
     for (const fact of rewardFacts(entry.reward, entry.item)) expect(row.getByText(fact)).toBeTruthy();
     expect(row.getByLabelText(`${entry.fit.label}: ${entry.fit.reason}`)).toBeTruthy();
     expect(row.getAllByTestId(REPUTATION_TEST_IDS.vendor).length).toBeGreaterThan(0);
+  });
+
+  it("gives each reward vendor with a place a Directions link to it, and none to a vendor inside an instance", async () => {
+    const group = viewFor().groups.find((g) => g.rewards.slice(0, REPUTATION_REWARDS_SHOWN).some((r) => r.reward.vendors.some((v) => v.spot)));
+    const entry = group?.rewards.slice(0, REPUTATION_REWARDS_SHOWN).find((r) => r.reward.vendors.some((v) => v.spot));
+    const vendor = entry?.reward.vendors.find((v) => v.spot);
+    if (!group || !entry || !vendor?.spot) throw new Error("no reward sold at a place");
+    await open(`${PAGE}?faction=${group.faction.id}`);
+    const row = within(screen.getAllByTestId(REPUTATION_TEST_IDS.reward)[group.rewards.indexOf(entry)]);
+    const links = row.getAllByRole("link", { name: DIRECTIONS_COPY.directionsTo(vendor.name) });
+    expect(links.length).toBeGreaterThan(0);
+    expect(row.getAllByRole("link", { name: /^Directions to / })).toHaveLength(entry.reward.vendors.filter((v) => v.spot).length);
+    await fireEvent.press(links[0]);
+    expect(screen).toHavePathname("/wow-forever/map");
+    expect(screen).toHaveSearchParams(directionsParams(vendor.spot));
+  });
+
+  it("gives each creature to farm for a standing a Directions link", async () => {
+    const group = viewFor().groups.find((g) => g.earn && g.earn.kills.some((k) => k.side !== FACTION.horde));
+    if (!group?.earn) throw new Error("no faction with creatures to farm");
+    const kill = group.earn.kills.find((k) => k.side !== FACTION.horde);
+    await open(`${PAGE}?faction=${group.faction.id}`);
+    await fireEvent.press(screen.getByRole("button", { name: `${REPUTATION_MESSAGES.earnTitle}, ${group.faction.name}` }));
+    expect((await screen.findAllByRole("link", { name: DIRECTIONS_COPY.directionsTo(kill?.name ?? "") })).length).toBeGreaterThan(0);
   });
 
   it("keeps the first few rewards of a long faction and names the rest on a button", async () => {
@@ -200,6 +226,7 @@ describe("while the data loads and when it can't", () => {
     expect(await screen.findAllByTestId(REPUTATION_TEST_IDS.faction, HIDDEN)).toHaveLength(REPUTATION_SKELETON_CARDS);
     expect(screen.getAllByTestId(REPUTATION_TEST_IDS.reward, HIDDEN)).toHaveLength(REPUTATION_SKELETON_CARDS * REPUTATION_ROWS_PER_SKELETON_CARD);
     expect(screen.getAllByTestId(REPUTATION_TEST_IDS.earn, HIDDEN)).toHaveLength(REPUTATION_SKELETON_CARDS);
+    expect(screen.getAllByTestId(REPUTATION_TEST_IDS.directionsSkeleton, HIDDEN)).toHaveLength(REPUTATION_SKELETON_CARDS * REPUTATION_ROWS_PER_SKELETON_CARD);
     for (const id of [REPUTATION_TEST_IDS.filters, REPUTATION_TEST_IDS.count]) expect(screen.getAllByTestId(id, HIDDEN)).toHaveLength(1);
     expect(screen.getByLabelText(REPUTATION_MESSAGES.loading, HIDDEN)).toBeTruthy();
   });

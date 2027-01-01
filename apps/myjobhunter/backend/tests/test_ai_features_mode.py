@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import re
 import uuid
-from collections.abc import Awaitable, Callable
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
@@ -17,7 +16,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ai_features import ai_features_enabled_for
-from app.core.ai_quota_constants import AI_MAX_CALL_WEIGHT, AI_NOT_ENABLED_CODE, AiCallKind
+from app.core.ai_quota_constants import AI_MAX_CALL_WEIGHT, AI_NOT_ENABLED_CODE, AiCallKind, BackgroundAiJob
 from app.core.ai_quota_messages import (
     AI_NOT_ENABLED_MESSAGE,
     AI_PARSING_DEFERRED_MESSAGE,
@@ -30,6 +29,7 @@ from app.services.ai_usage import ai_access_service, ai_quota_service
 from app.services.ai_usage.ai_features_not_enabled import AiFeaturesNotEnabled
 from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.discovery import discovery_score_service
+from app.services.extraction.jd_ai_extraction_error import JDAiExtractionError
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
 from app.services.jobs.resume_validator import ResumeRejected
 from app.services.resume_refinement import session_service
@@ -37,12 +37,11 @@ from app.services.resume_refinement.errors import PreparationFailed
 from app.workers import resume_parser_worker
 from tests.ai_route_cases import ROUTES, QuotaRoute, post_to_route, stub_route
 from tests.refinement_session_support import setup, two_targets
+from tests.fixture_types import AsUser, UserFactory
 
 # Captured before conftest's autouse fixture swaps the scoring task for a no-op.
 _REAL_SCORE_USER_INBOX = discovery_score_service.score_user_inbox
 
-UserFactory = Callable[[], Awaitable[dict[str, Any]]]
-AsUser = Callable[[dict[str, Any]], Awaitable[AsyncClient]]
 
 # (mode, is_superuser, allowed)
 MATRIX = [
@@ -142,42 +141,47 @@ _SCHEMA_PAGE = (
 )
 
 
-async def test_url_extract_tier_one_still_works_for_a_user_without_ai(
+@pytest.mark.parametrize(("mode", "superuser", "allowed"), _MATRIX_PARAMS)
+@pytest.mark.parametrize("page", [_SCHEMA_PAGE, f"<html><body>{_BODY}</body></html>"], ids=["schema-org", "claude-fallback"])
+async def test_url_extract_refuses_before_fetching_and_never_charges(
+    mode: str, superuser: bool, allowed: bool, page: str, db: AsyncSession,
     user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "ai_features_mode", "superusers")
-    user = await user_factory()
-    reserve = AsyncMock()
+    monkeypatch.setattr(settings, "ai_features_mode", mode)
+    user = await _make_user(db, user_factory, superuser=superuser)
+    reserve = AsyncMock(wraps=ai_quota_service.reserve)
+    claude = AsyncMock(side_effect=JDAiExtractionError("stop after the Claude call"))
     with (
         patch.object(ai_quota_service, "reserve", new=reserve),
-        patch(_FETCH_HTML, new=AsyncMock(return_value=_SCHEMA_PAGE)),
-        patch(_CLAUDE_FALLBACK, new=AsyncMock()) as claude,
+        patch(_FETCH_HTML, new=AsyncMock(return_value=page)) as fetch,
+        patch(_CLAUDE_FALLBACK, new=claude),
     ):
         async with await as_user(user) as authed:
             response = await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
-    assert response.status_code == 200
-    assert response.json()["title"] == "Backend Engineer"
-    assert reserve.await_count == 0
-    assert claude.await_count == 0
+    if allowed:
+        assert fetch.await_count == 1
+        assert response.status_code in (200, 502)
+    else:
+        assert response.status_code == 403
+        assert response.json()["detail"]["code"] == AI_NOT_ENABLED_CODE
+        assert fetch.await_count == 0, "a refused caller must cause no outbound fetch"
+        assert reserve.await_count == 0
+        assert claude.await_count == 0
 
 
-async def test_url_extract_claude_fallback_is_403_for_a_user_without_ai_and_never_charges(
+async def test_url_extract_reads_the_mode_on_every_request(
     user_factory: UserFactory, as_user: AsUser, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(settings, "ai_features_mode", "superusers")
     user = await user_factory()
-    reserve = AsyncMock()
-    with (
-        patch.object(ai_quota_service, "reserve", new=reserve),
-        patch(_FETCH_HTML, new=AsyncMock(return_value=f"<html><body>{_BODY}</body></html>")),
-        patch(_CLAUDE_FALLBACK, new=AsyncMock()) as claude,
-    ):
+    with patch(_FETCH_HTML, new=AsyncMock(return_value=_SCHEMA_PAGE)) as fetch:
         async with await as_user(user) as authed:
-            response = await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
-    assert response.status_code == 403
-    assert response.json()["detail"]["code"] == AI_NOT_ENABLED_CODE
-    assert reserve.await_count == 0
-    assert claude.await_count == 0
+            monkeypatch.setattr(settings, "ai_features_mode", "everyone")
+            opened = await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
+            monkeypatch.setattr(settings, "ai_features_mode", "off")
+            closed = await authed.post(_EXTRACT, json={"url": "https://boards.example.com/jobs/1"})
+    assert opened.status_code == 200
+    assert closed.status_code == 403
+    assert fetch.await_count == 1
 
 
 async def test_a_refinement_turn_is_403_for_a_normal_user_before_the_service_runs(
@@ -299,11 +303,12 @@ async def test_background_access_check_follows_the_same_rule(
 ) -> None:
     monkeypatch.setattr(settings, "ai_features_mode", mode)
     user = await _make_user(db, user_factory, superuser=superuser)
-    assert await ai_access_service.ai_enabled_for_user_id(uuid.UUID(user["id"])) is allowed
+    allowance = await ai_access_service.background_allowance(uuid.UUID(user["id"]), BackgroundAiJob.RESUME_PARSE)
+    assert (allowance is not None) is allowed
 
 
 async def test_background_access_check_is_false_for_a_deleted_user() -> None:
-    assert await ai_access_service.ai_enabled_for_user_id(uuid.uuid4()) is False
+    assert await ai_access_service.background_allowance(uuid.uuid4(), BackgroundAiJob.RESUME_PARSE) is None
 
 
 @pytest.mark.parametrize(("mode", "superuser", "allowed"), _MATRIX_PARAMS)

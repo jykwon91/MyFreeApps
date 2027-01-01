@@ -56,12 +56,12 @@ export const DROP_RECIPES_TEXT = {
   tradeLabel: "Can you buy it?",
   allTrades: "All",
   count: (n: number) => (n === 1 ? "1 recipe" : `${n} recipes`),
-  /** "58 recipes · Jason Kwon knows 5" */
+  /** "58 recipes · Test Character knows 5" */
   countKnown: (n: number, known: number, who: string) => `${n === 1 ? "1 recipe" : `${n} recipes`} · ${who} knows ${known}`,
   knownBadge: "Known",
   characterNote: "Pick a character to cross out the recipes they already know. US characters; Blizzard updates a character when they log out.",
   knownLoading: (who: string) => `Reading ${who}'s recipes from Blizzard…`,
-  /** "Crossed out: what Jason Kwon knows (Enchanting 225 / 300)." */
+  /** "Crossed out: what Test Character knows (Enchanting 225 / 300)." */
   knownReady: (who: string, profession: string, skill: number, maxSkill: number) =>
     `Crossed out: what ${who} knows (${profession} ${skill} / ${maxSkill}).`,
   knownNotLearned: (who: string, profession: string) => `${who} hasn't learned ${profession}, so nothing is crossed out.`,

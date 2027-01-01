@@ -102,7 +102,7 @@ async def _setup(db: AsyncSession, org: Organization, user: User) -> dict[str, F
         "checking": await _account(db, org, user, "Personal checking", "checking"),
         "savings": await _account(db, org, user, "Savings", "savings"),
         "card": await _account(db, org, user, "Sapphire", "credit_card"),
-        "mortgage": await _account(db, org, user, "6738 mortgage", "mortgage"),
+        "mortgage": await _account(db, org, user, "106 mortgage", "mortgage"),
     }
     checking = accounts["checking"]
     await _txn(db, org, user, checking, "5000.00", 1, transaction_type="income", category="uncategorized",

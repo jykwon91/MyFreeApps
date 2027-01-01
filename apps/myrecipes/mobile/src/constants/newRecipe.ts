@@ -53,6 +53,3 @@ export const DRAFT_FILLED_IN: Record<DraftOrigin, string | null> = {
   discover: null,
   photo: "We've filled this in from your photo. Edit anything that looks off, then create it.",
 };
-
-/** How tall a box for a description or a step starts, so it reads as somewhere to write. */
-export const MULTILINE_MIN_HEIGHT = 96;

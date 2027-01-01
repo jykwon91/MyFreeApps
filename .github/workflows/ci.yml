@@ -30,16 +30,23 @@ name: CI
 # job in this workflow and fails unless each one passed or was skipped as unaffected.
 # Keep its `needs:` list complete: test_ci_gate_needs_every_job enforces that.
 #
-# Pushes to main do NOT go through here. Each area's workflow keeps its own `push`
-# trigger (with its path filter) because deploy-*.yml chain off those runs by workflow
-# name (`workflow_run`), and that must keep working unchanged.
+# Pushes to main do NOT go through here, and repeat no tests. A workflow that something
+# deploys from (deploy-*.yml, mobile-update-*.yml chain off its push run by workflow name,
+# `workflow_run`) keeps its own `push` trigger with its path filter, and that run has one job:
+# merged_pr_passed.py checks that the merged PR passed `ci-gate`. The others have no push
+# trigger. nightly.yml runs every suite on main, for what two PRs break only together.
 
 on:
   pull_request:
     branches: [main]
 
+# The most any workflow called from here may ask for; each of them narrows it for its own jobs.
+# The last three are what merged-pr-passed declares: GitHub checks that even when it's skipped.
 permissions:
   contents: read
+  actions: read
+  checks: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -54,9 +61,12 @@ jobs:
       mybookkeeper: ${{ steps.filter.outputs.mybookkeeper }}
       myjobhunter: ${{ steps.filter.outputs.myjobhunter }}
       mygamingassistant: ${{ steps.filter.outputs.mygamingassistant }}
+      mygamingassistant_layout: ${{ steps.filter.outputs.mygamingassistant_layout }}
       mygamingassistant_sim: ${{ steps.filter.outputs.mygamingassistant_sim }}
       mylanguagetutor: ${{ steps.filter.outputs.mylanguagetutor }}
       mypizzatracker: ${{ steps.filter.outputs.mypizzatracker }}
+      myquicklist: ${{ steps.filter.outputs.myquicklist }}
+      myfoodlog: ${{ steps.filter.outputs.myfoodlog }}
       myrecipes: ${{ steps.filter.outputs.myrecipes }}
       landing: ${{ steps.filter.outputs.landing }}
       myjobhunter_integration: ${{ steps.filter.outputs.myjobhunter_integration }}
@@ -65,6 +75,8 @@ jobs:
       mobile_mygamingassistant: ${{ steps.filter.outputs.mobile_mygamingassistant }}
       mobile_mylanguagetutor: ${{ steps.filter.outputs.mobile_mylanguagetutor }}
       mobile_myrecipes: ${{ steps.filter.outputs.mobile_myrecipes }}
+      mobile_myquicklist: ${{ steps.filter.outputs.mobile_myquicklist }}
+      mobile_myfoodlog: ${{ steps.filter.outputs.mobile_myfoodlog }}
       mobile_foundation: ${{ steps.filter.outputs.mobile_foundation }}
       shared_frontend: ${{ steps.filter.outputs.shared_frontend }}
       shared_backend: ${{ steps.filter.outputs.shared_backend }}
@@ -155,7 +167,9 @@ jobs:
           # Expo hasn't adopted. Tracked in #1489.
           # GHSA-c859-jr93-m5j4 (minimatch.escape): same minimatch 10.x, reached only through
           # eslint, jest and @expo/fingerprint (dev and CI tooling); the fix is 11.0.8. Also #1489.
-          allow-ghsas: GHSA-wj6h-64fc-37mp, GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4
+          # GHSA-rr9w-vmjp-9cg9 (pillow ImageMath): affects <= 13.0.0, the latest release, so there is
+          # nothing to upgrade to. Nothing in the repo uses PIL.ImageMath. Tracked in #3370.
+          allow-ghsas: GHSA-wj6h-64fc-37mp, GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, GHSA-rr9w-vmjp-9cg9
 
   # Only the languages whose files changed; the full scan of both stays on push to main
   # and the weekly schedule (codeql.yml). `[]` is the only skip: an empty output runs both.
@@ -207,6 +221,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.mygamingassistant != 'false' }}
     uses: ./.github/workflows/ci-mygamingassistant.yml
+    with:
+      full-layout: ${{ needs.changes.outputs.mygamingassistant_layout != 'false' }}
 
   mygamingassistant-sim:
     needs: changes
@@ -222,6 +238,16 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.mypizzatracker != 'false' }}
     uses: ./.github/workflows/ci-mypizzatracker.yml
+
+  myquicklist:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.myquicklist != 'false' }}
+    uses: ./.github/workflows/ci-myquicklist.yml
+
+  myfoodlog:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.myfoodlog != 'false' }}
+    uses: ./.github/workflows/ci-myfoodlog.yml
 
   myrecipes:
     needs: changes
@@ -263,6 +289,16 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.mobile_myrecipes != 'false' }}
     uses: ./.github/workflows/ci-mobile-myrecipes.yml
 
+  mobile-myquicklist:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.mobile_myquicklist != 'false' }}
+    uses: ./.github/workflows/ci-mobile-myquicklist.yml
+
+  mobile-myfoodlog:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.mobile_myfoodlog != 'false' }}
+    uses: ./.github/workflows/ci-mobile-myfoodlog.yml
+
   # The one required status check (see the header). Skipped, hence passing, when none of
   # the three areas it covers is relevant; otherwise each relevant one must have passed.
   ci-gate:
@@ -286,6 +322,8 @@ jobs:
       - mygamingassistant-sim
       - mylanguagetutor
       - mypizzatracker
+      - myquicklist
+      - myfoodlog
       - myrecipes
       - landing
       - mobile-foundation
@@ -294,6 +332,8 @@ jobs:
       - mobile-mygamingassistant
       - mobile-mylanguagetutor
       - mobile-myrecipes
+      - mobile-myquicklist
+      - mobile-myfoodlog
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

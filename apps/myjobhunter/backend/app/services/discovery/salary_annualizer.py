@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from decimal import Decimal
 
+from app.core.currency_code import normalize_currency_code
 from app.core.enums import SalaryPeriod
 
 # Pay periods in a working year: 2080 = 40 h x 52 weeks.
@@ -18,6 +19,15 @@ PERIODS_PER_YEAR: dict[str, int] = {
 # amounts are compared against the floor x 0.995 (0.5% tolerance). Annual
 # figures are compared exactly.
 CONVERSION_FLOOR_FACTOR = 0.995
+
+
+# The yearly floor is a dollar amount, so only a dollar figure can be compared to it.
+FLOOR_CURRENCY = "USD"
+
+
+def is_floor_currency(currency: object) -> bool:
+    """Whether ``currency`` is the floor's own currency. A missing or unrecognised code is not."""
+    return normalize_currency_code(currency) == FLOOR_CURRENCY
 
 
 def has_convertible_period(period: object) -> bool:
@@ -52,9 +62,15 @@ def annualize_salary(amount: float | int | Decimal | None | object, period: obje
 
 
 def is_below_annual_floor(
-    amount: float | int | Decimal | None | object, period: object, floor: float,
+    amount: float | int | Decimal | None | object, period: object, currency: object, floor: float,
 ) -> bool | None:
-    """Whether ``amount`` per ``period`` is below the yearly ``floor``; ``None`` if unknown."""
+    """Whether ``amount`` per ``period`` is below the yearly dollar ``floor``; ``None`` if unknown.
+
+    Unknown includes an amount in another currency, or in none stated: it can't
+    be compared with a dollar floor.
+    """
+    if not is_floor_currency(currency):
+        return None
     annual = annualize_salary(amount, period)
     if annual is None:
         return None

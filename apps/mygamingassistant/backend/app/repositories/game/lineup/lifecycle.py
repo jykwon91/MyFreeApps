@@ -17,6 +17,7 @@ from sqlalchemy.orm import selectinload
 from app.models.game.lineup import Lineup
 from app.models.game.utility_type import UtilityType
 from app.repositories.game.lineup.filters import LineupFilters, _apply_filters
+from app.repositories.game.savepoint_commit import committed_savepoint
 
 
 async def _refresh_set_relations(db: AsyncSession, lineup: Lineup) -> None:
@@ -55,15 +56,17 @@ async def create_lineup(db: AsyncSession, data: dict) -> Lineup:
     Relationship attributes are only refreshed when the corresponding FK is
     set — ingestion-path rows have null FKs until the classifier runs (PR 5).
     """
+    async with committed_savepoint(db):
+        lineup = await add_lineup(db, data)
+    return lineup
+
+
+async def add_lineup(db: AsyncSession, data: dict) -> Lineup:
+    """Add and flush a new lineup row, refreshing its set relations; the caller commits."""
     lineup = Lineup(**data)
     db.add(lineup)
-    try:
-        await db.flush()
-        await _refresh_set_relations(db, lineup)
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
+    await db.flush()
+    await _refresh_set_relations(db, lineup)
     return lineup
 
 
@@ -191,27 +194,19 @@ async def update_lineup(
     but the UPDATE was rolled back when ``get_db`` closed the session because
     nothing committed. Transaction ownership now lives here in the repo.
     """
-    for key, value in patch.items():
-        setattr(lineup, key, value)
-    try:
+    async with committed_savepoint(db, lineup):
+        for key, value in patch.items():
+            setattr(lineup, key, value)
         await db.flush()
         await _refresh_set_relations(db, lineup)
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
     return lineup
 
 
 async def hide_lineup(db: AsyncSession, lineup: Lineup) -> Lineup:
     """Soft-delete: set status='hidden' and commit."""
-    lineup.status = "hidden"
-    try:
+    async with committed_savepoint(db, lineup):
+        lineup.status = "hidden"
         await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
     return lineup
 
 
@@ -221,7 +216,8 @@ async def get_ingested_video_ids(
 ) -> set[str]:
     """Return the subset of video_ids that already have lineup rows.
 
-    Used by the ingestion orchestrator to skip already-processed videos.
+    ``ingestion_ledger.videos_to_skip`` uses it to leave alone videos whose
+    lineups were made outside the source sync.
     Returns an empty set when video_ids is empty.
     """
     if not video_ids:
@@ -289,17 +285,13 @@ async def accept_lineup(
     caller. The caller is responsible for verifying all required classification
     fields are non-null before calling this.
     """
-    for key, value in overrides.items():
-        if value is not None:
-            setattr(lineup, key, value)
-    lineup.status = "accepted"
-    try:
+    async with committed_savepoint(db, lineup):
+        for key, value in overrides.items():
+            if value is not None:
+                setattr(lineup, key, value)
+        lineup.status = "accepted"
         await db.flush()
         await _refresh_set_relations(db, lineup)
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
     return lineup
 
 

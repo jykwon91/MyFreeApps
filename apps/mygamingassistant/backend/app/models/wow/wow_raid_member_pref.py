@@ -18,6 +18,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     String,
     UniqueConstraint,
     func,
@@ -50,6 +51,7 @@ class WowRaidMemberPref(Base):
             "jsonb_typeof(character_names) = 'object'",
             name="ck_wowraidmemberpref_character_names",
         ),
+        Index("ix_wowraidmemberpref_guild_id", "guild_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -62,7 +64,6 @@ class WowRaidMemberPref(Base):
         UUID(as_uuid=True),
         ForeignKey("wow_raid_guild.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     discord_user_id: Mapped[str] = mapped_column(String(32), nullable=False)
     # Remembered from the most recent signup; null until first signup.

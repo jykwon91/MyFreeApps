@@ -20,7 +20,7 @@ interface DropRecipeWhereProps {
 
 /**
  * Where to hunt it: the open-world mobs (spot, chance, odds), the dungeon and raid mobs, then a random drop's level range
- * with no farm spot. Directions and the World Map stay on the website.
+ * with no farm spot. Directions and the website's map pins stay on the website.
  */
 export default function DropRecipeWhere({ recipe, faction }: DropRecipeWhereProps) {
   const { colors, spacing, fontSize } = useTheme();

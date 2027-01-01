@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useDispatch } from "react-redux";
+import { loadWowIconFile } from "../../data/icons/loadWowIconFile";
 import { loadGoldFarms } from "../../gold/loadGoldFarms";
 import { loadProfessionRoute } from "../../lib/ask/loadProfessionRoute";
 import { loadClientItems } from "../../lib/clientItemsLoader";
@@ -37,6 +38,7 @@ export function useAskToolData(): AskToolDataState {
             loadWalkGraphs: loadAskWalkGraphs,
             loadRares,
             loadGoldFarms,
+            loadIcons: loadWowIconFile,
             loadProfessionRoute,
             loadPrices: (house) => fetchAskPrices(dispatch, house),
             loadServerStatus: (askedRegion) => fetchAskServerStatus(dispatch, askedRegion),

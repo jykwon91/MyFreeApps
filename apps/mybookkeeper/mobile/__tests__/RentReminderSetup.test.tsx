@@ -321,6 +321,31 @@ describe("editing reminders", () => {
     expect(screen.getByRole("switch", { name: new RegExp(`^${S.remindersOn}`) }).props.accessibilityState.checked).toBe(true);
   });
 
+  describe.each([{ keypad: "." as const }, { keypad: "," as const }])("the fixed amount on a $keypad keypad", ({ keypad }) => {
+    const WITH_CENTS = aReminderOverview({ plan: aReminderPlan({ amount_override: "300.50" }) });
+
+    it("opens with the keypad's own mark and saves untouched as the same amount", async () => {
+      mockDecimalSeparator = keypad;
+      const server = await start(WITH_CENTS);
+      await openSheet(S.titleEdit, S.edit);
+      expect(field(S.fixedAmount).props.value).toBe(`300${keypad}50`);
+      await save(S.saveEdit);
+      expect(await screen.findByText(S.savedEdit)).toBeTruthy();
+      expect(server.writes[0].body).toMatchObject({ amount_override: "300.50" });
+    });
+
+    it("refuses a digit typed after the opened amount instead of reading thousands", async () => {
+      mockDecimalSeparator = keypad;
+      const server = await start(WITH_CENTS);
+      await openSheet(S.titleEdit, S.edit);
+      await fireEvent.changeText(field(S.fixedAmount), `${field(S.fixedAmount).props.value}5`);
+      expect(screen.getByText(`Use dollars and cents, like 84${keypad}20.`, SHOWN)).toBeTruthy();
+      expect(screen.getByRole("button", { name: S.saveEdit }).props.accessibilityState.disabled).toBe(true);
+      await save(S.saveEdit);
+      expect(server.writes).toHaveLength(0);
+    });
+  });
+
   it("saves the whole plan with a PUT, keeping its time zone, and clearing blanks to null", async () => {
     const server = await start(PLAN);
     await openSheet(S.titleEdit, S.edit);

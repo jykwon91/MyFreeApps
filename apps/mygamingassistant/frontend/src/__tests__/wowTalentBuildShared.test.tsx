@@ -111,6 +111,45 @@ describe("restore", () => {
     const restored = new URLSearchParams(result.current.location.search);
     expect(Object.fromEntries(restored)).toEqual({ b: "2-503--", lvl: "40", o: "0000000000020202" });
   });
+
+  it("says it restored, and keeps points spent after the Reset rather than writing the old build over them", () => {
+    const { result } = render("?b=2-503--&lvl=40&o=0000000000020202");
+    const before = { build: result.current.state.build, level: result.current.state.level, order: result.current.state.order };
+    act(() => result.current.state.reset());
+    act(() => {
+      result.current.state.add(1, 0);
+    });
+    const spentAfter = result.current.location.search;
+    let restored: boolean | undefined;
+    act(() => {
+      restored = result.current.state.restore(before);
+    });
+    expect(restored).toBe(false);
+    expect(result.current.location.search).toBe(spentAfter);
+  });
+
+  it("keeps a level changed after the Reset", () => {
+    const { result } = render("?b=2-503--&lvl=40&o=0000000000020202");
+    const before = { build: result.current.state.build, level: result.current.state.level, order: result.current.state.order };
+    act(() => result.current.state.reset());
+    act(() => result.current.state.setLevel(45));
+    act(() => {
+      result.current.state.restore(before);
+    });
+    expect(new URLSearchParams(result.current.location.search).get("lvl")).toBe("45");
+    expect(result.current.state.build).toEqual(before.build.map((tree) => tree.map(() => 0)));
+  });
+
+  it("says it restored when nothing moved since the Reset", () => {
+    const { result } = render("?b=2-503--&lvl=40&o=0000000000020202");
+    const before = { build: result.current.state.build, level: result.current.state.level, order: result.current.state.order };
+    act(() => result.current.state.reset());
+    let restored: boolean | undefined;
+    act(() => {
+      restored = result.current.state.restore(before);
+    });
+    expect(restored).toBe(true);
+  });
 });
 
 describe("talentBuildHref", () => {

@@ -19,7 +19,7 @@ const mockPush = jest.fn();
 const mockSetParams = jest.fn();
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   useLocalSearchParams: () => mockParams,
   router: { push: (path: string) => mockPush(path), back: jest.fn(), canGoBack: () => true, setParams: (next: object) => mockSetParams(next) },
 }));

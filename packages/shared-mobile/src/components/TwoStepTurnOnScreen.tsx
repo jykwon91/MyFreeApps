@@ -138,7 +138,7 @@ export default function TwoStepTurnOnScreen({ appName, onFinished, onLeaveRiskCh
             </LoadingButton>
           </>
         ) : null}
-        {isTurningOff ? <TwoStepTurnOffSheet onClose={() => setIsTurningOff(false)} onSettled={turnOffSettled} /> : null}
+        {isTurningOff ? <TwoStepTurnOffSheet offersRecoveryCode={false} onClose={() => setIsTurningOff(false)} onSettled={turnOffSettled} /> : null}
       </KeyboardAwareScroll>
     </View>
   );

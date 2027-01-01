@@ -343,7 +343,7 @@ describe("the documents", () => {
     await renderApplicationDetail(ID);
     await fireEvent.press(await screen.findByRole("button", { name: `${DOCUMENTS.delete} Stripe cover letter` }));
 
-    expect(alert).toHaveBeenCalledWith(DOCUMENTS.deleteTitle, `"Stripe cover letter" — ${DOCUMENTS.deleteBody}`, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(DOCUMENTS.deleteTitle, `"Stripe cover letter" — ${DOCUMENTS.deleteBody}`, expect.any(Array), expect.anything());
     await act(async () => alertButton(DOCUMENTS.delete).onPress?.());
 
     expect(await screen.findByText(DOCUMENTS.deleted)).toBeTruthy();

@@ -11,7 +11,7 @@ export function lineupHeading(lineup: Pick<Lineup, "target_zone" | "stand_zone">
   return lineup.stand_zone ? `${target} from ${lineup.stand_zone.name}` : target;
 }
 
-/** Why a map shows no lineups: the filters if some are on, or just that it has none yet. */
+/** Why a map shows no lineups: the filters if some are on, or just that it has none yet. `filters.utilities` is what the board asks for (the loadout and the chips together), named once each from `utilities`, or by its slug where those don't list it. */
 export function noLineupsMessage(
   mapName: string,
   filters: MapBoardFilters,
@@ -20,7 +20,7 @@ export function noLineupsMessage(
   zoneName?: string | null,
 ): string {
   const sideText = filters.side === "any" ? null : sideLabel(filters.side, labels);
-  const utilityText = utilities.filter((option) => filters.utilities.includes(option.value)).map((option) => option.label).join(", ");
+  const utilityText = filters.utilities.map((slug) => utilities.find((option) => option.value === slug)?.label ?? slug).join(", ");
   if (!sideText && !utilityText && !zoneName) return filters.agent ? "No lineups match these filters." : `No lineups on ${mapName} yet.`;
   const what = [utilityText, sideText].filter(Boolean).join(" ");
   return `No ${what ? `${what} ` : ""}lineups${zoneName ? ` in ${zoneName}` : " on this map"}.`;

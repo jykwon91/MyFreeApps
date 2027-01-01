@@ -3,7 +3,7 @@ import type { Game } from "@mygamingassistant/api-client/types/game";
 import { getGameLandingPath } from "@mygamingassistant/api-client/utils/getGameLandingPath";
 import { ListSeparator, SectionError, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { type Href, useRouter } from "expo-router";
-import { FlatList, View } from "react-native";
+import { FlatList, Text, View } from "react-native";
 import { GAMES_MESSAGES } from "../../constants/gameBoard";
 import { lineupGames } from "../../utils/lineupGames";
 import { phoneGameTagline } from "../../utils/phoneGameTagline";
@@ -13,7 +13,7 @@ import WowForeverCard from "./WowForeverCard";
 
 /** The Games tab: the server's games with maps, then WoW Forever, which is there with or without the server. */
 export default function GamesScreen() {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, fontSize } = useTheme();
   const router = useRouter();
   const { data: games, error, refetch } = useGetGamesQuery();
   const { refreshControl } = useRefresh(refetch, error);
@@ -40,6 +40,7 @@ export default function GamesScreen() {
       ListEmptyComponent={renderEmpty()}
       ListFooterComponent={
         <View style={{ marginTop: games && listed.length === 0 ? 0 : spacing.md }}>
+          {games && listed.length === 0 ? <Text style={{ marginBottom: spacing.md, fontSize: fontSize.md, color: colors.mutedForeground }}>{GAMES_MESSAGES.noGames}</Text> : null}
           <WowForeverCard />
         </View>
       }

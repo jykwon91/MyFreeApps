@@ -3,4 +3,6 @@ export const LOADING_COPY = {
   languages: "Loading languages",
   scenarios: "Loading scenarios",
   level: "Loading your level",
+  history: "Loading your past conversations",
+  conversation: "Loading the conversation",
 } as const;

@@ -4,14 +4,14 @@ import { EmptyState } from "@platform/mobile";
 import { LISTING_CHANNEL_MESSAGES as MESSAGES } from "../../constants/listingChannels";
 import type { ChannelListingFormGateProps } from "../../types/ChannelListingFormGateProps";
 import ChannelListingFormScreen from "./ChannelListingFormScreen";
-import ListingDetailSkeleton from "./ListingDetailSkeleton";
+import ChannelListingFormSkeleton from "./ChannelListingFormSkeleton";
 
 export default function ChannelListingFormLoader({ id, channelListingId }: ChannelListingFormGateProps) {
   const channels = useGetChannelsQuery();
   const linked = useGetListingChannelsQuery(id);
 
   if (!channels.currentData || !linked.currentData) {
-    if (channels.isFetching || linked.isFetching || (!channels.error && !linked.error)) return <ListingDetailSkeleton />;
+    if (channels.isFetching || linked.isFetching || (!channels.error && !linked.error)) return <ChannelListingFormSkeleton />;
     return (
       <EmptyState
         action={{

@@ -22,7 +22,8 @@ import { useCallback, useMemo } from "react";
 import { useLiveSearchParams } from "@platform/ui";
 import type { Agent, Lineup } from "@mygamingassistant/api-client/types/game";
 import { filterByAgent as narrowToAgent, presentAgents } from "@mygamingassistant/api-client/utils/lineupFilters";
-import { groupAgentsByRole, type AgentGroup } from "@/constants/agentDisplay";
+import type { AgentGroup } from "@mygamingassistant/api-client/types/agentGroup";
+import { groupAgentsByRole } from "@mygamingassistant/api-client/utils/groupAgentsByRole";
 
 interface UseAgentFilterArgs {
   /** True only for Valorant — CS2 has no agent dimension. */

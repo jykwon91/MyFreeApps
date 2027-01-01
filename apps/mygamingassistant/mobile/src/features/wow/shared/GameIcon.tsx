@@ -3,6 +3,7 @@ import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons
 import type { WowIcon } from "@mygamingassistant/api-client/wow/types/icons/wowIcon";
 import { useTheme } from "@platform/mobile";
 import { Image } from "expo-image";
+import type { LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import { GAME_ICON_GLYPHS } from "../../../constants/gameIconGlyphs";
@@ -18,6 +19,8 @@ interface GameIconProps {
   label?: string;
   /** Told when the picture can't be loaded, where an empty box wouldn't be enough. */
   onError?: () => void;
+  /** The placeholder's picture, where the kind's own says too little (a flight master, an inn on the World Map). */
+  glyph?: LucideIcon;
 }
 
 /**
@@ -25,11 +28,11 @@ interface GameIconProps {
  * and no slot is blank. While it loads the frame is empty.
  * A picture once seen is kept on the phone, so it shows offline too.
  */
-export default function GameIcon({ icon, kind = "unknown", size, label, onError }: GameIconProps) {
+export default function GameIcon({ icon, kind = "unknown", size, label, onError, glyph }: GameIconProps) {
   const { colors, radius } = useTheme();
   const uri = icon ? wowIconUri(icon.fileDataId) : null;
   const [failedUri, setFailedUri] = useState<string | null>(null);
-  const Glyph = GAME_ICON_GLYPHS[kind];
+  const Glyph = glyph ?? GAME_ICON_GLYPHS[kind];
   return (
     <View
       accessibilityElementsHidden={!label}

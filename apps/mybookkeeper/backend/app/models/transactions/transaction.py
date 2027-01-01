@@ -11,10 +11,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 
 from app.core.spending_category_enums import TRANSACTION_SCOPES_SQL
-from app.core.utility_usage_constants import USAGE_UNITS
+from app.core.utility_usage_constants import USAGE_UNITS_SQL
 from app.db.base import Base
-
-_USAGE_UNIT_IN = ", ".join(f"'{unit}'" for unit in sorted(USAGE_UNITS))
 
 
 class Transaction(Base):
@@ -87,7 +85,7 @@ class Transaction(Base):
     transaction_date: Mapped[date] = mapped_column(Date)
     tax_year: Mapped[int] = mapped_column(SmallInteger)
     vendor: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    normalized_vendor: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    normalized_vendor: Mapped[str | None] = mapped_column(String(255), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
@@ -204,7 +202,7 @@ class Transaction(Base):
             name="chk_txn_schedule_e",
         ),
         CheckConstraint(
-            f"usage_unit IS NULL OR usage_unit IN ({_USAGE_UNIT_IN})",
+            f"usage_unit IS NULL OR usage_unit IN {USAGE_UNITS_SQL}",
             name="chk_txn_usage_unit",
         ),
         # A quantity with no unit cannot be compared to anything, and a unit
@@ -267,6 +265,7 @@ class Transaction(Base):
             ")",
             name="chk_txn_transfer_not_tax",
         ),
+        Index("ix_txn_normalized_vendor", "normalized_vendor"),
         Index(
             "ix_txn_org_date", "organization_id", "transaction_date",
             postgresql_where=text("deleted_at IS NULL"),

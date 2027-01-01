@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient, Response
+from platform_shared.core.rate_limit import ClientNetworkLimiter
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -58,7 +59,7 @@ async def plan_client(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> Asyn
 
     app.dependency_overrides[get_db] = _override_get_db
     for limiter in (raid_web.raid_page_limiter, raid_web.raid_plan_limiter):
-        limiter._buckets.clear()
+        limiter.reset()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
 
@@ -406,7 +407,7 @@ async def test_the_planner_is_rate_limited_per_ip(
 ) -> None:
     event = await _raid(db)
     token = await _mint(db, event)
-    monkeypatch.setattr(raid_web.raid_plan_limiter._config, "max_attempts", 2)
+    monkeypatch.setattr(raid_web, "raid_plan_limiter", ClientNetworkLimiter(2, raid_web.raid_plan_limiter.window_seconds))
     url = f"/wow/raids/{event.web_id.hex}/plan"
     statuses = [(await plan_client.get(url, headers=_auth(token))).status_code for _ in range(3)]
     assert statuses == [200, 200, 429]

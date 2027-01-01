@@ -9,11 +9,15 @@ interface SecondFactorCodeFieldProps {
   secondFactor: ReturnType<typeof useSecondFactorCode>;
   error?: string;
   autoFocus?: boolean;
+  testID?: string;
+  editable?: boolean;
+  /** Off hides the switch to a recovery code, for someone who has none. */
+  offersRecoveryCode?: boolean;
   onToggle?: () => void;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
-export default function SecondFactorCodeField({ secondFactor, error, autoFocus, onToggle, ref }: SecondFactorCodeFieldProps) {
+export default function SecondFactorCodeField({ secondFactor, error, autoFocus, editable, offersRecoveryCode = true, onToggle, ref, testID }: SecondFactorCodeFieldProps) {
   const { colors, fontSize } = useTheme();
   const { code, usesRecoveryCode, change, toggleRecoveryCode } = secondFactor;
 
@@ -24,26 +28,31 @@ export default function SecondFactorCodeField({ secondFactor, error, autoFocus, 
         autoComplete={usesRecoveryCode ? "off" : "one-time-code"}
         autoCorrect={false}
         autoFocus={autoFocus}
+        editable={editable}
         error={error}
         keyboardType={usesRecoveryCode ? "default" : "number-pad"}
         label={usesRecoveryCode ? "Recovery code" : "Authentication code"}
         onChangeText={change}
         ref={ref}
+        testID={testID}
         textContentType={usesRecoveryCode ? "none" : "oneTimeCode"}
         value={code}
       />
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          toggleRecoveryCode();
-          onToggle?.();
-        }}
-        style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}
-      >
-        <Text style={{ color: colors.primary, fontSize: fontSize.sm, textDecorationLine: "underline" }}>
-          {usesRecoveryCode ? "Use authenticator code instead" : "Use a recovery code instead"}
-        </Text>
-      </Pressable>
+      {offersRecoveryCode ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={editable === false}
+          onPress={() => {
+            toggleRecoveryCode();
+            onToggle?.();
+          }}
+          style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}
+        >
+          <Text style={{ color: colors.primary, fontSize: fontSize.sm, textDecorationLine: "underline" }}>
+            {usesRecoveryCode ? "Use authenticator code instead" : "Use a recovery code instead"}
+          </Text>
+        </Pressable>
+      ) : null}
     </>
   );
 }

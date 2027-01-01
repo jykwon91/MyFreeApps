@@ -7,6 +7,7 @@ import { levelCap, playerLevel } from "@mygamingassistant/api-client/wow/data/le
 import { PLAYER_FACTION_OPTIONS } from "@mygamingassistant/api-client/wow/data/playerFactionOptions";
 import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
 import ClassSelect from "@/games/wow-forever/components/shared/ClassSelect";
+import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
 
 interface GearSettingsBarProps {
   settings: GearSettings;
@@ -24,11 +25,11 @@ export default function GearSettingsBar({ settings, onChange, preRaid = false }:
     <div className="rounded-xl border bg-card p-4 space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <label className="flex flex-col gap-1">
-          <span className={FIELD_LABEL}>Class</span>
+          <span className={FIELD_LABEL}>{GEAR_COPY.classLabel}</span>
           <ClassSelect value={settings.classId} onChange={(classId) => onChange({ classId })} />
         </label>
         <label className="flex flex-col gap-1">
-          <span className={FIELD_LABEL}>Spec</span>
+          <span className={FIELD_LABEL}>{GEAR_COPY.specLabel}</span>
           <Select value={settings.specId} onChange={(e) => onChange({ specId: e.target.value })} className="min-h-[44px] bg-card">
             {specs.map((s) => (
               <option key={s.id} value={s.id}>
@@ -40,7 +41,7 @@ export default function GearSettingsBar({ settings, onChange, preRaid = false }:
         {!preRaid ? (
           <div className="space-y-1">
             <NumberField
-              label="Your level"
+              label={GEAR_COPY.levelLabel}
               value={settings.level}
               min={1}
               max={levelCap()}
@@ -50,9 +51,9 @@ export default function GearSettingsBar({ settings, onChange, preRaid = false }:
           </div>
         ) : null}
         <div className="flex flex-col gap-1">
-          <span className={FIELD_LABEL}>Faction</span>
+          <span className={FIELD_LABEL}>{GEAR_COPY.factionLabel}</span>
           <SegmentedToggle
-            label="Faction"
+            label={GEAR_COPY.factionLabel}
             options={PLAYER_FACTION_OPTIONS}
             value={settings.faction}
             onChange={(faction) => onChange({ faction })}
@@ -68,7 +69,7 @@ export default function GearSettingsBar({ settings, onChange, preRaid = false }:
             onChange={(e) => onChange({ includePvp: e.target.checked })}
             className="h-5 w-5"
           />
-          Include PvP gear (honor ranks and battleground reputations)
+          {GEAR_COPY.includePvp}
         </label>
       ) : null}
     </div>

@@ -19,13 +19,14 @@ export function talentPlan(preset: TalentBuildPreset, trees: readonly TalentTree
   for (const [name, count] of preset.steps) {
     const at = findTalentByName(trees, name);
     if (!at) return null;
-    const maxRank = trees[at.tree].talents[at.talent].ranks.length;
+    const talent = trees[at.tree].talents[at.talent];
+    const maxRank = talent.ranks.length;
     for (let n = 0; n < count; n++) {
       const level = MIN_TALENT_LEVEL + order.length;
       if (addBlock(trees, build, at.tree, at.talent, level) !== null) return null;
       build[at.tree][at.talent]++;
       order.push([at.tree, at.talent]);
-      points.push({ level, ...at, name, rank: build[at.tree][at.talent], maxRank });
+      points.push({ level, ...at, name, icon: talent.icon, rank: build[at.tree][at.talent], maxRank });
     }
   }
   return { build, order, points };

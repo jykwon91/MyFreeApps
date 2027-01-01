@@ -2,7 +2,8 @@ import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices
 import type { AuctionPrices } from "@mygamingassistant/api-client/wow/types/auctionPrices";
 import type { FoodRecord } from "@mygamingassistant/api-client/wow/types/food";
 import { mapPriceList } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
-import { auctionPriceText, foodPriceLine, ingredientsText, restoreAuctionText } from "../src/utils/foodPriceText";
+import { foodPriceLine, restoreAuctionText } from "../src/utils/foodPriceText";
+import { auctionPriceText, materialsPriceText } from "../src/utils/priceText";
 import { priceList } from "../test-support/wowPriceFixtures";
 
 const NONE = "No auction price";
@@ -32,9 +33,9 @@ describe("the price line under a pick", () => {
 
 describe("what the ingredients come to", () => {
   it("says at least when some have no price, and that none has one when none does", () => {
-    expect(ingredientsText({ total: 2_000, missing: ["Spice"], materials: 2 }).text).toBe(`at least ${formatCost(2_000)}`);
-    expect(ingredientsText({ total: 0, missing: ["Meat", "Spice"], materials: 2 }).text).toBe(NONE);
-    expect(ingredientsText({ total: 2_500, missing: [], materials: 2 }).text).toBe(formatCost(2_500));
+    expect(materialsPriceText({ total: 2_000, missing: ["Spice"], materials: 2 }).text).toBe(`at least ${formatCost(2_000)}`);
+    expect(materialsPriceText({ total: 0, missing: ["Meat", "Spice"], materials: 2 }).text).toBe(NONE);
+    expect(materialsPriceText({ total: 2_500, missing: [], materials: 2 }).text).toBe(formatCost(2_500));
   });
 
   it("reads a single price, or that there is none", () => {

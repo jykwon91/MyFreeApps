@@ -14,6 +14,7 @@ export const GOAL_PLANNER_TEXT = {
   recipesHeading: "Recipes you want",
   recipeSearchLabel: "Find a recipe",
   recipeSearchPlaceholder: "Mooncloth, Crusader, Monster Omelet…",
+  recipesLoading: "Loading recipes…",
   recipeNoMatch: "No recipe matches that.",
   recipeLoadError: "Couldn't load the recipe list.",
   empty: "Add a profession or a recipe above and the route shows up here.",

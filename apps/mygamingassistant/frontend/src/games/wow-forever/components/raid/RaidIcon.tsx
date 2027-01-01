@@ -1,5 +1,6 @@
 import { cn } from "@platform/ui";
 import { RAID_ICON_BASE } from "@mygamingassistant/api-client/wow/data/raidPage";
+import { raidIconUrl } from "@mygamingassistant/api-client/wow/lib/raidIconUrl";
 
 interface RaidIconProps {
   /** The icon's name in the bot's set: "warrior_fury", "role_tank", "status_late"… */
@@ -15,7 +16,7 @@ interface RaidIconProps {
 export default function RaidIcon({ name, version, alt, className }: RaidIconProps) {
   return (
     <img
-      src={`${RAID_ICON_BASE}/${encodeURIComponent(name)}.png?v=${encodeURIComponent(version)}`}
+      src={raidIconUrl(RAID_ICON_BASE, name, version)}
       alt={alt}
       width={20}
       height={20}

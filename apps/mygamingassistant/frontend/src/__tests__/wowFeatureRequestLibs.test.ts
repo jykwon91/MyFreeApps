@@ -25,7 +25,7 @@ import {
 } from "@mygamingassistant/api-client/wow/lib/featureRequests/playerSettingsPrefill";
 import { stableOrder } from "@mygamingassistant/api-client/wow/lib/featureRequests/stableOrder";
 import { answerBody, givenContext, ideaBody } from "@mygamingassistant/api-client/wow/lib/featureRequests/submissionBody";
-import { parseRetryAfter, submitFailureFrom } from "@mygamingassistant/api-client/wow/lib/featureRequests/submitFailure";
+import { submitFailureFrom } from "@mygamingassistant/api-client/wow/lib/featureRequests/submitFailure";
 import { submitStageAt } from "@mygamingassistant/api-client/wow/lib/featureRequests/submitStage";
 import {
   clearSuggestionDraft,
@@ -109,13 +109,6 @@ describe("submit failures", () => {
       retryAfterSeconds: 720,
     });
     expect(submitFailureFrom(axiosError(429)).retryAfterSeconds).toBeNull();
-  });
-
-  it("parses Retry-After as an HTTP date", () => {
-    const now = Date.parse("2026-11-06T12:00:00Z");
-    expect(parseRetryAfter("Fri, 06 Nov 2026 12:02:00 GMT", now)).toBe(120);
-    expect(parseRetryAfter("soon", now)).toBeNull();
-    expect(parseRetryAfter(null, now)).toBeNull();
   });
 
   it("maps 503, captcha, bad input and other errors", () => {

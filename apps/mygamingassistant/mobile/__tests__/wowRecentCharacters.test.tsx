@@ -21,29 +21,29 @@ describe("the characters looked up before", () => {
     const hub = await renderHook(() => useRecentCharacters());
     const sheet = await renderHook(() => useRecentCharacters());
 
-    await act(async () => sheet.result.current[1]("jason-kwon"));
+    await act(async () => sheet.result.current[1]("test-character"));
 
-    expect(sheet.result.current[0]).toEqual(["jason-kwon"]);
-    expect(hub.result.current[0]).toEqual(["jason-kwon"]);
+    expect(sheet.result.current[0]).toEqual(["test-character"]);
+    expect(hub.result.current[0]).toEqual(["test-character"]);
   });
 
   it("keep a name another screen saved when this one remembers its own", async () => {
     const hub = await renderHook(() => useRecentCharacters());
     const sheet = await renderHook(() => useRecentCharacters());
 
-    await act(async () => sheet.result.current[1]("jason-kwon"));
+    await act(async () => sheet.result.current[1]("test-character"));
     await act(async () => hub.result.current[1]("ada-vale"));
 
-    expect(stored()).toEqual(["ada-vale", "jason-kwon"]);
-    expect(sheet.result.current[0]).toEqual(["ada-vale", "jason-kwon"]);
+    expect(stored()).toEqual(["ada-vale", "test-character"]);
+    expect(sheet.result.current[0]).toEqual(["ada-vale", "test-character"]);
   });
 
   it("are read again before a write, so a list saved some other way isn't lost", async () => {
     const hub = await renderHook(() => useRecentCharacters());
     writeStored(RECENT_CHARACTERS_STORAGE_KEY, ["ada-vale"]);
 
-    await act(async () => hub.result.current[1]("jason-kwon"));
+    await act(async () => hub.result.current[1]("test-character"));
 
-    expect(stored()).toEqual(["jason-kwon", "ada-vale"]);
+    expect(stored()).toEqual(["test-character", "ada-vale"]);
   });
 });

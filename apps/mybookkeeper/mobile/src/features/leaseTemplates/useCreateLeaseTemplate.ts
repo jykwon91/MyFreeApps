@@ -4,8 +4,9 @@ import { filePart, useToast } from "@platform/mobile";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { LEASE_TEMPLATE_CREATE_COPY } from "@mybookkeeper/api-client/constants/leaseTemplateCreateCopy";
-import { templateCreated } from "../../constants/leaseTemplateForm";
+import { TEMPLATE_ALLOW_AI_HINT, TEMPLATE_ALLOW_AI_LABEL, templateCreated, templateCreatedWithoutAi } from "../../constants/leaseTemplateForm";
 import { useLeaseTemplateWrite } from "../../lib/useLeaseTemplateWrite";
+import { hasAiPermission } from "../aiPermission/aiPermission";
 import { holdSuggestions } from "./leaseTemplateSuggestions";
 import type { NewLeaseTemplate } from "../../types/NewLeaseTemplate";
 import { WRITE_RESULT } from "../../constants/writeResults";
@@ -45,6 +46,15 @@ export function useCreateLeaseTemplate(onUploaded: () => void) {
     const template: LeaseTemplateDetail = created;
     savedId.current = template.id;
     onUploaded();
+    if (!hasAiPermission()) {
+      showToast(templateCreatedWithoutAi(template.name), "success", {
+        label: TEMPLATE_ALLOW_AI_LABEL,
+        accessibilityHint: TEMPLATE_ALLOW_AI_HINT,
+        onPress: () => router.push("/ai-permission"),
+      });
+      setOpenId(template.id);
+      return;
+    }
     setIsReading(true);
     try {
       const suggestions = await suggestPlaceholders(template.id).unwrap();

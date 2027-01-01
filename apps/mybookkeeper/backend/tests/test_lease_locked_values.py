@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.services.leases._lease_helpers import UnreadableLeaseDateError
 from app.services.leases.exceptions.lease_value_locked_error import LeaseValueLockedError
 from app.services.leases.lease_addendum_values import merge_addendum_values
 
@@ -57,6 +58,23 @@ def test_empty_dates_are_filled_from_new_values_on_an_imported_lease() -> None:
     _, fields = _merge(_lease({}), override={"MOVE-IN DATE": "2026-02-01", "MOVE-OUT DATE": "2027-01-31"})
 
     assert (fields["starts_on"], fields["ends_on"]) == (_dt.date(2026, 2, 1), _dt.date(2027, 1, 31))
+
+
+def test_a_spelled_out_date_added_to_an_imported_lease_fills_its_start() -> None:
+    _, fields = _merge(_lease({}), override={"MOVE-IN DATE": "May 1, 2026"})
+
+    assert fields["starts_on"] == _dt.date(2026, 5, 1)
+
+
+def test_an_unreadable_date_added_to_an_imported_lease_is_refused() -> None:
+    with pytest.raises(UnreadableLeaseDateError):
+        _merge(_lease({}), override={"MOVE-IN DATE": "05/01/2026"})
+
+
+def test_a_date_the_lease_already_holds_is_not_refused_again() -> None:
+    _, fields = _merge(_lease({"MOVE-IN DATE": "05/01/2026"}), override={"NOTE": "x"})
+
+    assert "starts_on" not in fields
 
 
 def test_saved_dates_are_never_overwritten_on_a_locked_lease() -> None:

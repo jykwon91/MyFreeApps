@@ -15,7 +15,6 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from platform_shared.core.boot_guards import check_test_mode_off
-from platform_shared.core.git import resolve_git_commit
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
@@ -41,10 +40,13 @@ from app.core.audit import AUDIT_CONFIG
 from app.core.auth import auth_backend, fastapi_users
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.config import settings
+from app.core.version import GIT_COMMIT
 from app.core.observability import init_sentry
 from app.core.rate_limit import (
     check_account_not_locked,
+    check_email_verify_rate_limit,
     check_login_rate_limit,
+    check_password_reset_rate_limit,
     require_turnstile,
 )
 from app.schemas.user.user_base import UserCreate, UserRead, UserUpdate  # noqa: F401
@@ -55,7 +57,6 @@ from app.services.user.seed_user_service import (
 )
 from app.services.system.admin_user_service_factory import shared_admin_user_service
 
-GIT_COMMIT = resolve_git_commit()
 STARTUP_TIMESTAMP = datetime.now(timezone.utc).isoformat()
 
 logging.basicConfig(
@@ -111,6 +112,7 @@ app = FastAPI(
     title="MyPizzaTracker API",
     lifespan=lifespan,
     root_path=settings.backend_root_path,
+    redirect_slashes=False,
     **docs_kwargs(settings.environment),
 )
 
@@ -157,6 +159,7 @@ app.include_router(
     _reset_router,
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_password_reset_rate_limit)],
 )
 
 # Email verification routes -- /auth/request-verify-token and /auth/verify
@@ -164,6 +167,7 @@ app.include_router(
     fastapi_users.get_verify_router(UserRead),
     prefix="/auth",
     tags=["auth"],
+    dependencies=[Depends(check_email_verify_rate_limit)],
 )
 
 # Register account self-service routes BEFORE the fastapi-users users router

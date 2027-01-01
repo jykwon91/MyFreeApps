@@ -1,6 +1,6 @@
 import { CRAFTING_GUIDES } from "../../data/professions/crafting/craftingGuide";
 import { CAMP_OBJECTS_TEXT } from "../../data/professions/crafting/campObjectsText";
-import { LOOT_SECTION_ID } from "../../data/professions/crafting/disenchantOrSell";
+import { LOOT_SECTION_ID, LOOT_SECTION_TITLE } from "../../data/professions/crafting/disenchantOrSell";
 import { GATHERING_SECTIONS } from "../../data/professions/gathering/gatheringConfig";
 import type { GuideProfession } from "../../data/professions/professionPicker";
 import { RECIPE_VENDORS_SECTION } from "../../data/recipeVendors/recipeVendorText";
@@ -29,7 +29,7 @@ const CRAFTING_SECTIONS = [
 function craftingSections(profession: CraftingProfession): readonly { id: string; label: string }[] {
   if (!CRAFTING_GUIDES[profession].lootRules) return CRAFTING_SECTIONS;
   const [start, ...rest] = CRAFTING_SECTIONS;
-  return [start, { id: LOOT_SECTION_ID, label: "Disenchant or sell?" }, ...rest];
+  return [start, { id: LOOT_SECTION_ID, label: LOOT_SECTION_TITLE }, ...rest];
 }
 
 /** The page nav for the picked profession's guide. */

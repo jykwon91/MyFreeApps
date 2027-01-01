@@ -3,7 +3,7 @@ import type { CashFlowChartRow } from "@mybookkeeper/api-client/types/cash-flow/
 import { axisMoney } from "@mybookkeeper/api-client/utils/axisMoney";
 import { useChartColors } from "@/shared/hooks/useChartColors";
 import { CASH_FLOW_CHART_HEIGHT } from "@/shared/lib/budget-pages";
-import { CASH_FLOW_MESSAGES as MSG } from "@/shared/lib/cash-flow-messages";
+import { CASH_FLOW_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/cashFlowMessages";
 import CashFlowChartTooltip from "./CashFlowChartTooltip";
 
 export interface CashFlowChartProps {

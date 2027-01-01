@@ -9,7 +9,7 @@
  * Valorant maps with no agent lineups render nothing, keeping the CS2 top bar
  * byte-for-byte unchanged.
  */
-import type { AgentGroup } from "@/constants/agentDisplay";
+import type { AgentGroup } from "@mygamingassistant/api-client/types/agentGroup";
 
 interface AgentSelectProps {
   agentGroups: AgentGroup[];

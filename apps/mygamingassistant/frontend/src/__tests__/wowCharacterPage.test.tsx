@@ -111,9 +111,9 @@ const PICKS = [
 ];
 
 const CHARACTER: CharacterResponse = {
-  slug: "jason-kwon",
-  name: "Jason",
-  surname: "Kwon",
+  slug: "test-character",
+  name: "Test",
+  surname: "Character",
   level: 37,
   race: "Gnome",
   class_id: 9,
@@ -259,13 +259,13 @@ afterEach(() => {
 
 describe("character names", () => {
   it("turns a typed name into Blizzard's first-surname address", () => {
-    expect(characterSlugFromName("  Jason Kwon ")).toBe("jason-kwon");
+    expect(characterSlugFromName("  Test Character ")).toBe("test-character");
     expect(characterSlugFromName("Zoë Ashford")).toBe("zoë-ashford");
-    expect(characterSlugFromName("jason-kwon")).toBe("jason-kwon");
-    expect(characterSlugFromName("Jason")).toBeNull();
-    expect(characterSlugFromName("Jason Kwon Smith")).toBeNull();
-    expect(characterSlugFromName("Jas0n Kwon")).toBeNull();
-    expect(characterNameFromSlug("jason-kwon")).toBe("Jason Kwon");
+    expect(characterSlugFromName("test-character")).toBe("test-character");
+    expect(characterSlugFromName("Test")).toBeNull();
+    expect(characterSlugFromName("Test Character Smith")).toBeNull();
+    expect(characterSlugFromName("T3st Character")).toBeNull();
+    expect(characterNameFromSlug("test-character")).toBe("Test Character");
   });
 
   it("keeps the newest name first, without repeats, up to five", () => {
@@ -278,15 +278,15 @@ describe("WowCharacterPage", () => {
   it("looks up a typed name and opens its page", () => {
     renderAt("/wow-forever/character");
     expect(mockQuery).toHaveBeenCalledWith("", { skip: true });
-    fireEvent.change(screen.getByLabelText(/character name/i), { target: { value: "Jason Kwon" } });
+    fireEvent.change(screen.getByLabelText(/character name/i), { target: { value: "Test Character" } });
     fireEvent.click(screen.getByRole("button", { name: "Look up" }));
-    expect(screen.getByTestId("location")).toHaveTextContent("/wow-forever/character/jason-kwon");
-    expect(mockQuery).toHaveBeenLastCalledWith("jason-kwon", { skip: false });
+    expect(screen.getByTestId("location")).toHaveTextContent("/wow-forever/character/test-character");
+    expect(mockQuery).toHaveBeenLastCalledWith("test-character", { skip: false });
   });
 
   it("asks for both names when only one is typed, and looks nothing up", () => {
     renderAt("/wow-forever/character");
-    fireEvent.change(screen.getByLabelText(/character name/i), { target: { value: "Jason" } });
+    fireEvent.change(screen.getByLabelText(/character name/i), { target: { value: "Test" } });
     fireEvent.click(screen.getByRole("button", { name: "Look up" }));
     expect(screen.getByText(/first name and surname, like/i)).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent(/^\/wow-forever\/character$/);
@@ -294,17 +294,17 @@ describe("WowCharacterPage", () => {
 
   it("shows the sheet: who they are, the picture and each item's rolled stats", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
-    renderAt("/wow-forever/character/jason-kwon");
-    expect(screen.getByRole("heading", { name: "Jason Kwon" })).toBeInTheDocument();
+    renderAt("/wow-forever/character/test-character");
+    expect(screen.getByRole("heading", { name: "Test Character" })).toBeInTheDocument();
     expect(screen.getByText(/Level 37 Gnome Warlock/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Guild topdeadcenter: see its members/ })).toHaveAttribute(
       "href",
-      "/wow-forever/topdeadcenter?me=jason-kwon",
+      "/wow-forever/topdeadcenter?me=test-character",
     );
     expect(screen.getByText(/From their last log out, 2 hours ago/)).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /Jason Kwon in their current gear/ })).toHaveAttribute(
+    expect(screen.getByRole("img", { name: /Test Character in their current gear/ })).toHaveAttribute(
       "src",
-      "/api/wow/characters/jason-kwon/render.png",
+      "/api/wow/characters/test-character/render.png",
     );
     const hat = screen.getByRole("heading", { name: "Dread Mage Hat" }).closest("li") as HTMLElement;
     expect(within(hat).getByText("+7 Spirit").closest("p")).toHaveClass("text-green-700");
@@ -313,7 +313,7 @@ describe("WowCharacterPage", () => {
 
   it("stacks every item's stats without a click and keeps the rest of its tooltip in a dropdown", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     const card = screen.getByRole("heading", { name: "Rod of the Sleepwalker" }).closest("li") as HTMLElement;
     const stats = within(card).getByTestId("character-item-stats");
     expect([...stats.querySelectorAll("p")].map((line) => line.textContent)).toEqual(
@@ -332,7 +332,7 @@ describe("WowCharacterPage", () => {
 
   it("says no item level for an item Blizzard gives none, on the card or in its dropdown", () => {
     mockQuery.mockReturnValue(query({ data: { ...CHARACTER, items: CHARACTER.items.map((each) => ({ ...each, item_level: 0 })) } }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     for (const more of screen.getAllByRole("button", { name: /^More about/ })) fireEvent.click(more);
     const gear = screen.getByRole("region", { name: "Equipped gear" });
     expect(gear).not.toHaveTextContent(/ilvl|item level/i);
@@ -340,7 +340,7 @@ describe("WowCharacterPage", () => {
 
   it("draws empty sockets, the off hand a two-hander fills, and no empty ammo slot", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByText("Two-hand weapon equipped")).toBeInTheDocument();
     const left = screen.getByRole("list", { name: "Left side" });
     expect(within(left).getAllByText("Empty")).toHaveLength(7); // every left slot but Head
@@ -349,17 +349,17 @@ describe("WowCharacterPage", () => {
 
   it("remembers a name once Blizzard knows it, and reopens it next visit", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
-    const { unmount } = renderAt("/wow-forever/character/jason-kwon");
-    expect(JSON.parse(window.localStorage.getItem(RECENT_CHARACTERS_STORAGE_KEY) ?? "[]")).toEqual(["jason-kwon"]);
+    const { unmount } = renderAt("/wow-forever/character/test-character");
+    expect(JSON.parse(window.localStorage.getItem(RECENT_CHARACTERS_STORAGE_KEY) ?? "[]")).toEqual(["test-character"]);
     unmount();
     renderAt("/wow-forever/character");
-    expect(screen.getByTestId("location")).toHaveTextContent("/wow-forever/character/jason-kwon");
-    expect(screen.getByRole("button", { name: "Jason Kwon" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("location")).toHaveTextContent("/wow-forever/character/test-character");
+    expect(screen.getByRole("button", { name: "Test Character" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("links only topdeadcenter: another guild's badge is plain text", () => {
     mockQuery.mockReturnValue(query({ data: { ...CHARACTER, guild: "Other Guild", guild_slug: "other-guild" } }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByText("<Other Guild>")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Guild Other Guild/ })).not.toBeInTheDocument();
   });
@@ -373,23 +373,23 @@ describe("WowCharacterPage", () => {
 
   it("says Blizzard didn't answer on a 502", () => {
     mockQuery.mockReturnValue(query({ error: { status: 502, data: {} } }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByRole("alert")).toHaveTextContent(/didn't answer/i);
   });
 
   it("shows the sheet's skeleton while Blizzard answers", () => {
     mockQuery.mockReturnValue(query({ isFetching: true }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByTestId("character-sheet-skeleton")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Looking up/ })).toBeDisabled();
   });
 
   it("sets MGA's pages to the character's faction, class and level", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     fireEvent.click(screen.getByRole("button", { name: "Use for MGA's pages" }));
     const saved = JSON.parse(window.localStorage.getItem(PLAYER_SETTINGS_STORAGE_KEY) ?? "{}");
-    expect(saved).toMatchObject({ faction: "A", classId: "warlock", level: 37, characterSlug: "jason-kwon" });
+    expect(saved).toMatchObject({ faction: "A", classId: "warlock", level: 37, characterSlug: "test-character" });
     expect(screen.getByRole("button", { name: /MGA's pages use this character/ })).toBeDisabled();
   });
 
@@ -399,15 +399,15 @@ describe("WowCharacterPage", () => {
       JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 37, position: null }),
     );
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByRole("button", { name: "Use for MGA's pages" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Use for MGA's pages" }));
-    expect(JSON.parse(window.localStorage.getItem(PLAYER_SETTINGS_STORAGE_KEY) ?? "{}").characterSlug).toBe("jason-kwon");
+    expect(JSON.parse(window.localStorage.getItem(PLAYER_SETTINGS_STORAGE_KEY) ?? "{}").characterSlug).toBe("test-character");
   });
 
   it("says the Auction house compares with the character's gear", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByText(/Auction house compare items with this character's gear/)).toBeInTheDocument();
   });
 });
@@ -415,7 +415,7 @@ describe("WowCharacterPage", () => {
 describe("the stats panel", () => {
   it("opens a warlock on Spell, with what gear adds in green", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     const panel = screen.getByRole("region", { name: "Character stats" });
     expect(within(panel).getByRole("tab", { name: "Spell" })).toHaveAttribute("aria-selected", "true");
     expect(within(panel).getByText("6.37%")).toBeInTheDocument();
@@ -432,7 +432,7 @@ describe("the stats panel", () => {
 
   it("remembers the picked tab; Melee shows only the hand holding a weapon", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     fireEvent.click(screen.getByRole("tab", { name: "Melee" }));
     const melee = screen.getByLabelText("Melee stats");
     expect(melee).toHaveTextContent("Main hand damage54 – 81");
@@ -443,7 +443,7 @@ describe("the stats panel", () => {
 
   it("moves between tabs with the arrow keys", () => {
     mockQuery.mockReturnValue(query({ data: CHARACTER }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     const spell = screen.getByRole("tab", { name: "Spell" });
     fireEvent.keyDown(spell, { key: "ArrowRight" });
     expect(screen.getByRole("tab", { name: "Defenses" })).toHaveAttribute("aria-selected", "true");
@@ -456,17 +456,17 @@ describe("the stats panel", () => {
 
   it("opens a hunter on Ranged and a warrior on Melee", () => {
     mockQuery.mockReturnValue(query({ data: { ...CHARACTER, class_name: "Hunter" } }));
-    const { unmount } = renderAt("/wow-forever/character/jason-kwon");
+    const { unmount } = renderAt("/wow-forever/character/test-character");
     expect(screen.getByRole("tab", { name: "Ranged" })).toHaveAttribute("aria-selected", "true");
     unmount();
     mockQuery.mockReturnValue(query({ data: { ...CHARACTER, class_name: "Warrior" } }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByRole("tab", { name: "Melee" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("says how to get stats when Blizzard has none yet", () => {
     mockQuery.mockReturnValue(query({ data: { ...CHARACTER, stats: null } }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     expect(screen.getByText(/doesn't have this character's stats yet/)).toBeInTheDocument();
     expect(screen.queryByRole("tablist", { name: "Stat group" })).not.toBeInTheDocument();
   });
@@ -475,7 +475,7 @@ describe("the stats panel", () => {
 describe("the talents panel", () => {
   async function talentsFor(data: CharacterResponse) {
     mockQuery.mockReturnValue(query({ data }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     const panel = screen.getByRole("region", { name: "Talents" });
     await waitFor(() => expect(within(panel).queryByTestId("character-talents-skeleton")).not.toBeInTheDocument());
     return panel;
@@ -522,11 +522,11 @@ describe("the talents panel", () => {
 
   it("starts fresh on another character: nothing open", async () => {
     const answers: Record<string, ReturnType<typeof query>> = {
-      "jason-kwon": query({ data: CHARACTER }),
+      "test-character": query({ data: CHARACTER }),
       "someone-else": query({ data: { ...CHARACTER, slug: "someone-else" } }),
     };
     mockQuery.mockImplementation((slug: string) => answers[slug] ?? query({}));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     const panel = screen.getByRole("region", { name: "Talents" });
     fireEvent.click(await within(panel).findByRole("button", { name: "Suppression, rank 2 of 5" }));
     expect(within(panel).getByTestId("character-talent-details")).toHaveTextContent("Rank 2/5");
@@ -621,7 +621,7 @@ describe("the talents panel", () => {
 describe("the professions panel", () => {
   function professionsFor(data: CharacterResponse) {
     mockQuery.mockReturnValue(query({ data }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     return screen.getByRole("region", { name: "Professions" });
   }
 
@@ -736,7 +736,7 @@ describe("WowCharacterPage reputation", () => {
 
   function reputationFor(data: CharacterResponse) {
     mockQuery.mockReturnValue(query({ data }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     return screen.getByRole("region", { name: "Reputation" });
   }
 
@@ -815,7 +815,7 @@ describe("WowCharacterPage reputation", () => {
 describe("WowCharacterPage PvP", () => {
   function pvpFor(data: CharacterResponse) {
     mockQuery.mockReturnValue(query({ data }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     return screen.getByRole("region", { name: "PvP" });
   }
 
@@ -872,7 +872,7 @@ describe("WowCharacterPage PvP", () => {
 describe("WowCharacterPage collections", () => {
   function collectionsFor(data: CharacterResponse) {
     mockQuery.mockReturnValue(query({ data }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     return screen.getByRole("region", { name: "Collections" });
   }
 
@@ -907,7 +907,7 @@ describe("WowCharacterPage collections", () => {
 describe("WowCharacterPage dungeons", () => {
   function dungeonsFor(data: CharacterResponse) {
     mockQuery.mockReturnValue(query({ data }));
-    renderAt("/wow-forever/character/jason-kwon");
+    renderAt("/wow-forever/character/test-character");
     return screen.getByRole("region", { name: "Dungeons" });
   }
 

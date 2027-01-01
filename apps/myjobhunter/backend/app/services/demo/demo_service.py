@@ -35,6 +35,7 @@ from fastapi_users.password import PasswordHelper
 
 from app.db.session import unit_of_work
 from app.repositories.demo import demo_repository as demo_repo
+from app.repositories.user import user_repo
 from app.schemas.demo.demo import (
     DemoCreateResponse,
     DemoCredentials,
@@ -97,7 +98,7 @@ async def create_demo_user(
     hashed = _password_helper.hash(password)
 
     async with unit_of_work() as db:
-        existing = await demo_repo.get_user_by_email(db, final_email)
+        existing = await user_repo.get_by_email_ci(db, final_email)
         if existing is not None:
             raise DemoEmailTakenError(
                 f"A user with email '{final_email}' already exists. "

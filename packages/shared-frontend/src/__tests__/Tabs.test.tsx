@@ -27,6 +27,25 @@ function Harness({ tabs = TABS }: { tabs?: ReadonlyArray<TabOption<Key>> }) {
 }
 
 describe("Tabs", () => {
+  it("shows a badge in its own element, named with the label", () => {
+    render(<Harness tabs={[{ value: "one", label: "One", badge: "4" }, ...TABS.slice(1)]} />);
+    const tab = screen.getByRole("tab", { name: "One 4" });
+    expect(tab.querySelector('[data-testid="tab-badge"]')?.textContent).toBe("4");
+  });
+
+  it("reads a badge's context to screen readers only", () => {
+    render(<Harness tabs={[{ value: "one", label: "One", badge: "4", badgeContext: "open" }, ...TABS.slice(1)]} />);
+    const tab = screen.getByRole("tab", { name: "One 4 open" });
+    expect(tab.querySelector(".sr-only")?.textContent).toBe("open");
+  });
+
+  it("has no badge, and keeps its plain name, when none is given", () => {
+    render(<Harness />);
+    const tab = screen.getByRole("tab", { name: "One" });
+    expect(tab.textContent).toBe("One");
+    expect(tab.querySelector('[data-testid="tab-badge"]')).toBeNull();
+  });
+
   it("selects the first tab and keeps only it in the tab order", () => {
     render(<Harness />);
     expect(screen.getByRole("tablist", { name: "Demo" })).toBeInTheDocument();

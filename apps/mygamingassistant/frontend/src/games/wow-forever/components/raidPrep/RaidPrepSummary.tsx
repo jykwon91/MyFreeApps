@@ -1,4 +1,5 @@
-import { nextStage, stageProgress } from "@mygamingassistant/api-client/wow/lib/raidPrep/raidPrepProgress";
+import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
+import { nextStage } from "@mygamingassistant/api-client/wow/lib/raidPrep/raidPrepProgress";
 import type { RaidPrepStage } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepStage";
 
 /** Where you are: the next thing to do, and a jump to every stage. */
@@ -7,7 +8,7 @@ export default function RaidPrepSummary({ raidName, stages }: { raidName: string
   return (
     <div className="space-y-1 rounded-xl border bg-card p-4" data-testid="raid-prep-summary">
       <p className="font-semibold">
-        {raidName}: {next ? `do next, ${next.title} (${stageProgress(next)})` : "everything on the list is ticked"}
+        {RAID_PREP_COPY.summaryLine(raidName, next)}
       </p>
       <nav aria-label="On this page" className="flex flex-wrap gap-x-4 text-sm">
         {stages.map((stage, index) => (

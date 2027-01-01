@@ -12,6 +12,7 @@ import logging
 import uuid
 
 from app.core.claude_retry_policy import ClaudeRetryPolicy
+from app.services.ai_usage.ai_budget import AiBudget
 from app.services.extraction.claude_service import call_claude_with_meta
 from app.services.extraction.prompts.resume_rewrite_prompt import (
     RESUME_REWRITE_PROMPT,
@@ -29,6 +30,7 @@ async def run_rewrite(
     user_id: uuid.UUID,
     session_id: uuid.UUID,
     retry_policy: ClaudeRetryPolicy,
+    budget: AiBudget,
     prior_context: list[dict] | None = None,
     confirmed_facts: list[str] | None = None,
     prior_flag_count: int = 0,
@@ -47,6 +49,7 @@ async def run_rewrite(
         session_id: Used as ``context_id``.
         retry_policy: ``REQUEST_PATH_CLAUDE_RETRY`` for a turn the user is
             waiting on, ``WORKER_CLAUDE_RETRY`` during preparation.
+        budget: The turn's TURN charge, or the preparation's allowance.
         prior_context: Optional list of previous-turn distillations for
             session-level memory. Each entry is
             ``{"kind": str, "section": str | None, "text": str}``.
@@ -88,6 +91,7 @@ async def run_rewrite(
         context_type="resume_rewrite",
         user_id=user_id,
         retry_policy=retry_policy,
+        budget=budget,
         context_id=session_id,
     )
 
@@ -115,12 +119,12 @@ async def run_rewrite(
             confirmed_facts=confirmed_facts,
         )
         if flagged:
+            # Counts only: the terms are the resume's own numbers and names, and this line reaches Sentry.
             logger.warning(
-                "Hallucination guard flagged proposal for session %s "
-                "(prior flags for target: %d): %s",
+                "Hallucination guard flagged %d term(s) in a proposal for session %s (prior flags for target: %d)",
+                len(flagged),
                 session_id,
                 prior_flag_count,
-                flagged[:5],
             )
             response.update(
                 kind="clarify",
@@ -147,9 +151,10 @@ async def run_rewrite(
         return response
 
     # Unknown kind — treat as clarification request to keep the loop safe.
+    # The kind is model output: log its type, never its text.
     logger.warning(
-        "Rewrite returned unknown kind=%r for session %s; treating as clarify.",
-        kind,
+        "Rewrite returned an unrecognised kind (%s) for session %s; treating as clarify.",
+        type(kind).__name__,
         session_id,
     )
     response["question"] = (

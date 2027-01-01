@@ -1,5 +1,5 @@
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
-import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
+import { forbiddenMessage } from "@mybookkeeper/api-client/utils/forbiddenMessage";
 import { MORTGAGE_FORM_MESSAGES } from "../../constants/mortgageForm";
 import { MORTGAGE_MESSAGES } from "../../constants/mortgages";
 import { writeOutcome } from "@platform/core/utils/writeOutcome";
@@ -12,6 +12,6 @@ export function mortgageRemoveFailure(error: unknown): RemoveOutcome {
   if (writeOutcome(error) === "unknown") return { message: MORTGAGE_MESSAGES.removeUnsure };
   const status = httpStatus(error);
   if (status === 404) return "gone";
-  if (status === 403) return { message: isDemoRefusal(error) ? MORTGAGE_FORM_MESSAGES.demo : MORTGAGE_MESSAGES.removeViewOnly };
+  if (status === 403) return { message: forbiddenMessage(error, { demo: MORTGAGE_FORM_MESSAGES.demo, viewOnly: MORTGAGE_MESSAGES.removeViewOnly }) };
   return { message: MORTGAGE_MESSAGES.removeFailed };
 }

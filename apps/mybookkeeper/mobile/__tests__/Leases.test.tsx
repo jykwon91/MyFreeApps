@@ -19,12 +19,13 @@ import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { fakeDownloads, fakeFiles, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
+import { withLeaseHouses } from "../test-support/withLeaseHouses";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: (path: string) => mockPush(path), back: () => mockBack(), canGoBack: () => true },
 }));
 jest.mock("expo-sharing", () => ({ shareAsync: jest.fn() }));
@@ -131,7 +132,7 @@ function startServer(leases: SignedLeaseDetail[] = []): FakeServer {
     const url = server.urlAnswer(detailReads);
     return respond({ ...lease, attachments: lease.attachments.map((file) => ({ ...file, presigned_url: url })) });
   };
-  api.defaults.adapter = adapter;
+  api.defaults.adapter = withLeaseHouses(adapter);
   return server;
 }
 
@@ -223,7 +224,7 @@ describe("leases", () => {
     it("opens a lease", async () => {
       startServer([aLease()]);
       await renderIn(<LeasesScreen />);
-      await fireEvent.press(await screen.findByRole("button", { name: /Dana Reed/ }));
+      await fireEvent.press(await screen.findByRole("button", { name: /^Dana Reed, / }));
       expect(mockPush).toHaveBeenCalledWith("/leases/l1");
     });
 

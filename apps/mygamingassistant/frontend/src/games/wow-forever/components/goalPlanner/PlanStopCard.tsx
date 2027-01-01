@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import PlanLegLine from "@/games/wow-forever/components/goalPlanner/PlanLegLine";
 import PlanStopIcon from "@/games/wow-forever/components/goalPlanner/PlanStopIcon";
 import PlanTaughtList from "@/games/wow-forever/components/goalPlanner/PlanTaughtList";
-import { formatPrice } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { stopDetailText } from "@mygamingassistant/api-client/wow/lib/goalPlanner/planRowText";
 import { routeThereHref } from "@mygamingassistant/api-client/wow/lib/goalPlanner/routeThereHref";
 import type { OrderedStop } from "@mygamingassistant/api-client/wow/types/goalPlanner/orderedStop";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
@@ -33,8 +33,7 @@ export default function PlanStopCard({ ordered, number, faction }: PlanStopCardP
             {option.name} <span className="text-muted-foreground">· {option.where}</span>
           </p>
           <p className="text-sm text-muted-foreground">
-            {stop.detail}
-            {stop.cost !== null ? ` · ${formatPrice(stop.cost)}` : ""}
+            {stopDetailText(stop)}
           </p>
           <PlanTaughtList recipes={stop.teaches} />
         </div>

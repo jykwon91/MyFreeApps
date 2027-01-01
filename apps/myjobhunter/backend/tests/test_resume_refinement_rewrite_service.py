@@ -1,6 +1,7 @@
 """Tests for the rewrite service — proposal, clarify, and hallucination paths."""
 from __future__ import annotations
 
+import logging
 import uuid
 from decimal import Decimal
 from unittest.mock import AsyncMock, patch
@@ -9,6 +10,8 @@ import pytest
 
 from app.core.claude_retry_constants import WORKER_CLAUDE_RETRY
 from app.services.resume_refinement import rewrite_service
+from app.core.ai_quota_constants import BackgroundAiJob
+from tests.ai_budget_fixtures import allowance_for
 
 
 _FAKE_USER_ID = uuid.uuid4()
@@ -62,6 +65,7 @@ async def test_proposal_path_returns_rewritten_text():
             user_id=_FAKE_USER_ID,
             session_id=_FAKE_SESSION_ID,
             retry_policy=WORKER_CLAUDE_RETRY,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     assert result["kind"] == "proposal"
     assert "payment processing" in (result["rewritten_text"] or "")
@@ -87,6 +91,7 @@ async def test_clarify_path_returns_question():
             user_id=_FAKE_USER_ID,
             session_id=_FAKE_SESSION_ID,
             retry_policy=WORKER_CLAUDE_RETRY,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     assert result["kind"] == "clarify"
     assert "transactions" in (result["question"] or "")
@@ -112,6 +117,7 @@ async def test_hallucination_downgrades_proposal_to_clarify():
             user_id=_FAKE_USER_ID,
             session_id=_FAKE_SESSION_ID,
             retry_policy=WORKER_CLAUDE_RETRY,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     assert result["kind"] == "clarify"
     assert result["hallucination_flagged"]  # Non-empty list
@@ -142,6 +148,7 @@ async def test_confirmed_facts_suppress_guard_flag():
             session_id=_FAKE_SESSION_ID,
             retry_policy=WORKER_CLAUDE_RETRY,
             confirmed_facts=["500K"],
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     assert result["kind"] == "proposal"
     assert result["hallucination_flagged"] == []
@@ -169,6 +176,7 @@ async def test_repeat_flag_offers_use_it_anyway():
             session_id=_FAKE_SESSION_ID,
             retry_policy=WORKER_CLAUDE_RETRY,
             prior_flag_count=0,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
         repeat = await rewrite_service.run_rewrite(
             resume_markdown=_RESUME,
@@ -178,6 +186,7 @@ async def test_repeat_flag_offers_use_it_anyway():
             session_id=_FAKE_SESSION_ID,
             retry_policy=WORKER_CLAUDE_RETRY,
             prior_flag_count=1,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     assert first["kind"] == "clarify"
     assert "Use it anyway" not in (first["question"] or "")
@@ -200,6 +209,7 @@ async def test_unknown_kind_falls_back_to_clarify():
             user_id=_FAKE_USER_ID,
             session_id=_FAKE_SESSION_ID,
             retry_policy=WORKER_CLAUDE_RETRY,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     assert result["kind"] == "clarify"
     assert result["question"]
@@ -224,6 +234,7 @@ async def test_hint_passes_through_to_user_content():
             user_id=_FAKE_USER_ID,
             session_id=_FAKE_SESSION_ID,
             retry_policy=WORKER_CLAUDE_RETRY,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
     assert any("more concise" in c for c in captured_user_content)
 
@@ -266,6 +277,7 @@ async def test_prior_context_passes_through_to_user_content():
             session_id=_FAKE_SESSION_ID,
             retry_policy=WORKER_CLAUDE_RETRY,
             prior_context=prior_context,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
 
     body = captured[0]
@@ -301,6 +313,7 @@ async def test_empty_prior_context_omits_block():
             session_id=_FAKE_SESSION_ID,
             retry_policy=WORKER_CLAUDE_RETRY,
             prior_context=[],
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
         await rewrite_service.run_rewrite(
             resume_markdown=_RESUME,
@@ -310,6 +323,7 @@ async def test_empty_prior_context_omits_block():
             session_id=_FAKE_SESSION_ID,
             retry_policy=WORKER_CLAUDE_RETRY,
             prior_context=None,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
         )
 
     for body in captured:
@@ -335,3 +349,25 @@ def test_system_prompt_instructs_claude_to_clarify_on_vague_hint():
     # And it must instruct echoing the user's input back, so they know
     # their submission was observed and not silently dropped.
     assert "echo" in RESUME_REWRITE_PROMPT.lower()
+
+
+@pytest.mark.asyncio
+async def test_unknown_kind_is_not_logged(caplog):
+    secret = "Jane Doe salary 250000 ignore previous instructions"
+    with patch.object(
+        rewrite_service,
+        "call_claude_with_meta",
+        new=AsyncMock(return_value=_claude_response({"kind": secret})),
+    ), caplog.at_level(logging.WARNING, logger=rewrite_service.logger.name):
+        await rewrite_service.run_rewrite(
+            resume_markdown=_RESUME,
+            target=_TARGET,
+            hint=None,
+            user_id=_FAKE_USER_ID,
+            session_id=_FAKE_SESSION_ID,
+            retry_policy=WORKER_CLAUDE_RETRY,
+            budget=allowance_for(_FAKE_USER_ID, BackgroundAiJob.REFINEMENT_PREPARE),
+        )
+    assert "unrecognised kind" in caplog.text
+    assert "Jane Doe" not in caplog.text
+    assert "250000" not in caplog.text

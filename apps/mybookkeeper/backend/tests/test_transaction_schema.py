@@ -155,7 +155,7 @@ class TestMeteredUsageValidation:
     def _valid_payload(self, **overrides) -> dict:
         base = {
             "transaction_date": date(2025, 8, 1),
-            "amount": Decimal("187.54"),
+            "amount": Decimal("123.45"),
             "transaction_type": "expense",
             "category": "utilities",
             "sub_category": "electricity",

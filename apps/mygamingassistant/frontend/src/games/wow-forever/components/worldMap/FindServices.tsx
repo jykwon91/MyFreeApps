@@ -3,13 +3,13 @@ import { Select } from "@platform/ui";
 import { RotateCcw } from "lucide-react";
 import PoiRow from "@/games/wow-forever/components/worldMap/PoiRow";
 import type { WowClassId } from "@mygamingassistant/api-client/wow/data/classes";
+import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import { SERVICE_KIND } from "@mygamingassistant/api-client/wow/data/worldMap/serviceKinds";
 import type { PlayerFaction, WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { GROUP_HEADING } from "@mygamingassistant/api-client/wow/worldMap/describeRank";
 import { NEAR_GROUP, type RankedPoi } from "@mygamingassistant/api-client/wow/worldMap/nearest";
 import { findFilterGroups, type ServiceFilter } from "@mygamingassistant/api-client/wow/worldMap/serviceFilters";
-
-const PAGE_SIZE = 8;
+import { MAP_PAGE_SIZES } from "@mygamingassistant/api-client/wow/data/worldMap/mapListPageSizes";
 
 interface FindServicesProps {
   data: WorldMapData;
@@ -34,13 +34,13 @@ interface FindServicesProps {
 /** Pick any service type and list every one, nearest first, in the three distance groups. */
 export default function FindServices(props: FindServicesProps) {
   const { data, faction, classId, filter, results, selectedPoiId, onToggle, onDirections } = props;
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [limit, setLimit] = useState(MAP_PAGE_SIZES.find);
   const shown = results.slice(0, limit);
 
   return (
     <section aria-labelledby="wm-find" className="space-y-3">
       <h2 id="wm-find" className="text-lg font-semibold">
-        Find
+        {WORLD_MAP_COPY.findHeading}
       </h2>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <label htmlFor="wm-find-kind" className="sr-only">
@@ -51,7 +51,7 @@ export default function FindServices(props: FindServicesProps) {
           value={filter.id}
           onChange={(e) => {
             props.onFilterChange(e.target.value);
-            setLimit(PAGE_SIZE);
+            setLimit(MAP_PAGE_SIZES.find);
           }}
           className="min-h-[44px] bg-card sm:w-64"
         >
@@ -73,7 +73,7 @@ export default function FindServices(props: FindServicesProps) {
               onChange={(e) => props.onShowAllClassesChange(e.target.checked)}
               className="h-4 w-4"
             />
-            Show every class's trainers
+            {WORLD_MAP_COPY.showAllClasses}
           </label>
         )}
         <label className="flex items-center gap-2 text-sm min-h-[44px]">
@@ -83,23 +83,23 @@ export default function FindServices(props: FindServicesProps) {
             onChange={(e) => props.onIncludeOtherFactionChange(e.target.checked)}
             className="h-4 w-4"
           />
-          Include the other faction
+          {WORLD_MAP_COPY.includeOtherFaction}
         </label>
         <button
           type="button"
           onClick={() => {
             props.onReset();
-            setLimit(PAGE_SIZE);
+            setLimit(MAP_PAGE_SIZES.find);
           }}
           disabled={!props.canReset}
           title="Back to class trainers, default map layers, nothing selected — your faction, class, zone and level stay"
           className="inline-flex items-center gap-1.5 self-start rounded-md border px-3 text-sm min-h-[44px] sm:min-h-[32px] sm:self-auto hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
         >
           <RotateCcw className="h-4 w-4" aria-hidden />
-          Reset filters
+          {WORLD_MAP_COPY.resetFilters}
         </button>
       </div>
-      {results.length === 0 && <p className="text-sm text-muted-foreground">None found for your faction.</p>}
+      {results.length === 0 && <p className="text-sm text-muted-foreground">{WORLD_MAP_COPY.findNone}</p>}
       <div className="space-y-3">
         {shown.map((ranked, i) => (
           <div key={ranked.poi.id} className="space-y-3">
@@ -120,7 +120,7 @@ export default function FindServices(props: FindServicesProps) {
       {results.length > limit && (
         <button
           type="button"
-          onClick={() => setLimit((n) => n + PAGE_SIZE)}
+          onClick={() => setLimit((n) => n + MAP_PAGE_SIZES.find)}
           className="rounded-md border px-4 text-sm min-h-[44px] hover:bg-muted/40"
         >
           Show more ({results.length - limit} left)

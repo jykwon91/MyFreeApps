@@ -1,9 +1,11 @@
 import { PLAYER_SETTINGS_COPY } from "@mygamingassistant/api-client/wow/data/character/playerSettingsCopy";
 import { findClass } from "@mygamingassistant/api-client/wow/data/classes";
 import { usePlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { useTheme } from "@platform/mobile";
 import { AccessibilityInfo, View } from "react-native";
 import { CLASS_PICKER_OPTIONS } from "./classPickerOptions";
+import FactionPicker from "./FactionPicker";
 import FactionSwitch from "./FactionSwitch";
 import OptionPickerField from "./OptionPickerField";
 import PlayerLevelField from "./PlayerLevelField";
@@ -16,15 +18,17 @@ import PlayerLevelField from "./PlayerLevelField";
 interface PlayerSettingsFieldsProps {
   /** Left out by a page that has no use for the level. */
   withLevel?: boolean;
+  /** The faction a page shows when it isn't the saved one (a link's `?faction=`), and what picking one does there. */
+  faction?: { value: PlayerFaction; onChange: (faction: PlayerFaction) => void };
 }
 
-export default function PlayerSettingsFields({ withLevel = true }: PlayerSettingsFieldsProps) {
+export default function PlayerSettingsFields({ withLevel = true, faction }: PlayerSettingsFieldsProps) {
   const { spacing } = useTheme();
   const [settings, update] = usePlayerSettings();
   const say = (message: string) => AccessibilityInfo.announceForAccessibility(message);
   return (
     <View style={{ gap: spacing.md }}>
-      <FactionSwitch />
+      {faction ? <FactionPicker label={PLAYER_SETTINGS_COPY.faction} onChange={faction.onChange} value={faction.value} /> : <FactionSwitch />}
       <OptionPickerField
         label={PLAYER_SETTINGS_COPY.classLabel}
         onChange={(classId) => {

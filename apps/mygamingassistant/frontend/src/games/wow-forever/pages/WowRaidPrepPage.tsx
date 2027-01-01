@@ -11,11 +11,9 @@ import { useGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
 import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
 import { usePreBisPlan } from "@mygamingassistant/api-client/wow/hooks/usePreBisPlan";
 import { useRaidPrep } from "@mygamingassistant/api-client/wow/hooks/useRaidPrep";
-import { DEFAULT_RAID } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepConfig";
-import { RAID_PREP_RAIDS } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepRaids";
+import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
+import { RAID_PARAM, raidFromParam } from "@mygamingassistant/api-client/wow/lib/raidPrep/raidFromParam";
 import type { RaidPrepKey } from "@mygamingassistant/api-client/wow/types/raidPrep/raidPrepKey";
-
-const RAID_PARAM = "raid";
 
 /** /wow-forever/raid-prep — what to do before each raid, by size, for your class and spec. */
 export default function WowRaidPrepPage() {
@@ -24,7 +22,7 @@ export default function WowRaidPrepPage() {
   const plan = usePreBisPlan(gear, settings);
   const prep = useRaidPrep();
   const [params, setParams] = useSearchParams();
-  const raid = RAID_PREP_RAIDS.find((r) => r.key === params.get(RAID_PARAM)) ?? RAID_PREP_RAIDS.find((r) => r.key === DEFAULT_RAID)!;
+  const raid = raidFromParam(params.get(RAID_PARAM));
   const pick = (key: RaidPrepKey) => {
     const next = new URLSearchParams(params);
     next.set(RAID_PARAM, key);
@@ -34,8 +32,8 @@ export default function WowRaidPrepPage() {
   return (
     <div className="p-4 sm:p-8 space-y-6 max-w-5xl">
       <WowPageHeader
-        title="Raid preparation"
-        subtitle="What to do before each raid, in order, for your class and spec."
+        title={RAID_PREP_COPY.title}
+        subtitle={RAID_PREP_COPY.subtitle}
         backTo="/wow-forever"
         backLabel="Back to WoW Forever"
       />
@@ -44,7 +42,7 @@ export default function WowRaidPrepPage() {
       <UseCharacterReset state={characterDefault} />
       {prep.status === "loading" ? <RaidPrepSkeleton /> : null}
       {prep.status === "error" ? (
-        <LoadErrorRetry message="Couldn't load the raid list. Check your connection and try again." onRetry={prep.retry} retrying={prep.retrying} />
+        <LoadErrorRetry message={RAID_PREP_COPY.loadError} onRetry={prep.retry} retrying={prep.retrying} />
       ) : null}
       {prep.status === "ready" ? (
         <>

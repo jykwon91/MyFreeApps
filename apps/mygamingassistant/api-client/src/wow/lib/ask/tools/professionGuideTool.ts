@@ -10,12 +10,13 @@ import type { AskToolData } from "../../../types/ask/askToolData";
 import type { AskToolOutcome } from "../../../types/ask/askToolOutcome";
 
 export async function professionGuideTool(input: AskProfessionInput, data: AskToolData): Promise<AskToolOutcome> {
-  const route = await data.loadProfessionRoute(input.profession);
+  const [route, icons] = await Promise.all([data.loadProfessionRoute(input.profession), data.loadIcons()]);
   const label = PROFESSION_GROUPS.flatMap((g) => g.options).find((o) => o.id === input.profession)?.label ?? input.profession;
   const { rows, more, done } = professionRouteRows(route, input.skill, {
     label,
     faction: data.player.faction,
     max: ASK_LIMITS.cardRows,
+    icons,
   });
   const priced = route.kind === "crafting" && route.priced;
 

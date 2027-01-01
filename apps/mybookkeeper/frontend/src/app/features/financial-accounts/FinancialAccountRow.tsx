@@ -9,6 +9,7 @@ import {
 } from "@mybookkeeper/api-client/utils/financialAccountRowText";
 import { FINANCIAL_ACCOUNT_MESSAGES as MSG } from "@/shared/lib/financial-account-messages";
 import { transactionsForAccountPath } from "@/shared/lib/transactions-account-link";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 export interface FinancialAccountRowProps {
   account: FinancialAccount;
@@ -19,6 +20,7 @@ export interface FinancialAccountRowProps {
 /** One account: what it is on the left, what it holds and since when on the right, and a link to its transactions. */
 export default function FinancialAccountRow({ account, onEdit, onUpdateBalance }: FinancialAccountRowProps) {
   const isOpen = account.closed_on === null;
+  const canWrite = useCanWrite();
 
   return (
     <li className="border rounded-lg px-4 py-3 text-sm" data-testid={`financial-account-row-${account.id}`}>
@@ -35,14 +37,16 @@ export default function FinancialAccountRow({ account, onEdit, onUpdateBalance }
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 mt-2">
-        {isOpen ? (
+        {canWrite && isOpen ? (
           <Button type="button" variant="secondary" size="sm" onClick={() => onUpdateBalance(account)} data-testid="financial-account-update-balance">
             {MSG.updateBalance}
           </Button>
         ) : null}
-        <Button type="button" variant="secondary" size="sm" onClick={() => onEdit(account)} data-testid="financial-account-edit">
-          {MSG.edit}
-        </Button>
+        {canWrite ? (
+          <Button type="button" variant="secondary" size="sm" onClick={() => onEdit(account)} data-testid="financial-account-edit">
+            {MSG.edit}
+          </Button>
+        ) : null}
         <Link
           to={transactionsForAccountPath(account.id)}
           className="inline-flex min-h-[44px] sm:min-h-[32px] items-center px-2 text-xs font-medium text-primary hover:underline"

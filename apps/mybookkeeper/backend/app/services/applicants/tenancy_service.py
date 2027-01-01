@@ -7,6 +7,7 @@ Tenants are applicants at stage=``lease_signed``. This service handles:
 
 The ``is_ended`` predicate is computed at read-time:
   tenant_ended_at IS NOT NULL OR (contract_end IS NOT NULL AND contract_end < today)
+(contract_end is None when the newest lease has no ends_on: month-to-month)
 
 No background jobs required.
 """

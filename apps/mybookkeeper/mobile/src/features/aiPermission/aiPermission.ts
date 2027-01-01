@@ -1,6 +1,7 @@
 import { File, Paths } from "expo-file-system";
 import { AI_PERMISSION_FILE, AI_PERMISSION_VERSION } from "../../constants/aiPermission";
 import { signedInEmail } from "../../lib/signedInEmail";
+import type { AiPermissionState } from "../../types/AiPermissionState";
 
 const listeners = new Set<() => void>();
 
@@ -12,17 +13,23 @@ function notifyListeners(): void {
   listeners.forEach((listener) => listener());
 }
 
-/** Anything short of a saved yes, from this person, about what's sent today, is a no. */
-export function hasAiPermission(): boolean {
+/** What's saved for the person signed in: nothing, an answer about what was sent before, or a yes about what's sent today. */
+export function aiPermissionState(): AiPermissionState {
   try {
     const owner = signedInEmail();
     const file = permissionFile();
-    if (!owner || !file.exists) return false;
+    if (!owner || !file.exists) return "none";
     const saved = JSON.parse(file.textSync()) as { owner?: unknown; version?: unknown };
-    return saved.owner === owner && saved.version === AI_PERMISSION_VERSION;
+    if (saved.owner !== owner) return "none";
+    return saved.version === AI_PERMISSION_VERSION ? "allowed" : "outdated";
   } catch {
-    return false;
+    return "none";
   }
+}
+
+/** Anything short of a saved yes, from this person, about what's sent today, is a no. */
+export function hasAiPermission(): boolean {
+  return aiPermissionState() === "allowed";
 }
 
 /** Throws if it can't be saved: the caller has to say so, and nothing gets sent. */

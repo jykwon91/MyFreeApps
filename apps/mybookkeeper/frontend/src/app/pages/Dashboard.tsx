@@ -21,7 +21,7 @@ import type { DrillDownFilter } from "@mybookkeeper/api-client/types/analytics/d
 import type { DateRange } from "@/shared/types/dashboard/date-range";
 import DrillDownPanel from "@/app/features/dashboard/DrillDownPanel";
 import CategoryChart from "@/app/features/dashboard/CategoryChart";
-import DashboardSkeleton from "@/app/features/dashboard/DashboardSkeleton";
+import DashboardRouteFallback from "@/app/features/dashboard/DashboardRouteFallback";
 import DashboardSummaryCardsSkeleton from "@/app/features/dashboard/DashboardSummaryCardsSkeleton";
 import MonthlyAverageCardSkeleton from "@/app/features/dashboard/MonthlyAverageCardSkeleton";
 import HealthBanner from "@/shared/components/HealthBanner";
@@ -152,12 +152,7 @@ export default function Dashboard() {
     [dateRange, activePropertyIds],
   );
 
-  if (isLoading)
-    return (
-      <div className="p-4 sm:p-8">
-        <DashboardSkeleton />
-      </div>
-    );
+  if (isLoading) return <DashboardRouteFallback />;
 
   // A later year/property change: nothing for it yet, and nothing failed.
   const isReloadingSummary = summary === undefined && summaryError === undefined;

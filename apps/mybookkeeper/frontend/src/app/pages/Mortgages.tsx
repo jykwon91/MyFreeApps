@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@platform/ui";
+import { Link } from "react-router-dom";
 import SectionHeader from "@/shared/components/ui/SectionHeader";
 import AddMortgageDialog from "@/app/features/mortgages/AddMortgageDialog";
 import EditMortgageDialog from "@/app/features/mortgages/EditMortgageDialog";
@@ -10,6 +11,7 @@ import ListPagesErrorAlert from "@/shared/components/ui/ListPagesErrorAlert";
 import LoadMoreButton from "@/shared/components/ui/LoadMoreButton";
 import { useMortgagesPages } from "@mybookkeeper/api-client/hooks/useMortgagesPages";
 import type { Mortgage } from "@mybookkeeper/api-client/types/mortgage/mortgage";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 /**
  * Every loan on record, then what the market is doing to them.
@@ -20,6 +22,7 @@ import type { Mortgage } from "@mybookkeeper/api-client/types/mortgage/mortgage"
  * covers everything you owe on.
  */
 export default function Mortgages() {
+  const canWrite = useCanWrite();
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [editing, setEditing] = useState<Mortgage | null>(null);
 
@@ -32,15 +35,26 @@ export default function Mortgages() {
         title="Mortgages"
         subtitle="Track what you owe on each property, and whether a better rate exists."
         actions={
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            onClick={() => setShowAddDialog(true)}
-            data-testid="add-mortgage-button"
-          >
-            Add mortgage
-          </Button>
+          <>
+            <Link
+              to="/mortgages/payoff"
+              className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted"
+              data-testid="payoff-calculator-link"
+            >
+              Payoff calculator
+            </Link>
+            {canWrite ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                onClick={() => setShowAddDialog(true)}
+                data-testid="add-mortgage-button"
+              >
+                Add mortgage
+              </Button>
+            ) : null}
+          </>
         }
       />
 

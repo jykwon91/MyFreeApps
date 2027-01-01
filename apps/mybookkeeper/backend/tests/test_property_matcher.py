@@ -60,10 +60,10 @@ class TestNormalize:
         assert _normalize("100 South Elm St") == "100 s elm st"
 
     def test_strips_zip_code(self) -> None:
-        assert _normalize("123 Main St Houston TX 77021") == "123 main st houston tx"
+        assert _normalize("123 Main St Houston TX 00000") == "123 main st houston tx"
 
     def test_strips_zip_plus_four(self) -> None:
-        assert _normalize("123 Main St Houston TX 77021-1234") == "123 main st houston tx"
+        assert _normalize("123 Main St Houston TX 00000-1234") == "123 main st houston tx"
 
     def test_state_name_to_abbreviation(self) -> None:
         result = _normalize("123 Main St Houston Texas")
@@ -74,8 +74,8 @@ class TestNormalize:
         assert result == "456 broadway ny"
 
     def test_commas_stripped(self) -> None:
-        result = _normalize("6732 Peerless St, Houston, TX 77021")
-        assert result == "6732 peerless st houston tx"
+        result = _normalize("100 Example St, Houston, TX 00000")
+        assert result == "100 example st houston tx"
 
     def test_preserves_st_abbreviation(self) -> None:
         """'st' should stay 'st' — it's already the canonical form."""
@@ -84,10 +84,10 @@ class TestNormalize:
 
 class TestExtractStreetNumber:
     def test_extracts_leading_number(self) -> None:
-        assert _extract_street_number("6732 peerless st") == "6732"
+        assert _extract_street_number("100 example st") == "100"
 
     def test_returns_none_for_no_number(self) -> None:
-        assert _extract_street_number("peerless st") is None
+        assert _extract_street_number("example st") is None
 
     def test_returns_none_for_empty(self) -> None:
         assert _extract_street_number("") is None
@@ -95,18 +95,18 @@ class TestExtractStreetNumber:
 
 class TestTokenOverlapRatio:
     def test_identical_tokens(self) -> None:
-        tokens = ["6732", "peerless", "st", "houston", "tx"]
+        tokens = ["100", "example", "st", "houston", "tx"]
         assert _token_overlap_ratio(tokens, tokens) == 1.0
 
     def test_subset_tokens(self) -> None:
-        short = ["6732", "peerless", "houston", "tx"]
-        long = ["6732", "peerless", "st", "houston", "tx"]
+        short = ["100", "example", "houston", "tx"]
+        long = ["100", "example", "st", "houston", "tx"]
         assert _token_overlap_ratio(short, long) == 1.0
 
     def test_partial_overlap(self) -> None:
-        a = ["6732", "peerless", "st"]
-        b = ["6732", "peerless", "ave"]
-        # Overlap: 6732, peerless = 2 out of 3
+        a = ["100", "example", "st"]
+        b = ["100", "example", "ave"]
+        # Overlap: 100, example = 2 out of 3
         assert abs(_token_overlap_ratio(a, b) - 2 / 3) < 0.01
 
     def test_empty_tokens(self) -> None:
@@ -116,81 +116,81 @@ class TestTokenOverlapRatio:
 
 class TestMatchPropertyId:
     def test_exact_address_match(self) -> None:
-        prop = _make_property(address="6738 Peerless St Houston TX")
-        result = match_property_id("6738 Peerless St Houston TX", [prop])
+        prop = _make_property(address="106 Example St Houston TX")
+        result = match_property_id("106 Example St Houston TX", [prop])
         assert result == prop.id
 
     def test_case_insensitive_match(self) -> None:
-        prop = _make_property(address="6738 Peerless St Houston TX")
-        result = match_property_id("6738 peerless st houston tx", [prop])
+        prop = _make_property(address="106 Example St Houston TX")
+        result = match_property_id("106 example st houston tx", [prop])
         assert result == prop.id
 
     def test_partial_address_matches_by_prefix(self) -> None:
-        prop = _make_property(address="6738 Peerless St Houston TX 77004")
-        result = match_property_id("6738 Peerless St", [prop])
+        prop = _make_property(address="106 Example St Houston TX 00002")
+        result = match_property_id("106 Example St", [prop])
         assert result == prop.id
 
     def test_no_match_different_address(self) -> None:
-        prop = _make_property(address="6738 Peerless St Houston TX")
+        prop = _make_property(address="106 Example St Houston TX")
         result = match_property_id("999 Other Ave Dallas TX", [prop])
         assert result is None
 
     def test_matches_by_name_when_no_address(self) -> None:
-        prop = _make_property(name="6738 Peerless St")
-        result = match_property_id("6738 Peerless St Houston TX", [prop])
+        prop = _make_property(name="106 Example St")
+        result = match_property_id("106 Example St Houston TX", [prop])
         assert result == prop.id
 
     def test_first_match_wins(self) -> None:
-        prop1 = _make_property(address="6738 Peerless St Houston TX")
-        prop2 = _make_property(address="6738 Peerless St Houston TX")
-        result = match_property_id("6738 Peerless St", [prop1, prop2])
+        prop1 = _make_property(address="106 Example St Houston TX")
+        prop2 = _make_property(address="106 Example St Houston TX")
+        result = match_property_id("106 Example St", [prop1, prop2])
         assert result == prop1.id
 
     def test_empty_address_returns_none(self) -> None:
-        prop = _make_property(address="6738 Peerless St")
+        prop = _make_property(address="106 Example St")
         result = match_property_id("", [prop])
         assert result is None
 
     def test_empty_properties_returns_none(self) -> None:
-        result = match_property_id("6738 Peerless St", [])
+        result = match_property_id("106 Example St", [])
         assert result is None
 
     def test_substring_match(self) -> None:
-        prop = _make_property(address="6738 Peerless St Houston TX 77004")
-        result = match_property_id("6738 Peerless", [prop])
+        prop = _make_property(address="106 Example St Houston TX 00002")
+        result = match_property_id("106 Example", [prop])
         assert result == prop.id
 
     def test_punctuation_stripped_for_matching(self) -> None:
-        prop = _make_property(address="6738 Peerless St., Houston, TX")
-        result = match_property_id("6738 Peerless St Houston TX", [prop])
+        prop = _make_property(address="106 Example St., Houston, TX")
+        result = match_property_id("106 Example St Houston TX", [prop])
         assert result == prop.id
 
     def test_combined_slash_address_matches_first(self) -> None:
-        prop = _make_property(address="6732 Peerless St Houston TX")
-        result = match_property_id("6732/6734 Peerless St Houston TX", [prop])
+        prop = _make_property(address="100 Example St Houston TX")
+        result = match_property_id("100/102 Example St Houston TX", [prop])
         assert result == prop.id
 
     def test_combined_slash_address_matches_second(self) -> None:
-        prop = _make_property(address="6734 Peerless St Houston TX")
-        result = match_property_id("6732/6734 Peerless St Houston TX", [prop])
+        prop = _make_property(address="102 Example St Houston TX")
+        result = match_property_id("100/102 Example St Houston TX", [prop])
         assert result == prop.id
 
     def test_pipe_separated_address_matches(self) -> None:
-        prop = _make_property(address="6732 Peerless St Houston TX")
-        result = match_property_id("6732 Peerless St Houston TX | 6734 Peerless St Houston TX", [prop])
+        prop = _make_property(address="100 Example St Houston TX")
+        result = match_property_id("100 Example St Houston TX | 102 Example St Houston TX", [prop])
         assert result == prop.id
 
     def test_pipe_separated_matches_second(self) -> None:
-        prop = _make_property(address="6734 Peerless St Houston TX")
-        result = match_property_id("6732 Peerless St Houston TX | 6734 Peerless St Houston TX", [prop])
+        prop = _make_property(address="102 Example St Houston TX")
+        result = match_property_id("100 Example St Houston TX | 102 Example St Houston TX", [prop])
         assert result == prop.id
 
     # --- New: abbreviation normalization tests ---
 
     def test_street_vs_st_match(self) -> None:
         """'Street' and 'St' should normalize to the same form."""
-        prop = _make_property(address="6732 Peerless St, Houston, TX")
-        result = match_property_id("6732 Peerless Street, Houston, TX", [prop])
+        prop = _make_property(address="100 Example St, Houston, TX")
+        result = match_property_id("100 Example Street, Houston, TX", [prop])
         assert result == prop.id
 
     def test_avenue_vs_ave_match(self) -> None:
@@ -212,34 +212,34 @@ class TestMatchPropertyId:
 
     def test_zip_present_vs_absent(self) -> None:
         """Address with zip should match address without zip."""
-        prop = _make_property(address="6732 Peerless St, Houston, TX 77021")
-        result = match_property_id("6732 Peerless St Houston TX", [prop])
+        prop = _make_property(address="100 Example St, Houston, TX 00000")
+        result = match_property_id("100 Example St Houston TX", [prop])
         assert result == prop.id
 
     def test_different_zips_still_match(self) -> None:
         """Two addresses differing only in zip should match."""
-        prop = _make_property(address="6732 Peerless St Houston TX 77021")
-        result = match_property_id("6732 Peerless St Houston TX 77004", [prop])
+        prop = _make_property(address="100 Example St Houston TX 00000")
+        result = match_property_id("100 Example St Houston TX 00002", [prop])
         assert result == prop.id
 
     # --- New: fuzzy matching (Tier 2) tests ---
 
     def test_fuzzy_match_missing_street_suffix(self) -> None:
-        """The production bug case: 'Peerless Houston TX' vs 'Peerless St, Houston, TX 77021'."""
-        prop = _make_property(address="6732 Peerless St, Houston, TX 77021")
-        result = match_property_id("6732 Peerless Houston TX", [prop])
+        """The production bug case: 'Example Houston TX' vs 'Example St, Houston, TX 00000'."""
+        prop = _make_property(address="100 Example St, Houston, TX 00000")
+        result = match_property_id("100 Example Houston TX", [prop])
         assert result == prop.id
 
     def test_fuzzy_match_extra_words_in_extracted(self) -> None:
         """Extracted address has extra context that stored one doesn't."""
-        prop = _make_property(address="6732 Peerless St Houston TX")
-        result = match_property_id("6732 Peerless St Apt 4 Houston TX", [prop])
+        prop = _make_property(address="100 Example St Houston TX")
+        result = match_property_id("100 Example St Apt 4 Houston TX", [prop])
         assert result == prop.id
 
     def test_fuzzy_no_match_different_street_number(self) -> None:
         """Different street numbers should never fuzzy match."""
-        prop = _make_property(address="6732 Peerless St Houston TX")
-        result = match_property_id("6738 Peerless St Houston TX", [prop])
+        prop = _make_property(address="100 Example St Houston TX")
+        result = match_property_id("106 Example St Houston TX", [prop])
         assert result is None
 
     def test_fuzzy_no_match_completely_different_street(self) -> None:
@@ -250,8 +250,8 @@ class TestMatchPropertyId:
 
     def test_fuzzy_match_state_name_vs_abbreviation(self) -> None:
         """'Texas' should match 'TX' after normalization."""
-        prop = _make_property(address="6732 Peerless St Houston TX")
-        result = match_property_id("6732 Peerless St Houston Texas", [prop])
+        prop = _make_property(address="100 Example St Houston TX")
+        result = match_property_id("100 Example St Houston Texas", [prop])
         assert result == prop.id
 
     def test_fuzzy_match_direction_abbreviation(self) -> None:
@@ -262,12 +262,12 @@ class TestMatchPropertyId:
 
     def test_no_match_without_street_number(self) -> None:
         """Addresses without street numbers can't fuzzy match."""
-        prop = _make_property(address="Peerless St Houston TX")
-        result = match_property_id("Peerless Houston TX", [prop])
-        # Falls through to Tier 1 substring — still matches because "peerless houston tx"
-        # is a substring of "peerless st houston tx"... actually let's check
-        # Tier 1 prefix: ["peerless", "houston", "tx"] vs ["peerless", "st", "houston", "tx"]
-        # No prefix match. Substring: "peerless houston tx" in "peerless st houston tx"? No.
+        prop = _make_property(address="Example St Houston TX")
+        result = match_property_id("Example Houston TX", [prop])
+        # Falls through to Tier 1 substring — still matches because "example houston tx"
+        # is a substring of "example st houston tx"... actually let's check
+        # Tier 1 prefix: ["example", "houston", "tx"] vs ["example", "st", "houston", "tx"]
+        # No prefix match. Substring: "example houston tx" in "example st houston tx"? No.
         # Tier 2: no street number -> None
         assert result is None
 
@@ -282,16 +282,16 @@ class TestMatchPropertyId:
 
 class TestSplitCombinedAddress:
     def test_plain_address_unchanged(self) -> None:
-        assert _split_combined_address("6732 Peerless St") == ["6732 Peerless St"]
+        assert _split_combined_address("100 Example St") == ["100 Example St"]
 
     def test_slash_split(self) -> None:
-        result = _split_combined_address("6732/6734 Peerless St Houston TX")
-        assert result == ["6732 Peerless St Houston TX", "6734 Peerless St Houston TX"]
+        result = _split_combined_address("100/102 Example St Houston TX")
+        assert result == ["100 Example St Houston TX", "102 Example St Houston TX"]
 
     def test_pipe_split(self) -> None:
         result = _split_combined_address("123 Main St | 456 Oak Ave")
         assert result == ["123 Main St", "456 Oak Ave"]
 
     def test_slash_with_spaces(self) -> None:
-        result = _split_combined_address("6732 / 6734 Peerless St")
-        assert result == ["6732 Peerless St", "6734 Peerless St"]
+        result = _split_combined_address("100 / 102 Example St")
+        assert result == ["100 Example St", "102 Example St"]

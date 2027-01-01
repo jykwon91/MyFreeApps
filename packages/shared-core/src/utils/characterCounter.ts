@@ -1,4 +1,5 @@
 import { CHARACTER_COUNTER_THRESHOLD } from "../constants/characterCounterThreshold";
+import { characterCount } from "./characterCount";
 import { textLength } from "./textLength";
 
 /**
@@ -7,7 +8,6 @@ import { textLength } from "./textLength";
  * never be announced as an alert.
  */
 export function characterCounter(value: string, max: number): string | undefined {
-  const length = textLength(value);
-  if (length < max * CHARACTER_COUNTER_THRESHOLD) return undefined;
-  return `${length.toLocaleString("en-US")} / ${max.toLocaleString("en-US")}`;
+  if (textLength(value) < max * CHARACTER_COUNTER_THRESHOLD) return undefined;
+  return characterCount(value, max);
 }

@@ -1,5 +1,6 @@
 import { DETAIL_CHIP } from "@/games/wow-forever/components/food/detail/detailStyles";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
+import { RECIPE_VENDOR_TEXT } from "@mygamingassistant/api-client/wow/data/recipeVendors/recipeVendorText";
 import { stockLabel } from "@mygamingassistant/api-client/wow/food/recipeSources";
 import { priceText } from "@mygamingassistant/api-client/wow/lib/recipeVendors/vendorText";
 import type { VendorOffer } from "@mygamingassistant/api-client/wow/types/recipeVendors/vendorOffer";
@@ -18,10 +19,10 @@ export default function VendorOfferRow({ offer }: VendorOfferRowProps) {
         <ItemIcon itemId={recipe.itemId} />
         {recipe.name}
       </span>
-      {recipe.skill !== null ? <span className="text-muted-foreground">learn at {recipe.skill}</span> : null}
+      {recipe.skill !== null ? <span className="text-muted-foreground">{RECIPE_VENDOR_TEXT.learnAt(recipe.skill)}</span> : null}
       {price ? <span className="tabular-nums">{price}</span> : null}
-      {recipe.onRoute ? <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs text-primary">On your route</span> : null}
-      {offer.limited ? <span className={DETAIL_CHIP}>Limited: {stockLabel(offer)}</span> : null}
+      {recipe.onRoute ? <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs text-primary">{RECIPE_VENDOR_TEXT.onRoute}</span> : null}
+      {offer.limited ? <span className={DETAIL_CHIP}>{RECIPE_VENDOR_TEXT.limited(stockLabel(offer))}</span> : null}
     </li>
   );
 }

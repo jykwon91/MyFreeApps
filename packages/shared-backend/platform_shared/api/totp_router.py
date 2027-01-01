@@ -8,9 +8,12 @@ Three enrollment endpoints (require an authenticated user):
                                Wrong codes count toward the lockout too: an enrollment
                                left unfinished stays open, and a stolen token could
                                otherwise guess its code without limit.
-    POST /auth/totp/disable  — disable 2FA, requires a current TOTP code (not just a password).
+    POST /auth/totp/disable  — disable 2FA, requires a current TOTP code or a recovery
+                               code (not just a password).
                                Wrong codes count toward the same lockout as login,
                                or a stolen token could guess them here without limit.
+
+Turning 2FA off emails the account owner, in the background.
 
 Turning 2FA on or off signs out every other browser and phone. The caller stays
 signed in: the response carries a new ``access_token`` for the client to use from
@@ -41,6 +44,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from platform_shared.auth.bearer_token import bearer_token
 from platform_shared.auth.jwt_backend import IatJWTStrategy
 from platform_shared.auth.refuse_as_locked import refuse_as_locked
+from platform_shared.auth.refuse_as_signed_out import refuse_as_signed_out
 from platform_shared.auth.released_current_user import released_current_user
 from platform_shared.auth.require_current_password import require_current_password
 from platform_shared.auth.totp_route_service import TotpRouteService
@@ -48,6 +52,8 @@ from platform_shared.auth.totp_route_user import TotpRouteUser
 from platform_shared.auth.user_manager import PlatformBaseUserManager
 from platform_shared.auth.verified_login import verify_login
 from platform_shared.core.auth_events import AuthEventType
+from platform_shared.core.settings import BaseAppSettings
+from platform_shared.core.tracked_task import spawn_tracked
 from platform_shared.schemas.totp.totp_disable_request import TotpDisableRequest
 from platform_shared.schemas.totp.totp_disable_response import TotpDisableResponse
 from platform_shared.schemas.totp.totp_login_request import TotpLoginRequest
@@ -57,9 +63,12 @@ from platform_shared.schemas.totp.totp_setup_response import TotpSetupResponse
 from platform_shared.schemas.totp.totp_status_response import TotpStatusResponse
 from platform_shared.schemas.totp.totp_verify_request import TotpVerifyRequest
 from platform_shared.schemas.totp.totp_verify_response import TotpVerifyResponse
+from platform_shared.services.email_templates import Branding
 from platform_shared.services.guard_outcome import GuardOutcome
+from platform_shared.services.session_ended_error import SessionEndedError
 from platform_shared.services.totp_account_locked_error import TotpAccountLockedError
 from platform_shared.services.totp_already_enabled_error import TotpAlreadyEnabledError
+from platform_shared.services.totp_disabled_email import send_totp_disabled_email
 from platform_shared.services.totp_setup_not_started_error import TotpSetupNotStartedError
 from platform_shared.services.totp_service import (
     DEFAULT_TOTP_ALGORITHM,
@@ -76,6 +85,8 @@ def build_totp_router(
     get_jwt_strategy: Callable[[], IatJWTStrategy],
     totp_service: TotpRouteService,
     login_dependencies: Sequence[DependsParam],
+    email_settings: BaseAppSettings,
+    email_branding: Branding,
 ) -> APIRouter:
     """Build the ``/auth/totp`` router.
 
@@ -88,6 +99,9 @@ def build_totp_router(
         totp_service: The app's TOTP service module. Its functions are looked
             up on each request.
         login_dependencies: The app's rate limit and lockout checks for login.
+        email_settings: The app's settings, for the email sent when 2FA is
+            turned off.
+        email_branding: The app's brand for that email.
     """
     router = APIRouter(prefix="/auth/totp", tags=["auth"])
     released_user = released_current_user(current_active_user, get_db)
@@ -145,12 +159,14 @@ def build_totp_router(
 
         strategy = get_jwt_strategy()
         try:
-            verified, recovery_codes = await totp_service.confirm_totp(
-                user.id, body.code, keep_session_id=strategy.session_id_of(token),
+            cutoff, recovery_codes = await totp_service.confirm_totp(
+                user.id, body.code, checked_user=user, keep_session_id=strategy.session_id_of(token),
             )
+        except SessionEndedError:
+            refuse_as_signed_out()
         except TotpSetupNotStartedError as exc:
             raise HTTPException(400, "No 2FA setup in progress. Cancel and start again.") from exc
-        if not verified:
+        if cutoff is None:
             outcome = await guard.record_code_attempt(
                 user.id, valid=False, expect_totp_enabled=False, request=request,
             )
@@ -164,7 +180,7 @@ def build_totp_router(
         return TotpVerifyResponse(
             verified=True,
             recovery_codes=recovery_codes,
-            access_token=await strategy.reissue(user, token),
+            access_token=await strategy.reissue(user, token, cutoff=cutoff),
         )
 
     @router.post("/disable", response_model=TotpDisableResponse)
@@ -175,7 +191,7 @@ def build_totp_router(
         user_manager: PlatformBaseUserManager = Depends(get_user_manager),
         token: str = Depends(bearer_token),
     ) -> TotpDisableResponse:
-        """Disable 2FA after verifying a current code."""
+        """Disable 2FA after verifying a current code or a recovery code."""
         if not user.totp_enabled:
             raise HTTPException(400, "2FA is not enabled")
         guard = user_manager.account_guard
@@ -183,11 +199,33 @@ def build_totp_router(
             refuse_as_locked()
 
         strategy = get_jwt_strategy()
-        if await totp_service.disable_totp(
-            user.id, body.code, keep_session_id=strategy.session_id_of(token),
-        ):
-            await guard.record_success(user.id, events=(AuthEventType.TOTP_DISABLED,), request=request)
-            return TotpDisableResponse(disabled=True, access_token=await strategy.reissue(user, token))
+        try:
+            cutoff = await totp_service.disable_totp(
+                user.id, body.code, checked_user=user, keep_session_id=strategy.session_id_of(token),
+            )
+        except SessionEndedError:
+            refuse_as_signed_out()
+        if cutoff is not None:
+            # Committed by now. Spawned before anything else that can fail, and in the
+            # background so a slow mail server doesn't hold up the new token.
+            spawn_tracked(
+                send_totp_disabled_email(
+                    settings=email_settings,
+                    branding=email_branding,
+                    user_id=user.id,
+                    email=user.email,
+                    disabled_at=cutoff,
+                ),
+                name=f"totp-disabled-email:{user.id}",
+            )
+            events = [AuthEventType.TOTP_DISABLED]
+            # Only a recovery code is longer than an authenticator's, and the two are logged apart.
+            if len(body.code) > TOTP_DIGITS:
+                events.append(AuthEventType.TOTP_RECOVERY_USED)
+            await guard.record_success(user.id, events=tuple(events), request=request)
+            return TotpDisableResponse(
+                disabled=True, access_token=await strategy.reissue(user, token, cutoff=cutoff),
+            )
 
         outcome = await guard.record_code_attempt(
             user.id, valid=False, expect_totp_enabled=True, request=request,
@@ -231,6 +269,9 @@ def build_totp_router(
         )
         if user is None:
             return TotpLoginResponse(detail="totp_required")
+        await user_manager.account_guard.record_event(
+            AuthEventType.LOGIN_SUCCESS, user_id=user.id, request=request, succeeded=True,
+        )
         token = await get_jwt_strategy().write_token(user)
         return TotpLoginResponse(access_token=token, token_type="bearer")
 

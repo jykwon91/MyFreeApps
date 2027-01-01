@@ -3,10 +3,10 @@
 Covers:
 - GET /service/drops/{drop_id} -- enriched payload, capacity math,
   ``in_progress_count``, name denormalization, server time.
-- POST /service/orders/{order_id}/advance -- every valid transition pair
+- POST /service/orders/{order_token}/advance -- every valid transition pair
   in the state machine, terminal-state rejection, idempotent same-status,
   ``ready_text_sent_at`` side effect, closed-drop rejection, 404.
-- POST /service/orders/{order_id}/move -- happy path, capacity check,
+- POST /service/orders/{order_token}/move -- happy path, capacity check,
   cross-drop rejection, same-slot no-op, no-show free move, closed-drop
   rejection.
 - Auth: /service/* must require a JWT.

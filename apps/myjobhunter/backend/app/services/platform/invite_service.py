@@ -208,7 +208,7 @@ async def create_invite(
     token_h = hash_token(raw_token)
 
     async with unit_of_work() as db:
-        existing_user = await user_repo.get_by_email(db, normalized)
+        existing_user = await user_repo.get_by_email_ci(db, normalized)
         if existing_user is not None:
             raise InviteEmailAlreadyRegisteredError(
                 "Cannot send invite to this email."

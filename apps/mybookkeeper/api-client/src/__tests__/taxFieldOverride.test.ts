@@ -109,16 +109,16 @@ describe("taxFieldOverrideProblems", () => {
 describe("taxFieldEditText", () => {
   it("starts from the raw value", () => {
     const base = { field_id: "box_1" } as const;
-    expect(taxFieldEditText({ ...base, type: "numeric", value: 12.5 })).toBe("12.5");
-    expect(taxFieldEditText({ ...base, type: "boolean", value: true })).toBe("true");
-    expect(taxFieldEditText({ ...base, type: "boolean", value: false })).toBe("false");
-    expect(taxFieldEditText({ ...base, type: "text", value: null })).toBe("");
+    expect(taxFieldEditText({ ...base, type: "numeric", value: 12.5 }, ".")).toBe("12.5");
+    expect(taxFieldEditText({ ...base, type: "boolean", value: true }, ".")).toBe("true");
+    expect(taxFieldEditText({ ...base, type: "boolean", value: false }, ".")).toBe("false");
+    expect(taxFieldEditText({ ...base, type: "text", value: null }, ".")).toBe("");
   });
 
   it("never pre-fills a hidden or identifying value", () => {
-    expect(taxFieldEditText({ field_id: "recipient_tin", type: "text", value: "***1234" })).toBe("");
-    expect(taxFieldEditText({ field_id: "ssn", type: "text", value: "123-45-6789" })).toBe("");
-    expect(taxFieldEditText({ field_id: "payer_name", type: "text", value: "***1234" })).toBe("");
+    expect(taxFieldEditText({ field_id: "recipient_tin", type: "text", value: "***1234" }, ".")).toBe("");
+    expect(taxFieldEditText({ field_id: "ssn", type: "text", value: "123-45-6789" }, ".")).toBe("");
+    expect(taxFieldEditText({ field_id: "payer_name", type: "text", value: "***1234" }, ".")).toBe("");
   });
 });
 
@@ -134,5 +134,22 @@ describe("overrideFieldBody", () => {
     const base = { return_id: "r", field_id: "f", override_reason: "why" };
     expect(overrideFieldBody({ ...base, field_type: "numeric", value: null })).toEqual({ override_reason: "why", value_numeric: null });
     expect(overrideFieldBody({ ...base, field_type: "text", value: null })).toEqual({ override_reason: "why", value_text: null });
+  });
+});
+
+describe.each([[".", "1234.5"], [",", "1234,5"]] as const)("a number's edit text on a %s keypad", (separator, shown) => {
+  const field = { field_id: "box_1", type: "numeric", value: 1234.5 } as const;
+
+  it("uses the keypad's separator", () => {
+    expect(taxFieldEditText(field, separator)).toBe(shown);
+  });
+
+  it("is read back as the same amount, and an extra digit is refused, not read as thousands", () => {
+    expect(parseTaxFieldOverride("numeric", shown, false, separator)).toEqual({ field_type: "numeric", value: 1234.5 });
+    expect(parseTaxFieldOverride("numeric", `${shown}05`, false, separator)).toBeNull();
+  });
+
+  it("leaves a text value alone", () => {
+    expect(taxFieldEditText({ field_id: "payer_name", type: "text", value: "A.B" }, separator)).toBe("A.B");
   });
 });

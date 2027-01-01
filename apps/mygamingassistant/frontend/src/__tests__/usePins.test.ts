@@ -37,6 +37,14 @@ describe("usePins", () => {
     expect(result.current.pinnedIds).toContain("lineup-1");
   });
 
+  it("pin() numbers a new pin past the highest order kept, not by list length", () => {
+    localStorage.setItem(KEY, JSON.stringify([{ lineup_id: "a", sort_order: 0 }, { lineup_id: "c", sort_order: 5 }]));
+    const { result } = renderHook(() => usePins(GAME, MAP, SIDE));
+    act(() => result.current.pin("d"));
+    expect(result.current.pinnedIds).toEqual(["a", "c", "d"]);
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "[]")[2].sort_order).toBe(6);
+  });
+
   it("pin() is idempotent (no duplicate entries)", () => {
     const { result } = renderHook(() => usePins(GAME, MAP, SIDE));
     act(() => {
@@ -134,5 +142,14 @@ describe("usePins", () => {
     spy.mockRestore();
     // suppress unused var lint
     void originalSetItem;
+  });
+
+  it("shows the new side's pins as soon as the side changes", () => {
+    localStorage.setItem(KEY, JSON.stringify([{ lineup_id: "a", sort_order: 0 }]));
+    localStorage.setItem(`mga.pins.${GAME}.${MAP}.side_b`, JSON.stringify([{ lineup_id: "b", sort_order: 0 }]));
+    const { result, rerender } = renderHook(({ side }) => usePins(GAME, MAP, side), { initialProps: { side: SIDE } });
+    expect(result.current.pinnedIds).toEqual(["a"]);
+    rerender({ side: "side_b" });
+    expect(result.current.pinnedIds).toEqual(["b"]);
   });
 });

@@ -10,7 +10,7 @@ import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_ID } from "../../../constants/wo
 import { WOW_MENU_ROUTE } from "../../../constants/wowMenu";
 import { useStackAnchor } from "../../../hooks/useStackAnchor";
 import WowIconFileProvider from "../shared/WowIconFileProvider";
-import WowScreenScroll from "../shared/WowScreenScroll";
+import WowFormScroll from "../shared/WowFormScroll";
 import ProfessionGuide from "./ProfessionGuide";
 import ProfessionPicker from "./ProfessionPicker";
 import ProfessionPlayerFields from "./ProfessionPlayerFields";
@@ -32,13 +32,13 @@ export default function ProfessionsScreen() {
   }
 
   return (
-    <WowScreenScroll testID={PROFESSIONS_TEST_ID}>
+    <WowFormScroll testID={PROFESSIONS_TEST_ID}>
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{PROFESSIONS_MESSAGES.subtitle}</Text>
       <WowIconFileProvider>
         <ProfessionPicker mine={mine} onChange={select} value={profession} />
         <ProfessionPlayerFields />
         <ProfessionGuide profession={profession} />
       </WowIconFileProvider>
-    </WowScreenScroll>
+    </WowFormScroll>
   );
 }

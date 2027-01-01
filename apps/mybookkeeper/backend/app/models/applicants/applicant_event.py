@@ -73,12 +73,10 @@ class ApplicantEvent(Base):
             f"actor IN {APPLICANT_EVENT_ACTORS_SQL}",
             name="chk_applicant_event_actor",
         ),
-        # Per-applicant timeline (chronological). Migration creates this with
-        # explicit ``occurred_at DESC`` via raw SQL — the ORM index here only
-        # needs to declare the columns so SQLite test fixtures can mirror.
+        # Per-applicant timeline, newest first.
         Index(
             "ix_applicant_events_applicant_occurred",
-            "applicant_id", "occurred_at",
+            "applicant_id", occurred_at.desc(),
         ),
         # Funnel aggregation by event type over time.
         Index(

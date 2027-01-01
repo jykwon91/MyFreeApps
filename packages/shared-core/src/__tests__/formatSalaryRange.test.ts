@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { formatSalaryRange, SALARY_PERIOD_LABELS } from "../utils/salaryRange";
 
 describe("formatSalaryRange", () => {
@@ -91,6 +91,15 @@ describe("formatSalaryRange", () => {
         "120,000 CA$+ / year",
       );
       expect(formatSalaryRange("50", "80", "", "hourly")).toBe("50 – 80 / hour");
+    });
+  });
+
+  describe("empty currency", () => {
+    it("prints a plain number without asking Intl for a currency style", () => {
+      const intl = vi.spyOn(Intl, "NumberFormat");
+      expect(formatSalaryRange("50000", "80000", "", "annual")).toBe("50,000 – 80,000 / year");
+      expect(intl.mock.calls.every(([, options]) => options?.style !== "currency")).toBe(true);
+      intl.mockRestore();
     });
   });
 

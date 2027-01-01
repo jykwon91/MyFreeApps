@@ -5,9 +5,11 @@ import { resumeJobsInFlight } from "@myjobhunter/api-client/utils/resumeJobsInFl
 import { EmptyState, LoadingButton, useTheme, useToast } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { RESUME_MESSAGES as MESSAGES } from "../../constants/resume";
+import { NO_HINT, RESUME_MESSAGES as MESSAGES } from "../../constants/resume";
 import { refinementFailure } from "../../lib/refinementFailure";
 import type { ResumeStartPanelProps } from "../../types/ResumeStartPanelProps";
+import AiNotEnabledNotice from "../ai/AiNotEnabledNotice";
+import { useAiEnabled } from "../ai/useAiEnabled";
 import ResumeJobRow from "./ResumeJobRow";
 import ResumeStartSkeleton from "./ResumeStartSkeleton";
 import ResumeUnsentCard from "./ResumeUnsentCard";
@@ -27,6 +29,7 @@ export default function ResumeStartPanel({ onStarted }: ResumeStartPanelProps) {
   const [startSession, { isLoading: isStarting }] = useStartRefinementSessionMutation();
   const uploads = useResumeUpload();
   const [picked, setPicked] = useState<string | null>(null);
+  const isAiEnabled = useAiEnabled();
 
   if (jobs.isLoading) return <ResumeStartSkeleton />;
   if (!jobs.data) {
@@ -41,8 +44,11 @@ export default function ResumeStartPanel({ onStarted }: ResumeStartPanelProps) {
 
   const completed = completedResumeJobs(jobs.data);
   const unpickable = jobs.data.filter((job) => job.status !== "complete");
-  // A file uploaded here is chosen for the person once it's read, unless they chose another.
-  const selected = picked ?? (completed.some((job) => job.id === uploads.uploadedId) ? uploads.uploadedId : null);
+  // A file uploaded here is chosen for the person once it's read, unless they chose another; so is the only resume there is.
+  const uploadedSelection = completed.some((job) => job.id === uploads.uploadedId) ? uploads.uploadedId : null;
+  // A pick that has since stopped being a complete resume (a refetch dropped it) no longer counts.
+  const pickedId = completed.some((job) => job.id === picked) ? picked : null;
+  const selected = pickedId ?? uploadedSelection ?? (completed.length === 1 ? completed[0].id : null);
   const unsentCard = uploads.unsentName ? (
     <ResumeUnsentCard isRetrying={uploads.isUploading} name={uploads.unsentName} onDiscard={uploads.discardUnsent} onRetry={uploads.retry} />
   ) : null;
@@ -88,9 +94,18 @@ export default function ResumeStartPanel({ onStarted }: ResumeStartPanelProps) {
           <ResumeJobRow isSelected={selected === job.id} job={job} key={job.id} onSelect={() => setPicked(job.id)} />
         ))}
       </View>
-      <LoadingButton disabled={!selected} isLoading={isStarting} loadingText={MESSAGES.starting} onPress={start}>
+      {isAiEnabled ? null : <AiNotEnabledNotice />}
+      <LoadingButton accessibilityHint={selected ? undefined : MESSAGES.pickToStart} disabled={!selected || !isAiEnabled} isLoading={isStarting} loadingText={MESSAGES.starting} onPress={start}>
         {MESSAGES.start}
       </LoadingButton>
+      {/* Its line is always there, so picking one doesn't move what is under it; the button carries the same words as its hint. */}
+      <Text
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ color: colors.mutedForeground, fontSize: fontSize.xs, textAlign: "center" }}
+      >
+        {selected ? NO_HINT : MESSAGES.pickToStart}
+      </Text>
       {unsentCard}
       {statusRows}
       <View style={{ gap: spacing.xs }}>

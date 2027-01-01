@@ -1,0 +1,100 @@
+{
+  "expo": {
+    "name": "MyFoodLog",
+    "slug": "myfoodlog",
+    "scheme": "myfoodlog",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/bd41771d-b2ff-421f-ae86-b6f87d9dde4d",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "ios": {
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "bundleIdentifier": "org.myfreeapps.myfoodlog"
+    },
+    "android": {
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "package": "org.myfreeapps.myfoodlog"
+    },
+    "plugins": [
+      "expo-router",
+      "@platform/mobile",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "MyFoodLog uses your location to suggest the restaurant you are at. Your location is never stored as a trail.",
+          "locationAlwaysAndWhenInUsePermission": "MyFoodLog uses your location to suggest the restaurant you are at and, if you allow Always, to remind you to finish your visit after you leave. Your location is never stored as a trail.",
+          "locationAlwaysPermission": "MyFoodLog uses your location to suggest the restaurant you are at and, if you allow Always, to remind you to finish your visit after you leave. Your location is never stored as a trail.",
+          "locationFullAccuracyPermission": "MyFoodLog asks for your exact location once, so it can tell which restaurant you are at.",
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MyFoodLog needs your photos so you can attach a picture of a dish to a visit.",
+          "cameraPermission": "MyFoodLog needs the camera so you can take a picture of a dish for a visit.",
+          "microphonePermission": "MyFoodLog uses the microphone while you record a voice memo about a dish. It listens only until you stop or the time limit passes."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "MyFoodLog needs the camera so you can take a picture of a dish for a visit.",
+          "microphonePermission": "MyFoodLog uses the microphone while you record a voice memo about a dish. It listens only until you stop or the time limit passes."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "MyFoodLog uses the microphone while you record a voice memo about a dish. It listens only until you stop or the time limit passes.",
+          "speechRecognitionPermission": "Your iPhone turns your voice memo into text so MyFoodLog can find the dishes you mention. It does this on the iPhone when it can; otherwise Apple does it. MyFoodLog never receives or stores your audio."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "I use Face ID to confirm it's you before changing your sign-in security."
+        }
+      ],
+      "expo-sqlite",
+      "expo-web-browser"
+    ],
+    "owner": "jykwon91",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "bd41771d-b2ff-421f-ae86-b6f87d9dde4d"
+      }
+    }
+  }
+}

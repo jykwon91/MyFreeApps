@@ -3,8 +3,10 @@ import MaterialsCostValue from "@/games/wow-forever/components/prices/MaterialsC
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import PreBisWayLine from "@/games/wow-forever/components/preBis/PreBisWayLine";
+import { PRE_BIS_COPY } from "@mygamingassistant/api-client/wow/data/preBis/preBisCopy";
 import { PRE_BIS_PROOF } from "@mygamingassistant/api-client/wow/data/preBis/preBisProofTags";
 import { useAuctionPrices } from "@mygamingassistant/api-client/wow/hooks/useAuctionPrices";
+import { enchanterLine } from "@mygamingassistant/api-client/wow/lib/preBis/preBisEnchantText";
 import { formulaOf, learnSkill } from "@mygamingassistant/api-client/wow/lib/preBis/formulaOf";
 import { auctionCopper } from "@mygamingassistant/api-client/wow/prices/auctionPrices";
 import { materialsCost } from "@mygamingassistant/api-client/wow/prices/materialsCost";
@@ -25,19 +27,17 @@ export default function PreBisEnchantView({ enchant, plan }: { enchant: PreBisEn
         {recipe.effect} <ProvenanceBadge {...PRE_BIS_PROOF.recipe} />
       </p>
       <p>
-        {made ? "An enchanter makes it" : "An enchanter applies it"}
-        {skill ? ` (skill ${skill})` : ""}
-        {recipe.learn.source === "trainer" ? "; taught by enchanting trainers." : "."}
+        {enchanterLine(Boolean(made), skill, recipe.learn)}
         {recipe.learn.source === "item" ? null : <ProvenanceBadge {...PRE_BIS_PROOF.recipeSource} />}
         {made ? (
           <>
             {" "}
-            Or buy <ItemNameLink itemId={made.id} name={made.name} />: <AuctionPriceValue copper={prices ? auctionCopper(prices, made.id) : undefined} />
+            {PRE_BIS_COPY.orBuy} <ItemNameLink itemId={made.id} name={made.name} />: <AuctionPriceValue copper={prices ? auctionCopper(prices, made.id) : undefined} />
           </>
         ) : null}
       </p>
       <p>
-        Materials:{" "}
+        {PRE_BIS_COPY.materials}{" "}
         {recipe.reagents.map((r, i) => (
           <span key={r.id}>
             {i > 0 ? ", " : ""}
@@ -54,16 +54,16 @@ export default function PreBisEnchantView({ enchant, plan }: { enchant: PreBisEn
       {formula ? (
         <div className="space-y-1">
           <p>
-            Taught by <ItemNameLink itemId={formula.itemId} name={formula.name} />.{" "}
-            {formula.bindsOnPickup ? "Binds when picked up, so you can't buy it: find an enchanter who already has it." : null}{" "}
+            {PRE_BIS_COPY.taughtBy} <ItemNameLink itemId={formula.itemId} name={formula.name} />.{" "}
+            {formula.bindsOnPickup ? PRE_BIS_COPY.formulaBound : null}{" "}
             <ProvenanceBadge {...PRE_BIS_PROOF.recipeSource} />
           </p>
           {!formula.bindsOnPickup ? (
             <p>
-              Formula at the auction house: <AuctionPriceValue copper={prices ? auctionCopper(prices, formula.itemId) : undefined} />
+              {PRE_BIS_COPY.formulaAuction} <AuctionPriceValue copper={prices ? auctionCopper(prices, formula.itemId) : undefined} />
             </p>
           ) : null}
-          {formulaWays.length === 0 ? <p>Where the formula comes from isn&apos;t known yet.</p> : null}
+          {formulaWays.length === 0 ? <p>{PRE_BIS_COPY.formulaUnknown}</p> : null}
           {formulaWays.map((way, index) => (
             <PreBisWayLine key={`${way.kind}-${index}`} way={way} plan={plan} itemId={formula.itemId} buyable={!formula.bindsOnPickup} />
           ))}

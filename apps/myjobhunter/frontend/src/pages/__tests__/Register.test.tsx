@@ -115,6 +115,17 @@ describe("Register page", () => {
     expect(screen.getByRole("link", { name: /go to sign in/i })).toBeInTheDocument();
   });
 
+  it("says to wait, not that the invite is unavailable, when the preview is rate limited", () => {
+    setInviteQueryReturn({
+      isError: true,
+      error: { status: 429, data: { detail: "Too many attempts" } },
+    });
+    renderAt("/register?invite=tok");
+    expect(screen.getByText("Too many tries from this network")).toBeInTheDocument();
+    expect(screen.getByText("Try again in a few minutes.")).toBeInTheDocument();
+    expect(screen.queryByText(/invite unavailable/i)).not.toBeInTheDocument();
+  });
+
   it("shows expired rejection card when invite status is expired", () => {
     setInviteQueryReturn({
       data: {

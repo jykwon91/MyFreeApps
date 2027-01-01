@@ -8,7 +8,7 @@ treated as the photo it is.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import ExitStack, asynccontextmanager
 from dataclasses import dataclass, field
@@ -99,7 +99,7 @@ def _lease_import(stack: ExitStack, recorded: _Recorded) -> Upload:
             organization_id=uuid.uuid4(),
             applicant_id=uuid.uuid4(),
             listing_id=None,
-            starts_on=None,
+            starts_on=date(2026, 5, 1),
             ends_on=None,
             notes=None,
             status="signed",

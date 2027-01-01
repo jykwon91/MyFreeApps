@@ -9,8 +9,8 @@ import {
   NOT_FOUND_MESSAGE,
   RATE_LIMITED_MESSAGE,
   SERVER_PROBLEM_MESSAGE,
-} from "@/games/wow-forever/lib/raidPageError";
-import { formatDiscordTime } from "@/games/wow-forever/lib/raidTime";
+} from "@mygamingassistant/api-client/wow/lib/raidPageError";
+import { formatDiscordTime } from "@mygamingassistant/api-client/wow/lib/raidTime";
 import type { RaidEntry, RaidGroups, RaidPage } from "@mygamingassistant/api-client/wow/types/raid";
 
 const mockQuery = vi.fn();

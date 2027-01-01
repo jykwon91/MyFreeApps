@@ -1,4 +1,4 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { RECEIPTS_MESSAGES } from "../../constants/receipts";
 
@@ -18,8 +18,8 @@ export default function SendReceiptSkeleton() {
         <Skeleton height={64} />
         <Skeleton height={64} />
       </View>
-      <Skeleton height={44} />
-      <Skeleton height={44} />
+      <Skeleton height={MIN_TOUCH_TARGET} />
+      <Skeleton height={MIN_TOUCH_TARGET} />
     </LoadingRegion>
   );
 }

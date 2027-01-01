@@ -44,8 +44,8 @@ SHEET_SCHEMA_HASH = "686dc58ed4adc4456d84ed550a9945db79e0e1c42cf1f8c8358576664ca
 NOW = datetime(2026, 11, 12, 18, 0, tzinfo=timezone.utc)
 PROFILE: dict[str, Any] = {
     "id": 6299749,
-    "name": "Jason",
-    "surname": "Kwon",
+    "name": "Test",
+    "surname": "Character",
     "level": 37,
     "race": {"name": "Gnome", "id": 7},
     "character_class": {"name": "Warlock", "id": 9},
@@ -91,7 +91,7 @@ def _profile(**parts: Any) -> CharacterProfile:
     return CharacterProfile(**{**base, **parts})
 
 
-def _fetch(slug: str = "jason-kwon", **parts: Any) -> CharacterFetch:
+def _fetch(slug: str = "test-character", **parts: Any) -> CharacterFetch:
     profile = _profile(**parts)
     return CharacterFetch(response=to_character_response(slug, profile), profile=profile, fresh=True)
 
@@ -151,7 +151,7 @@ def test_a_stored_sheet_reads_back_only_at_this_version() -> None:
 
 
 def test_a_stored_sheet_that_no_longer_validates_is_ignored(caplog: pytest.LogCaptureFixture) -> None:
-    assert read_sheet({"slug": "jason-kwon"}, CHARACTER_SHEET_VERSION) is None
+    assert read_sheet({"slug": "test-character"}, CHARACTER_SHEET_VERSION) is None
     assert "no longer validates" in caplog.text
 
 
@@ -180,9 +180,9 @@ async def test_a_fetch_stores_the_character_its_sheet_and_todays_numbers(bound_u
     await character_store_service.record(fetch, now=NOW)
 
     [row] = await _rows(db)
-    assert (row.blizzard_character_id, row.slug, row.name, row.class_id) == (6299749, "jason-kwon", "Jason", 9)
+    assert (row.blizzard_character_id, row.slug, row.name, row.class_id) == (6299749, "test-character", "Test", 9)
     assert row.fetched_at == NOW and row.gone_at is None
-    assert await character_store_service.get_stored("jason-kwon") == fetch.response
+    assert await character_store_service.get_stored("test-character") == fetch.response
     metric = await character_metric_repo.latest(db, row.id)
     assert metric is not None
     assert (metric.day, metric.level, metric.total_kills, metric.killing_blows) == (NOW.date(), 37, 5999, 0)
@@ -205,7 +205,7 @@ async def test_a_second_fetch_that_day_keeps_what_blizzard_failed_to_send(bound_
     assert metric is not None
     assert (metric.level, metric.total_kills, metric.dungeons_done) == (38, 5999, 2)
     assert len(await character_metric_repo.profession_skills(db, metric.id)) == 2
-    stored = await character_store_service.get_stored("jason-kwon")
+    stored = await character_store_service.get_stored("test-character")
     assert stored is not None and stored.level == 38
     assert stored.professions is not None and stored.dungeons is not None
 
@@ -216,12 +216,12 @@ async def test_a_second_fetch_that_day_keeps_what_blizzard_failed_to_send(bound_
 async def test_a_renamed_character_keeps_its_row_and_history(bound_unit_of_work: AsyncSession) -> None:
     db = bound_unit_of_work
     await character_store_service.record(_fetch(), now=NOW)
-    await character_store_service.record(_fetch("jason-smith"), now=NOW + timedelta(days=1))
+    await character_store_service.record(_fetch("test-smith"), now=NOW + timedelta(days=1))
 
     [row] = await _rows(db)
-    assert row.slug == "jason-smith"
+    assert row.slug == "test-smith"
     assert await _metric_count(db) == 2
-    assert await character_store_service.get_stored("jason-kwon") is None
+    assert await character_store_service.get_stored("test-character") is None
 
 
 async def test_a_name_taken_by_a_new_character_marks_the_old_one_gone(bound_unit_of_work: AsyncSession) -> None:
@@ -234,7 +234,7 @@ async def test_a_name_taken_by_a_new_character_marks_the_old_one_gone(bound_unit
     old, new = await _rows(db)
     assert (old.blizzard_character_id, old.gone_at) == (6299749, NOW + timedelta(days=1))
     assert (new.blizzard_character_id, new.gone_at) == (7000001, None)
-    stored = await character_store_service.get_stored("jason-kwon")
+    stored = await character_store_service.get_stored("test-character")
     assert stored is not None and stored.level == 5
 
 
@@ -245,14 +245,14 @@ async def test_a_rename_onto_a_name_another_character_held_marks_that_one_gone(
     ann = {**PROFILE, "id": 1, "name": "Ann", "surname": "Lee"}
     await character_store_service.record(_fetch(), now=NOW)
     await character_store_service.record(_fetch("ann-lee", profile=ann), now=NOW)
-    # Jason Kwon renames to Ann Lee after Blizzard freed the name.
+    # Test Character renames to Ann Lee after Blizzard freed the name.
     await character_store_service.record(_fetch("ann-lee"), now=NOW + timedelta(days=1))
 
     rows = {r.blizzard_character_id: r for r in await _rows(db)}
     assert (rows[6299749].slug, rows[6299749].gone_at) == ("ann-lee", None)
     assert rows[1].gone_at == NOW + timedelta(days=1)
     stored = await character_store_service.get_stored("ann-lee")
-    assert stored is not None and stored.name == "Jason"
+    assert stored is not None and stored.name == "Test"
 
 
 async def test_a_404_marks_a_stored_character_gone_until_blizzard_answers_again(
@@ -260,10 +260,10 @@ async def test_a_404_marks_a_stored_character_gone_until_blizzard_answers_again(
 ) -> None:
     db = bound_unit_of_work
     await character_store_service.record(_fetch(), now=NOW)
-    await character_store_service.mark_gone("jason-kwon", now=NOW + timedelta(hours=1))
+    await character_store_service.mark_gone("test-character", now=NOW + timedelta(hours=1))
     [row] = await _rows(db)
     assert row.gone_at == NOW + timedelta(hours=1)
-    assert await character_store_service.get_stored("jason-kwon") is None
+    assert await character_store_service.get_stored("test-character") is None
 
     await character_store_service.record(_fetch(), now=NOW + timedelta(hours=2))
     await db.refresh(row)
@@ -280,11 +280,11 @@ async def test_a_404_or_failure_for_a_name_never_stored_writes_nothing(bound_uni
 async def test_a_failed_fetch_keeps_the_sheet_and_the_error(bound_unit_of_work: AsyncSession) -> None:
     db = bound_unit_of_work
     await character_store_service.record(_fetch(), now=NOW)
-    await character_store_service.record_failure("jason-kwon", "HTTP 503: " + "x" * 900, now=NOW + timedelta(hours=1))
+    await character_store_service.record_failure("test-character", "HTTP 503: " + "x" * 900, now=NOW + timedelta(hours=1))
     [row] = await _rows(db)
     assert row.fetched_at == NOW and row.checked_at == NOW + timedelta(hours=1)
     assert row.last_error is not None and row.last_error.startswith("HTTP 503") and len(row.last_error) == 500
-    assert await character_store_service.get_stored("jason-kwon") is not None
+    assert await character_store_service.get_stored("test-character") is not None
 
     await character_store_service.record(_fetch(), now=NOW + timedelta(hours=2))
     await db.refresh(row)
@@ -309,18 +309,18 @@ async def test_the_purge_drops_old_days_but_keeps_each_characters_newest(bound_u
 
 def _blizzard(profile_status: int = 200) -> BlizzardCharacterClient:
     routes = {
-        "/profile/wow/character/jason-kwon": PROFILE,
-        "/profile/wow/character/jason-kwon/professions": PROFESSIONS,
-        "/profile/wow/character/jason-kwon/reputations": REPUTATIONS,
-        "/profile/wow/character/jason-kwon/pvp-summary": PVP_SUMMARY,
-        "/profile/wow/character/jason-kwon/achievements/statistics": ACHIEVEMENT_STATISTICS,
+        "/profile/wow/character/test-character": PROFILE,
+        "/profile/wow/character/test-character/professions": PROFESSIONS,
+        "/profile/wow/character/test-character/reputations": REPUTATIONS,
+        "/profile/wow/character/test-character/pvp-summary": PVP_SUMMARY,
+        "/profile/wow/character/test-character/achievements/statistics": ACHIEVEMENT_STATISTICS,
     }
 
     def handle(request: httpx.Request) -> httpx.Response:
         if request.url.host == "oauth.battle.net":
             return httpx.Response(200, json={"access_token": "tok", "expires_in": 86399})
         body = routes.get(request.url.path)
-        if body is None or (profile_status != 200 and request.url.path.endswith("jason-kwon")):
+        if body is None or (profile_status != 200 and request.url.path.endswith("test-character")):
             status = profile_status if profile_status != 200 else 404
             return httpx.Response(status, json={"code": status, "type": f"BLZWEBAPI00000{status}"})
         return httpx.Response(200, json=body)
@@ -338,13 +338,13 @@ async def test_a_fresh_look_up_is_stored_and_a_cached_one_is_not(
 ) -> None:
     db = bound_unit_of_work
     monkeypatch.setattr(character_service, "new_client", lambda: _blizzard())
-    sheet = await character_lookup_service.get_character("jason-kwon")
+    sheet = await character_lookup_service.get_character("test-character")
     assert sheet.level == 37
     assert len(await _rows(db)) == 1
 
     record = AsyncMock()
     monkeypatch.setattr(character_store_service, "record", record)
-    await character_lookup_service.get_character("jason-kwon")
+    await character_lookup_service.get_character("test-character")
     record.assert_not_awaited()
 
 
@@ -355,7 +355,7 @@ async def test_a_404_look_up_marks_the_stored_character_gone(
     await character_store_service.record(_fetch(), now=NOW)
     monkeypatch.setattr(character_service, "new_client", lambda: _blizzard(404))
     with pytest.raises(CharacterLookupError):
-        await character_lookup_service.get_character("jason-kwon")
+        await character_lookup_service.get_character("test-character")
     [row] = await _rows(db)
     assert row.gone_at is not None
 
@@ -367,7 +367,7 @@ async def test_a_failed_look_up_records_the_error(
     await character_store_service.record(_fetch(), now=NOW)
     monkeypatch.setattr(character_service, "new_client", lambda: _blizzard(503))
     with pytest.raises(CharacterLookupError):
-        await character_lookup_service.get_character("jason-kwon")
+        await character_lookup_service.get_character("test-character")
     [row] = await _rows(db)
     assert row.gone_at is None
     assert row.last_error is not None and "503" in row.last_error
@@ -378,8 +378,8 @@ async def test_a_storage_failure_still_serves_the_sheet(
 ) -> None:
     monkeypatch.setattr(character_service, "new_client", lambda: _blizzard())
     monkeypatch.setattr(character_store_service, "record", AsyncMock(side_effect=RuntimeError("db down")))
-    sheet = await character_lookup_service.get_character("jason-kwon")
-    assert sheet.slug == "jason-kwon"
+    sheet = await character_lookup_service.get_character("test-character")
+    assert sheet.slug == "test-character"
     assert "storing the look-up failed" in caplog.text
 
 
@@ -388,5 +388,5 @@ async def test_a_render_that_is_the_first_request_still_stores_the_character(
 ) -> None:
     db = bound_unit_of_work
     monkeypatch.setattr(character_service, "new_client", lambda: _blizzard())
-    assert await character_lookup_service.get_character_render("jason-kwon") is None
+    assert await character_lookup_service.get_character_render("test-character") is None
     assert len(await _rows(db)) == 1

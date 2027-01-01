@@ -62,7 +62,7 @@ def profile_json(
 
 
 def make_fetch(
-    slug: str = "jason-kwon", blizzard_id: int = 1, guild: dict[str, Any] | None = GUILD,
+    slug: str = "test-character", blizzard_id: int = 1, guild: dict[str, Any] | None = GUILD,
     professions: dict[str, Any] | None = None, reputations: dict[str, Any] | None = None,
     specializations: dict[str, Any] | None = _NO_SPEC_POINTS,
     last_login_timestamp: int | None = None,

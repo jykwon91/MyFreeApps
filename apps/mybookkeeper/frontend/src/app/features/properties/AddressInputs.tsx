@@ -16,7 +16,7 @@ export default function AddressInputs({ form, onChange }: AddressInputsProps) {
               value={form.street}
               onChange={(e) => onChange("street", e.target.value)}
               className="w-full border rounded-md px-3 py-2 text-sm"
-              placeholder="e.g. 6738 Peerless St"
+              placeholder="e.g. 106 Example St"
               {...field}
             />
           )}
@@ -52,7 +52,7 @@ export default function AddressInputs({ form, onChange }: AddressInputsProps) {
               value={form.zip}
               onChange={(e) => onChange("zip", e.target.value)}
               className="w-full border rounded-md px-3 py-2 text-sm"
-              placeholder="77023"
+              placeholder="00001"
               {...field}
             />
           )}

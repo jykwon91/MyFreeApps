@@ -26,7 +26,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
 from app.db.base import Base
 
 
@@ -52,7 +52,7 @@ class VideoCallNote(Base):
 
     # PII — encrypted at rest. 10000 chars is generous; long observation
     # blocks are common after a 30-minute screening call.
-    notes: Mapped[str | None] = mapped_column(EncryptedString(10000), nullable=True)
+    notes: Mapped[str | None] = mapped_column(EncryptedText(10000), nullable=True)
     gut_rating: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     transcript_storage_key: Mapped[str | None] = mapped_column(
         String(500), nullable=True,
@@ -81,11 +81,9 @@ class VideoCallNote(Base):
             "gut_rating IS NULL OR (gut_rating BETWEEN 1 AND 5)",
             name="chk_video_call_note_gut_rating",
         ),
-        # Per-applicant timeline. Migration creates this with explicit
-        # ``scheduled_at DESC`` via raw SQL — the ORM index here only needs
-        # to declare the columns so SQLite test fixtures can mirror the table.
+        # Per-applicant timeline, newest first.
         Index(
             "ix_video_call_notes_applicant_scheduled",
-            "applicant_id", "scheduled_at",
+            "applicant_id", scheduled_at.desc(),
         ),
     )

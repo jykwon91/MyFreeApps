@@ -28,17 +28,11 @@ import type { MapZoomRestore } from "@mygamingassistant/api-client/wow/types/map
 import type { LazyLayerSource } from "@mygamingassistant/api-client/wow/types/mapLayers/lazyLayerSource";
 import type { MapViewport } from "@mygamingassistant/api-client/wow/types/mapViewport";
 import { MAP_KIND, type PlayerFaction, type WorldMapData, type WorldZone } from "@mygamingassistant/api-client/wow/types/worldMap";
-import { layerCounts, markersByLayer, mergeMarkers, visibleLayerMarkers } from "@mygamingassistant/api-client/wow/worldMap/layerMarkers";
-import { childrenOf, isZoneView, mapPath } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
-import {
-  resultMarkers,
-  selectedOnlyMarkers,
-  type MapFit,
-  type MapFocus,
-  type MapMarker,
-  type MapRoute,
-} from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
+import { layerCounts, markersByLayer, visibleLayerMarkers } from "@mygamingassistant/api-client/wow/worldMap/layerMarkers";
+import { childrenOf, mapPath } from "@mygamingassistant/api-client/wow/worldMap/mapHitTest";
+import type { MapFit, MapFocus, MapMarker, MapRoute } from "@mygamingassistant/api-client/wow/worldMap/mapLayers";
 import { clusterFit } from "@mygamingassistant/api-client/wow/worldMap/markerClusters";
+import { panelMarkers } from "@mygamingassistant/api-client/wow/worldMap/panelMarkers";
 import type { PickTarget } from "@mygamingassistant/api-client/wow/worldMap/trip";
 import type { WorldMapModel } from "@mygamingassistant/api-client/wow/worldMap/worldMapModel";
 
@@ -134,15 +128,16 @@ export default function WorldMapPanel(props: WorldMapPanelProps) {
   }, [gathering.status, raresState.status]);
   const tools = useMapMarkTools(map?.id ?? mapId, marks, mapLayers, sharedView);
   if (!map || !byLayer || !counts) return null;
-  const zoneView = isZoneView(map);
   const continentView = map.kind === MAP_KIND.continent;
-  const layerMarkers = visibleLayerMarkers(byLayer, settings.layers);
-  // Layers show on every map. Your results belong on zone maps; a continent or the world shows you, the route
-  // and the destination — except a "Show all" search, whose matches (drawn instead of the layers) show at any zoom.
-  let markers: MapMarker[] = layerMarkers;
-  if (props.searchMarkers) markers = mergeMarkers(props.searchMarkers, selectedOnlyMarkers(props.selectedPoiId, data));
-  else if (zoneView && model) markers = mergeMarkers(resultMarkers(model), layerMarkers);
-  else if (zoneView) markers = mergeMarkers(selectedOnlyMarkers(props.selectedPoiId, data), layerMarkers);
+  // The route and the destination are drawn on every map, beside these.
+  const markers = panelMarkers({
+    data,
+    map,
+    model,
+    layerMarkers: visibleLayerMarkers(byLayer, settings.layers),
+    searchMarkers: props.searchMarkers,
+    selectedPoiId: props.selectedPoiId,
+  });
   const continent = continentView ? null : (mapPath(data, map.id).find((m) => m.kind === MAP_KIND.continent) ?? null);
   const fitLevel = settings.levelFit ? level : null;
   const destinationZone = props.destinationZoneId === null ? undefined : data.zoneById.get(props.destinationZoneId);

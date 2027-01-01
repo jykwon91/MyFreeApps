@@ -40,7 +40,7 @@ TEST_PASSWORD = "testpassword123!"
 
 
 # ---------------------------------------------------------------------------
-# Fixtures + helpers (mirror test_public_orders.py)
+# Fixtures + helpers (mirror tests/public_orders/conftest.py)
 # ---------------------------------------------------------------------------
 
 

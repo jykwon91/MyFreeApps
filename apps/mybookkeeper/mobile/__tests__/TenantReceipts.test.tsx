@@ -14,7 +14,7 @@ import { store } from "../src/lib/store";
 import { aLease } from "../test-support/aLease";
 import { anApplicant, startApplicantServer } from "../test-support/applicantsServer";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock("../src/features/documents/openDocumentFile", () => ({ openAttachmentFile: jest.fn() }));
 
@@ -55,7 +55,7 @@ async function renderScreen() {
 }
 
 describe("the applicant page's Receipts section", () => {
-  it("gathers the receipts from every lease, and leaves other files out", async () => {
+  it("gathers the receipts from every lease, each listed once (other files are in the lease's documents)", async () => {
     const server = startApplicantServer([anApplicant({ stage: "lease_signed" })]);
     server.leases = [aSummary("l1"), aSummary("l2")];
     server.leaseDetails = [
@@ -64,9 +64,9 @@ describe("the applicant page's Receipts section", () => {
     ];
     await renderScreen();
     expect(await screen.findByText("march-receipt.pdf")).toBeTruthy();
-    expect(screen.getByText("june-receipt.pdf")).toBeTruthy();
+    expect(screen.getAllByText("march-receipt.pdf")).toHaveLength(1);
+    expect(screen.getAllByText("june-receipt.pdf")).toHaveLength(1);
     expect(screen.getByText("Receipts")).toBeTruthy();
-    expect(screen.queryByText("signed.pdf")).toBeNull();
   });
 
   it("opens a receipt with a fresh link", async () => {

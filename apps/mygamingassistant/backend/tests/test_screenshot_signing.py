@@ -29,7 +29,7 @@ from app.models.game.lineup import Lineup
 from app.models.game.map import Map
 from app.models.game.map_zone import MapZone
 from app.models.game.utility_type import UtilityType
-from app.schemas.game.lineup_schemas import LineupAcceptBody
+from app.schemas.game.lineup_accept_body import LineupAcceptBody
 from app.services.game import lineup_service
 from app.services.game.lineup_service import (
     _object_key_from_value,

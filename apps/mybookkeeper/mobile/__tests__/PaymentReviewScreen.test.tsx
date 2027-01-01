@@ -22,7 +22,7 @@ import { store } from "../src/lib/store";
 import { queriesSettled } from "../test-support/queriesSettled";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
 jest.mock("../src/features/workspace/useCanWrite", () => ({ useCanWrite: jest.fn() }));
 
 const mockModal: { onDismiss?: () => void } = {};
@@ -60,6 +60,7 @@ function aRow(overrides: Partial<AttributionReviewItem> = {}): AttributionReview
     },
     proposed_applicant: { id: "a1", legal_name: "Jane Smith" },
     proposed_property: null,
+    house_choices: [],
     ...overrides,
   };
 }

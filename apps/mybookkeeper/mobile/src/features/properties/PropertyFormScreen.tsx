@@ -5,9 +5,11 @@ import type { PropertyClassification } from "@mybookkeeper/api-client/types/prop
 import type { PropertyForm } from "@mybookkeeper/api-client/types/property/PropertyForm";
 import type { PropertyType } from "@mybookkeeper/api-client/types/property/PropertyType";
 import { blankForm, fromProperty, isBlank, propertyChanges, propertyFormProblems, withClassification } from "@mybookkeeper/api-client/utils/propertyForm";
+import { decimalTextForKeypad } from "@mybookkeeper/api-client/utils/decimalTextForKeypad";
 import { cleanPurchasePrice } from "@mybookkeeper/api-client/utils/purchasePrice";
 import { RENTED_SINCE_MESSAGES } from "@mybookkeeper/api-client/constants/rentedSince";
 import { depreciationInputChanges, landValueProblem, placedInServiceProblem, showsDepreciationInputs } from "@mybookkeeper/api-client/utils/depreciationInputs";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -25,16 +27,18 @@ export default function PropertyFormScreen({ original }: { original: Property | 
   const [form, setForm] = useState<PropertyForm>(() => (original ? fromProperty(original) : blankForm()));
   const [hasTried, setHasTried] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const [purchasePrice, setPurchasePrice] = useState(original?.purchase_price ?? "");
-  const [rentedSince, setRentedSince] = useState<string | null>(original?.rented_since ?? null);
-  const [landValue, setLandValue] = useState(original?.land_value ?? "");
-  const [placedInService, setPlacedInService] = useState<string | null>(original?.date_placed_in_service ?? null);
   const [decimalSeparator] = useState(deviceDecimalSeparator);
+  const [savedPrice] = useState(() => decimalTextForKeypad(original?.purchase_price, decimalSeparator));
+  const [savedLand] = useState(() => decimalTextForKeypad(original?.land_value, decimalSeparator));
+  const [purchasePrice, setPurchasePrice] = useState(savedPrice);
+  const [rentedSince, setRentedSince] = useState<string | null>(original?.rented_since ?? null);
+  const [landValue, setLandValue] = useState(savedLand);
+  const [placedInService, setPlacedInService] = useState<string | null>(original?.date_placed_in_service ?? null);
   const todayIso = useTodayIso();
   const { submit, isBusy, isLeaving, failure } = useSaveProperty(original);
 
   const problems = propertyFormProblems(form, original);
-  const cleanedPrice = cleanPurchasePrice(purchasePrice);
+  const cleanedPrice = cleanPurchasePrice(purchasePrice, decimalSeparator);
   const priceBlank = purchasePrice.trim() === "";
   const priceRemoved = priceBlank && original?.purchase_price != null;
   const priceInvalid = priceRemoved || (!priceBlank && cleanedPrice === null);
@@ -50,9 +54,9 @@ export default function PropertyFormScreen({ original }: { original: Property | 
     : undefined;
   const isDirty = original
     ? Object.keys(propertyChanges(form, original)).length > 0
-      || purchasePrice !== (original.purchase_price ?? "")
+      || purchasePrice !== savedPrice
       || rentedSince !== (original.rented_since ?? null)
-      || landValue !== (original.land_value ?? "")
+      || landValue !== savedLand
       || placedInService !== (original.date_placed_in_service ?? null)
     : !isBlank(form) || !priceBlank;
   const choice = CLASSIFICATION_CHOICES.find((candidate) => candidate.value === form.classification);
@@ -119,6 +123,7 @@ export default function PropertyFormScreen({ original }: { original: Property | 
             editable={!locked}
             error={errorFor("state")}
             label={MESSAGES.state}
+            counter={characterCount(form.state, PROPERTY_STATE_LENGTH)}
             maxLength={PROPERTY_STATE_LENGTH}
             onChangeText={(text) => edit("state", text)}
             placeholder={MESSAGES.statePlaceholder}
@@ -127,11 +132,10 @@ export default function PropertyFormScreen({ original }: { original: Property | 
             value={form.state}
           />
           <FormField
-            {...FIELD_PRESETS.otherAddress}
+            {...FIELD_PRESETS.otherPostalCode}
             {...fields.field("zip")}
             editable={!locked}
             error={errorFor("zip")}
-            keyboardType="numbers-and-punctuation"
             label={MESSAGES.zip}
             onChangeText={(text) => edit("zip", text)}
             required

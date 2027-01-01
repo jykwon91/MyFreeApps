@@ -1,3 +1,4 @@
+import "../../../packages/shared-core/test-support/pinTestEnvironment.cjs";
 import { defineConfig, mergeConfig } from "vitest/config";
 import path from "path";
 import viteConfig from "./vite.config";

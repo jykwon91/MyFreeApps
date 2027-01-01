@@ -24,7 +24,7 @@ export default function GuildSummary({ guild, refetch }: { guild: GuildResponse;
             </span>
             {guild.roster_size === null ? null : (
               <span>
-                {guild.members.length} of {guild.roster_size} members shown
+                {GUILD_BANNER_COPY.shown(guild.members.length, guild.roster_size)}
               </span>
             )}
           </p>

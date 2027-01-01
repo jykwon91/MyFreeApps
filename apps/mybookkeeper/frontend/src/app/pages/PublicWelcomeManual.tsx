@@ -4,6 +4,7 @@ import api from "@/shared/lib/api";
 import type { PublicWelcomeManualResponse } from "@/shared/types/welcome-manual/public-welcome-manual-response";
 import WelcomeManualPreview from "@/app/features/welcome-manuals/WelcomeManualPreview";
 import PublicWelcomeManualPinForm, {
+  type PublicWelcomeManualUnlockError,
   type PublicWelcomeManualUnlockResult,
 } from "@/app/features/welcome-manuals/PublicWelcomeManualPinForm";
 import PublicWelcomeManualGateSkeleton from "@/app/features/welcome-manuals/PublicWelcomeManualGateSkeleton";
@@ -25,12 +26,15 @@ import {
  * holds Wi-Fi / check-in details, so nothing beyond the PIN form renders
  * until the guest submits the correct code. v1 intentionally has no guest
  * session — a page refresh re-prompts for the PIN. A link that was revoked,
- * or paused after too many wrong codes, shows the "ask your host" state.
+ * or paused after too many wrong codes (a 404), shows the "ask your host"
+ * state; any other failure (a 429 for too many tries from this network)
+ * shows the PIN form with the error, since a retry can work.
  */
 export default function PublicWelcomeManual() {
   const { token = "" } = useParams<{ token: string }>();
   const [phase, setPhase] = useState<GatePhase>(GATE_PHASE.LOADING);
   const [manual, setManual] = useState<PublicWelcomeManualResponse | null>(null);
+  const [gateError, setGateError] = useState<PublicWelcomeManualUnlockError | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,8 +43,17 @@ export default function PublicWelcomeManual() {
       .then(() => {
         if (!cancelled) setPhase(GATE_PHASE.LOCKED);
       })
-      .catch(() => {
-        if (!cancelled) setPhase(GATE_PHASE.NOT_ACTIVE);
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        const status = unlockFailureStatus(err);
+        // Only a 404 means the link is dead. Anything else (too many tries from this
+        // network, a server error) shows the form with what went wrong: a retry can work.
+        if (status === 404) {
+          setPhase(GATE_PHASE.NOT_ACTIVE);
+          return;
+        }
+        setGateError(unlockErrorKind(status));
+        setPhase(GATE_PHASE.LOCKED);
       });
     return () => {
       cancelled = true;
@@ -102,7 +115,7 @@ export default function PublicWelcomeManual() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted px-4">
-      <PublicWelcomeManualPinForm onSubmit={handleUnlock} />
+      <PublicWelcomeManualPinForm onSubmit={handleUnlock} initialError={gateError} />
     </div>
   );
 }

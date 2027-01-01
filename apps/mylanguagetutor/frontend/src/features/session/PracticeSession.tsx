@@ -33,6 +33,7 @@ import { VOICE_COPY } from "@mylanguagetutor/api-client/constants/voiceCopy";
 import { startConversationPrompt } from "@mylanguagetutor/api-client/utils/startConversationPrompt";
 import { typedAnswerLabel } from "@mylanguagetutor/api-client/utils/typedAnswerLabel";
 import { typedAnswerPlaceholder } from "@mylanguagetutor/api-client/utils/typedAnswerPlaceholder";
+import { refusedTurnText } from "@mylanguagetutor/api-client/utils/refusedTurnText";
 import { latestReply } from "@mylanguagetutor/api-client/utils/latestReply";
 import { recognitionFailureHint } from "@mylanguagetutor/api-client/utils/recognitionFailureHint";
 import { phaseAnnouncement } from "@mylanguagetutor/api-client/utils/phaseAnnouncement";
@@ -165,6 +166,7 @@ export default function PracticeSession({ language, scenario, level }: PracticeS
               busy={busy}
               canSend={session.canStart}
               onSend={session.send}
+              restore={refusedTurnText(session.failure)}
               inputRef={textInput}
             />
             {!recognition.supported && (

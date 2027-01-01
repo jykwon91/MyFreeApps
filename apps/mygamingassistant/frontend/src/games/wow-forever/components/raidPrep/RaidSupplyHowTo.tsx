@@ -1,3 +1,4 @@
+import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
 import { Link } from "react-router-dom";
 import FoodSourceList from "@/games/wow-forever/components/food/detail/FoodSourceList";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
@@ -35,7 +36,7 @@ export default function RaidSupplyHowTo({ itemId, item, context }: RaidSupplyHow
   if (item.food) {
     return (
       <p>
-        Cook it: <Link to={`/wow-forever/food/${itemId}`} className={LINK}>recipe, ingredients and where they come from</Link>.
+        {RAID_PREP_COPY.cookIt} <Link to={`/wow-forever/food/${itemId}`} className={LINK}>{RAID_PREP_COPY.cookLink}</Link>.
       </p>
     );
   }
@@ -44,7 +45,7 @@ export default function RaidSupplyHowTo({ itemId, item, context }: RaidSupplyHow
     return (
       <div className="space-y-1">
         <p>
-          Made with{" "}
+          {RAID_PREP_COPY.madeWith}{" "}
           <Link to={`/wow-forever/professions?p=${item.craft.profession}`} className={`capitalize ${LINK}`}>
             {item.craft.profession}
           </Link>
@@ -63,7 +64,7 @@ export default function RaidSupplyHowTo({ itemId, item, context }: RaidSupplyHow
         </p>
         {recipe && prices ? (
           <p className="grid grid-cols-[1fr_auto] gap-x-2">
-            <span>Materials at the auction house</span>
+            <span>{RAID_PREP_COPY.materialsAtAuction}</span>
             <MaterialsCostValue cost={materialsCost(recipe.reagents, prices)} />
           </p>
         ) : null}
@@ -73,11 +74,11 @@ export default function RaidSupplyHowTo({ itemId, item, context }: RaidSupplyHow
   const note = CLASS_MADE_NOTES[itemId];
   if (note) return <p>{note}</p>;
   const found = sources.reagent(itemId);
-  if (!hasSources(found)) return <p>Where it comes from isn&apos;t in our data.</p>;
+  if (!hasSources(found)) return <p>{RAID_PREP_COPY.notInData}</p>;
   return (
     <div className="space-y-2">
       <p>
-        Where it comes from: <ProvenanceBadge {...RAID_PREP_PROOF.howToGet} />
+        {RAID_PREP_COPY.whereFrom} <ProvenanceBadge {...RAID_PREP_PROOF.howToGet} />
       </p>
       <FoodSourceList sources={found} faction={player.faction} zoneId={player.zoneId} level={player.level} preferEasySources />
     </div>

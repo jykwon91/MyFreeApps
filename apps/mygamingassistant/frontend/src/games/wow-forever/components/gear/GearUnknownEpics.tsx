@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
 import GearItemRow from "@/games/wow-forever/components/gear/GearItemRow";
 import type { RankedGearItem } from "@mygamingassistant/api-client/wow/types/rankedGearItem";
 
@@ -7,11 +8,9 @@ export default function GearUnknownEpics({ items, itemExtra }: { items: readonly
   return (
     <details className="border-t pt-3 text-sm">
       <summary className="cursor-pointer text-muted-foreground min-h-[44px] sm:min-h-0 flex items-center">
-        {items.length} level 60 {items.length === 1 ? "epic" : "epics"} with no known source
+        {GEAR_COPY.unknownEpicsSummary(items.length)}
       </summary>
-      <p className="mt-2 text-xs text-muted-foreground">
-        These may drop in a raid, and this list leaves raid loot out. Percentages are against the top pick above.
-      </p>
+      <p className="mt-2 text-xs text-muted-foreground">{GEAR_COPY.unknownEpicsNote}</p>
       <ul className="mt-2 divide-y">
         {items.map((r) => (
           <GearItemRow key={r.item.id} ranked={r} isTop={false} extra={itemExtra?.(r)} />

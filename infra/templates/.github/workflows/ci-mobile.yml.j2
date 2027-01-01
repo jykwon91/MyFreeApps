@@ -2,12 +2,17 @@
 # Edit the template + apps/<app>/app.yaml; re-render via:
 #   python -m platform_shared.infra.render --app {{ app_slug }}
 
+{%- set deploys = mobile_release | default(false) %}
+{%- set not_on_push = "\n    if: ${{ github.event_name != 'push' }}" if deploys else "" %}
+
 name: {{ app_display_name }} Mobile CI
 
 on:
   # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
   # whether this area is affected and only then calls this workflow.
   workflow_call:
+{% if deploys %}  # A successful push run is what publishes this app's update (mobile-update-{{ app_slug }}.yml
+  # runs on workflow_run of this workflow).
   push:
     branches: [main]
     paths:
@@ -19,20 +24,36 @@ on:
       - 'package-lock.json'
       - '.github/workflows/_mobile-checks.yml'
       - '.github/workflows/ci-mobile-{{ app_slug }}.yml'
-
+{% endif %}
 permissions:
   contents: read
 
 concurrency:
-  # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
+{% if deploys %}  # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
   # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-mobile-{{ app_slug }}-${{ '{{' }} github.event_name == 'pull_request' && github.ref || github.sha {{ '}}' }}
+  # The event is in it so nightly.yml, on the same commit, can't hold up that deploy.
+{% else %}  # nightly.yml calls this too: each of its runs gets a group of its own.
+{% endif %}  group: ci-mobile-{{ app_slug }}-${{ '{{' }} github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) {{ '}}' }}
   cancel-in-progress: ${{ '{{' }} github.event_name == 'pull_request' {{ '}}' }}
 
 jobs:
   mobile:
-    name: mobile-checks / {{ app_slug }}
+    name: mobile-checks / {{ app_slug }}{{ not_on_push }}
     uses: ./.github/workflows/_mobile-checks.yml
     with:
       project: apps/{{ app_slug }}/mobile
       expo-app: true
+{%- if deploys %}
+
+  # The only job of a push to main: the tests above ran on the pull request. Its success is
+  # what the deploy waits for.
+  merged-pr-passed:
+    name: merged-pr-passed / {{ app_slug }}
+    if: ${{ '{{' }} github.event_name == 'push' {{ '}}' }}
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+    uses: ./.github/workflows/_merged-pr-passed.yml
+{%- endif %}

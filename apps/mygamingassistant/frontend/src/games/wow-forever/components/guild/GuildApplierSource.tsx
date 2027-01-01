@@ -19,7 +19,7 @@ export default function GuildApplierSource({ applier }: GuildApplierSourceProps)
       <p className="flex items-start gap-1">
         <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <span>
-          {from} {how.npcs.join(" or ")} ({how.area})
+          {from} {ENCHANT_APPLIER_TEXT.npcs(how.npcs)} ({how.area})
           {how.standing && `, ${ENCHANT_APPLIER_TEXT.standing(how.standing.rank, how.standing.faction)}`}
         </span>
       </p>

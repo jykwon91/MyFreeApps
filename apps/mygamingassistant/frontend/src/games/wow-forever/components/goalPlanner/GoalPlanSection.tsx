@@ -26,7 +26,7 @@ export default function GoalPlanSection({ hasGoals, state, faction }: GoalPlanSe
       {!hasGoals ? <EmptyStateNote message={GOAL_PLANNER_TEXT.empty} /> : null}
       {hasGoals && state.status === LOAD_STATUS.loading ? <GoalPlanSkeleton /> : null}
       {hasGoals && state.status === LOAD_STATUS.error ? (
-        <LoadErrorRetry message={GOAL_PLANNER_TEXT.loadError} onRetry={state.retry} retrying={false} />
+        <LoadErrorRetry message={GOAL_PLANNER_TEXT.loadError} onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {hasGoals && state.status === LOAD_STATUS.ready ? (
         <GoalPlanResult plan={state.plan} withoutPrices={state.withoutPrices} faction={faction} />

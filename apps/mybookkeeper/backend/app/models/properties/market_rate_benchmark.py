@@ -100,7 +100,7 @@ class MarketRateBenchmark(Base):
     monthly_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     # Where the number came from, in the operator's own words — "Power to
-    # Choose, 77021, 12-month fixed, 4★+". Free text on purpose: the useful
+    # Choose, 00000, 12-month fixed, 4★+". Free text on purpose: the useful
     # provenance is the filters that produced the figure, which no enum could
     # anticipate. Without it a benchmark is an unfalsifiable number.
     source: Mapped[str | None] = mapped_column(String(255), nullable=True)

@@ -200,6 +200,9 @@ describe("ResetPassword \u2014 submit success", () => {
     await user.click(screen.getByRole("button", { name: "Reset password" }));
     await screen.findByText("Password reset");
     expect(screen.getByText(/updated/i)).toBeInTheDocument();
+    // Said to everyone, so it gives nothing away about the account.
+    expect(screen.getByText(/two-step sign-in, it still applies/i)).toBeInTheDocument();
+    expect(screen.getByText(/may take up to 24 hours to clear/i)).toBeInTheDocument();
   });
 
   it("hides the password form after success", async () => {

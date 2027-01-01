@@ -5,7 +5,7 @@ import { latestReply } from "../utils/latestReply";
 import { phaseAnnouncement } from "../utils/phaseAnnouncement";
 
 function entry(overrides: Partial<TranscriptEntry>): TranscriptEntry {
-  return { key: "1", learnerText: "Hola", replyText: "", translation: null, corrections: [], retryPrompt: null, status: "pending", correctionsMissing: false, ...overrides };
+  return { key: "1", turnId: null, learnerText: "Hola", replyText: "", translation: null, corrections: [], retryPrompt: null, status: "pending", correctionsMissing: false, ...overrides };
 }
 
 describe("latestReply", () => {

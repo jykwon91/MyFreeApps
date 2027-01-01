@@ -22,6 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, require_write_access
+from app.core.rate_limit import check_calendar_feed_rate_limit
 from app.schemas.calendar.calendar_event_response import CalendarEventResponse
 from app.schemas.calendar.resolve_queue_item_response import ResolveQueueItemResponse
 from app.schemas.calendar.review_queue_requests import (
@@ -43,6 +44,7 @@ router = APIRouter(tags=["calendar"])
 @router.get(
     "/calendar/{token}.ics",
     response_class=Response,
+    dependencies=[Depends(check_calendar_feed_rate_limit)],
     responses={
         200: {"content": {"text/calendar": {}}},
         404: {"description": "Token not found"},

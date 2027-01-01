@@ -1,5 +1,6 @@
 import { LEASE_TEMPLATE_NAME_MAX_LENGTH, LEASE_TEMPLATE_UPLOAD_PROBLEMS } from "@mybookkeeper/api-client/constants/leaseTemplateUpload";
 import { leaseTemplateUploadProblems } from "@mybookkeeper/api-client/utils/leaseTemplateUploadForm";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, FieldError, FormField, KeyboardAwareScroll, LoadingButton, useFieldChain, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text } from "react-native";
@@ -48,6 +49,7 @@ export default function LeaseTemplateFormScreen() {
         editable={!locked}
         error={nameProblem}
         label={MESSAGES.name}
+        counter={characterCount(name, LEASE_TEMPLATE_NAME_MAX_LENGTH)}
         maxLength={LEASE_TEMPLATE_NAME_MAX_LENGTH}
         onChangeText={setName}
         placeholder={MESSAGES.namePlaceholder}

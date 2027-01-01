@@ -17,6 +17,7 @@ import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { anApplicant, noPrivateDetails, startApplicantServer } from "../test-support/applicantsServer";
 import type { FakeApplicantServer } from "../test-support/applicantsServer";
+import { withFakeTimers } from "../test-support/withFakeTimers";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 import { fieldLabel } from "@platform/mobile/test-support/fieldLabelPattern";
 
@@ -27,6 +28,7 @@ jest.mock("expo-router", () => ({
     mockLeave.active = active;
     mockLeave.blocked = blocked;
   },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(() => {
@@ -119,7 +121,6 @@ describe("ApplicantPrivateDetails", () => {
 
   afterEach(() => {
     api.defaults.adapter = originalAdapter;
-    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
@@ -228,18 +229,17 @@ describe("ApplicantPrivateDetails", () => {
   });
 
   it("hides again after a minute", async () => {
-    jest.useFakeTimers({ advanceTimers: true });
-    const server = startApplicantServer([withReport]);
-    server.sensitive = everything();
-    await renderIt();
-    await showDetails();
-    await act(async () => { await jest.advanceTimersByTimeAsync(55_000); });
-    expect(screen.getByText("Blue Civic")).toBeTruthy();
-    await act(async () => { await jest.advanceTimersByTimeAsync(6000); });
-    expectNothingKept();
-    expect(screen.getByRole("button", SHOW)).toBeTruthy();
-    // The store batches its notifications on a timer; a fake one left pending would mute it for later tests.
-    await act(async () => { await jest.runOnlyPendingTimersAsync(); });
+    await withFakeTimers(async () => {
+      const server = startApplicantServer([withReport]);
+      server.sensitive = everything();
+      await renderIt();
+      await showDetails();
+      await act(async () => { await jest.advanceTimersByTimeAsync(55_000); });
+      expect(screen.getByText("Blue Civic")).toBeTruthy();
+      await act(async () => { await jest.advanceTimersByTimeAsync(6000); });
+      expectNothingKept();
+      expect(screen.getByRole("button", SHOW)).toBeTruthy();
+    }, { advanceTimers: true });
   });
 
   it("hides when the app goes to the background", async () => {
@@ -512,7 +512,7 @@ describe("ApplicantPrivateDetails", () => {
         await fireEvent.changeText(screen.getByLabelText(fieldLabel("Email")), "other@example.com");
         expect(mockLeave.active).toBe(true);
         await goBack();
-        expect(Alert.alert).toHaveBeenCalledWith("Discard your changes?", "I haven't saved them yet.", expect.any(Array));
+        expect(Alert.alert).toHaveBeenCalledWith("Discard your changes?", "I haven't saved them yet.", expect.any(Array), expect.anything());
         await pressAlert("Keep editing");
         expect(repeat).not.toHaveBeenCalled();
         expect(screen.getByLabelText(fieldLabel("Email")).props.value).toBe("other@example.com");

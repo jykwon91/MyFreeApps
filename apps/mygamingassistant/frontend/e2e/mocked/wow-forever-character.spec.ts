@@ -26,9 +26,9 @@ const RENDER_PATTERN = "**/wow/characters/*/render.png";
 
 function character() {
   return {
-    slug: "jason-kwon",
-    name: "Jason",
-    surname: "Kwon",
+    slug: "test-character",
+    name: "Test",
+    surname: "Character",
     level: 37,
     race: "Gnome",
     class_id: 9,
@@ -164,13 +164,13 @@ test("the hub tile opens the page, and a typed name opens the character's sheet"
   await page.getByRole("link", { name: /Your character/ }).first().click();
   await expect(page).toHaveURL(/\/wow-forever\/character$/);
 
-  await page.getByLabel(/Character name/).fill("Jason Kwon");
+  await page.getByLabel(/Character name/).fill("Test Character");
   await page.getByRole("button", { name: "Look up" }).click();
-  await expect(page).toHaveURL(/\/wow-forever\/character\/jason-kwon$/);
+  await expect(page).toHaveURL(/\/wow-forever\/character\/test-character$/);
 
-  await expect(page.getByRole("heading", { name: "Jason Kwon" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Test Character" })).toBeVisible();
   await expect(page.getByText(/Level 37 Gnome Warlock/)).toBeVisible();
-  await expect(page.getByRole("img", { name: /Jason Kwon in their current gear/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Test Character in their current gear/ })).toBeVisible();
   const hat = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Dread Mage Hat" }) });
   await expect(hat).toContainText("+7 Spirit");
   await expect(hat).toContainText("Repair soon");
@@ -187,12 +187,12 @@ test("the hub tile opens the page, and a typed name opens the character's sheet"
 
 test("the name is remembered and reopened on the next visit", async ({ page }) => {
   await stubCharacter(page);
-  await page.goto("/wow-forever/character/jason-kwon");
-  await expect(page.getByRole("heading", { name: "Jason Kwon" })).toBeVisible();
+  await page.goto("/wow-forever/character/test-character");
+  await expect(page.getByRole("heading", { name: "Test Character" })).toBeVisible();
 
   await page.goto("/wow-forever/character");
-  await expect(page).toHaveURL(/\/wow-forever\/character\/jason-kwon$/);
-  await expect(page.getByRole("button", { name: "Jason Kwon", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/wow-forever\/character\/test-character$/);
+  await expect(page.getByRole("button", { name: "Test Character", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("an unknown name says how to fix it and is never remembered", async ({ page }) => {
@@ -213,7 +213,7 @@ test("skeleton while Blizzard answers, then the sheet in the same places", async
     await json(route, character());
   });
   await page.route(RENDER_PATTERN, (route) => route.fulfill({ status: 200, contentType: "image/png", body: PIXEL_PNG }));
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
 
   const skeleton = page.getByTestId("character-sheet-skeleton");
   await expect(skeleton).toBeVisible();
@@ -236,7 +236,7 @@ test("skeleton while Blizzard answers, then the sheet in the same places", async
 
 test("Use for MGA's pages sets the player's faction, class and level", async ({ page }) => {
   await stubCharacter(page);
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   await page.getByRole("button", { name: "Use for MGA's pages" }).click();
   await expect(page.getByRole("button", { name: /MGA's pages use this character/ })).toBeDisabled();
   const saved = await page.evaluate(() => window.localStorage.getItem("mga.wowForever.worldMap.player.v1"));
@@ -245,7 +245,7 @@ test("Use for MGA's pages sets the player's faction, class and level", async ({ 
 
 test("the stats panel opens a warlock on Spell and remembers a picked tab", async ({ page }) => {
   await stubCharacter(page);
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   const panel = page.getByRole("region", { name: "Character stats" });
   await expect(panel.getByRole("tab", { name: "Spell" })).toHaveAttribute("aria-selected", "true");
   await expect(panel.getByLabel("Spell stats")).toContainText("6.37%");
@@ -262,7 +262,7 @@ test("the stats panel opens a warlock on Spell and remembers a picked tab", asyn
 
 test("the talents section shows the point split and opens the build in the talent calculator", async ({ page }) => {
   await stubCharacter(page);
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   const panel = page.getByRole("region", { name: "Talents" });
   await expect(panel.getByTestId("character-talent-split")).toContainText("Affliction 28");
   await expect(panel.getByTestId("talent-tree")).toHaveCount(3);
@@ -280,7 +280,7 @@ test("the talents section shows the point split and opens the build in the talen
 
 test("the professions section lists the recipes a profession knows and opens its guide at the character's skill", async ({ page }) => {
   await stubCharacter(page);
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   const panel = page.getByRole("region", { name: "Professions" });
   await expect(panel.getByTestId("character-profession")).toHaveCount(4);
   await expect(panel.getByRole("button", { name: /Fishing/ })).toHaveCount(0);
@@ -304,7 +304,7 @@ test("recipe colours that fail to load are tried again in place, without the tra
     if (/crafting\/classic\/(trainerSkills|sources)\.json/.test(request.url())) others.push(request.url());
   });
   await page.route(/character\/recipeColors\.json/, (route) => (fail ? route.abort() : route.continue()));
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   const panel = page.getByRole("region", { name: "Professions" });
   await panel.getByRole("button", { name: /Tailoring/ }).click();
   const recipes = panel.getByRole("region", { name: "Tailoring recipes" });
@@ -320,7 +320,7 @@ test("recipe colours that fail to load are tried again in place, without the tra
 
 test("the reputation section groups factions as the game does, own side open first", async ({ page }) => {
   await stubCharacter(page);
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   const panel = page.getByRole("region", { name: "Reputation" });
   await expect(panel.getByTestId("character-reputation-group")).toHaveCount(4);
   const alliance = panel.getByRole("button", { name: /^Alliance/ });
@@ -339,7 +339,7 @@ test("the reputation section groups factions as the game does, own side open fir
 
 test("the PvP section starts closed with rank and kills, and opens to deaths to players", async ({ page }) => {
   await stubCharacter(page);
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   const panel = page.getByRole("region", { name: "PvP" });
   const toggle = panel.getByRole("button", { name: /PvP/ });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -353,7 +353,7 @@ test("the PvP section starts closed with rank and kills, and opens to deaths to 
 
 test("collections start closed with counts, and open to mounts and pets by name", async ({ page }) => {
   await stubCharacter(page);
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   const panel = page.getByRole("region", { name: "Collections" });
   const toggle = panel.getByRole("button", { name: /Collections/ });
   await expect(toggle).toContainText("2 mounts, 2 pets");
@@ -365,7 +365,7 @@ test("collections start closed with counts, and open to mounts and pets by name"
 
 test("dungeons show done and not done in level order, with what fits now", async ({ page }) => {
   await stubCharacter(page);
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   const panel = page.getByRole("region", { name: "Dungeons" });
   await expect(panel.getByRole("button", { name: /Dungeons/ })).toContainText("2 of 4 tracked done");
   const rows = panel.getByTestId("character-dungeon-row");
@@ -381,7 +381,7 @@ test("dungeons show done and not done in level order, with what fits now", async
 test("a dungeon-kills failure keeps the rest of the sheet", async ({ page }) => {
   await page.route(SHEET_PATTERN, (route) => json(route, { ...character(), dungeons: null }));
   await page.route(RENDER_PATTERN, (route) => route.fulfill({ status: 200, contentType: "image/png", body: PIXEL_PNG }));
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   const panel = page.getByRole("region", { name: "Dungeons" });
   await expect(panel.getByRole("button", { name: /Dungeons/ })).toContainText("Couldn't load");
   await expect(page.getByRole("region", { name: "PvP" })).toBeVisible();
@@ -390,7 +390,7 @@ test("a dungeon-kills failure keeps the rest of the sheet", async ({ page }) => 
 test("a PvP failure keeps the rest of the sheet", async ({ page }) => {
   await page.route(SHEET_PATTERN, (route) => json(route, { ...character(), pvp: null }));
   await page.route(RENDER_PATTERN, (route) => route.fulfill({ status: 200, contentType: "image/png", body: PIXEL_PNG }));
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   const panel = page.getByRole("region", { name: "PvP" });
   await expect(panel.getByRole("button", { name: /PvP/ })).toContainText("Couldn't load");
   await expect(page.getByRole("region", { name: "Reputation" })).toBeVisible();
@@ -399,7 +399,7 @@ test("a PvP failure keeps the rest of the sheet", async ({ page }) => {
 test("a reputations failure keeps the rest of the sheet", async ({ page }) => {
   await page.route(SHEET_PATTERN, (route) => json(route, { ...character(), reputations: null }));
   await page.route(RENDER_PATTERN, (route) => route.fulfill({ status: 200, contentType: "image/png", body: PIXEL_PNG }));
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   await expect(page.getByRole("region", { name: "Reputation" })).toContainText("Blizzard didn't send this character's reputations");
   await expect(page.getByRole("region", { name: "Professions" })).toBeVisible();
 });
@@ -407,7 +407,7 @@ test("a reputations failure keeps the rest of the sheet", async ({ page }) => {
 test("a talents failure keeps the rest of the sheet", async ({ page }) => {
   await page.route(SHEET_PATTERN, (route) => json(route, { ...character(), talents: null }));
   await page.route(RENDER_PATTERN, (route) => route.fulfill({ status: 200, contentType: "image/png", body: PIXEL_PNG }));
-  await page.goto("/wow-forever/character/jason-kwon");
+  await page.goto("/wow-forever/character/test-character");
   await expect(page.getByRole("region", { name: "Talents" })).toContainText("Blizzard didn't send this character's talents");
   await expect(page.getByRole("region", { name: "Character stats" })).toBeVisible();
 });
@@ -415,8 +415,8 @@ test("a talents failure keeps the rest of the sheet", async ({ page }) => {
 test("375px phone layout: the picture comes first and nothing overflows", async ({ page }) => {
   await stubCharacter(page);
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/wow-forever/character/jason-kwon");
-  const picture = page.getByRole("img", { name: /Jason Kwon in their current gear/ });
+  await page.goto("/wow-forever/character/test-character");
+  const picture = page.getByRole("img", { name: /Test Character in their current gear/ });
   await expect(picture).toBeVisible();
   const pictureBox = await picture.boundingBox();
   const firstRow = await page.getByRole("list", { name: "Left side" }).locator("li").first().boundingBox();

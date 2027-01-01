@@ -153,10 +153,27 @@ describe("nextToReview", () => {
 
 describe("the edit form", () => {
   const original = aTransaction();
-  const values = toEditValues(original);
+  const values = toEditValues(original, ".");
 
   it("sends nothing when nothing changed, even if the amount was retyped", () => {
     expect(changedFields({ ...values, amount: "84.2" }, original, ".")).toEqual({});
+  });
+
+  it("opens with the accounts the row has, and sends an account only when it changed", () => {
+    const filed = aTransaction({ account_id: "a1" });
+    const filedValues = toEditValues(filed, ".");
+    expect(filedValues).toMatchObject({ accountId: "a1", transferToAccountId: null });
+    expect(changedFields(filedValues, filed, ".")).toEqual({});
+    expect(changedFields({ ...filedValues, accountId: "a2" }, filed, ".")).toEqual({ account_id: "a2" });
+    expect(changedFields({ ...filedValues, accountId: null }, filed, ".")).toEqual({ account_id: null });
+  });
+
+  it("sends a destination picked for something that isn't a transfer as nothing", () => {
+    expect(changedFields({ ...values, transferToAccountId: "a2" }, original, ".")).toEqual({});
+    const transfer = aTransaction({ transaction_type: "transfer", category: "transfer", account_id: "a1", transfer_to_account_id: "a2" });
+    const transferValues = toEditValues(transfer, ".");
+    expect(changedFields({ ...transferValues, transferToAccountId: "a3" }, transfer, ".")).toEqual({ transfer_to_account_id: "a3" });
+    expect(changedFields({ ...transferValues, type: "expense", category: "maintenance" }, transfer, ".")).toMatchObject({ transfer_to_account_id: null });
   });
 
   it("sends a changed amount as dollars and cents however it was typed, and a retyped one not at all", () => {
@@ -187,7 +204,7 @@ describe("the edit form", () => {
 
   it("sends null for a cleared saved vendor, channel or payment method", () => {
     const linked = aTransaction({ vendor_id: "v1", channel: "vrbo", payment_method: "cash" });
-    expect(changedFields({ ...toEditValues(linked), vendorId: null, channel: "", paymentMethod: "" }, linked, ".")).toEqual({
+    expect(changedFields({ ...toEditValues(linked, "."), vendorId: null, channel: "", paymentMethod: "" }, linked, ".")).toEqual({
       vendor_id: null,
       channel: null,
       payment_method: null,
@@ -208,7 +225,7 @@ describe("the edit form", () => {
 
   it("has nothing to say about a year that wasn't changed", () => {
     const old = aTransaction({ tax_year: 2020 });
-    expect(taxYearError(toEditValues(old), old)).toBeUndefined();
+    expect(taxYearError(toEditValues(old, "."), old)).toBeUndefined();
   });
 
   it("offers None first, then the saved vendors, and never names a link as none", () => {
@@ -224,9 +241,17 @@ describe("the edit form", () => {
 
   it("leaves an untouched refund alone but checks a changed amount", () => {
     const refund = aTransaction({ amount: "-20.00" });
-    const refundValues = toEditValues(refund);
+    const refundValues = toEditValues(refund, ".");
     expect(amountError(refundValues, refund, ".")).toBeUndefined();
     expect(amountError({ ...refundValues, amount: "-21" }, refund, ".")).toBe("Use dollars and cents, like 84.20.");
+  });
+
+  it("opens an amount in the keypad's own mark and reads an untouched one as unchanged", () => {
+    const expense = aTransaction({ amount: "84.20" });
+    const refund = aTransaction({ amount: "-20.50" });
+    expect(toEditValues(expense, ",").amount).toBe("84,20");
+    expect(toEditValues(refund, ",").amount).toBe("-20,50");
+    expect(changedFields(toEditValues(refund, ","), refund, ",")).toEqual({});
   });
 
   it.each([
@@ -356,6 +381,8 @@ describe("adding by hand", () => {
       transaction_type: "expense",
       category: "maintenance",
       property_id: null,
+      account_id: null,
+      transfer_to_account_id: null,
       tax_relevant: false,
       channel: "airbnb",
       payment_method: null,
@@ -363,6 +390,12 @@ describe("adding by hand", () => {
       transaction_scope: "rental",
       spending_category_id: null,
     });
+  });
+
+  it("sends a transfer's destination only for a transfer", () => {
+    const base = { ...blankCreateValues(new Date(2026, 6, 4)), amount: "5", accountId: "a1", transferToAccountId: "a2" };
+    expect(createPayload({ ...base, type: "transfer", category: "transfer" }, ".")).toMatchObject({ account_id: "a1", transfer_to_account_id: "a2" });
+    expect(createPayload({ ...base, type: "expense" }, ".")).toMatchObject({ account_id: "a1", transfer_to_account_id: null });
   });
 
   it("wants an amount above zero in dollars and cents", () => {
@@ -403,19 +436,19 @@ describe("bulk approve", () => {
 });
 
 describe("split across properties", () => {
-  const properties = [aProperty({ id: "p1", name: "6732 Peerless" }), aProperty({ id: "p2", name: "6734 Peerless" })];
+  const properties = [aProperty({ id: "p1", name: "100 Example" }), aProperty({ id: "p2", name: "102 Example" })];
   const split = aTransaction({ property_id: null, property_splits: HALVES });
 
   it("reads Split N ways on a row, and the property's name otherwise", () => {
     const nameOf = (id: string) => properties.find((property) => property.id === id)?.name ?? null;
     expect(rowPropertyName(split, nameOf)).toBe("Split 2 ways");
-    expect(rowPropertyName(aTransaction({ property_id: "p2" }), nameOf)).toBe("6734 Peerless");
+    expect(rowPropertyName(aTransaction({ property_id: "p2" }), nameOf)).toBe("102 Example");
     expect(rowPropertyName(aTransaction({ property_id: null }), nameOf)).toBeNull();
   });
 
   it("lists each share on the detail", () => {
-    expect(transactionPropertyLabel(split, properties)).toBe("Split 2 ways: 6732 Peerless $50.00, 6734 Peerless $50.00");
-    expect(transactionPropertyLabel(aTransaction({ property_id: "p1" }), properties)).toBe("6732 Peerless");
+    expect(transactionPropertyLabel(split, properties)).toBe("Split 2 ways: 100 Example $50.00, 102 Example $50.00");
+    expect(transactionPropertyLabel(aTransaction({ property_id: "p1" }), properties)).toBe("100 Example");
   });
 
   it("stays split while editing until a property is picked", () => {

@@ -24,7 +24,8 @@ const NO_RECOGNIZER: FakeRecognizer = {
   available: false,
   onDevice: false,
   installedLocales: [],
-  permission: "granted",
+  permission: "undetermined",
+  duringPermissionDialog: null,
   startsLate: false,
   abortsLate: false,
   stopFailsWith: null,
@@ -192,8 +193,14 @@ export function strayEnd(): Promise<void> {
 }
 
 function permissionResponse() {
-  const granted = recognizer.permission === "granted";
-  return { granted, status: granted ? "granted" : "denied", canAskAgain: granted, expires: "never" } as const;
+  const { permission } = recognizer;
+  const granted = permission === "granted";
+  return {
+    granted,
+    status: granted ? "granted" : permission === "undetermined" ? "undetermined" : "denied",
+    canAskAgain: permission !== "blocked" && !granted,
+    expires: "never",
+  } as const;
 }
 
 export const ExpoSpeechRecognitionModule = {
@@ -205,6 +212,8 @@ export const ExpoSpeechRecognitionModule = {
   }),
   requestPermissionsAsync: async () => {
     permissionRequests.push(permissionRequests.length + 1);
+    await recognizer.duringPermissionDialog?.();
+    if (recognizer.permission === "undetermined") recognizer = { ...recognizer, permission: "granted" };
     return permissionResponse();
   },
   getPermissionsAsync: async () => permissionResponse(),

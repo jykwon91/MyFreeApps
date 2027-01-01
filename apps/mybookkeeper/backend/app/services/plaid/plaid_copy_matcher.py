@@ -6,7 +6,7 @@ the same amount and direction, on no account or the same account, and not
 linked to any source id. What is left to decide here:
 
 * **Person-to-person** (the bank description names a payer, e.g. ``Zelle
-  payment from SONU KING 317…``): dated within
+  payment from ALEX SAMPLE 100…``): dated within
   ``PLAID_COPY_MATCH_WINDOW_DAYS_P2P`` days and the row on file names the same
   payer. Two different people paying the same amount days apart never match.
 * **Anything else**: dated within ``PLAID_COPY_MATCH_WINDOW_DAYS_OTHER`` days

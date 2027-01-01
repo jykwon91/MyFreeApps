@@ -37,8 +37,8 @@ def test_single_head_is_the_latest_revision(script_directory: ScriptDirectory) -
         "Orphan heads usually mean a migration's down_revision is stale "
         "after a merge — rebase and re-point the down_revision."
     )
-    assert heads[0] == "0067", (
-        f"Expected head 0067 (wow_sim_resistance_fights), "
+    assert heads[0] == "0076", (
+        f"Expected head 0076 (add_operator_seed), "
         f"got {heads[0]}."
     )
 
@@ -460,3 +460,75 @@ def test_0067_down_revision_points_at_0066(
     """0067 (sim resistance fights) chains off 0066."""
     rev = script_directory.get_revision("0067")
     assert rev.down_revision == "0066"
+
+
+def test_0068_down_revision_points_at_0067(
+    script_directory: ScriptDirectory,
+) -> None:
+    """0068 (raid notification delivery bookkeeping) chains off 0067."""
+    rev = script_directory.get_revision("0068")
+    assert rev.down_revision == "0067"
+
+
+def test_0069_down_revision_points_at_0068(
+    script_directory: ScriptDirectory,
+) -> None:
+    """0069 (source deleted_at) chains off 0068."""
+    rev = script_directory.get_revision("0069")
+    assert rev.down_revision == "0068"
+
+
+def test_0070_down_revision_points_at_0069(
+    script_directory: ScriptDirectory,
+) -> None:
+    """0070 (source_sync_job) chains off 0069."""
+    rev = script_directory.get_revision("0070")
+    assert rev.down_revision == "0069"
+
+
+def test_0071_down_revision_points_at_0070(
+    script_directory: ScriptDirectory,
+) -> None:
+    """0071 (ingestion_ledger) chains off 0070."""
+    rev = script_directory.get_revision("0071")
+    assert rev.down_revision == "0070"
+
+
+def test_0072_down_revision_points_at_0071(
+    script_directory: ScriptDirectory,
+) -> None:
+    """0072 (lineup classification_error_codes) chains off 0071."""
+    rev = script_directory.get_revision("0072")
+    assert rev.down_revision == "0071"
+
+
+def test_0073_down_revision_points_at_0072(
+    script_directory: ScriptDirectory,
+) -> None:
+    """0073 (wow_raid_finished_rendered) chains off 0072."""
+    rev = script_directory.get_revision("0073")
+    assert rev.down_revision == "0072"
+
+
+def test_0074_down_revision_points_at_0073(
+    script_directory: ScriptDirectory,
+) -> None:
+    """0074 (source_sync_job_abandoned_count) chains off 0073."""
+    rev = script_directory.get_revision("0074")
+    assert rev.down_revision == "0073"
+
+
+def test_0075_down_revision_points_at_0074(
+    script_directory: ScriptDirectory,
+) -> None:
+    """0075 (index_audit_logs_by_actor) chains off 0074."""
+    rev = script_directory.get_revision("0075")
+    assert rev.down_revision == "0074"
+
+
+def test_0076_down_revision_points_at_0075(
+    script_directory: ScriptDirectory,
+) -> None:
+    """0076 (add_operator_seed) chains off 0075."""
+    rev = script_directory.get_revision("0076")
+    assert rev.down_revision == "0075"

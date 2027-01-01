@@ -50,14 +50,17 @@ _SERVICE = "app.api.insurance_benchmarks.insurance_benchmark_service"
 _POLICY_ROUTE_SERVICE = "app.api.insurance_policies.insurance_benchmark_service"
 
 # The client's local date, which the routes require and bound to within a day
-# of the server's UTC date — so it is derived from the real clock, not fixed.
+# of the server's UTC date — so it is derived from the real clock when a test
+# runs, never when the module loads.
 
-_VALID_PAYLOAD = {
-    "annual_premium_cents": 120_000,
-    "coverage_amount_cents": 40_000_000,
-    "observed_on": utc_today().isoformat(),
-    "today": utc_today().isoformat(),
-}
+def _valid_payload() -> dict[str, int | str]:
+    today = utc_today().isoformat()
+    return {
+        "annual_premium_cents": 120_000,
+        "coverage_amount_cents": 40_000_000,
+        "observed_on": today,
+        "today": today,
+    }
 
 
 def _ctx(role: OrgRole = OrgRole.OWNER) -> RequestContext:
@@ -163,7 +166,7 @@ class TestUpsertBenchmark:
     def test_saves_both_figures(self, client: TestClient) -> None:
         mock = AsyncMock(return_value=_benchmark())
         with patch(f"{_SERVICE}.upsert_benchmark", new=mock):
-            response = client.put("/insurance-benchmarks", json=_VALID_PAYLOAD)
+            response = client.put("/insurance-benchmarks", json=_valid_payload())
 
         assert response.status_code == 200
         assert mock.await_args.kwargs["annual_premium_cents"] == 120_000
@@ -196,13 +199,13 @@ class TestUpsertBenchmark:
     def test_rejects_non_positive_figures(self, client: TestClient) -> None:
         assert (
             client.put(
-                "/insurance-benchmarks", json={**_VALID_PAYLOAD, "annual_premium_cents": 0},
+                "/insurance-benchmarks", json={**_valid_payload(), "annual_premium_cents": 0},
             ).status_code
             == 422
         )
         assert (
             client.put(
-                "/insurance-benchmarks", json={**_VALID_PAYLOAD, "coverage_amount_cents": 0},
+                "/insurance-benchmarks", json={**_valid_payload(), "coverage_amount_cents": 0},
             ).status_code
             == 422
         )
@@ -213,7 +216,7 @@ class TestUpsertBenchmark:
         """$10,000,000/yr of premium is a cents/dollars mix-up, not a quote."""
         response = client.put(
             "/insurance-benchmarks",
-            json={**_VALID_PAYLOAD, "annual_premium_cents": 2_000_000_000},
+            json={**_valid_payload(), "annual_premium_cents": 2_000_000_000},
         )
         assert response.status_code == 422
 
@@ -222,13 +225,13 @@ class TestUpsertBenchmark:
         next_week = utc_today() + _dt.timedelta(days=7)
         response = client.put(
             "/insurance-benchmarks",
-            json={**_VALID_PAYLOAD, "observed_on": next_week.isoformat()},
+            json={**_valid_payload(), "observed_on": next_week.isoformat()},
         )
         assert response.status_code == 422
 
     def test_accepts_an_observation_dated_today(self, client: TestClient) -> None:
         with patch(f"{_SERVICE}.upsert_benchmark", new=AsyncMock(return_value=_benchmark())):
-            response = client.put("/insurance-benchmarks", json=_VALID_PAYLOAD)
+            response = client.put("/insurance-benchmarks", json=_valid_payload())
         assert response.status_code == 200
 
     def test_rejects_an_observation_a_day_after_the_clients_today(
@@ -240,7 +243,7 @@ class TestUpsertBenchmark:
         with patch(f"{_SERVICE}.upsert_benchmark", new=mock):
             response = client.put(
                 "/insurance-benchmarks",
-                json={**_VALID_PAYLOAD, "observed_on": tomorrow.isoformat()},
+                json={**_valid_payload(), "observed_on": tomorrow.isoformat()},
             )
         assert response.status_code == 422
         assert mock.await_count == 0
@@ -257,19 +260,19 @@ class TestUpsertBenchmark:
         with patch(f"{_SERVICE}.upsert_benchmark", new=mock):
             response = client.put(
                 "/insurance-benchmarks",
-                json={**_VALID_PAYLOAD, "observed_on": client_today, "today": client_today},
+                json={**_valid_payload(), "observed_on": client_today, "today": client_today},
             )
         assert response.status_code == 200
         assert mock.await_args.kwargs["today"] == utc_today() + _dt.timedelta(days=1)
 
     def test_today_is_required(self, client: TestClient) -> None:
-        body = {k: v for k, v in _VALID_PAYLOAD.items() if k != "today"}
+        body = {k: v for k, v in _valid_payload().items() if k != "today"}
         assert client.put("/insurance-benchmarks", json=body).status_code == 422
 
     def test_a_today_three_days_off_is_rejected(self, client: TestClient) -> None:
         off = (utc_today() + _dt.timedelta(days=3)).isoformat()
         response = client.put(
-            "/insurance-benchmarks", json={**_VALID_PAYLOAD, "today": off},
+            "/insurance-benchmarks", json={**_valid_payload(), "today": off},
         )
         assert response.status_code == 422
 
@@ -277,14 +280,15 @@ class TestUpsertBenchmark:
         self, client: TestClient,
     ) -> None:
         mock = AsyncMock(return_value=_benchmark())
+        payload = _valid_payload()
         with patch(f"{_SERVICE}.upsert_benchmark", new=mock):
-            client.put("/insurance-benchmarks", json=_VALID_PAYLOAD)
-        assert mock.await_args.kwargs["today"] == utc_today()
+            client.put("/insurance-benchmarks", json=payload)
+        assert mock.await_args.kwargs["today"] == _dt.date.fromisoformat(str(payload["today"]))
 
     def test_rejects_unknown_fields(self, client: TestClient) -> None:
         response = client.put(
             "/insurance-benchmarks",
-            json={**_VALID_PAYLOAD, "wishful_thinking": True},
+            json={**_valid_payload(), "wishful_thinking": True},
         )
         assert response.status_code == 422
 
@@ -293,7 +297,7 @@ class TestUpsertBenchmark:
             raise HTTPException(status_code=403, detail="Read-only")
 
         app.dependency_overrides[require_write_access] = _deny
-        response = client.put("/insurance-benchmarks", json=_VALID_PAYLOAD)
+        response = client.put("/insurance-benchmarks", json=_valid_payload())
         assert response.status_code == 403
 
 

@@ -108,7 +108,7 @@ describe("speaking an answer", () => {
 
     // The notice was read: the next answer goes straight to the microphone.
     await tapToSpeak();
-    expect(permissionRequests).toHaveLength(2);
+    expect(permissionRequests).toHaveLength(1);
     await phone(() => goQuiet("Nada más"));
     expect(sent.map((request) => request.text)).toEqual(["Quiero un café, por favor", "Nada más"]);
   });

@@ -136,7 +136,7 @@ test.describe("Utility plan rate benchmark", () => {
       await page.getByTestId("benchmark-figure").fill("11.1");
       await page
         .getByTestId("benchmark-source")
-        .fill(`Power to Choose 77021 ${runId}`);
+        .fill(`Power to Choose 00000 ${runId}`);
       await page.getByTestId("utility-plan-save-button").click();
       benchmarkRecorded = true;
 

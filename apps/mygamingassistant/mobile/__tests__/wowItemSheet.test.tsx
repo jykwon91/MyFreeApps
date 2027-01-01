@@ -7,6 +7,7 @@ import { Keyboard, StyleSheet, Text } from "react-native";
 import { ITEM_MESSAGES, ITEM_SHEET_TEST_IDS, ITEM_TEST_IDS } from "../src/constants/wowItems";
 import ItemNameLink from "../src/features/wow/items/ItemNameLink";
 import ItemSheet from "../src/features/wow/items/ItemSheet";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -57,11 +58,11 @@ beforeEach(() => {
 });
 
 describe("an item's name", () => {
-  it("is a button at least 44 points square that says what it does", async () => {
+  it("is a button at least a touch target square that says what it does", async () => {
     await renderNameOn("/", GEAR, GEAR_NAME);
     const link = await screen.findByRole("button", { name: /^Hand of Justice/ });
     expect(link.props.accessibilityHint).toBe(ITEM_MESSAGES.nameHint);
-    expect(link).toHaveStyle({ minHeight: 44, minWidth: 44 });
+    expect(link).toHaveStyle({ minHeight: MIN_TOUCH_TARGET, minWidth: MIN_TOUCH_TARGET });
   });
 
   it("takes its quality colour, and says its quality aloud, once the icon map has loaded", async () => {

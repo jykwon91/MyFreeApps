@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { LEASE_ATTACHMENT_LOCKED_CODE, LEASE_DOCUMENTS_LOCKED_CODE, LEASE_VALUE_LOCKED_CODE } from "../constants/leaseDocumentsLocked";
+import { LEASE_ATTACHMENT_LOCKED_CODE, LEASE_DOCUMENTS_LOCKED_CODE, LEASE_VALUE_LOCKED_CODE, UNREADABLE_LEASE_DATE_CODE } from "../constants/leaseDocumentsLocked";
 import { LEASE_ATTACHMENT_KINDS } from "../types/lease/lease-attachment-kind";
 import { inferKindFromFilename, inferKindsForFiles } from "../utils/inferAttachmentKind";
 import { isLeaseAttachmentLockedFailure } from "../utils/isLeaseAttachmentLockedFailure";
 import { isLeaseDocumentsLockedFailure } from "../utils/isLeaseDocumentsLockedFailure";
 import { isLeaseValueLockedFailure } from "../utils/isLeaseValueLockedFailure";
+import { unreadableLeaseDateMessage } from "../utils/unreadableLeaseDateMessage";
+import { unreadableLeaseDateKeys } from "../utils/unreadableLeaseDateKeys";
 
 describe("the refusal codes", () => {
   it("recognises a refused regenerate by its code, not by the wording", () => {
@@ -31,6 +33,40 @@ describe("a refused value change", () => {
     expect(isLeaseValueLockedFailure({ status: 409, data: { detail: { code: LEASE_VALUE_LOCKED_CODE } } })).toBe(false);
     expect(isLeaseValueLockedFailure({ status: 409, data: { detail: { code: LEASE_ATTACHMENT_LOCKED_CODE } } })).toBe(false);
     expect(isLeaseValueLockedFailure(undefined)).toBe(false);
+  });
+});
+
+describe("a date the server couldn't read", () => {
+  it("gives the keys, told apart by its 422 code", () => {
+    expect(unreadableLeaseDateKeys({ status: 422, data: { detail: { code: UNREADABLE_LEASE_DATE_CODE, keys: ["MOVE-IN DATE"] } } })).toEqual(["MOVE-IN DATE"]);
+  });
+
+  it("is null for a missing required value, another code, another status or no error", () => {
+    expect(unreadableLeaseDateKeys({ status: 422, data: { detail: "A required value is missing." } })).toBeNull();
+    expect(unreadableLeaseDateKeys({ status: 422, data: { detail: { code: LEASE_VALUE_LOCKED_CODE, keys: ["RENT"] } } })).toBeNull();
+    expect(unreadableLeaseDateKeys({ status: 409, data: { detail: { code: UNREADABLE_LEASE_DATE_CODE, keys: ["X"] } } })).toBeNull();
+    expect(unreadableLeaseDateKeys(undefined)).toBeNull();
+  });
+});
+
+describe("telling a person which date couldn't be read", () => {
+  const failure = { status: 422, data: { detail: { code: UNREADABLE_LEASE_DATE_CODE, keys: ["MOVE-IN DATE", "MOVE-OUT DATE"] } } };
+
+  it("names the fields by their labels, never their keys", () => {
+    const message = unreadableLeaseDateMessage(failure, [
+      { key: "MOVE-IN DATE", display_label: "Move-in" },
+      { key: "MOVE-OUT DATE", display_label: "Move-out" },
+    ]);
+    expect(message).toBe("I couldn't read the date in Move-in, Move-out. Use a form like 2026-05-01 or May 1, 2026.");
+  });
+
+  it("falls back to the key for a blank label or a field it doesn't know", () => {
+    const message = unreadableLeaseDateMessage(failure, [{ key: "MOVE-IN DATE", display_label: "  " }]);
+    expect(message).toContain("in MOVE-IN DATE, MOVE-OUT DATE.");
+  });
+
+  it("is null for any other failure", () => {
+    expect(unreadableLeaseDateMessage({ status: 422, data: { detail: "x" } }, [])).toBeNull();
   });
 });
 

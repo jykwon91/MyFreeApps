@@ -129,7 +129,7 @@ heading like "Explanation of Payment Amount" or "Payment breakdown".
 # account_number
 
 Report it exactly as printed, including any leading zeros. If the statement
-shows it masked ("****4944"), report the masked form as printed.
+shows it masked ("****9999"), report the masked form as printed.
 
 # confidence
 

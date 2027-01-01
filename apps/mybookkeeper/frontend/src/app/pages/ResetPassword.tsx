@@ -74,8 +74,11 @@ export default function ResetPassword() {
         <div className="bg-card border rounded-lg p-8 w-full max-w-sm shadow-sm text-center">
           <h1 className="text-2xl font-semibold mb-4">Password reset</h1>
           <p className="text-sm text-muted-foreground mb-6">
-            Your password has been updated. You can now sign in with your new
-            password.
+            Your password has been updated. Sign in with your new password.
+          </p>
+          <p className="text-sm text-muted-foreground mb-6">
+            If you use two-step sign-in, it still applies. If sign-in was blocked after too many failed attempts, the
+            block may take up to 24 hours to clear.
           </p>
           <button
             onClick={() => navigate("/login", { replace: true })}

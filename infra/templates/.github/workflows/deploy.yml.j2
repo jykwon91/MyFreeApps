@@ -14,12 +14,15 @@ on:
   # Auto-deploy. Rendered ONLY when `automated_deploy` is truthy in
   # apps/<slug>/app.yaml. A missing key defaults to enabled. Set
   # `automated_deploy: false` to make an app manual-dispatch-only.
+{%- if auto_deploy %}
   #
-  # Production deploys only a commit that passed this app's CI ON MAIN. PRs
-  # merge without being rebased on the latest main, so two PRs can each pass
-  # CI alone and break once combined — the main run is the first to test the
-  # combination. Triggering on `push` would ship that combination before its
-  # CI finished.
+  # Production deploys only a commit whose pull request passed CI: that is
+  # what the CI workflow's run on main checks (merged_pr_passed.py), instead
+  # of running the same tests again. PRs merge without being rebased on the
+  # latest main, so two PRs can each pass CI alone and break once combined:
+  # nightly.yml tests main for that, which can be AFTER the combination was
+  # deployed. A commit whose images don't build still never ships, because
+  # the build below runs first.
   #
   # The CI workflow's push `paths:` decide which commits get here:
   # apps/<slug>/** and packages/**, minus the app's mobile/ and
@@ -30,7 +33,6 @@ on:
   #
   # A commit pushed with `[skip ci]` skips CI, so it no longer deploys either.
   # The next commit that passes CI ships it.
-{%- if auto_deploy %}
   workflow_run:
     workflows: ["{{ app_display_name }} CI"]
     types: [completed]
@@ -44,6 +46,9 @@ jobs:
   # than the deploy's actual work). Keeping it one job pays the queue once.
   deploy:
     runs-on: ubuntu-latest
+    # Longer than the build plus the 30m SSH command limit (the 25m VPS deploy lock wait is
+    # inside it), with margin; far under the 6h default: a hung run holds this app's deploy group and blocks every later deploy.
+    timeout-minutes: 90
     # Manual runs deploy only from main: the VPS fetches main, so a commit from
     # another branch would fail there AFTER its images (and :latest) were pushed.
 {%- if auto_deploy %}
@@ -82,8 +87,8 @@ jobs:
 {% endif %}
       # Pick the ONE commit this run deploys; every later step uses
       # steps.gate.outputs.sha. Under workflow_run, github.sha is main's
-      # current head — possibly untested — so start from the commit the CI
-      # run tested, then move to the newest commit that has since passed the
+      # current head — possibly not checked yet — so start from the commit the CI
+      # run checked, then move to the newest commit that has since passed the
       # same CI on main and contains it. Re-running an older commit's CI
       # therefore deploys the newest passed commit instead of rolling
       # production back past migrations already applied, whatever order the
@@ -246,6 +251,10 @@ jobs:
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             export IMAGE_TAG
             app_compose pull
+            # `up` also migrates: the api and workers wait for the compose
+            # `migrate` service to finish, and a failed migration fails `up`.
+            # Migrate nowhere else from here: that service is the one that keeps the
+            # owner's database credentials once the api's are restricted.
             app_compose up -d --remove-orphans
 
             echo "--- One-time cleanup: remove obsolete frontend_dist volume ---"
@@ -253,8 +262,6 @@ jobs:
             # The new layout bakes dist into the caddy image; volume is orphaned.
             docker volume rm {{ app_slug }}_frontend_dist 2>/dev/null || true
 
-            echo "--- Run database migrations ---"
-            app_compose exec -T api alembic upgrade head
 {%- if post_deploy_commands %}
 
             echo "--- Run post-deploy commands (app-specific, idempotent) ---"
@@ -299,6 +306,23 @@ jobs:
               sleep 5
             done
 {%- endfor %}
+
+            echo "--- Wait for caddy health check ---"
+            for i in $(seq 1 30); do
+              STATUS=$(docker inspect --format '{{ '{{' }}.State.Health.Status{{ '}}' }}' "$(app_compose ps -q caddy)" 2>/dev/null || echo missing)
+              if [ "$STATUS" = "healthy" ]; then
+                echo "caddy is healthy"
+                break
+              fi
+              if [ $i -eq 30 ]; then
+                echo "::error::caddy not healthy after 30 attempts (status: $STATUS)"
+                # The health log holds the probe's own output (wget's error). Caddy's access log is
+                # left out: it carries request URIs and client IPs, and this run's log is public.
+                docker inspect --format '{{ '{{' }}json .State.Health.Log{{ '}}' }}' "$(app_compose ps -q caddy)" || true
+                exit 1
+              fi
+              sleep 2
+            done
 {%- if include_bundle_tripwire %}
 
             echo "--- Bundle freshness tripwire ---"

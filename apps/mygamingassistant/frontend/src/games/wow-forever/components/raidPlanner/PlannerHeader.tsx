@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import LinkExpiry from "@/games/wow-forever/components/raidPlanner/LinkExpiry";
 import { RAID_BUTTON_CLASS } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { sizeLabel } from "@mygamingassistant/api-client/wow/lib/raidPlanLabels";
-import { formatRaidClock, formatRaidDay } from "@/games/wow-forever/lib/raidTime";
+import { formatRaidClock, formatRaidDay } from "@mygamingassistant/api-client/wow/lib/raidTime";
 import type { RaidPlan } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
 interface PlannerHeaderProps {

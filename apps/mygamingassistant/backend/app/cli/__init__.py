@@ -13,15 +13,24 @@ Usage:
     python -m app.cli backfill-landing-clips
     python -m app.cli backfill-micro-clips
     python -m app.cli backfill-posters
+    python -m app.cli sweep-abandoned-frames [--delete]
     python -m app.cli widen-source
     python -m app.cli discord-register-commands [--guild GUILD_ID]
     python -m app.cli discord-sync-emojis [--dry-run]
     python -m app.cli purge-wow-feature-submissions
+    python -m app.cli seed-operator
 """
 import asyncio
 import sys
 from pathlib import Path
 
+from platform_shared.cli.seed_operator_command import SEED_OPERATOR_COMMAND
+
+from app.cli.backfill_ingestion_ledger import run_backfill_ingestion_ledger
+from app.cli.command_help import print_commands
+from app.cli.reset_ingestion_chapter import run_reset_ingestion_chapter
+from app.cli.seed_operator import run_seed_operator_command
+from app.cli.sweep_abandoned_frames import run_sweep_abandoned_frames
 from app.services.wow.feature_requests.feature_retention_service import purge_feature_request_data
 from app.services.wow.prices.house_price_survey import survey_item
 from app.services.wow.prices.price_fetch_error import PriceFetchError
@@ -454,6 +463,15 @@ def main() -> None:
         sys.exit(asyncio.run(_run_backfill_posters()))
     elif command == "widen-source":
         sys.exit(asyncio.run(_run_widen_source()))
+    elif command == "backfill-ingestion-ledger" and sys.argv[2:] in ([], ["--dry-run"]):
+        sys.exit(asyncio.run(run_backfill_ingestion_ledger(dry_run=bool(sys.argv[2:]))))
+    elif command == "reset-ingestion-chapter" and len(sys.argv) in (3, 4) and (len(sys.argv) == 3 or (sys.argv[3].isdecimal() and sys.argv[3].isascii())):
+        sys.exit(asyncio.run(run_reset_ingestion_chapter(sys.argv[2], int(sys.argv[3]) if len(sys.argv) == 4 else None)))
+    elif command == "sweep-abandoned-frames" and sys.argv[2:] in ([], ["--delete"]):
+        sys.exit(asyncio.run(run_sweep_abandoned_frames(delete=bool(sys.argv[2:]))))
+    elif command == "sweep-abandoned-frames":
+        print(f"Unknown argument(s) {sys.argv[2:]!r}. Usage: python -m app.cli sweep-abandoned-frames [--delete]")
+        sys.exit(1)
     elif command == "discord-register-commands":
         sys.exit(_run_discord_register_commands())
     elif command == "discord-sync-emojis":
@@ -461,29 +479,11 @@ def main() -> None:
     elif command == "purge-wow-feature-submissions":
         # Same retention pass the scheduler runs daily (see feature_retention_service).
         print(asyncio.run(purge_feature_request_data()))
+    elif command == SEED_OPERATOR_COMMAND:
+        sys.exit(asyncio.run(run_seed_operator_command()))
+    elif command in ("-h", "--help"):
+        print_commands()
     else:
         print(f"Unknown command: {command!r}")
-        print("Available commands:")
-        print("  load-fixtures          — load game taxonomy fixtures into the database")
-        print("  import-lineups [pack]  — seed the public library from a published pack (after load-fixtures)")
-        print("  import-wow-captures [pack] — mirror the World Map capture pack into the database")
-        print("  export-wow-captures [pack] — write stored World Map captures to the pack (local)")
-        print("  refresh-wow-prices     — pull WoW Forever US auction-house prices now")
-        print("  wow-house-prices <item id> — one item in every auction house (to map a server)")
-        print("  record-wow-server-status — record WoW Forever server status changes now")
-        print("  backfill-clips         — generate clips for accepted lineups missing one")
-        print("  backfill-technique     — name throw-technique for accepted lineups missing one")
-        print("  backfill-landing-clips — generate landing clips for accepted lineups missing one")
-        print("  backfill-micro-clips   — generate stand + aim micro-clips for accepted lineups missing one")
-        print("  backfill-posters       — generate stand + landing poster stills for accepted lineups missing one")
-        print("  widen-source           — replace tight=wide pairs with a wider trim-editor source")
-        print("  discord-register-commands [--guild GUILD_ID]")
-        print("                         — register slash commands with Discord (no-op when DISCORD_ENABLED=false)")
-        print("  discord-sync-emojis [--dry-run]")
-        print("                         — upload the raid bot's icons (no-op when DISCORD_ENABLED=false)")
-        print("  purge-wow-feature-submissions — apply WoW feature-request retention now (also runs daily)")
+        print_commands()
         sys.exit(1)
-
-
-if __name__ == "__main__":
-    main()

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import ItemNameLink from "@/games/wow-forever/components/itemPages/ItemNameLink";
 import RecipeRef from "@/games/wow-forever/components/recipes/RecipeRef";
+import { GUILD_HELP_TEXT } from "@mygamingassistant/api-client/wow/data/guild/guildHelpConfig";
 import { GUILD_SIM_TEXT, SIM_NOT_COMPARED_SHOWN } from "@mygamingassistant/api-client/wow/data/guild/guildSimConfig";
 import { guideProfession } from "@mygamingassistant/api-client/wow/lib/character/characterProfessions";
 import { recipeProfession } from "@mygamingassistant/api-client/wow/lib/recipes/recipeProfession";
@@ -34,7 +35,7 @@ export default function GuildSimNotCompared({ label, crafts }: GuildSimNotCompar
                 className="inline-flex items-center gap-1"
               />
             )}
-            {craft.itemLevel !== null && <span> (ilvl {craft.itemLevel})</span>}
+            {craft.itemLevel !== null && <span>{` ${GUILD_HELP_TEXT.itemLevel(craft.itemLevel)}`}</span>}
           </li>
         ))}
       </ul>

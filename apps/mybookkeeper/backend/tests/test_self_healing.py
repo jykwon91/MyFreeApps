@@ -206,10 +206,11 @@ class TestRetryLogic:
             _anthropic_status_error(anthropic.InternalServerError, 529, "overloaded_error"),
             _anthropic_status_error(anthropic.InternalServerError, 500, "api_error"),
             _anthropic_status_error(anthropic.APIStatusError, 408, "timeout_error"),
+            _anthropic_status_error(anthropic.ClientClosedRequestError, 499, "api_error"),
             anthropic.APITimeoutError(request=_ANTHROPIC_REQUEST),
             anthropic.APIConnectionError(request=_ANTHROPIC_REQUEST),
         ],
-        ids=["rate_limit", "overloaded", "server_error", "http_408", "timeout", "connection"],
+        ids=["rate_limit", "overloaded", "server_error", "http_408", "http_499", "timeout", "connection"],
     )
     @pytest.mark.asyncio
     async def test_claude_failures_that_clear_on_their_own_are_retried(self, sdk_error) -> None:
@@ -222,8 +223,9 @@ class TestRetryLogic:
             _anthropic_status_error(anthropic.BadRequestError, 400, "invalid_request_error"),
             _anthropic_status_error(anthropic.AuthenticationError, 401, "authentication_error"),
             _anthropic_status_error(anthropic.NotFoundError, 404, "not_found_error"),
+            _anthropic_status_error(anthropic.PaymentRequiredError, 402, "billing_error"),
         ],
-        ids=["invalid_request", "auth", "not_found"],
+        ids=["invalid_request", "auth", "not_found", "billing"],
     )
     @pytest.mark.asyncio
     async def test_claude_failures_a_retry_cannot_fix_are_final(self, sdk_error) -> None:

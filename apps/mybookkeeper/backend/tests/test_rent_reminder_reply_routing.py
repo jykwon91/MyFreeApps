@@ -92,19 +92,19 @@ def test_a_close_text_from_another_account_counts_even_behind_the_accounts_own()
 
 
 def test_each_of_the_accounts_tenants_on_the_number_comes_once_with_their_newest_text() -> None:
-    sonu, ravi, other_landlords = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    sonu_newest = _text(applicant=sonu, hours_ago=0, due=_dt.date(2026, 11, 22))
+    alex, ravi, other_landlords = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    alex_newest = _text(applicant=alex, hours_ago=0, due=_dt.date(2026, 11, 22))
     ravi_newest = _text(applicant=ravi, hours_ago=30, due=_dt.date(2026, 11, 15))
     candidates = [
         _text(applicant=ravi, hours_ago=400, due=_dt.date(2026, 11, 1)),
-        sonu_newest,
-        _text(applicant=sonu, hours_ago=200, due=_dt.date(2026, 11, 8)),
+        alex_newest,
+        _text(applicant=alex, hours_ago=200, due=_dt.date(2026, 11, 8)),
         _text(org=ORG_B, user=USER_B, applicant=other_landlords, hours_ago=100),
         ravi_newest,
     ]
     target = choose_reply_target(candidates)
     assert target is not None
-    assert target.texts == (sonu_newest, ravi_newest)
+    assert target.texts == (alex_newest, ravi_newest)
 
 
 def test_the_order_the_texts_arrive_in_does_not_matter() -> None:

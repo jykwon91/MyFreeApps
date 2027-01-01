@@ -13,7 +13,7 @@ import { store } from "../src/lib/store";
 import { gameDataLine } from "../src/utils/gameDataLine";
 import { GAMES } from "../test-support/gameFixtures";
 import { APP_ROUTES, renderApp } from "../test-support/renderApp";
-import { jasonKwon } from "../test-support/wowCharacterFixtures";
+import { testCharacter } from "../test-support/wowCharacterFixtures";
 import { emptyHistory, liveStatus, statusHistory } from "../test-support/wowStatusFixtures";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -32,7 +32,7 @@ function api(routes: Record<string, FakeRoute> = {}) {
     "GET /games": ok(GAMES),
     [LIVE]: ok(liveStatus()),
     [HISTORY]: ok(statusHistory()),
-    "GET /wow/characters/jason-kwon": ok(jasonKwon()),
+    "GET /wow/characters/test-character": ok(testCharacter()),
     "GET /wow/server-status?region=eu": ok(liveStatus(4, "eu")),
     "GET /wow/server-status/history?region=eu": ok(emptyHistory("eu")),
     ...routes,
@@ -267,7 +267,7 @@ describe("the login help", () => {
 
 describe("every WoW screen", () => {
   const routes = Object.keys(APP_ROUTES).filter((route) => route.startsWith("(app)/wow-forever/") && !route.endsWith("_layout"));
-  const address = (route: string) => route.replace("(app)", "").replace(/\/index$/, "").replace("[class]", "mage").replace("[race]", "orc").replace("[slug]", "jason-kwon").replace("[id]", "11815");
+  const address = (route: string) => route.replace("(app)", "").replace(/\/index$/, "").replace("[class]", "mage").replace("[race]", "orc").replace("[slug]", "test-character").replace("[id]", "11815");
 
   it("has screens to check", () => {
     expect(routes.length).toBeGreaterThanOrEqual(6);

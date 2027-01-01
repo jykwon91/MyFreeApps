@@ -1,7 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 import { RAID_SECTION_HEADING_CLASS, SEGMENT_KIND, TIME_STYLE } from "@mygamingassistant/api-client/wow/data/raidPage";
-import { formatDiscordTime, unixIso } from "@/games/wow-forever/lib/raidTime";
+import { formatDiscordTime, unixIso } from "@mygamingassistant/api-client/wow/lib/raidTime";
 import type { Segment } from "@mygamingassistant/api-client/wow/types/raid";
+import { RAID_PAGE_COPY } from "@mygamingassistant/api-client/wow/data/raidPageCopy";
 
 interface RaidDescriptionProps {
   segments: Segment[];
@@ -14,7 +15,7 @@ export default function RaidDescription({ segments, now }: RaidDescriptionProps)
   return (
     <section aria-labelledby="raid-about" className="space-y-2 rounded-xl border bg-card p-4 sm:p-5">
       <h2 id="raid-about" className={RAID_SECTION_HEADING_CLASS}>
-        About this raid
+        {RAID_PAGE_COPY.aboutHeading}
       </h2>
       <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
         {segments.map((segment, index) => renderSegment(segment, index, now))}

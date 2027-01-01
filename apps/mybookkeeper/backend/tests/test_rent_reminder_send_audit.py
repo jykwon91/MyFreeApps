@@ -39,7 +39,7 @@ TABLE = "rent_reminder_sends"
 async def _send(db: AsyncSession, *, owner: uuid.UUID, **fields: object) -> RentReminderSend:
     org_id = uuid.uuid4()
     applicant = Applicant(
-        organization_id=org_id, user_id=owner, stage="lease_signed", legal_name="Sonu Patel",
+        organization_id=org_id, user_id=owner, stage="lease_signed", legal_name="Alex Sample",
     )
     db.add(applicant)
     await db.flush()

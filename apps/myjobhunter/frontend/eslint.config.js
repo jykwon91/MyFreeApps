@@ -21,9 +21,6 @@ export default tseslint.config(
       ],
       "@typescript-eslint/no-explicit-any": "error",
       "no-console": ["warn", { allow: ["warn", "error"] }],
-      // Downgraded to warn: pre-existing violations in markdown-preview.tsx.
-      "react-hooks/refs": "warn",
-      "react-hooks/immutability": "warn",
     },
   },
 );

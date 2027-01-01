@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import clsx from "clsx";
+import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
 import GearSourceChip from "@/games/wow-forever/components/gear/GearSourceChip";
 import ItemIcon from "@/games/wow-forever/components/shared/ItemIcon";
 import RequirementBadge from "@/games/wow-forever/components/shared/RequirementBadge";
@@ -13,13 +14,13 @@ export default function GearNextUpgrade({ upgrade, extra }: { upgrade: NextGearU
   const line = (
     <p data-testid="gear-next-upgrade" className="flex flex-wrap items-center gap-1.5 border-t pt-3 text-sm">
       <span className="text-muted-foreground">
-        Next upgrade at {upgrade.availableFromEstimated ? "about " : ""}level {upgrade.availableFrom}:
+        {GEAR_COPY.nextUpgradeLead(upgrade.availableFromEstimated, upgrade.availableFrom)}
       </span>
       <span className={clsx("font-medium", QUALITY_TEXT_CLASSES[upgrade.item.quality])}>
         <ItemIcon itemId={upgrade.item.id} />
         {upgrade.item.name}
       </span>
-      {upgrade.pctOfBest !== null ? <span className="text-xs text-muted-foreground">({upgrade.pctOfBest}% of your best now)</span> : null}
+      {upgrade.pctOfBest !== null ? <span className="text-xs text-muted-foreground">{GEAR_COPY.pctOfYourBest(upgrade.pctOfBest)}</span> : null}
       <GearSourceChip kind={sourceChipKind(upgrade.sources)} />
       {upgrade.facts.requires ? <RequirementBadge text={needsText(upgrade.facts.requires)} /> : null}
     </p>

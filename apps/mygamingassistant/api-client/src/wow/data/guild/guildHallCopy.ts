@@ -24,6 +24,7 @@ export const QUESTS_COPY = {
   empty: "No title is within reach yet. Keep adventuring and check back.",
   nudge: "Want your own quests? Look up your character, then open its guild badge to see the titles you could steal.",
   nudgeLink: "Look up your character",
+  unknown: "We couldn't find that character in this guild. Look it up, then open its guild badge to see the titles you could steal.",
   take: (need: string, title: string, holder: string) => `${need} to take ${title} from ${holder}`,
   wait: (holder: string, ahead: string, title: string) =>
     `${holder} leads ${title} by ${ahead}. Pray they meet the Spirit Healer.`,

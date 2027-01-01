@@ -73,6 +73,16 @@ describe("skills", () => {
     expect(within(await screen.findByTestId(`skill-${NEW_IDS.skill}`)).getByText("Rust")).toBeTruthy();
   });
 
+  it("counts the name from the first keystroke, not only near the limit", async () => {
+    serve(profileRoutes());
+    await renderProfile();
+    await fireEvent.press(await screen.findByRole("button", { name: SKILLS.add }));
+    expect(screen.getByTestId("character-counter", { includeHiddenElements: true }).props.children).toBe("0 / 100");
+
+    await fireEvent.changeText(screen.getByLabelText(`${SKILLS.nameLabel}, required`), " Rust ");
+    expect(screen.getByTestId("character-counter", { includeHiddenElements: true }).props.children).toBe("4 / 100");
+  });
+
   it("adds the skill from the name field's Done key", async () => {
     const sent = serve(profileRoutes());
     await renderProfile();
@@ -140,7 +150,7 @@ describe("skills", () => {
     await renderProfile();
     await fireEvent.press(await screen.findByRole("button", { name: `${PROFILE.remove} TypeScript` }));
 
-    expect(alert).toHaveBeenCalledWith(SKILLS.removeTitle, `TypeScript — ${SKILLS.removeBody}`, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(SKILLS.removeTitle, `TypeScript — ${SKILLS.removeBody}`, expect.any(Array), expect.anything());
     await act(async () => alertButton(PROFILE.remove).onPress?.());
 
     expect(await screen.findByText(SKILLS.removed)).toBeTruthy();
@@ -252,7 +262,7 @@ describe("screening answers", () => {
     const sent = serve(profileRoutes({ answers: [SPONSORSHIP] }));
     await renderProfile();
     await fireEvent.press(await screen.findByRole("button", { name: `${PROFILE.remove} Requires visa sponsorship` }));
-    expect(alert).toHaveBeenCalledWith(SCREENING.removeTitle, SCREENING.removeBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(SCREENING.removeTitle, SCREENING.removeBody, expect.any(Array), expect.anything());
     await act(async () => alertButton(PROFILE.remove).onPress?.());
 
     expect(await screen.findByText(SCREENING.removed)).toBeTruthy();

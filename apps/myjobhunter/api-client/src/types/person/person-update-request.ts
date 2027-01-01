@@ -1,7 +1,10 @@
 import type { PersonRole } from "./person-role";
 import type { PersonStatus } from "./person-status";
 
-/** Body for PATCH /people/{id}: only the fields sent change, and `null` clears one. */
+/**
+ * The fields PATCH /people/{id} changes: only the fields sent change, and `null` clears one. `updatePerson` adds
+ * `expected_updated_at` (see PersonUpdateArgs).
+ */
 export interface PersonUpdateRequest {
   name?: string | null;
   title?: string | null;

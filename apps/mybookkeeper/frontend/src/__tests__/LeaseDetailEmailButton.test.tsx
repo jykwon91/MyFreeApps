@@ -234,14 +234,16 @@ describe("LeaseDetail — Email to tenant button", () => {
     expect(screen.queryByTestId("lease-email-tenant-button")).toBeNull();
   });
 
-  it("fires the mutation and shows success toast on click", async () => {
+  it("opens the picker, and sending with nothing changed emails the lease's files", async () => {
     canWriteValue = true;
     mockLease = buildLease();
     mockApplicant = buildApplicant();
     renderDetail();
     const button = screen.getByTestId("lease-email-tenant-button");
     await userEvent.click(button);
-    expect(emailMock).toHaveBeenCalledWith("lease-1");
+    expect(emailMock).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByTestId("email-lease-attachments-send"));
+    expect(emailMock).toHaveBeenCalledWith({ leaseId: "lease-1", attachmentIds: ["att-1"] });
     await waitFor(() => {
       expect(showSuccessMock).toHaveBeenCalledWith(
         expect.stringContaining("Email queued"),
@@ -258,6 +260,7 @@ describe("LeaseDetail — Email to tenant button", () => {
     });
     renderDetail();
     await userEvent.click(screen.getByTestId("lease-email-tenant-button"));
+    await userEvent.click(screen.getByTestId("email-lease-attachments-send"));
     await waitFor(() => {
       expect(showErrorMock).toHaveBeenCalledWith("Demo accounts can't send email.");
     });

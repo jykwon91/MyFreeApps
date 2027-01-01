@@ -1,6 +1,6 @@
-# `tsc -b` emits transpiled JS + declaration files for files in
-# `tsconfig.node.json`'s `include`. These are build artifacts, not
-# source — never commit.
+# `tsc -b` writes its output under node_modules/.tmp (outDir in tsconfig.node.json).
+# These patterns only catch a stray emit beside the sources, e.g. from a config
+# without that outDir: build artifacts, never commit.
 vite.config.js
 vite.config.d.ts
 postcss.config.d.ts

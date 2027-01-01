@@ -50,6 +50,10 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://{{ app_slug }}:${DB_PASSWORD}@postgres/{{ app_slug }}
+      # A deployed app is production even if its env file forgets to say so.
+      # Without it the app falls back to "development", where the boot guards for
+      # Turnstile, email, Sentry and the rest pass without being configured.
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       postgres:
         condition: service_healthy
@@ -78,6 +82,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://{{ app_slug }}:${DB_PASSWORD}@postgres/{{ app_slug }}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
 {%- if has_minio_subdomain %}
       RUN_UPLOAD_WORKER: "false"
       # MinIO connection — points at the shared infra/ stack's
@@ -85,8 +90,8 @@ services:
       # ``myfreeapps`` external network.
       MINIO_ENDPOINT: ${MINIO_ENDPOINT}
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-${MINIO_ROOT_USER}}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-${MINIO_ROOT_PASSWORD}}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?run infra/bootstrap-app-minio.sh}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?run infra/bootstrap-app-minio.sh}
       MINIO_BUCKET: ${MINIO_BUCKET}
       PRESIGNED_URL_TTL_SECONDS: ${PRESIGNED_URL_TTL_SECONDS}
 {%- endif %}
@@ -129,6 +134,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://{{ app_slug }}:${DB_PASSWORD}@postgres/{{ app_slug }}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
 {%- if has_minio_subdomain %}
       # Workers read/write document files in MinIO (extraction downloads by
       # file_storage_key; email sync stores attachments), so they need the same
@@ -136,8 +142,8 @@ services:
       # StorageNotConfiguredError on every storage-backed document.
       MINIO_ENDPOINT: ${MINIO_ENDPOINT}
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-${MINIO_ROOT_USER}}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-${MINIO_ROOT_PASSWORD}}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?run infra/bootstrap-app-minio.sh}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?run infra/bootstrap-app-minio.sh}
       MINIO_BUCKET: ${MINIO_BUCKET}
 {%- endif %}
     depends_on:
@@ -151,7 +157,8 @@ services:
 {%- if w.healthcheck is defined %}
     # The deploy workflow waits for this to report healthy before finishing.
     healthcheck:
-      test: {{ w.healthcheck.test | tojson }}
+      # `$` doubled: compose would otherwise interpolate the shell's own `$(...)`.
+      test: {{ w.healthcheck.test | map('replace', '$', '$$') | list | tojson }}
       interval: {{ w.healthcheck.interval }}
       timeout: {{ w.healthcheck.timeout }}
       retries: {{ w.healthcheck.retries }}
@@ -179,6 +186,14 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+    # The deploy workflow waits for this to report healthy, so a Caddy that
+    # crashes on its Caddyfile fails the deploy instead of shipping a dead site.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     depends_on:
       api:
         condition: service_healthy

@@ -4,7 +4,7 @@ import type { PickedDraftLine } from "@myjobhunter/api-client/types/resume-refin
 import { SuggestionMode } from "@myjobhunter/api-client/types/resume-refinement/suggestion-mode";
 import { isHeldBackAnswer } from "@myjobhunter/api-client/utils/isHeldBackAnswer";
 import { repeatableWriteFailure } from "@myjobhunter/api-client/utils/repeatableWriteFailure";
-import { type KeyboardAwareScrollRef, SegmentedControl, StaleDataBanner, useToast, useMotion } from "@platform/mobile";
+import { type KeyboardAwareScrollRef, SegmentedControl, StaleDataBanner, useDiscardPrompt, useToast, useMotion } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
 import { RESUME_MESSAGES as MESSAGES } from "../../constants/resume";
 import { RESUME_PANES } from "../../constants/resumePanes";
@@ -12,6 +12,8 @@ import { RESUME_HIGHLIGHT_SCROLL_MARGIN } from "../../constants/resumeScroll";
 import { refinementFailure } from "../../lib/refinementFailure";
 import type { ResumePane } from "../../types/ResumePane";
 import type { ResumeSessionViewProps } from "../../types/ResumeSessionViewProps";
+import AiNotEnabledNotice from "../ai/AiNotEnabledNotice";
+import { useAiEnabled } from "../ai/useAiEnabled";
 import ResumeCompleteCard from "./ResumeCompleteCard";
 import ResumeDraft from "./ResumeDraft";
 import ResumePreparingCard from "./ResumePreparingCard";
@@ -28,6 +30,8 @@ import { useShareResumeExport } from "./useShareResumeExport";
 export default function ResumeSessionView({ session, onStartNew, isStale, renewSession }: ResumeSessionViewProps) {
   const { isAnimated } = useMotion();
   const { showToast } = useToast();
+  // A session that pre-dates the deploy can still be open for a user the server now refuses.
+  const isAiEnabled = useAiEnabled();
   const [pane, setPane] = useState<ResumePane>("review");
   const [customFailure, setCustomFailure] = useState<string | null>(null);
   const scroll = useRef<KeyboardAwareScrollRef>(null);
@@ -51,12 +55,30 @@ export default function ResumeSessionView({ session, onStartNew, isStale, renewS
     },
     externalPending: picker.isPicking,
   });
+  // Back (header, Android's button or a swipe) with an unsent note asks before the note is thrown away.
+  useDiscardPrompt(proposal.composerText.trim() !== "", false);
   useEffect(() => {
     isCustomOpen.current = proposal.mode === SuggestionMode.CUSTOM;
   }, [proposal.mode]);
 
   const isPreparing = session.status === "preparing" || session.status === "failed";
   const showWorkSurface = session.status === "active" || session.status === "completed";
+
+  const suggestion = isAiEnabled ? (
+    <ResumeSuggestionCard
+      customFailure={customFailure}
+      proposal={{
+        ...proposal,
+        openCustom: () => {
+          setCustomFailure(null);
+          proposal.openCustom();
+        },
+      }}
+      session={session}
+    />
+  ) : (
+    <AiNotEnabledNotice />
+  );
 
   function show(next: ResumePane): void {
     setPane(next);
@@ -77,26 +99,14 @@ export default function ResumeSessionView({ session, onStartNew, isStale, renewS
       {pane === "review" ? (
         <>
           {isPreparing ? <ResumePreparingCard session={session} /> : null}
-          {session.status === "active" ? (
-            <ResumeSuggestionCard
-              customFailure={customFailure}
-              proposal={{
-                ...proposal,
-                openCustom: () => {
-                  setCustomFailure(null);
-                  proposal.openCustom();
-                },
-              }}
-              session={session}
-            />
-          ) : null}
+          {session.status === "active" ? suggestion : null}
           {/* Not while preparing: with no targets yet, it would offer to finish before the review ran. */}
           {showWorkSurface ? <ResumeCompleteCard exports={exports} session={session} /> : null}
           <ResumeTranscript pendingEcho={proposal.pendingEcho} turns={session.turns} />
         </>
       ) : (
         <ResumeDraft
-          canPick={session.status === "active"}
+          canPick={session.status === "active" && isAiEnabled}
           highlightText={picker.highlightText}
           isPickDisabled={picker.isPicking}
           onHighlightLayout={(y) => scroll.current?.scrollTo({ y: Math.max(0, draftTop.current + y - RESUME_HIGHLIGHT_SCROLL_MARGIN), animated: isAnimated })}

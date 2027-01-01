@@ -54,7 +54,7 @@ class TestAccountLinkLookup:
         self, db: AsyncSession
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St Houston TX")
+        prop = await _make_property(db, org_id, user_id, "100 Example St Houston TX")
         await utility_account_link_repo.upsert_link(
             db, organization_id=org_id, user_id=user_id,
             sender_domain="att-mail.com", account_number="1234567890",
@@ -89,10 +89,10 @@ class TestAutoLearnOnAddressMatch:
         self, db: AsyncSession
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St Houston TX")
+        prop = await _make_property(db, org_id, user_id, "100 Example St Houston TX")
 
         resolved = await resolve_property_id(
-            "6732 Peerless St Houston TX", None, org_id, db,
+            "100 Example St Houston TX", None, org_id, db,
             user_id=user_id, tags=["utilities"],
             account_number="12-3456-7890", sender_domain="att-mail.com",
         )
@@ -113,7 +113,7 @@ class TestAutoLearnOnAddressMatch:
         self, db: AsyncSession
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St Houston TX")
+        prop = await _make_property(db, org_id, user_id, "100 Example St Houston TX")
 
         resolved = await resolve_property_id(
             None, prop.id, org_id, db,
@@ -188,10 +188,10 @@ class TestUploadPathUnchanged:
         defaults (None) must keep the old behavior: match an existing property,
         and never touch the link table."""
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St Houston TX")
+        prop = await _make_property(db, org_id, user_id, "100 Example St Houston TX")
 
         resolved = await resolve_property_id(
-            "6732 Peerless St Houston TX", None, org_id, db,
+            "100 Example St Houston TX", None, org_id, db,
             user_id=user_id, tags=["utilities"],
         )
         assert resolved == prop.id

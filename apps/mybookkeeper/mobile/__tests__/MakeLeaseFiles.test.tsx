@@ -18,8 +18,9 @@ import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { aLease } from "../test-support/aLease";
 import { SHOWN } from "@platform/mobile/test-support/shown";
+import { withLeaseHouses } from "../test-support/withLeaseHouses";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 jest.mock("expo-sharing", () => ({ shareAsync: jest.fn() }));
 jest.mock("expo-local-authentication", () => ({ SecurityLevel: { NONE: 0 }, authenticateAsync: jest.fn(), getEnrolledLevelAsync: jest.fn() }));
@@ -28,7 +29,7 @@ jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({
 const originalAdapter = api.defaults.adapter;
 const alert = jest.spyOn(Alert, "alert");
 
-function startServer(lease: SignedLeaseDetail, options: { role?: string; generateStatus?: number; generateDetail?: unknown; generateLost?: boolean } = {}) {
+function startServer(lease: SignedLeaseDetail, options: { role?: string; generateStatus?: number; generateDetail?: unknown; generateLost?: boolean; emailSkippedFor?: number } = {}) {
   const generates: AxiosRequestConfig[] = [];
   const adapter: AxiosAdapter = (config) => {
     const respond = (data: unknown, status = 200) => {
@@ -42,13 +43,13 @@ function startServer(lease: SignedLeaseDetail, options: { role?: string; generat
       generates.push(config);
       if (options.generateLost) return Promise.reject(Object.assign(new Error("Network Error"), { config }));
       if (options.generateDetail) return respond({ detail: options.generateDetail }, options.generateStatus ?? 409);
-      return respond({ ...lease, status: "generated", attachments: [{ id: "f1", lease_id: lease.id, filename: "lease.pdf", storage_key: "k", content_type: "application/pdf", size_bytes: 10, kind: "rendered_original", uploaded_by_user_id: "u1", uploaded_at: "2026-02-01T12:00:00Z", presigned_url: null, is_available: true }] }, options.generateStatus ?? 200);
+      return respond({ ...lease, status: "generated", auto_email_skipped_retry_after_seconds: options.emailSkippedFor ?? null, attachments: [{ id: "f1", lease_id: lease.id, filename: "lease.pdf", storage_key: "k", content_type: "application/pdf", size_bytes: 10, kind: "rendered_original", uploaded_by_user_id: "u1", uploaded_at: "2026-02-01T12:00:00Z", presigned_url: null, is_available: true }] }, options.generateStatus ?? 200);
     }
     // The reload after making files never answers, so the screen has to go by the generate's own answer.
     if (config.url === `/signed-leases/${lease.id}`) return generates.length > 0 && !options.generateStatus && !options.generateLost ? new Promise(() => undefined) : respond(lease);
     return respond({ detail: "no" }, 404);
   };
-  api.defaults.adapter = adapter;
+  api.defaults.adapter = withLeaseHouses(adapter);
   return generates;
 }
 
@@ -87,6 +88,13 @@ describe("making a draft's files", () => {
     expect(generates).toHaveLength(1);
     expect(JSON.parse(String(generates[0].data))).toEqual({ today: localToday() });
     expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("says the email was not sent, with the wait, when the lease-email limit skipped it", async () => {
+    startServer(aDraft(), { emailSkippedFor: 1830 });
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole("button", { name: MESSAGES.makeFiles }));
+    expect(await screen.findByText(`${MESSAGES.madeFiles} The email was not sent: limit reached. Try again in about 31 minutes.`)).toBeTruthy();
   });
 
   it("asks first when making them would email the tenant", async () => {

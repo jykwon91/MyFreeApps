@@ -77,7 +77,7 @@ def _benchmark(**overrides) -> MarketRateBenchmarkResponse:
         "service_type": SERVICE_TYPE_ELECTRICITY,
         "rate_cents_per_kwh": Decimal("11.1000"),
         "monthly_cents": None,
-        "source": "Power to Choose, 77021",
+        "source": "Power to Choose, 00000",
         "observed_on": utc_today(),
         "notes": None,
         "is_stale": False,
@@ -93,7 +93,7 @@ def _summary() -> UtilityPlanSummary:
     return UtilityPlanSummary(
         id=PLAN_ID,
         property_id=PROPERTY_ID,
-        property_name="6732 Peerless St",
+        property_name="100 Example St",
         service_type=SERVICE_TYPE_ELECTRICITY,
         provider_name="Reliant",
         plan_name=None,

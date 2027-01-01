@@ -1,5 +1,5 @@
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
+import { taughtCountText } from "@mygamingassistant/api-client/wow/lib/goalPlanner/planRowText";
 import { spellIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIcons";
 import type { TaughtRecipe } from "@mygamingassistant/api-client/wow/types/goalPlanner/taughtRecipe";
 
@@ -9,7 +9,7 @@ export default function PlanTaughtList({ recipes }: { recipes: readonly TaughtRe
   return (
     <details className="text-sm" data-testid="plan-stop-teaches">
       <summary className="flex min-h-[44px] cursor-pointer items-center">
-        {recipes.length} {recipes.length === 1 ? GOAL_PLANNER_TEXT.teachesOne : GOAL_PLANNER_TEXT.teachesMany}
+        {taughtCountText(recipes.length)}
       </summary>
       <ul className="space-y-1 pb-1">
         {recipes.map((r) => (

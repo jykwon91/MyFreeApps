@@ -49,7 +49,7 @@ BOUNDARIES: dict[str, Guard] = {
         },
     ),
     "app.services.resume_refinement.session_lifecycle_service": Guard(
-        calls=("ai_enabled_for_user_id",),
+        calls=("background_allowance",),
         exempt={
             # The route charges before calling these; prepare_session checks access again.
             "start_session": ("_with_turns",),
@@ -58,14 +58,15 @@ BOUNDARIES: dict[str, Guard] = {
         },
     ),
     "app.services.discovery.discovery_score_service": Guard(
-        calls=("ai_enabled_for_user_id", "reserve_discovery_posting"),
+        calls=("ai_allowed_for_user_id", "reserve_discovery_posting"),
         required={"score_discovered_job": ("reserve_discovery_posting",)},
     ),
-    "app.workers.resume_parser_worker": Guard(calls=("ai_enabled_for_user_id",)),
+    "app.workers.resume_parser_worker": Guard(calls=("background_allowance",)),
 }
 
 # Services below a boundary: reached only through the routes and jobs above.
 INTERNAL = {
+    "app.mappers.posting_facts_mapper",
     "app.services.extraction.claude_service",
     "app.services.extraction.jd_url_extractor",
     "app.services.extraction.jd_url_parser",
@@ -377,43 +378,54 @@ def test_discovery_scoring_needs_its_per_posting_reservation_not_just_access() -
     module = "app.services.discovery.discovery_score_service"
     sources[module] += (
         "\nasync def score_one(user_id, job):\n"
-        "    if not await ai_access_service.ai_enabled_for_user_id(user_id):\n        return\n"
-        "    return await score_discovered_job(user_id, job.id)\n"
+        "    allowance = await ai_access_service.background_allowance(user_id, BackgroundAiJob.DISCOVERY_SCORE)\n"
+        "    if allowance is None:\n        return\n"
+        "    return await score_discovered_job(user_id, job.id, budget=allowance)\n"
     )
     assert any(line.startswith(f"{module}.score_one()") for line in guards(sources))
 
 
-def test_a_reservation_whose_answer_is_ignored_does_not_count() -> None:
+_PARSE = "    return await extract_resume(text, user_id, job_id, budget=allowance)\n"
+_MINT = "    allowance = await ai_access_service.background_allowance(user_id, BackgroundAiJob.RESUME_PARSE)\n"
+
+
+def _parse_again(body: str) -> dict[str, str]:
     sources = load_sources()
-    module = "app.services.discovery.discovery_score_service"
-    sources[module] += (
-        "\nasync def score_one(user_id, job):\n"
-        "    await ai_quota_service.reserve_discovery_posting(user_id, user_cap_micro_usd=1)\n"
-        "    return await score_discovered_job(user_id, job.id)\n"
-    )
-    assert any(line.startswith(f"{module}.score_one()") for line in guards(sources))
+    sources["app.workers.resume_parser_worker"] += f"\nasync def parse_again(text, user_id, job_id):\n{body}"
+    return sources
 
 
-def test_a_predicate_in_an_if_that_does_not_stop_the_function_does_not_count() -> None:
-    sources = load_sources()
-    module = "app.workers.resume_parser_worker"
-    sources[module] += (
-        "\nasync def parse_again(text, user_id, job_id):\n"
-        "    if not await ai_access_service.ai_enabled_for_user_id(user_id):\n        logger.info('no')\n"
-        "    return await extract_resume(text, user_id, job_id)\n"
-    )
-    assert any(line.startswith(f"{module}.parse_again()") for line in guards(sources))
+def _parse_again_flagged(body: str) -> bool:
+    return any(line.startswith("app.workers.resume_parser_worker.parse_again()") for line in guards(_parse_again(body)))
 
 
-def test_a_predicate_that_stops_the_function_clears_it() -> None:
-    sources = load_sources()
-    module = "app.workers.resume_parser_worker"
-    sources[module] += (
-        "\nasync def parse_again(text, user_id, job_id):\n"
-        "    if not await ai_access_service.ai_enabled_for_user_id(user_id):\n        return\n"
-        "    return await extract_resume(text, user_id, job_id)\n"
-    )
-    assert not any(line.startswith(f"{module}.parse_again()") for line in guards(sources))
+@pytest.mark.parametrize(
+    "body",
+    [
+        # the answer ignored
+        "    await ai_quota_service.reserve_discovery_posting(user_id, user_cap_micro_usd=1)\n" + _PARSE,
+        _MINT + _PARSE,
+        # checked, but the check does not stop the function
+        _MINT + "    if allowance is None:\n        logger.info('no')\n" + _PARSE,
+        # a statement between the mint and its check
+        _MINT + "    logger.info('minted')\n    if allowance is None:\n        return\n" + _PARSE,
+        # the wrong variable, or the wrong test
+        _MINT + "    if other is None:\n        return\n" + _PARSE,
+        _MINT + "    if allowance is not None:\n        return\n" + _PARSE,
+        _MINT + "    if allowance is None:\n        return\n    else:\n        pass\n" + _PARSE,
+        # not awaited
+        "    allowance = ai_access_service.background_allowance(user_id, BackgroundAiJob.RESUME_PARSE)\n"
+        "    if allowance is None:\n        return\n" + _PARSE,
+    ],
+    ids=["ignored", "unchecked", "check-does-not-stop", "statement-between", "other-variable", "is-not-none",
+         "with-else", "not-awaited"],
+)
+def test_a_minter_whose_answer_is_not_checked_right_away_does_not_count(body: str) -> None:
+    assert _parse_again_flagged(body)
+
+
+def test_a_minter_checked_right_away_clears_it() -> None:
+    assert not _parse_again_flagged(_MINT + "    if allowance is None:\n        return\n" + _PARSE)
 
 
 # --- the shared package's own Claude clients -----------------------------------

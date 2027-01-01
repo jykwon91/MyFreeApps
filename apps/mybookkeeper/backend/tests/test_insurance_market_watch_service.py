@@ -45,7 +45,7 @@ TODAY = _dt.date(2026, 8, 17)
 _UOW = "app.services.insurance.insurance_market_watch_service.unit_of_work"
 _FETCH = "app.services.insurance.insurance_market_watch_service.fetch_dwelling_filings"
 
-# 6738 Peerless: SafePoint, $2,410 annual, renews 23 days after the carrier's
+# 106 Example: SafePoint, $2,410 annual, renews 23 days after the carrier's
 # filed increase reaches renewing policies.
 SAFEPOINT_PREMIUM_CENTS = 241_000
 SAFEPOINT_RENEWAL = _dt.date(2026, 9, 24)
@@ -144,7 +144,7 @@ class TestPolicyOutlook:
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
         """The case the feature exists for: an increase filed before renewal."""
-        prop = await _make_property(db, test_org.id, test_user.id, "6738 Peerless St")
+        prop = await _make_property(db, test_org.id, test_user.id, "106 Example St")
         await _make_policy(
             db, org_id=test_org.id, user_id=test_user.id, property_id=prop.id,
         )
@@ -153,7 +153,7 @@ class TestPolicyOutlook:
 
         assert len(result.outlooks) == 1
         outlook = result.outlooks[0]
-        assert outlook.property_name == "6738 Peerless St"
+        assert outlook.property_name == "106 Example St"
         assert outlook.projected_change_pct == 11.1
         assert outlook.current_premium_cents == SAFEPOINT_PREMIUM_CENTS
         assert outlook.projected_premium_cents == 267_751
@@ -163,7 +163,7 @@ class TestPolicyOutlook:
     async def test_a_filing_effective_after_renewal_hits_the_next_term(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
-        prop = await _make_property(db, test_org.id, test_user.id, "6738 Peerless St")
+        prop = await _make_property(db, test_org.id, test_user.id, "106 Example St")
         await _make_policy(
             db, org_id=test_org.id, user_id=test_user.id, property_id=prop.id,
         )
@@ -180,7 +180,7 @@ class TestPolicyOutlook:
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
         """Swyfft files nothing under that name — silence would misread."""
-        prop = await _make_property(db, test_org.id, test_user.id, "6734 Peerless St")
+        prop = await _make_property(db, test_org.id, test_user.id, "102 Example St")
         await _make_policy(
             db,
             org_id=test_org.id,
@@ -197,7 +197,7 @@ class TestPolicyOutlook:
     async def test_a_policy_with_no_carrier_says_which_field_is_missing(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
-        prop = await _make_property(db, test_org.id, test_user.id, "6732 Peerless St")
+        prop = await _make_property(db, test_org.id, test_user.id, "100 Example St")
         await _make_policy(
             db,
             org_id=test_org.id,
@@ -214,7 +214,7 @@ class TestPolicyOutlook:
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
         """Projecting the billed figure would report a twelfth of the truth."""
-        prop = await _make_property(db, test_org.id, test_user.id, "6738 Peerless St")
+        prop = await _make_property(db, test_org.id, test_user.id, "106 Example St")
         await _make_policy(
             db,
             org_id=test_org.id,
@@ -249,7 +249,7 @@ class TestPolicyOutlook:
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
         """An unknown end date is not evidence the policy lapsed."""
-        prop = await _make_property(db, test_org.id, test_user.id, "6738 Peerless St")
+        prop = await _make_property(db, test_org.id, test_user.id, "106 Example St")
         await _make_policy(
             db,
             org_id=test_org.id,
@@ -265,7 +265,7 @@ class TestPolicyOutlook:
     async def test_soonest_renewal_reads_first(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
-        prop = await _make_property(db, test_org.id, test_user.id, "6738 Peerless St")
+        prop = await _make_property(db, test_org.id, test_user.id, "106 Example St")
         for name, expires in [
             ("Later policy", _dt.date(2027, 6, 1)),
             ("Sooner policy", _dt.date(2026, 9, 24)),
@@ -504,13 +504,13 @@ class TestOutOfScopePolicies:
     ) -> None:
         """The dwelling feed could never have matched an HO-3. Saying "no
         filings found under this carrier" asserts a search that never ran."""
-        prop = await _make_property(db, test_org.id, test_user.id, "6734 Peerless St")
+        prop = await _make_property(db, test_org.id, test_user.id, "102 Example St")
         await _make_policy(
             db,
             org_id=test_org.id,
             user_id=test_user.id,
             property_id=prop.id,
-            policy_name="Homeowners Policy (HO-3), 6734 Peerless St",
+            policy_name="Homeowners Policy (HO-3), 102 Example St",
         )
 
         result = await _watch(db, test_org, test_user, [_filing()])
@@ -525,13 +525,13 @@ class TestOutOfScopePolicies:
     ) -> None:
         """A dec-page reader fills policy_name with the whole descriptor; the
         heading already names the property."""
-        prop = await _make_property(db, test_org.id, test_user.id, "6738 Peerless St")
+        prop = await _make_property(db, test_org.id, test_user.id, "106 Example St")
         await _make_policy(
             db,
             org_id=test_org.id,
             user_id=test_user.id,
             property_id=prop.id,
-            policy_name="Dwelling Fire DP-3, 6738 Peerless St",
+            policy_name="Dwelling Fire DP-3, 106 Example St",
         )
 
         result = await _watch(db, test_org, test_user, [_filing()])
@@ -542,7 +542,7 @@ class TestOutOfScopePolicies:
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
         """"No increases across 3 policies" must not include one never looked at."""
-        prop = await _make_property(db, test_org.id, test_user.id, "6738 Peerless St")
+        prop = await _make_property(db, test_org.id, test_user.id, "106 Example St")
         for name in ["Dwelling Fire DP-3", "Homeowners Policy HO-3"]:
             await _make_policy(
                 db,
@@ -563,7 +563,7 @@ class TestFeedOutage:
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
         """The one failure mode that must never look like good news."""
-        prop = await _make_property(db, test_org.id, test_user.id, "6738 Peerless St")
+        prop = await _make_property(db, test_org.id, test_user.id, "106 Example St")
         await _make_policy(
             db, org_id=test_org.id, user_id=test_user.id, property_id=prop.id,
         )
@@ -584,7 +584,7 @@ class TestFeedOutage:
     ) -> None:
         """The feed being down changes nothing for a policy the dwelling line
         would not have covered either way."""
-        prop = await _make_property(db, test_org.id, test_user.id, "6734 Peerless St")
+        prop = await _make_property(db, test_org.id, test_user.id, "102 Example St")
         await _make_policy(
             db,
             org_id=test_org.id,

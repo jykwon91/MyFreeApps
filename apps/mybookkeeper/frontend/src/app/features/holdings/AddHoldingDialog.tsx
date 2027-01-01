@@ -4,7 +4,7 @@ import { useCreateHoldingMutation } from "@mybookkeeper/api-client/store/holding
 import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
 import { emptyHoldingForm, toHoldingCreateRequest } from "@mybookkeeper/api-client/utils/holdingForm";
 import FormDialogShell from "@/shared/components/ui/FormDialogShell";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 import HoldingDialogActions from "./HoldingDialogActions";
 import HoldingFormFields from "./HoldingFormFields";
 import { holdingWriteError } from "./holding-write-error";

@@ -20,6 +20,7 @@ export const CRAFT_PROFIT_COPY = {
   materials: "Materials",
   sells: "Sells for",
   net: "Net",
+  nothing: "nothing",
   none: "No auction price: counts as nothing sold.",
   thin: (onSale: number) => `Only ${onSale} on sale, too few to trust a price: counts as nothing sold.`,
   flood: (onSale: number) => `You'd make more than the ${onSale} on sale, so expect the price to fall.`,

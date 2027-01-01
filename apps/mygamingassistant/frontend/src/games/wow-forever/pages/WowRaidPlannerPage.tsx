@@ -1,5 +1,6 @@
 import { skipToken } from "@reduxjs/toolkit/query/react";
 import { useCallback } from "react";
+import { extractErrorMessage } from "@platform/ui";
 import { useParams } from "react-router-dom";
 import { useGetRaidPlanQuery } from "@mygamingassistant/api-client/wow/api/wowRaidsApi";
 import RaidLoadError from "@/games/wow-forever/components/raid/RaidLoadError";
@@ -9,7 +10,7 @@ import PlannerSkeleton from "@/games/wow-forever/components/raidPlanner/PlannerS
 import RaidPlanner from "@/games/wow-forever/components/raidPlanner/RaidPlanner";
 import { RAID_PROBLEM } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { usePlannerToken } from "@/games/wow-forever/hooks/usePlannerToken";
-import { raidPageProblem } from "@/games/wow-forever/lib/raidPageError";
+import { raidPageProblem } from "@mygamingassistant/api-client/wow/lib/raidPageError";
 import { isLinkProblem } from "@/games/wow-forever/lib/raidPlanError";
 import type { PlannerArgs, PlanReload } from "@mygamingassistant/api-client/wow/types/raidPlan";
 
@@ -47,7 +48,7 @@ export default function WowRaidPlannerPage() {
     );
   }
   if (isLinkProblem(query.error)) return <PlannerLinkProblem />;
-  const problem = raidPageProblem(query.error);
+  const problem = raidPageProblem(query.error, extractErrorMessage);
   if (problem !== null && problem.kind === RAID_PROBLEM.NOT_FOUND) return <RaidNotFound />;
   if (problem !== null) {
     return <RaidLoadError message={problem.message} isRetrying={query.isFetching} onRetry={() => void refetch()} />;

@@ -638,7 +638,7 @@ describe("computeEnchantMatches values the enchant for the wearer's class", () =
   const sword = { slot: "MAIN_HAND", item_id: 3002, name: "Sword", item_level: 30, inventory_type: "WEAPON", enchantments: [], permanently_enchanted: false };
 
   it("never offers +7 Strength gloves to a Warlock, but does to a Warrior", () => {
-    const warlock = makeMember("jason", { class_name: "Warlock", level: 45, equipped: [gloves] });
+    const warlock = makeMember("test", { class_name: "Warlock", level: 45, equipped: [gloves] });
     const warrior = makeMember("tank", { class_name: "Warrior", level: 45, equipped: [gloves] });
     const matches = computeEnchantMatches([enchanter, warlock, warrior], FILE, NO_ITEMS);
     expect(matches.map((m) => [m.beneficiary.slug, m.proposed.name])).toEqual([["tank", "Enchant Gloves - Strength"]]);
@@ -646,11 +646,11 @@ describe("computeEnchantMatches values the enchant for the wearer's class", () =
 
   it("still offers an enchant worth only a little, marked small: +7 Agility gloves for an Affliction Warlock", () => {
     // Spec weights give every Warlock spec 0.05 Agility, so +7 Agility is 0.35: under one main-stat point.
-    const warlock = makeMember("jason", { class_name: "Warlock", level: 45, equipped: [gloves], talents: [{ tree_id: 355, points: 21 }] });
+    const warlock = makeMember("test", { class_name: "Warlock", level: 45, equipped: [gloves], talents: [{ tree_id: 355, points: 21 }] });
     const rogue = makeMember("stab", { class_name: "Rogue", level: 45, equipped: [gloves] });
     const matches = computeEnchantMatches([enchanter, warlock, rogue], FILE, NO_ITEMS);
     expect(matches.map((m) => [m.beneficiary.slug, m.proposed.name])).toEqual([
-      ["jason", "Enchant Gloves - Agility"],
+      ["test", "Enchant Gloves - Agility"],
       ["stab", "Enchant Gloves - Agility"],
     ]);
     const small = matches[0].upgrade!;
@@ -680,10 +680,10 @@ describe("computeEnchantMatches values the enchant for the wearer's class", () =
 
   it("picks the bracer enchant each class uses: Intellect for a Warlock, Strength for a Warrior", () => {
     const wrist = wristItem();
-    const warlock = makeMember("jason", { class_name: "Warlock", equipped: [wrist] });
+    const warlock = makeMember("test", { class_name: "Warlock", equipped: [wrist] });
     const warrior = makeMember("tank", { class_name: "Warrior", equipped: [wrist] });
     const byMember = new Map(computeEnchantMatches([enchanter, warlock, warrior], FILE, NO_ITEMS).map((m) => [m.beneficiary.slug, m.proposed.name]));
-    expect(byMember.get("jason")).toBe("Enchant Bracer - Lesser Intellect");
+    expect(byMember.get("test")).toBe("Enchant Bracer - Lesser Intellect");
     expect(byMember.get("tank")).toBe("Enchant Bracer - Lesser Strength");
   });
 

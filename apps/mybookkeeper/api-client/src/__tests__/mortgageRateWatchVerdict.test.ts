@@ -20,7 +20,7 @@ function outlook(overrides: Partial<MortgageRefiOutlook> = {}): MortgageRefiOutl
   return {
     mortgage_id: "11111111-1111-1111-1111-111111111111",
     property_id: "44444444-4444-4444-4444-444444444444",
-    property_name: "6734 Peerless",
+    property_name: "102 Example",
     lender: "TDECU",
     rate_type: "fixed",
     current_rate_pct: "7.125",
@@ -110,7 +110,7 @@ describe("buildMortgageRateWatchVerdict", () => {
       }),
     );
     expect(result?.tone).toBe("alert");
-    expect(result?.headline).toContain("6734 Peerless");
+    expect(result?.headline).toContain("102 Example");
     expect(result?.headline).toContain("$120 – $280");
     expect(result?.detail).toContain("7.125%");
     expect(result?.detail).toContain("7.07% – 7.52%");
@@ -131,9 +131,9 @@ describe("buildMortgageRateWatchVerdict", () => {
       watch({
         checked_mortgage_count: 2,
         outlooks: [
-          outlook({ property_name: "6738 Peerless", verdict: "marginal" }),
+          outlook({ property_name: "106 Example", verdict: "marginal" }),
           outlook({
-            property_name: "6732 Peerless",
+            property_name: "100 Example",
             verdict: "worth_pricing",
             monthly_saving_low_cents: 9000,
           }),
@@ -141,7 +141,7 @@ describe("buildMortgageRateWatchVerdict", () => {
       }),
     );
     expect(result?.tone).toBe("alert");
-    expect(result?.headline).toContain("6732 Peerless");
+    expect(result?.headline).toContain("100 Example");
   });
 });
 
@@ -172,12 +172,12 @@ describe("bestByVerdict", () => {
       monthly_saving_low_cents: 99999,
     });
     const pricing = outlook({
-      property_name: "6732 Peerless",
+      property_name: "100 Example",
       verdict: "worth_pricing",
       monthly_saving_low_cents: 100,
     });
     expect(bestByVerdict([marginal, pricing], "worth_pricing")?.property_name).toBe(
-      "6732 Peerless",
+      "100 Example",
     );
   });
 

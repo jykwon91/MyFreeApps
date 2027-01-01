@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import type { QuestInfo } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { LEVEL_BAND_TEXT_CLASS, levelBand } from "@mygamingassistant/api-client/wow/worldMap/levels";
 
@@ -17,9 +18,9 @@ export default function QuestList({ giverName, quests, level }: QuestListProps) 
         <li key={q.id} className={clsx(level !== null && LEVEL_BAND_TEXT_CLASS[levelBand(q.level, level)])}>
           <span className="tabular-nums">[{q.level}]</span> {q.title}
           {level !== null && q.minLevel > level && (
-            <span className="text-muted-foreground"> — from level {q.minLevel}</span>
+            <span className="text-muted-foreground">{WORLD_MAP_COPY.questFromLevel(q.minLevel)}</span>
           )}
-          {q.classes.length > 0 && <span className="text-muted-foreground"> — class quest</span>}
+          {q.classes.length > 0 && <span className="text-muted-foreground">{WORLD_MAP_COPY.classQuest}</span>}
         </li>
       ))}
     </ul>

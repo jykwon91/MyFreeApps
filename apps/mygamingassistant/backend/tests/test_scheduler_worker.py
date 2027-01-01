@@ -7,7 +7,6 @@
 - boot fails loud: Blizzard guard, Discord guard, unmigrated / unreachable DB
 - one failed tick recovers in place; repeated failures exit the process
 - SIGTERM via ``main()`` returns cleanly; ``run()`` propagates fatal errors
-- the container healthcheck reads the heartbeat
 """
 from __future__ import annotations
 
@@ -33,6 +32,7 @@ from app.core.scheduler_constants import (
     JOB_REFRESH_GUILD_ROSTERS,
     JOB_PURGE_FEATURE_SUBMISSIONS,
     JOB_PURGE_SERVER_STATUS,
+    JOB_PURGE_SOURCE_SYNC_JOBS,
     JOB_RECORD_SERVER_STATUS,
     JOB_REFRESH_WOW_PRICES,
     JOB_RUN_PRICE_REFRESH_REQUESTS,
@@ -40,7 +40,7 @@ from app.core.scheduler_constants import (
 )
 from app.repositories.system import scheduler_job_repo
 from app.services.scheduling import scheduled_jobs, scheduler_service, scheduler_sync_service
-from app.workers import scheduler_healthcheck, scheduler_worker
+from app.workers import scheduler_worker
 
 _JOB_BODIES = (
     "run_sync_all_sources",
@@ -49,6 +49,7 @@ _JOB_BODIES = (
     "run_price_refresh_requests",
     "run_record_server_status",
     "run_purge_server_status_history",
+    "run_purge_source_sync_jobs",
     "run_purge_character_metrics",
     "run_refresh_guild_rosters",
     "run_purge_feature_submissions",
@@ -65,7 +66,6 @@ class _NoDispose:
 def heartbeat(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "heartbeat"
     monkeypatch.setattr(scheduler_worker, "HEARTBEAT_PATH", path)
-    monkeypatch.setattr(scheduler_healthcheck, "HEARTBEAT_PATH", path)
     return path
 
 
@@ -126,7 +126,7 @@ async def test_worker_boots_registers_jobs_reports_and_stops(
     assert scheduler is not None
     assert scheduler.running
     assert {j.id for j in scheduler.get_jobs()} == {
-        JOB_PURGE_FEATURE_SUBMISSIONS, JOB_PURGE_SERVER_STATUS, JOB_PURGE_CHARACTER_METRICS, JOB_REFRESH_GUILD_ROSTERS,
+        JOB_PURGE_FEATURE_SUBMISSIONS, JOB_PURGE_SERVER_STATUS, JOB_PURGE_SOURCE_SYNC_JOBS, JOB_PURGE_CHARACTER_METRICS, JOB_REFRESH_GUILD_ROSTERS,
         JOB_SYNC_ALL_SOURCES,
         JOB_CLEANUP_DOWNLOADS, JOB_REFRESH_WOW_PRICES, JOB_RUN_PRICE_REFRESH_REQUESTS, JOB_RECORD_SERVER_STATUS,
     }
@@ -157,7 +157,7 @@ async def test_switches_and_discord_choose_the_jobs(
     scheduler = scheduler_service._scheduler
     assert scheduler is not None
     assert {j.id for j in scheduler.get_jobs()} == {
-        JOB_PURGE_FEATURE_SUBMISSIONS, JOB_PURGE_SERVER_STATUS, JOB_PURGE_CHARACTER_METRICS, JOB_REFRESH_GUILD_ROSTERS,
+        JOB_PURGE_FEATURE_SUBMISSIONS, JOB_PURGE_SERVER_STATUS, JOB_PURGE_SOURCE_SYNC_JOBS, JOB_PURGE_CHARACTER_METRICS, JOB_REFRESH_GUILD_ROSTERS,
         JOB_REFRESH_WOW_PRICES, JOB_RUN_PRICE_REFRESH_REQUESTS,
     }
     stop.set()
@@ -408,23 +408,3 @@ async def test_main_returns_cleanly_on_sigterm(
 
     await asyncio.wait_for(task, timeout=5)
     assert scheduler_service._scheduler is None
-
-
-# ---------------------------------------------------------------------------
-# Healthcheck
-# ---------------------------------------------------------------------------
-
-def test_healthcheck_unhealthy_without_heartbeat(heartbeat: Path) -> None:
-    assert scheduler_healthcheck.main() == 1
-
-
-def test_healthcheck_healthy_with_fresh_heartbeat(heartbeat: Path) -> None:
-    heartbeat.touch()
-    assert scheduler_healthcheck.main() == 0
-
-
-def test_healthcheck_unhealthy_with_stale_heartbeat(heartbeat: Path) -> None:
-    heartbeat.touch()
-    stale = time.time() - scheduler_healthcheck.HEARTBEAT_MAX_AGE_SECONDS - 5
-    os.utime(heartbeat, (stale, stale))
-    assert scheduler_healthcheck.main() == 1

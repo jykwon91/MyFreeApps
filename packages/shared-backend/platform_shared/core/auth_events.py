@@ -37,7 +37,7 @@ class AuthEventType:
     # Boot-time platform-admin seeding (multi-user apps). A privilege change
     # that bypasses the admin API must leave the same forensic trail — see
     # platform_shared.services.seed_admin_service. "refused" fires when a row
-    # with SEED_ADMIN_EMAIL exists but isn't seed-owned (hash mismatch).
+    # with SEED_ADMIN_EMAIL exists, isn't a full admin and isn't seed-owned (hash mismatch).
     SEED_ADMIN_CREATED = "seed_admin.created"
     SEED_ADMIN_PROMOTED = "seed_admin.promoted"
     SEED_ADMIN_REFUSED = "seed_admin.refused"

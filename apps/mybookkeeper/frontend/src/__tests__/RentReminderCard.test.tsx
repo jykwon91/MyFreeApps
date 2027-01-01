@@ -57,8 +57,8 @@ const NO_PLAN: RentReminderOverview = {
   text_signup: "signed_up",
 };
 
-/** Sonu: $1,500/month, pays every Sunday, reminded Saturday at 6pm. */
-const SONU_REMINDER_PLAN: RentReminderPlan = {
+/** Alex: $1,500/month, pays every Sunday, reminded Saturday at 6pm. */
+const ALEX_REMINDER_PLAN: RentReminderPlan = {
   id: "plan-1",
   applicant_id: "app-1",
   frequency: "weekly",
@@ -75,10 +75,10 @@ const SONU_REMINDER_PLAN: RentReminderPlan = {
   updated_at: "2026-10-15T00:00:00Z",
 };
 
-const SONU_PLAN: RentReminderOverview = {
+const ALEX_PLAN: RentReminderOverview = {
   ...NO_PLAN,
   sms: { ...SMS_OFF, available: true, from_number: "+17135550199" },
-  plan: SONU_REMINDER_PLAN,
+  plan: ALEX_REMINDER_PLAN,
 };
 
 const PREVIEW: RentReminderPreview = {
@@ -88,9 +88,9 @@ const PREVIEW: RentReminderPreview = {
   period_start: "2026-11-01",
   period_end: "2026-11-30",
   message:
-    "Hi Sonu, reminder: rent of $300 is due tomorrow (Sunday). Pay via Zelle to jason@example.com.",
+    "Hi Alex, reminder: rent of $300 is due tomorrow (Sunday). Pay via Zelle to jason@example.com.",
   send_now_message:
-    "Hi Sonu, reminder: rent of $300 is due on Sunday, Nov 1. Pay via Zelle to jason@example.com.",
+    "Hi Alex, reminder: rent of $300 is due on Sunday, Nov 1. Pay via Zelle to jason@example.com.",
   sent_channels: ["email"],
   possibly_sent: [],
 };
@@ -172,7 +172,7 @@ describe("RentReminderCard", () => {
   });
 
   it("saves a plan that sends only texts once texts are set up", () => {
-    mockOverview.mockReturnValue({ data: { ...NO_PLAN, sms: SONU_PLAN.sms }, isLoading: false, isError: false });
+    mockOverview.mockReturnValue({ data: { ...NO_PLAN, sms: ALEX_PLAN.sms }, isLoading: false, isError: false });
     mockCreate.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     renderCard();
     fireEvent.click(screen.getByTestId("rent-reminder-setup"));
@@ -187,7 +187,7 @@ describe("RentReminderCard", () => {
 
   it("has no text switch for an account that may not send texts", () => {
     mockOverview.mockReturnValue({
-      data: { ...NO_PLAN, sms: { ...SONU_PLAN.sms, allowed: false } },
+      data: { ...NO_PLAN, sms: { ...ALEX_PLAN.sms, allowed: false } },
       isLoading: false,
       isError: false,
     });
@@ -201,7 +201,7 @@ describe("RentReminderCard", () => {
 
   it("lets an account that may not send texts turn a plan's texts off, and only off", () => {
     mockOverview.mockReturnValue({
-      data: { ...SONU_PLAN, sms: { ...SONU_PLAN.sms, allowed: false }, tenant_has_phone: false },
+      data: { ...ALEX_PLAN, sms: { ...ALEX_PLAN.sms, allowed: false }, tenant_has_phone: false },
       isLoading: false,
       isError: false,
     });
@@ -239,7 +239,7 @@ describe("RentReminderCard", () => {
   });
 
   it("keeps a saved plan's zone in the edit label", () => {
-    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    mockOverview.mockReturnValue({ data: ALEX_PLAN, isLoading: false, isError: false });
     renderCard();
     fireEvent.click(screen.getByTestId("rent-reminder-edit"));
     expect(screen.getByText(/^At \(C[SD]T\)$/)).toBeInTheDocument();
@@ -269,14 +269,14 @@ describe("RentReminderCard", () => {
   });
 
   it("shows the plan, the next message, and history with delivery status", () => {
-    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    mockOverview.mockReturnValue({ data: ALEX_PLAN, isLoading: false, isError: false });
     renderCard();
 
     expect(screen.getByTestId("rent-reminder-summary")).toHaveTextContent(
       /^Weekly, due every Sunday · reminded the day before at 6:00 PM C[SD]T$/,
     );
     expect(screen.getByTestId("rent-reminder-message")).toHaveTextContent(
-      "Hi Sonu, reminder: rent of $300 is due tomorrow (Sunday).",
+      "Hi Alex, reminder: rent of $300 is due tomorrow (Sunday).",
     );
     expect(screen.getByTestId("rent-reminder-send-at")).toHaveTextContent("Sat, Oct 31");
     expect(screen.getByTestId("rent-reminder-sms-opt-out-note")).toHaveTextContent(
@@ -298,7 +298,7 @@ describe("RentReminderCard", () => {
 
   it("says no text will go out while the tenant's number hasn't agreed to texts", () => {
     mockOverview.mockReturnValue({
-      data: { ...SONU_PLAN, tenant_signed_up_for_texts: false },
+      data: { ...ALEX_PLAN, tenant_signed_up_for_texts: false },
       isLoading: false,
       isError: false,
     });
@@ -320,15 +320,15 @@ describe("RentReminderCard", () => {
   });
 
   it("says nothing about signing up once the number has agreed, or for a plan without texts", () => {
-    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    mockOverview.mockReturnValue({ data: ALEX_PLAN, isLoading: false, isError: false });
     const { unmount } = renderCard();
     expect(screen.queryByTestId("rent-reminder-text-signup-note")).not.toBeInTheDocument();
     unmount();
 
     mockOverview.mockReturnValue({
       data: {
-        ...SONU_PLAN,
-        plan: { ...SONU_REMINDER_PLAN, sms_enabled: false },
+        ...ALEX_PLAN,
+        plan: { ...ALEX_REMINDER_PLAN, sms_enabled: false },
         tenant_signed_up_for_texts: false,
       },
       isLoading: false,
@@ -339,7 +339,7 @@ describe("RentReminderCard", () => {
   });
 
   it("sends email and text together with one button", () => {
-    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    mockOverview.mockReturnValue({ data: ALEX_PLAN, isLoading: false, isError: false });
     mockPreview.mockReturnValue({
       data: { ...PREVIEW, sent_channels: [] },
       isLoading: false,
@@ -371,7 +371,7 @@ describe("RentReminderCard", () => {
 
   it("sends only the email when the plan's texts are off", () => {
     mockOverview.mockReturnValue({
-      data: { ...SONU_PLAN, plan: { ...SONU_REMINDER_PLAN, sms_enabled: false } },
+      data: { ...ALEX_PLAN, plan: { ...ALEX_REMINDER_PLAN, sms_enabled: false } },
       isLoading: false,
       isError: false,
     });
@@ -388,7 +388,7 @@ describe("RentReminderCard", () => {
   });
 
   it("says a text the text service never confirmed may already have been sent", async () => {
-    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    mockOverview.mockReturnValue({ data: ALEX_PLAN, isLoading: false, isError: false });
     mockPreview.mockReturnValue({ data: { ...PREVIEW, sent_channels: [] }, isLoading: false, isError: false });
     mockSendNow.mockReturnValue({
       unwrap: () =>
@@ -408,7 +408,7 @@ describe("RentReminderCard", () => {
   });
 
   it("never sends the operator to the Twilio console about an email that may have gone out", async () => {
-    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    mockOverview.mockReturnValue({ data: ALEX_PLAN, isLoading: false, isError: false });
     mockPreview.mockReturnValue({
       data: { ...PREVIEW, sent_channels: [], possibly_sent: [{ channel: "email", attempt: 1 }] },
       isLoading: false,
@@ -436,7 +436,7 @@ describe("RentReminderCard", () => {
   });
 
   it("tells the operator an email the mail server never confirmed may already have been sent", async () => {
-    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    mockOverview.mockReturnValue({ data: ALEX_PLAN, isLoading: false, isError: false });
     mockPreview.mockReturnValue({ data: { ...PREVIEW, sent_channels: [] }, isLoading: false, isError: false });
     mockSendNow.mockReturnValue({
       unwrap: () =>
@@ -456,7 +456,7 @@ describe("RentReminderCard", () => {
   });
 
   it("won't resend a text that may have gone out until the operator confirms they checked", () => {
-    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    mockOverview.mockReturnValue({ data: ALEX_PLAN, isLoading: false, isError: false });
     mockPreview.mockReturnValue({
       data: { ...PREVIEW, sent_channels: [], possibly_sent: [{ channel: "sms", attempt: 2 }] },
       isLoading: false,
@@ -481,7 +481,7 @@ describe("RentReminderCard", () => {
   });
 
   it("asks again when a newer try or another due date may have gone out", () => {
-    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    mockOverview.mockReturnValue({ data: ALEX_PLAN, isLoading: false, isError: false });
     const shown: RentReminderPreview = { ...PREVIEW, sent_channels: [], possibly_sent: [{ channel: "sms", attempt: 1 }] };
     mockPreview.mockReturnValue({ data: shown, isLoading: false, isError: false });
     const { rerender } = renderCard();
@@ -505,7 +505,7 @@ describe("RentReminderCard", () => {
   });
 
   it("explains a refusal to resend a reminder that may have gone out", async () => {
-    mockOverview.mockReturnValue({ data: SONU_PLAN, isLoading: false, isError: false });
+    mockOverview.mockReturnValue({ data: ALEX_PLAN, isLoading: false, isError: false });
     mockPreview.mockReturnValue({ data: { ...PREVIEW, sent_channels: [] }, isLoading: false, isError: false });
     mockSendNow.mockReturnValue({
       unwrap: () =>

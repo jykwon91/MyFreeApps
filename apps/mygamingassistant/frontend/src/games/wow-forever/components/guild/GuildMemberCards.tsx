@@ -1,3 +1,4 @@
+import { GUILD_ROSTER_COPY } from "@mygamingassistant/api-client/wow/data/guild/guildRosterCopy";
 import GuildMemberCard from "@/games/wow-forever/components/guild/GuildMemberCard";
 import type { GuideProfession } from "@mygamingassistant/api-client/wow/data/professions/professionPicker";
 import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
@@ -15,7 +16,7 @@ interface GuildMemberCardsProps {
 /** The member list as cards (narrow screens). */
 export default function GuildMemberCards({ members, rosterUpdatedAt, titles, profession }: GuildMemberCardsProps) {
   return (
-    <ul className="md:hidden space-y-2" aria-label="Guild members">
+    <ul className="md:hidden space-y-2" aria-label={GUILD_ROSTER_COPY.cardsLabel}>
       {members.map((m) => (
         <GuildMemberCard key={m.slug} member={m} rosterUpdatedAt={rosterUpdatedAt} titles={titles.get(m.slug)} profession={profession} />
       ))}

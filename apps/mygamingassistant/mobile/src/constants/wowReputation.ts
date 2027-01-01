@@ -13,6 +13,7 @@ export const REPUTATION_TEST_ID = "wow-reputation";
 export const REPUTATION_TEST_IDS = {
   filters: "wow-reputation-filters",
   count: "wow-reputation-count",
+  directionsSkeleton: "wow-reputation-directions-skeleton",
   faction: "wow-reputation-faction",
   earn: "wow-reputation-earn",
   reward: "wow-reputation-reward",

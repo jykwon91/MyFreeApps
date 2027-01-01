@@ -14,6 +14,8 @@ import datetime as _dt
 import re
 from typing import Final
 
+from app.services.leases.lease_date_text import parse_lease_date
+
 # (KEY_A - KEY_B).days
 # Keys may contain letters, digits, underscores, spaces, and dashes — but the
 # operator dash must be unambiguous, so we anchor it as ``\s+-\s+`` (dash
@@ -100,12 +102,10 @@ def _coerce_date(value: object, key: str) -> _dt.date:
     if isinstance(value, _dt.datetime):
         return value.date()
     if isinstance(value, str):
-        try:
-            return _dt.date.fromisoformat(value)
-        except ValueError as exc:
-            raise ComputedExprError(
-                f"Value for '{key}' is not a valid ISO date: {value!r}"
-            ) from exc
+        parsed = parse_lease_date(value)
+        if parsed is None:
+            raise ComputedExprError(f"Value for '{key}' is not a date I can read: {value!r}")
+        return parsed
     raise ComputedExprError(
         f"Value for '{key}' must be a date, got {type(value).__name__}"
     )

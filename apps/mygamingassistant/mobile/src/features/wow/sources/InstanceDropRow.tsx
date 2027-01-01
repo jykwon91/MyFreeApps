@@ -5,6 +5,7 @@ import type { InstanceDrop } from "@mygamingassistant/api-client/wow/types/itemP
 import { INSTANCE_KIND } from "@mygamingassistant/api-client/wow/types/itemPages/instanceKind";
 import { useTheme } from "@platform/mobile";
 import { Text } from "react-native";
+import DirectionsLink from "../shared/DirectionsLink";
 import TextLink from "../shared/TextLink";
 import WowLink from "../shared/WowLink";
 import SourceRowFrame from "./SourceRowFrame";
@@ -15,7 +16,7 @@ interface InstanceDropRowProps {
   slugs: ReadonlyMap<number, string> | null;
 }
 
-/** "Emperor Dagran Thaurissan · boss, level 59 · 19.8%", in Blackrock Depths. A dungeon's name opens its page; a raid's is plain text. */
+/** "Emperor Dagran Thaurissan · boss, level 59 · 19.8%", in Blackrock Depths. A dungeon's name opens its page; a raid's is plain text. Directions go to its door. */
 export default function InstanceDropRow({ drop, slugs }: InstanceDropRowProps) {
   const { colors, fontSize } = useTheme();
   const slug = drop.instance.kind === INSTANCE_KIND.dungeon ? (slugs?.get(drop.instance.id) ?? null) : null;
@@ -31,6 +32,7 @@ export default function InstanceDropRow({ drop, slugs }: InstanceDropRowProps) {
       ) : (
         plain
       )}
+      {drop.instance.entrance ? <DirectionsLink name={`${drop.instance.name} entrance`} spot={drop.instance.entrance} /> : null}
     </SourceRowFrame>
   );
 }

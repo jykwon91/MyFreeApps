@@ -22,9 +22,10 @@ export const SECURITY_MESSAGES = {
   exportHeading: "Export your data",
   exportButton: "Export my data",
   exporting: "Preparing…",
-  exported: "Your data export was downloaded.",
+  exported: "Your data export is ready.",
   exportFailed: "I couldn't export your data. Try again.",
   deleteHeading: "Delete account",
   deleteBody: "Permanently delete your account and all associated data. This can't be undone.",
   deleteButton: "Delete my account",
+  deleteAccountOffline: "You're offline. Connect to the internet to delete your account.",
 } as const;

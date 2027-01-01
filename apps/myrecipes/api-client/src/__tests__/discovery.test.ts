@@ -4,6 +4,7 @@ import type { DiscoveredDetail } from "../types/recipe/discovery";
 import { discoveredRecipeDraft } from "../utils/discoveredRecipeDraft";
 import { discoveryReadErrorMessage } from "../utils/discoveryReadErrorMessage";
 import { discoverySearchErrorMessage } from "../utils/discoverySearchErrorMessage";
+import { formatMinutes } from "../utils/formatMinutes";
 import { formatTotalMinutes } from "../utils/formatTotalMinutes";
 import { hostLabel } from "../utils/hostLabel";
 
@@ -28,6 +29,16 @@ const DETAIL: DiscoveredDetail = {
   community_notes: [],
   sources: [],
 };
+
+describe("formatMinutes", () => {
+  it("reads as a cook says it, and keeps zero", () => {
+    expect(formatMinutes(0)).toBe("0 min");
+    expect(formatMinutes(59)).toBe("59 min");
+    expect(formatMinutes(60)).toBe("1 hr");
+    expect(formatMinutes(90)).toBe("1 hr 30 min");
+    expect(formatMinutes(125)).toBe("2 hr 5 min");
+  });
+});
 
 describe("formatTotalMinutes", () => {
   it("reads as a cook says it, and is empty for no time", () => {

@@ -4,7 +4,7 @@ import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-
 import { TRANSACTION_TYPE_LABELS } from "@mybookkeeper/api-client/constants/transactionTypes";
 import { TRANSACTION_SCOPE_CHOICES } from "@mybookkeeper/api-client/constants/transactionScopes";
 import { financialAccountLabel } from "@mybookkeeper/api-client/utils/financialAccountLabel";
-import { TRANSACTION_ACCOUNT_MESSAGES as ACCOUNT_MSG } from "@/shared/lib/transaction-account-messages";
+import { TRANSACTION_ACCOUNT_MESSAGES as ACCOUNT_MSG } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
 import type { Filters } from "@/shared/types/transaction/transaction-filters";
 import { TRANSACTION_STATUS_OPTIONS } from "@mybookkeeper/api-client/constants/transactionStatusOptions";
 import { TYPE_OPTIONS, ALL_CATEGORIES, EMPTY_FILTERS } from "@/shared/lib/transaction-config";

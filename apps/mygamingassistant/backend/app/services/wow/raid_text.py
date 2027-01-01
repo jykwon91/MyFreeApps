@@ -25,7 +25,7 @@ from app.services.wow.raid_catalog import CLASSES_BY_KEY, effective_spec, raid_n
 from app.services.wow.raid_roster import RosterSummary
 
 MAX_NAME_CHARS: Final = 32
-# A player's Discord name, when it follows their character's ("Thrallbot / Jason").
+# A player's Discord name, when it follows their character's ("Thrallbot / Test").
 PLAYER_NAME_CHARS: Final = 16
 
 _MARKDOWN_SPECIALS: Final = re.compile(r"([\\*_~`|>\[\]])")
@@ -106,7 +106,7 @@ def same_name(first: str, second: str) -> bool:
 
 
 def signed_name(signup: WowRaidSignup) -> str:
-    """'Thrallbot / Jason' for the leader: the character, then who plays it, when the names differ."""
+    """'Thrallbot / Test' for the leader: the character, then who plays it, when the names differ."""
     name = escape_name(shown_name(signup))
     if signup.character_name is None or same_name(signup.character_name, signup.display_name):
         return name
@@ -120,7 +120,7 @@ def twin_names(signups: Iterable[WowRaidSignup]) -> frozenset[str]:
 
 
 def told_apart(signup: WowRaidSignup, twins: frozenset[str]) -> str:
-    """' / Jason' after a name another sign-up shares, when this player's Discord name differs."""
+    """' / Test' after a name another sign-up shares, when this player's Discord name differs."""
     shown = shown_name(signup)
     if _name_key(shown) not in twins or same_name(shown, signup.display_name):
         return ""

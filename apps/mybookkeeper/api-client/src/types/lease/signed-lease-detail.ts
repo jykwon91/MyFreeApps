@@ -29,6 +29,8 @@ export interface SignedLeaseDetail {
   auto_email_tenant: boolean;
   /** Stamped on the most recent successful tenant email send (auto or manual). */
   last_emailed_to_tenant_at: string | null;
+  /** Only on a generate response: seconds until a manual send can go, set when the automatic first-generate email was skipped because the lease-email allowance is spent. Null otherwise. */
+  auto_email_skipped_retry_after_seconds?: number | null;
   created_at: string;
   updated_at: string;
   attachments: SignedLeaseAttachment[];

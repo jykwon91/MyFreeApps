@@ -21,6 +21,7 @@ from datetime import UTC, datetime
 from typing import Any, Optional
 
 from platform_shared.core.auth_events import AuthEventType
+from platform_shared.db.session import release_connection, unit_of_work_on_same_database
 from platform_shared.services.account_lockout import (
     autoreset_update_if_stale as _autoreset_update_if_stale,
 )
@@ -121,12 +122,16 @@ async def build_export(
         db, ctx.organization_id, ctx.user_id, ctx.org_role,
     )
 
-    await log_auth_event(
-        db,
-        event_type=AuthEventType.DATA_EXPORTED,
-        user_id=user.id,
-        succeeded=True,
-    )
+    # Its own transaction: the request's session is never committed. Its connection goes
+    # back first, so an export never holds two.
+    await release_connection(db)
+    async with unit_of_work_on_same_database(db) as audit_db:
+        await log_auth_event(
+            audit_db,
+            event_type=AuthEventType.DATA_EXPORTED,
+            user_id=user.id,
+            succeeded=True,
+        )
 
     payload: dict[str, JsonValue] = {
         "exported_at": datetime.now(UTC).isoformat(),

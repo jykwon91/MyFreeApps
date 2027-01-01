@@ -30,7 +30,7 @@ describe("discoveredJobFacts", () => {
       remote_type: "onsite",
       salary_min: 120000,
       salary_max: 150000,
-      salary_period: "year",
+      salary_period: "annual",
       posted_at: "2026-11-09T12:00:00Z",
       verdict: "strong_fit",
       score: 90,
@@ -51,6 +51,17 @@ describe("discoveredJobFacts", () => {
       sourceName: "Backend roles",
     });
     expect(facts.salaryLabel).toContain("120");
+  });
+
+  it("keeps a known currency's symbol", () => {
+    const facts = discoveredJobFacts(discoveredJob({ salary_min: 50000, salary_currency: "USD", salary_period: "annual" }), null, []);
+    expect(facts.salaryLabel).toBe("$50,000+ / year");
+  });
+
+  it("prints the plain number, with no dollar sign, when the currency is unknown", () => {
+    const facts = discoveredJobFacts(discoveredJob({ salary_min: 50000, salary_max: 80000, salary_currency: null, salary_period: "annual" }), null, []);
+    expect(facts.salaryLabel).toBe("50,000 – 80,000 / year");
+    expect(facts.salaryLabel).not.toContain("$");
   });
 
   it("marks a score stale once the profile changed after it", () => {

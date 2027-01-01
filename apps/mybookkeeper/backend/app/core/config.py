@@ -183,10 +183,9 @@ class Settings(BaseAppSettings):
     cost_per_user_daily_alert: float = 10.0
 
     # ------------------------------------------------------------------
-    # App URL (used in email links) + admin API key
+    # App URL (used in email links)
     # ------------------------------------------------------------------
     app_url: str = ""
-    admin_api_key: str = ""
 
 
 settings = Settings()

@@ -1,8 +1,8 @@
 import { ChevronDown, ChevronUp, Undo2 } from "lucide-react";
 import { useState } from "react";
 import GameIcon from "@/games/wow-forever/components/shared/GameIcon";
-import { MIN_TALENT_LEVEL } from "@mygamingassistant/api-client/wow/data/talents/talentConfig";
 import { TALENTS_COPY } from "@mygamingassistant/api-client/wow/data/talents/talentsCopy";
+import { talentOrderRows } from "@mygamingassistant/api-client/wow/lib/talents/talentOrderRows";
 import { fileIcon } from "@mygamingassistant/api-client/wow/lib/icons/wowIconUrls";
 import type { TalentOrderEntry } from "@mygamingassistant/api-client/wow/types/talents/talentOrderEntry";
 import type { TalentTree } from "@mygamingassistant/api-client/wow/types/talents/talentTree";
@@ -65,40 +65,34 @@ export default function TalentOrderList({ order, trees, onRemoveLast }: TalentOr
           className="border-t divide-y"
           data-testid="talent-order-entries"
         >
-          {order.map(([tree, talent], idx) => {
-            const level = MIN_TALENT_LEVEL + idx;
-            const treeData = trees[tree];
-            const talentData = treeData?.talents[talent];
-            const isLast = idx === order.length - 1;
-            return (
-              <li
-                key={idx}
-                className="flex items-center gap-3 px-4 py-2 text-sm"
-                data-testid={isLast ? "talent-order-last" : undefined}
-              >
-                <span className="w-16 shrink-0 tabular-nums text-muted-foreground">
-                  Level {level}
-                </span>
-                <GameIcon icon={fileIcon(talentData?.icon ?? 0)} size={24} alt="" />
-                <span className="min-w-0 flex-1">
-                  <span className="text-muted-foreground">{treeData?.name}</span>
-                  {" — "}
-                  <span className="font-medium">{talentData?.name ?? "?"}</span>
-                </span>
-                {isLast && (
-                  <button
-                    type="button"
-                    onClick={onRemoveLast}
-                    aria-label={TALENTS_COPY.undoLast(talentData?.name ?? "?")}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border hover:bg-muted/40"
-                    data-testid="talent-order-undo"
-                  >
-                    <Undo2 aria-hidden className="h-4 w-4" />
-                  </button>
-                )}
-              </li>
-            );
-          })}
+          {talentOrderRows(order, trees).map((row) => (
+            <li
+              key={row.index}
+              className="flex items-center gap-3 px-4 py-2 text-sm"
+              data-testid={row.isLast ? "talent-order-last" : undefined}
+            >
+              <span className="w-16 shrink-0 tabular-nums text-muted-foreground">
+                Level {row.level}
+              </span>
+              <GameIcon icon={fileIcon(row.icon)} size={24} alt="" />
+              <span className="min-w-0 flex-1">
+                <span className="text-muted-foreground">{row.treeName}</span>
+                {" — "}
+                <span className="font-medium">{row.talentName}</span>
+              </span>
+              {row.isLast && (
+                <button
+                  type="button"
+                  onClick={onRemoveLast}
+                  aria-label={TALENTS_COPY.undoLast(row.talentName)}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border hover:bg-muted/40"
+                  data-testid="talent-order-undo"
+                >
+                  <Undo2 aria-hidden className="h-4 w-4" />
+                </button>
+              )}
+            </li>
+          ))}
         </ol>
       )}
     </section>

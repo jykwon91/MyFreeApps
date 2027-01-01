@@ -1,3 +1,4 @@
+import { LINKEDIN_CONNECTION_MESSAGES } from "@myjobhunter/api-client/constants/linkedInConnectionMessages";
 import { DISCOVER_ACTION_MESSAGES as ACTIONS } from "@myjobhunter/api-client/constants/discoverMessages";
 import {
   useDismissDiscoveredJobMutation,
@@ -19,6 +20,7 @@ import { useDispatch } from "react-redux";
 import { Text, View } from "react-native";
 import { DISCOVERED_JOB_MESSAGES as MESSAGES, DISMISS_SHEET_OPTIONS, SKIP_DISMISS_REASON } from "../../constants/discoveredJob";
 import type { DiscoveredJobCardProps } from "../../types/DiscoveredJobCardProps";
+import DiscoverPeopleButton from "./DiscoverPeopleButton";
 import DismissedJobActions from "./DismissedJobActions";
 import { repeatableWriteFailure } from "@myjobhunter/api-client/utils/repeatableWriteFailure";
 
@@ -100,6 +102,7 @@ export default function DiscoveredJobCard({ job, sources, profileUpdatedAt, isSc
         {facts.isScoreStale ? <Chip label={MESSAGES.reScoring} tone="warning" /> : null}
         {!facts.verdictLabel && facts.isUnscored ? <Chip label={isScoringInFlight ? MESSAGES.scoring : MESSAGES.notScored} tone={isScoringInFlight ? "info" : "neutral"} /> : null}
         {facts.isPromoted ? <Chip label={MESSAGES.applied} tone="success" /> : null}
+        {job.known_connections_count > 0 ? <Chip label={LINKEDIN_CONNECTION_MESSAGES.youKnow(job.known_connections_count)} tone="info" /> : null}
         {job.source_publisher ? <Chip label={job.source_publisher} /> : null}
         {facts.sourceName ? <Chip label={facts.sourceName} /> : null}
       </View>
@@ -169,6 +172,7 @@ export default function DiscoveredJobCard({ job, sources, profileUpdatedAt, isSc
               )}
             </View>
           ) : null}
+          <DiscoverPeopleButton job={job} />
           <OptionSheet
             isOpen={isChoosingReason}
             onClose={() => setIsChoosingReason(false)}

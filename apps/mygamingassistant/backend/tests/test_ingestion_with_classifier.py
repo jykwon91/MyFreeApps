@@ -25,10 +25,11 @@ from app.models.game.map_zone import MapZone
 from app.models.game.source import Source
 from app.models.game.lineup import Lineup
 from app.models.game.utility_type import UtilityType
-from app.services.ingestion.chapter_parser import Chapter
 from app.services.ingestion.youtube_fetcher import VideoMeta
 from app.services.classification.classification_result import ClassificationResult
 from app.services.ingestion.clip_generation_result import ClipGenerationResult
+
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH
 
 FAKE_VIDEO = VideoMeta(
     video_id="vid_cls_001",
@@ -534,13 +535,12 @@ class TestIngestClipWiring:
         assert rows[0].status == "pending_review"
 
 
-class TestUnusableScopeHintSkipsChapter:
-    """A source whose hint cannot be scoped must SKIP its chapters.
+class TestUnusableScopeHintFailsSync:
+    """A source whose hint cannot be scoped fails the sync and creates no lineups.
 
-    The REAL grid classifier runs here (only Claude, which is never reached,
-    would be mocked): an unusable hint returns a failed result, so the
-    orchestrator takes its ``not result.success`` branch instead of falling into
-    the "classifier disabled" branch that keeps unchecked rows.
+    The orchestrator validates the hints once before any download (the grid
+    classifier's own failed-result path stays as the per-chapter backstop, see
+    test_classifier_reference_scope). Claude is never reached.
     """
 
     @pytest.mark.asyncio
@@ -577,7 +577,7 @@ class TestUnusableScopeHintSkipsChapter:
             ) as (mock_settings, _mock_storage),
             patch("app.services.classification.grid_classifier.settings") as cls_settings,
             patch(
-                "app.services.classification.grid_classifier.anthropic.Anthropic"
+                CLASSIFIER_CALL_PATCH
             ) as anthropic_cls,
         ):
             mock_settings.enable_classifier = True
@@ -585,7 +585,7 @@ class TestUnusableScopeHintSkipsChapter:
             stats = await ingestion_orchestrator.sync_source(src.id, db)
 
         anthropic_cls.assert_not_called()
-        assert stats.error_count == 0
+        assert stats.error_count == 1
         rows = (
             await db.execute(select(Lineup).where(Lineup.source_id == src.id))
         ).scalars().all()

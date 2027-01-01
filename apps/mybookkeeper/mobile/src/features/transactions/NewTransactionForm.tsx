@@ -3,9 +3,9 @@ import { DEFAULT_CATEGORY_FOR_TYPE } from "@mybookkeeper/api-client/constants/tr
 import { useCreateTransactionMutation } from "@mybookkeeper/api-client/store/transactionsApi";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
 import { showsProperty, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
-import { deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast } from "@platform/mobile";
+import { deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { CHANNEL_OPTIONS, PAYMENT_METHOD_CHOICES } from "../../constants/transactionCreateOptions";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
 import { NONE_OPTION_VALUE } from "../../constants/transactionEdit";
@@ -20,6 +20,7 @@ import PeriodDateRow from "../shell/PeriodDateRow";
 import { categoryLabel, propertyLabel } from "./transactionDisplay";
 import { blankCreateValues, choiceLabel, createAmountError, createPayload, fromChoice } from "./transactionCreateValues";
 import { categoryChoices, selectableProperties } from "./transactionEditValues";
+import TransactionAccountFields from "./TransactionAccountFields";
 import TransactionScopeFields from "./TransactionScopeFields";
 import { useTransactionScopeSheets } from "./useTransactionScopeSheets";
 import { createFailureMessage } from "./transactionMessages";
@@ -49,7 +50,7 @@ export default function NewTransactionForm() {
 
   useConfirmLeave(isDirty && !isLeaving, (leave) => {
     if (isSaving) return;
-    Alert.alert("Discard this transaction?", "I haven't added it yet.", [
+    askChoice("Discard this transaction?", "I haven't added it yet.", [
       { text: "Keep editing", style: "cancel" },
       { text: "Discard", style: "destructive", onPress: leave },
     ]);
@@ -150,6 +151,7 @@ export default function NewTransactionForm() {
           {showsProperty(values.scope) ? (
             <PickerField label="Property" onPress={() => setOpenSheet("property")} valueLabel={propertyLabel(values.propertyId, properties)} />
           ) : null}
+          <TransactionAccountFields accountId={values.accountId} isTransfer={values.type === "transfer"} onChange={update} transferToAccountId={values.transferToAccountId} />
           <PickerField label={LABELS.channel} onPress={() => setOpenSheet("channel")} valueLabel={choiceLabel(CHANNEL_OPTIONS, values.channel)} />
           <PickerField label={LABELS.paymentMethod} onPress={() => setOpenSheet("paymentMethod")} valueLabel={choiceLabel(PAYMENT_METHOD_CHOICES, values.paymentMethod)} />
           {showsTaxRelevant(values.type, values.scope) ? (

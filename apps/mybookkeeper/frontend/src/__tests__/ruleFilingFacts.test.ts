@@ -8,19 +8,19 @@ describe("ruleFilingFacts", () => {
     property_id: null,
     split_property_ids: [],
   } as unknown as ClassificationRule;
-  const names = new Map([["p-6732", "6732 Peerless"], ["p-6734", "6734 Peerless"]]);
+  const names = new Map([["p-100", "100 Example"], ["p-102", "102 Example"]]);
 
   it("says nothing for a rule that only sets a category", () => {
     expect(ruleFilingFacts(rule, names)).toEqual([]);
   });
 
   it("names the scope and the property", () => {
-    expect(ruleFilingFacts({ ...rule, transaction_scope: "rental", property_id: "p-6734" }, names)).toEqual(["Rental", "6734 Peerless"]);
+    expect(ruleFilingFacts({ ...rule, transaction_scope: "rental", property_id: "p-102" }, names)).toEqual(["Rental", "102 Example"]);
   });
 
   it("names every property of a split, an unknown one as such", () => {
-    expect(ruleFilingFacts({ ...rule, split_property_ids: ["p-6732", "gone"] }, names)).toEqual([
-      "Split evenly: 6732 Peerless, Unknown property",
+    expect(ruleFilingFacts({ ...rule, split_property_ids: ["p-100", "gone"] }, names)).toEqual([
+      "Split evenly: 100 Example, Unknown property",
     ]);
   });
 });

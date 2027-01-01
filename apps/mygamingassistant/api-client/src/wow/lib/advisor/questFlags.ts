@@ -11,6 +11,7 @@ import { replacesFor } from "./replacesFor";
 import { meetsRequirements } from "./questEligibility";
 import { planItemIds, upgradeFrom } from "./wornGear";
 import type { AdviceFlag } from "../../types/advisor/adviceFlag";
+import type { AdviceLink } from "../../types/advisor/adviceLink";
 import type { AdviceIcon } from "../../types/advisor/adviceIcon";
 import type { AdviceRef } from "../../types/advisor/adviceRef";
 import type { AdvisorInput } from "../../types/advisor/advisorInput";
@@ -135,6 +136,11 @@ function perSlot(found: readonly SlotFlag[]): AdviceFlag[] {
     });
 }
 
+/** Two raid chains can share a next step: its link is listed once. */
+function uniqueLinks(links: readonly AdviceLink[]): AdviceLink[] {
+  return links.filter((link, index) => links.findIndex((other) => other.to === link.to) === index);
+}
+
 /** Raid quests you haven't started, together: they need raiding, so they don't crowd out what you can do now. */
 function raidSummary(found: readonly SlotFlag[]): AdviceFlag[] {
   if (found.length === 0) return [];
@@ -157,7 +163,7 @@ function raidSummary(found: readonly SlotFlag[]): AdviceFlag[] {
         ],
       },
       evidence: ["None is in your quest log or your turned-in quests."],
-      links: listed.slice(0, QUEST_FLAGS_PER_SLOT).flatMap((f) => f.flag.links.slice(0, 1)),
+      links: uniqueLinks(listed.slice(0, QUEST_FLAGS_PER_SLOT).flatMap((f) => f.flag.links.slice(0, 1))),
       sources: ["character"],
       value: -1,
     },

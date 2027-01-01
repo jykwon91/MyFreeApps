@@ -16,10 +16,12 @@ def parse_slug_csv(raw: Optional[str]) -> list[str]:
 
 
 def parse_side_filter(side: Optional[str]) -> Optional[str]:
-    """Validate a ``side`` query value; ``None`` and ``"any"`` mean no side filter.
+    """Validate a ``side`` query value; ``None``, ``""`` and ``"any"`` mean no side filter.
 
     Raises :class:`InvalidSideFilterError` (the route maps it to 422) for anything else.
     """
-    if side and side not in VALID_SIDE_FILTERS:
+    if not side or side == "any":
+        return None
+    if side not in VALID_SIDE_FILTERS:
         raise InvalidSideFilterError("side must be side_a, side_b, or any")
-    return None if (side is None or side == "any") else side
+    return side

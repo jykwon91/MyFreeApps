@@ -1,6 +1,6 @@
 import type { RentalRoiProperty } from "@mybookkeeper/api-client/types/analytics/rental-roi-property";
 import { formatMoneyCents } from "@mybookkeeper/api-client/utils/mortgageFormat";
-import { useTheme } from "@platform/mobile";
+import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -51,7 +51,7 @@ export default function RentalRoiPropertyCard({ property }: RentalRoiPropertyCar
             <Pressable
               accessibilityRole="link"
               onPress={() => router.push(property.has_purchase_price ? "/mortgages" : `/properties/${property.property_id}/edit`)}
-              style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-end" }}
+              style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", alignSelf: "flex-end" }}
             >
               <Text style={{ fontSize: fontSize.sm, color: colors.primary, fontWeight: "500" }}>
                 {property.has_purchase_price ? MESSAGES.addLoanOriginalAmount : MESSAGES.addPurchasePrice}
@@ -81,7 +81,7 @@ export default function RentalRoiPropertyCard({ property }: RentalRoiPropertyCar
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         onPress={() => setExpanded((v) => !v)}
-        style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+        style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", alignSelf: "flex-start" }}
         testID={`rental-roi-toggle-${property.property_id}`}
       >
         <Text style={{ fontSize: fontSize.sm, color: colors.primary, fontWeight: "500" }}>

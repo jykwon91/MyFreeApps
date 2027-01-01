@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { MEDAL_SIZE, MEDAL_STYLES, RANK_BADGE } from "@mygamingassistant/api-client/wow/data/guild/medalStyles";
-import { ordinal } from "@mygamingassistant/api-client/wow/lib/guild/ordinal";
+import { placeLabel } from "@mygamingassistant/api-client/wow/lib/guild/leaderboardNotes";
 
 interface GuildRankMedalProps {
   rank: number;
@@ -19,9 +19,7 @@ export default function GuildRankMedal({ rank, tied, size }: GuildRankMedalProps
       )}
     >
       <span aria-hidden>{rank}</span>
-      <span className="sr-only">
-        {ordinal(rank)} place{tied ? " (tied)" : ""}
-      </span>
+      <span className="sr-only">{placeLabel(rank, tied)}</span>
     </span>
   );
 }

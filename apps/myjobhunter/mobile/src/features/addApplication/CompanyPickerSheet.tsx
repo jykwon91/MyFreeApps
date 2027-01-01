@@ -1,10 +1,10 @@
 import { useListCompaniesQuery } from "@myjobhunter/api-client/store/companiesApi";
 import { COMPANY_NAME_MAX_LENGTH } from "@myjobhunter/api-client/constants/companyFieldLimits";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { companyNameProblem } from "@myjobhunter/api-client/utils/companyNameProblem";
 import { filterCompanies } from "@myjobhunter/api-client/utils/filterCompanies";
 import { findCompanyByName } from "@myjobhunter/api-client/utils/findCompanyByName";
-import { Banner, CharacterCounter, FieldError, KeyboardAwareScroll, LoadingButton, MIN_TOUCH_TARGET, SearchField, SheetModal, useTheme } from "@platform/mobile";
+import { Banner, CharacterCounter, FieldError, LoadingButton, MIN_TOUCH_TARGET, renderKeyboardAwareScroll, SearchField, SheetModal, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { ADD_APPLICATION_MESSAGES as MESSAGES } from "../../constants/addApplication";
@@ -28,7 +28,7 @@ export default function CompanyPickerSheet({ isOpen, initialQuery, onSelect, onA
   // The search keeps whatever was typed or pasted; a name over the company limit can be searched but not added.
   const nameProblem = companyNameProblem(query);
   const nameTooLong = nameProblem !== undefined;
-  const counter = characterCounter(typedName, COMPANY_NAME_MAX_LENGTH);
+  const counter = characterCount(typedName, COMPANY_NAME_MAX_LENGTH);
   const canAdd = companies !== undefined && typedName !== "" && !nameTooLong && !findCompanyByName(companies, typedName);
 
 
@@ -75,7 +75,7 @@ export default function CompanyPickerSheet({ isOpen, initialQuery, onSelect, onA
             value={query}
           />
           <FieldError message={nameTooLong ? nameProblem : undefined} name={MESSAGES.searchLabel} />
-          {counter ? <CharacterCounter counter={counter} isOver={nameTooLong} /> : null}
+          <CharacterCounter counter={counter} isOver={nameTooLong} />
           {canAdd ? (
             <LoadingButton onPress={() => onAdd(typedName)} variant="secondary">
               {`${MESSAGES.addCompany} “${typedName}”`}
@@ -88,7 +88,7 @@ export default function CompanyPickerSheet({ isOpen, initialQuery, onSelect, onA
           keyExtractor={(company) => company.id}
           keyboardShouldPersistTaps="handled"
           // The keyboard covers the bottom of the list while searching, so the last companies need room to scroll above it.
-          renderScrollComponent={(props) => <KeyboardAwareScroll {...props} />}
+          renderScrollComponent={renderKeyboardAwareScroll}
           renderItem={({ item }) => (
             <CompanyPickerRow detail={item.primary_domain} label={item.name} onPress={() => onSelect(item)} />
           )}

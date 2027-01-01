@@ -12,7 +12,8 @@ def ai_spend_allowed(settings: Settings) -> bool:
     """False when AI is switched off for everyone: ``AI_FEATURES_MODE=off`` or a global ceiling of 0.
 
     The one switch every Claude path reads: ``AiQuotaService.reserve`` for requests, and
-    ``ai_enabled_for_user_id`` for workers, retries and scheduled jobs. Both settings are read
+    ``ai_access_service.background_allowance`` for workers, retries and scheduled jobs; and
+    ``ai_budget_check.check_budget`` again before every Claude call. Both settings are read
     once at startup, so a change needs the api and worker containers recreated.
     """
     return settings.ai_features_mode != "off" and settings.ai_global_daily_spend_usd > 0

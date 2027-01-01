@@ -15,6 +15,7 @@ import { resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { aMessage, anInquiry, lastInquiryWrite, startInquiryServer } from "../test-support/inquiriesServer";
 import { holdWrites } from "../test-support/holdWrites";
 import { isInsideAccessibleParent } from "../test-support/isInsideAccessibleParent";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 
 const mockBack = jest.fn();
 const mockPush = jest.fn();
@@ -22,6 +23,7 @@ const mockDispatch = jest.fn();
 const mockPreventRemove: { active: boolean; callback: ((event: { repeat: () => void }) => void) | null } = { active: false, callback: null };
 jest.mock("expo-router", () => ({
   router: { back: () => mockBack(), canGoBack: () => true, push: (path: string) => mockPush(path) },
+  useIsFocused: () => true,
   useFocusEffect: (effect: () => void) => jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
   usePreventRemove: (active: boolean, callback: (event: { repeat: () => void }) => void) => {
     mockPreventRemove.active = active;
@@ -287,7 +289,7 @@ describe("InquiryDetailScreen", () => {
     const server = startInquiryServer([anInquiry()]);
     await renderScreen();
     await chooseMore("Decline");
-    expect(Alert.alert).toHaveBeenCalledWith("Decline this inquiry?", "It moves to Declined. You can move it back later.", expect.anything());
+    expect(Alert.alert).toHaveBeenCalledWith("Decline this inquiry?", "It moves to Declined. You can move it back later.", expect.anything(), expect.anything());
     expect(lastInquiryWrite(server)).toBeNull();
     await pressAlertButton("Decline");
     expect(await screen.findByText("Moved to Declined.")).toBeTruthy();
@@ -426,7 +428,7 @@ describe("InquiryDetailScreen", () => {
       await renderScreen();
       await openNotes();
       const style = StyleSheet.flatten(screen.getByLabelText("Your notes").props.style);
-      expect(style.minHeight).toBeGreaterThan(44);
+      expect(style.minHeight).toBeGreaterThan(MIN_TOUCH_TARGET);
       expect(style.textAlignVertical).toBe("top");
     });
 

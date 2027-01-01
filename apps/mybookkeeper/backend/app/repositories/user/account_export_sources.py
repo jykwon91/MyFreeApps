@@ -36,6 +36,7 @@ from app.models.calendar.calendar_listing_blocklist import CalendarListingBlockl
 from app.models.classification.classification_rule import ClassificationRule
 from app.models.classification.classification_rule_split_property import ClassificationRuleSplitProperty
 from app.models.documents.document import Document
+from app.models.email.email_payment_proof import EmailPaymentProof
 from app.models.extraction.extraction_prompt import ExtractionPrompt
 from app.models.financial_accounts.financial_account import FinancialAccount
 from app.models.transactions.spending_category import SpendingCategory
@@ -194,6 +195,7 @@ ACCOUNT_EXPORT_SOURCES: Final[tuple[Source, ...]] = (
     Source(Transaction, Scope.WORKSPACE_MEMBER),
     Source(TransactionDocument, Scope.CHILD, Transaction, "transaction_id"),
     Source(TransactionPropertySplit, Scope.CHILD, Transaction, "transaction_id"),
+    Source(EmailPaymentProof, Scope.WORKSPACE_MEMBER),
     Source(BookingStatement, Scope.WORKSPACE),
     Source(ReconciliationSource, Scope.WORKSPACE),
     Source(ReconciliationMatch, Scope.CHILD, ReconciliationSource, "reconciliation_source_id"),

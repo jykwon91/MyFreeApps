@@ -7,7 +7,8 @@ import { relativeTime } from "@mygamingassistant/api-client/wow/lib/serverStatus
 import type { CharacterResponse } from "@mygamingassistant/api-client/wow/types/character/characterResponse";
 import { Chip, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
-import { CHARACTER_MESSAGES, CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
+import { CHARACTER_TEST_IDS } from "../../../constants/wowCharacter";
+import CharacterGuildChip from "./CharacterGuildChip";
 import CharacterKeepControls from "./CharacterKeepControls";
 import CharacterRender from "./CharacterRender";
 import UseCharacter from "./UseCharacter";
@@ -39,12 +40,7 @@ export default function CharacterHeader({ character, answeredAt, isSaved }: Char
         {characterBadges(character).map((badge) => (
           <Chip key={badge} label={badge} />
         ))}
-        {character.guild && guild ? (
-          // The game's angle brackets would be read out as "less than".
-          <View accessibilityLabel={CHARACTER_MESSAGES.guild(character.guild)} accessible>
-            <Chip label={guild} />
-          </View>
-        ) : null}
+        {character.guild && guild ? <CharacterGuildChip character={character} guild={character.guild} tag={guild} /> : null}
       </View>
       {character.last_login ? (
         <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{CHARACTER_COPY.lastLogOut(relativeTime(character.last_login))}</Text>

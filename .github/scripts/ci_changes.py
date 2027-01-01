@@ -75,11 +75,19 @@ PATH_RULES: dict[str, list[str]] = {
     "myrecipes": _web_app_rules("myrecipes"),
     # No mobile app yet, so only the shared phone package is carved out.
     "mypizzatracker": [*_web_app_rules("mypizzatracker", phone_excluded=False), "!packages/shared-mobile/**"],
+    "myquicklist": _web_app_rules("myquicklist"),
+    "myfoodlog": _web_app_rules("myfoodlog"),
     # Landing CI also tests the log search stack.
     "landing": [
         "sites/landing/**",
         "infra/Caddyfile",
         "infra/logging/**",
+        # Its deploy runs for these too, and only what a pull request tested may deploy.
+        "infra/backup/**",
+        "infra/bootstrap-app-minio.sh",
+        "infra/minio/**",
+        "infra/sync-host-caddyfile.sh",
+        ".github/workflows/deploy-landing.yml",
         "scripts/logs.py",
         "scripts/tests/test_log*.py",
         ".github/workflows/ci-landing.yml",
@@ -115,21 +123,51 @@ PATH_RULES: dict[str, list[str]] = {
         *_MOBILE_PATHS,
         ".github/workflows/ci-mobile-myrecipes.yml",
     ],
+    "mobile_myquicklist": [
+        "apps/myquicklist/mobile/**",
+        "apps/myquicklist/api-client/**",
+        *_MOBILE_PATHS,
+        ".github/workflows/ci-mobile-myquicklist.yml",
+    ],
+    "mobile_myfoodlog": [
+        "apps/myfoodlog/mobile/**",
+        "apps/myfoodlog/api-client/**",
+        *_MOBILE_PATHS,
+        ".github/workflows/ci-mobile-myfoodlog.yml",
+    ],
     "mobile_foundation": [
         "packages/shared-core/**",
         "packages/shared-mobile/**",
         # shared-mobile's accessibility scans read every app's phone source, so a change there must run them.
         "apps/*/mobile/src/**",
         "infra/templates/scaffold-mobile/**",
+        # The locked EAS CLI (ci-mobile.yml's eas-cli job installs and runs it).
+        "infra/eas-cli/**",
         "packages/shared-backend/platform_shared/infra/new_app.py",
         "packages/shared-backend/platform_shared/infra/mobile_lock.py",
         "packages/shared-backend/platform_shared/infra/new_mobile.py",
+        "packages/shared-backend/platform_shared/infra/new_mobile_single_user.py",
+        "packages/shared-backend/platform_shared/infra/new_mobile_wiring.py",
         "packages/shared-backend/platform_shared/infra/render.py",
         "packages/shared-backend/platform_shared/infra/route_source.py",
         "packages/shared-backend/platform_shared/infra/screen_map.py",
         *_PHONE_FREE_WEB,
         ".github/workflows/_mobile-checks.yml",
         ".github/workflows/ci-mobile.yml",
+    ],
+    # What the MyGamingAssistant website is built from: a pull request that changes any of it runs
+    # the whole mocked browser suite, the rest of that area's pull requests a short list of it. The
+    # two backend folders are pictures the specs serve (e2e/fixtures/raidPage.ts).
+    "mygamingassistant_layout": [
+        "apps/mygamingassistant/frontend/**",
+        "apps/mygamingassistant/api-client/**",
+        "apps/mygamingassistant/backend/data/discord_emojis/**",
+        "apps/mygamingassistant/backend/data/raid_banners/**",
+        "packages/shared-core/**",
+        "packages/shared-frontend/**",
+        "package.json",
+        "package-lock.json",
+        ".github/workflows/ci-mygamingassistant.yml",
     ],
     # Not required checks, so these may be narrower than "always": the shared web
     # packages' own tests, and the scaffold the web-scaffold job renders.
@@ -142,7 +180,7 @@ PATH_RULES: dict[str, list[str]] = {
     ],
     # The backend-scaffold job of ci-shared-backend.yml, the one job there that is not always
     # run: it generates an app from the template and installs it with no lockfile, so it is
-    # kept to the changes that can break it. A schedule and every push to main cover the rest.
+    # kept to the changes that can break it. A weekly schedule and nightly.yml cover the rest.
     "backend_scaffold": [
         "packages/shared-backend/**",
         "infra/templates/scaffold/backend/**",

@@ -129,7 +129,7 @@ class TestRelevance:
 
 class TestCompounding:
     def test_the_safepoint_case(self):
-        # The filing that predicts 6738 Peerless's September renewal.
+        # The filing that predicts 106 Example's September renewal.
         assert compound_change_pct([_filing()]) == 11.1
 
     def test_successive_filings_on_one_program_compound(self):
@@ -187,7 +187,7 @@ class TestCompounding:
 
 class TestProjection:
     def test_applies_the_change_to_the_current_premium(self):
-        # $2,410 at 11.1% — the 6738 Peerless renewal.
+        # $2,410 at 11.1% — the 106 Example renewal.
         assert project_premium_cents(241_000, 11.1) == 267_751
 
     def test_an_unknown_premium_projects_nothing(self):
@@ -207,7 +207,7 @@ class TestNonAdmittedCarriers:
     """
 
     def test_lloyds_syndicate_paper_is_non_admitted(self):
-        # Verbatim from the 2026 Peerless renewal. This is the policy that
+        # Surplus lines paper, as a declarations page names it. This kind of policy
         # produced a "the name might not match" message the operator could
         # have spent an afternoon acting on.
         assert is_non_admitted_carrier("Certain Underwriters at Lloyd's of London")

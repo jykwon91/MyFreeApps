@@ -7,7 +7,7 @@ import { useChartColors } from "@/shared/hooks/useChartColors";
 import { useMonthRangeDrag } from "@/shared/hooks/useMonthRangeDrag";
 import type { DateRange } from "@/shared/types/dashboard/date-range";
 import { PERSONAL_FINANCES_CHART_HEIGHT } from "@/shared/lib/personal-finances-pages";
-import { PERSONAL_FINANCES_MESSAGES as MSG } from "@/shared/lib/personal-finances-messages";
+import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 import PersonalFinancesChartTooltip from "./PersonalFinancesChartTooltip";
 
 export interface PersonalFinancesChartProps {

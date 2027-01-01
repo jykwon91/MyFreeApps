@@ -3,7 +3,7 @@ import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAc
 import { progressPercent } from "@mybookkeeper/api-client/utils/progressPercent";
 import Card from "@/shared/components/ui/Card";
 import EmptyState from "@/shared/components/ui/EmptyState";
-import { PERSONAL_FINANCES_MESSAGES as MSG } from "@/shared/lib/personal-finances-messages";
+import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 import PersonalFinancesShareRow from "./PersonalFinancesShareRow";
 
 export interface PersonalFinancesCategoriesProps {

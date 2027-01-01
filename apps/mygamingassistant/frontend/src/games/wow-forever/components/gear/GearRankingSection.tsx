@@ -1,16 +1,13 @@
-import { useMemo } from "react";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import GearResults from "@/games/wow-forever/components/gear/GearResults";
 import GearSlotsSkeleton from "@/games/wow-forever/components/gear/GearSlotsSkeleton";
 import EmptyStateNote from "@/games/wow-forever/components/shared/EmptyStateNote";
 import SettledStatus from "@/games/wow-forever/components/shared/SettledStatus";
-import { useCharacterSkills } from "@mygamingassistant/api-client/wow/hooks/useCharacterSkills";
-import { PRE_RAID_LEVEL } from "@mygamingassistant/api-client/wow/data/gear/gearPageConfig";
-import { GEAR_VIEW } from "@mygamingassistant/api-client/wow/data/gear/gearViews";
+import { GEAR_COPY } from "@mygamingassistant/api-client/wow/data/gear/gearCopy";
 import { gearHeading } from "@mygamingassistant/api-client/wow/gear/gearHeading";
-import { rankLeveling, rankPreRaid } from "@mygamingassistant/api-client/wow/gear/rankGear";
+import { useGearPageRanking } from "@mygamingassistant/api-client/wow/hooks/useGearPageRanking";
+import { gearStatusMessage } from "@mygamingassistant/api-client/wow/lib/gear/gearStatusMessage";
 import type { GearDataState } from "@mygamingassistant/api-client/wow/types/gearDataState";
-import type { GearRanking } from "@mygamingassistant/api-client/wow/types/gearRanking";
 import type { GearSettings } from "@mygamingassistant/api-client/wow/types/gearSettings";
 
 interface GearRankingSectionProps {
@@ -20,32 +17,17 @@ interface GearRankingSectionProps {
 
 /** The "While leveling" / "Level 60 (pre-raid)" tables: top items per slot for the settings. */
 export default function GearRankingSection({ settings, state }: GearRankingSectionProps) {
-  const leveling = settings.view === GEAR_VIEW.leveling;
-  const level = leveling ? settings.level : PRE_RAID_LEVEL;
-
-  const skills = useCharacterSkills(settings.classId);
-
-  const ranking = useMemo<GearRanking | null>(() => {
-    if (state.status !== "ready" || level === null) return null;
-    const items = state.list.items;
-    return leveling ? rankLeveling(items, state.gear, settings, level, undefined, skills) : rankPreRaid(items, state.gear, settings);
-  }, [state, settings, leveling, level, skills]);
-
-  let status = "Loading the item list.";
-  if (state.status === "error") status = "Couldn't load the item list.";
-  else if (level === null) status = "Enter your level to see gear you can wear now.";
-  else if (ranking) status = gearHeading(settings, level, leveling);
+  const page = useGearPageRanking(settings, state);
+  const { ranking, level, leveling } = page;
 
   return (
     <>
-      <SettledStatus message={status} />
+      <SettledStatus message={gearStatusMessage(settings, state, page)} />
       {state.status === "error" ? (
-        <LoadErrorRetry message="Couldn't load the item list. Check your connection and try again." onRetry={state.retry} retrying={state.retrying} />
+        <LoadErrorRetry message={GEAR_COPY.itemsLoadError} onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {state.status === "loading" ? <GearSlotsSkeleton classId={settings.classId} /> : null}
-      {state.status === "ready" && level === null ? (
-        <EmptyStateNote message="Enter your level to see the best gear you can wear now, and the next upgrade for each slot." />
-      ) : null}
+      {state.status === "ready" && level === null ? <EmptyStateNote message={GEAR_COPY.enterLevel} /> : null}
       {ranking && level !== null ? (
         <GearResults
           ranking={ranking}

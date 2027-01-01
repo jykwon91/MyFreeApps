@@ -1,11 +1,13 @@
 const { transformIgnorePatterns } = require("jest-expo/jest-preset");
+require("../../../packages/shared-core/test-support/pinTestEnvironment.cjs");
 
 // These publish ES modules to React Native's export condition, which is the one Jest
 // resolves here, so they need transforming like the packages the preset already allows.
 const ES_MODULE_PACKAGES = "(?:react-redux|@reduxjs/toolkit|immer|reselect|redux|redux-thunk|axios|marked|github-slugger)";
 
 // Behind UTC, so a date read as UTC by mistake lands on the day before and fails a test.
-process.env.TZ = "America/Los_Angeles";
+// TEST_TZ runs the same tests in another zone: TEST_TZ=Asia/Kolkata npx jest __tests__/CashFlowScreen.test.tsx
+process.env.TZ = process.env.TEST_TZ ?? "America/Los_Angeles";
 
 module.exports = {
   preset: "jest-expo",
@@ -18,6 +20,7 @@ module.exports = {
     "<rootDir>/../../../packages/shared-mobile/jest/errorReporting.js",
     "<rootDir>/../../../packages/shared-mobile/jest/safeAreaInsets.js",
     "<rootDir>/../../../packages/shared-mobile/jest/webview.js",
+    "<rootDir>/jest/plaidLinkSdk.js",
   ],
   setupFilesAfterEnv: [
     "<rootDir>/../../../packages/shared-mobile/test-support/flushTimersAfterEach.ts",

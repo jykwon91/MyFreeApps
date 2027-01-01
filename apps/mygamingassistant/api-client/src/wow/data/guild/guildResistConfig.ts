@@ -7,6 +7,15 @@ export const RESIST_SCHOOL_LABELS: Readonly<Record<SimResistSchool, string>> = {
   frost: "Frost",
 };
 
+/** The schools with a fight, in the order the chips and the sim run them. */
+export const RESIST_SCHOOLS = ["fire", "nature", "frost"] as const satisfies readonly SimResistSchool[];
+
+const TANK_ONLY = "tank only";
+
+function hitDamage(min: number, max: number): string {
+  return min === max ? `${min.toLocaleString("en-US")} damage` : `${min.toLocaleString("en-US")} to ${max.toLocaleString("en-US")} damage`;
+}
+
 /** The Resistance fights section's words. */
 export const GUILD_RESIST_TEXT = {
   heading: "Resistance fights",
@@ -15,9 +24,13 @@ export const GUILD_RESIST_TEXT = {
   schoolLabel: "Resistance to",
   fight: (boss: string, raid: string) => `${boss}, ${raid}`,
   sources: "Where the numbers come from",
-  tankOnly: "tank only",
-  hitDamage: (min: number, max: number) =>
-    min === max ? `${min.toLocaleString("en-US")} damage` : `${min.toLocaleString("en-US")} to ${max.toLocaleString("en-US")} damage`,
+  /** A boss spell's line: its damage, and who takes it when only the tank does. */
+  hitLine: (name: string, min: number, max: number, isTankOnly: boolean) =>
+    `${name}: ${hitDamage(min, max)}${isTankOnly ? ` (${TANK_ONLY})` : ""}`,
+  /** Where a boss spell's damage and timing come from. */
+  sourceLine: (name: string, source: string, cadence: string) => `${name}: ${source} ${cadence}`,
+  /** What names the list of cards. */
+  upgradesLabel: (count: number) => `${count} resistance upgrades`,
   assumptionsSummary: "What every number here assumes",
   leftOutSummary: "Why not shadow or arcane",
   resistance: (school: string, worn: number, after: number) => `${school} resistance ${worn} → ${after}`,

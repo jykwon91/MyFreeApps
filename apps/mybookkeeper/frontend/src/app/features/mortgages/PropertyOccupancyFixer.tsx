@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 import { FormField, LoadingButton, showError, showSuccess } from "@platform/ui";
 import Select from "@/shared/components/ui/Select";
 import { TilePicker } from "@platform/ui";
@@ -38,13 +39,14 @@ export default function PropertyOccupancyFixer({
   propertyId,
   onFixed,
 }: PropertyOccupancyFixerProps) {
+  const canWrite = useCanWrite();
   const { data: properties = [] } = useGetPropertiesQuery();
   const [updateProperty, { isLoading }] = useUpdatePropertyMutation();
   const [choice, setChoice] = useState("");
   const [rentalType, setRentalType] = useState<PropertyType>("short_term");
 
   const property = properties.find((candidate) => candidate.id === propertyId);
-  if (!property || property.classification !== "unclassified") return null;
+  if (!canWrite || !property || property.classification !== "unclassified") return null;
 
   async function save() {
     if (!choice) return;

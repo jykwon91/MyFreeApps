@@ -10,8 +10,7 @@ export default function GuildResistFight({ fight }: { fight: ResistFight }) {
       <ul className="space-y-0.5">
         {fight.hits.map((hit) => (
           <li key={hit.spellId} className="break-words">
-            {hit.name}: {GUILD_RESIST_TEXT.hitDamage(hit.min, hit.max)}
-            {hit.who === "tank" && ` (${GUILD_RESIST_TEXT.tankOnly})`}
+            {GUILD_RESIST_TEXT.hitLine(hit.name, hit.min, hit.max, hit.who === "tank")}
           </li>
         ))}
       </ul>
@@ -20,7 +19,7 @@ export default function GuildResistFight({ fight }: { fight: ResistFight }) {
         <ul className="space-y-1">
           {fight.hits.map((hit) => (
             <li key={hit.spellId} className="break-words">
-              {hit.name}: {hit.source} {hit.cadence}
+              {GUILD_RESIST_TEXT.sourceLine(hit.name, hit.source, hit.cadence)}
             </li>
           ))}
           {fight.notes.map((note) => (

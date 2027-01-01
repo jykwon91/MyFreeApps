@@ -14,6 +14,15 @@ export function getSourceLabel(source: string): string {
 }
 
 /**
+ * The one letter that stands for a source where its name doesn't fit (a one-night bar, a month pill
+ * a seventh of a phone-width row). It is the first letter of the on-screen name, so it is the same on
+ * every surface and the known sources are all different (a test holds that).
+ */
+export function getSourceInitial(source: string): string {
+  return getSourceLabel(source).charAt(0).toUpperCase();
+}
+
+/**
  * Sources whose events cannot be edited in the detail dialog.
  *
  * A `lease` event's `id` is a lease id, not a blackout id — the notes and

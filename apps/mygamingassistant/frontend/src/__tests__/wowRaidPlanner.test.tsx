@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RAID_STATE, SITE_NAME } from "@mygamingassistant/api-client/wow/data/raidPage";
 import { PLANNER_MESSAGE } from "@mygamingassistant/api-client/wow/data/raidPlanner";
-import { SERVER_PROBLEM_MESSAGE } from "@/games/wow-forever/lib/raidPageError";
+import { SERVER_PROBLEM_MESSAGE } from "@mygamingassistant/api-client/wow/lib/raidPageError";
 import type { RaidPlan } from "@mygamingassistant/api-client/wow/types/raidPlan";
 import {
   JORY_NOTE,

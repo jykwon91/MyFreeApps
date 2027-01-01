@@ -41,10 +41,9 @@ from datetime import datetime, timezone
 from typing import Final
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
-from platform_shared.core.client_network import client_network_key
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.rate_limit import RateLimiter
+from app.core.rate_limit import ClientNetworkLimiter
 from app.db.session import get_db
 from app.schemas.wow.raid_plan import RaidPlan, RaidPlanSave, RaidPlanSaved
 from app.schemas.wow.raid_web import RaidPage
@@ -65,18 +64,18 @@ _REFUSAL_STATUS: Final[dict[str, int]] = {
     INVALID_PLAN: 422,
 }
 
-raid_page_limiter = RateLimiter(max_attempts=120, window_seconds=60)
-raid_plan_limiter = RateLimiter(max_attempts=60, window_seconds=60)
+raid_page_limiter = ClientNetworkLimiter(max_attempts=120, window_seconds=60)
+raid_plan_limiter = ClientNetworkLimiter(max_attempts=60, window_seconds=60)
 
 router = APIRouter(tags=["wow-raids"])
 
 
 async def check_raid_page_ip_limit(request: Request) -> None:
-    raid_page_limiter.check(f"wow-raid-page:{client_network_key(request)}")
+    raid_page_limiter.check(request)
 
 
 async def check_raid_plan_ip_limit(request: Request) -> None:
-    raid_plan_limiter.check(f"wow-raid-plan:{client_network_key(request)}")
+    raid_plan_limiter.check(request)
 
 
 @router.get("/wow/raids/{web_id}", response_model=RaidPage, dependencies=[Depends(check_raid_page_ip_limit)])

@@ -1,6 +1,7 @@
 import FarmMobList from "@/games/wow-forever/components/farm/FarmMobList";
 import InstanceDropList from "@/games/wow-forever/components/itemPages/InstanceDropList";
 import { FARM_TEXT } from "@mygamingassistant/api-client/wow/data/farm/farmConfig";
+import { farmLikeliestText } from "@mygamingassistant/api-client/wow/lib/farm/farmText";
 import type { FarmDrop } from "@mygamingassistant/api-client/wow/types/farm/farmDrop";
 import type { FarmLookup } from "@mygamingassistant/api-client/wow/types/farm/farmLookup";
 import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worldMap";
@@ -15,13 +16,12 @@ interface FarmLeftOutListsProps {
 
 /** The likeliest open-world mobs left out of the ranking, then the ones in dungeons and raids. */
 export default function FarmLeftOutLists({ name, drop, farm, faction, level }: FarmLeftOutListsProps) {
-  const counted = Object.values(drop.otherCounts).reduce((sum, n) => sum + (n ?? 0), 0);
-  const onlySome = counted > drop.others.length;
+  const likeliest = farmLikeliestText(drop);
   const outside = drop.others.length > 0;
   const inside = drop.instance.length > 0;
   return (
     <div className="space-y-3 pt-2">
-      {outside && onlySome ? <p className="text-xs text-muted-foreground">The likeliest {drop.others.length}:</p> : null}
+      {likeliest ? <p className="text-xs text-muted-foreground">{likeliest}</p> : null}
       {outside ? (
         <FarmMobList
           label={`Mobs left out of the ranking for ${name}`}

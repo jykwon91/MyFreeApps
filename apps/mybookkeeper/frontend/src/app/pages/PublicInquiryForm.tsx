@@ -7,6 +7,8 @@ import { usePublicInquiryFlow } from "@/app/features/public-inquiry/usePublicInq
 import PublicInquiryListingPanel from "@/app/features/public-inquiry/PublicInquiryListingPanel";
 import PublicInquiryFormStep from "@/app/features/public-inquiry/PublicInquiryFormStep";
 import PublicInquirySuccessStep from "@/app/features/public-inquiry/PublicInquirySuccessStep";
+import TooManyTriesNotice from "@/shared/components/TooManyTriesNotice";
+import { isRateLimited } from "@platform/core/utils/isRateLimited";
 
 export default function PublicInquiryForm() {
   const { slug = "" } = useParams<{ slug: string }>();
@@ -14,6 +16,7 @@ export default function PublicInquiryForm() {
   const [listing, setListing] = useState<PublicListing | null>(null);
   const [listingLoading, setListingLoading] = useState(true);
   const [listingError, setListingError] = useState<string | null>(null);
+  const [listingRateLimited, setListingRateLimited] = useState(false);
 
   const flow = usePublicInquiryFlow();
 
@@ -31,6 +34,7 @@ export default function PublicInquiryForm() {
       .catch((err) => {
         if (cancelled) return;
         setListing(null);
+        setListingRateLimited(isRateLimited(err));
         setListingError(extractErrorMessage(err));
         setListingLoading(false);
       });
@@ -52,6 +56,10 @@ export default function PublicInquiryForm() {
         </div>
       </div>
     );
+  }
+
+  if (listingRateLimited) {
+    return <TooManyTriesNotice />;
   }
 
   if (listingError || !listing) {

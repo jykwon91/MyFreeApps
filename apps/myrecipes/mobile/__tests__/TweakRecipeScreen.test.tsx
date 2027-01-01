@@ -535,7 +535,7 @@ describe("leaving", () => {
     await type("Ingredient 1 amount", "3");
 
     await tryToLeave();
-    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
     expect(mockRepeat).not.toHaveBeenCalled();
     expect(alertButton(DISCARD_MESSAGES.keepEditing).style).toBe("cancel");
 

@@ -45,9 +45,9 @@ function worn(slot: string, id: number, name: string) {
 }
 
 const CHARACTER = {
-  slug: "jason-kwon",
-  name: "Jason",
-  surname: "Kwon",
+  slug: "test-character",
+  name: "Test",
+  surname: "Character",
   level: 37,
   class_name: "Warlock",
   items: [worn("FINGER_1", DEFIAS_RING, "Defias Renegade Ring"), worn("FINGER_2", FREEZING_BAND, "Freezing Band")],
@@ -56,7 +56,7 @@ const CHARACTER = {
 async function saveCharacter(page: Page): Promise<void> {
   await page.addInitScript(
     ([key, value]) => window.localStorage.setItem(key, value),
-    [PLAYER_KEY, JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 37, position: null, characterSlug: "jason-kwon" })],
+    [PLAYER_KEY, JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 37, position: null, characterSlug: "test-character" })],
   );
 }
 
@@ -135,7 +135,7 @@ test("hovering a ring compares it with both worn rings: green gains, red losses;
   const tooltip = page.getByTestId("item-compare-tooltip");
   await expect(tooltip).toBeVisible();
   await expect(tooltip.getByTestId("item-stats")).toContainText("Ring of Precision");
-  await expect(tooltip.getByText("Compared with Jason Kwon's gear")).toBeVisible();
+  await expect(tooltip.getByText("Compared with Test Character's gear")).toBeVisible();
 
   const blocks = tooltip.getByTestId("item-compare-block");
   await expect(blocks).toHaveCount(2);
@@ -218,13 +218,13 @@ test("hovering a caster weapon over a worn caster weapon without spell stats not
   // Shadow Staff on the AH, Cane worn in main hand. The Cane has hidden spell power
   // the game files don't give, so the note must appear.
   const caneCharacter = {
-    slug: "jason-kwon", name: "Jason", surname: "Kwon", level: 60,
+    slug: "test-character", name: "Test", surname: "Character", level: 60,
     class_name: "Warlock",
     items: [{ ...worn("MAIN_HAND", ZUMRAHS_CANE, "Zum'rah's Vexing Cane"), inventory_type: "WEAPON" }],
   };
   await page.addInitScript(
     ([key, value]) => window.localStorage.setItem(key, value),
-    [PLAYER_KEY, JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 60, position: null, characterSlug: "jason-kwon" })],
+    [PLAYER_KEY, JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 60, position: null, characterSlug: "test-character" })],
   );
   await page.route(PRICES, (route) =>
     route.fulfill({

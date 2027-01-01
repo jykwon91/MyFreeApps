@@ -31,3 +31,8 @@ export function entryIconAlt(entry: Pick<RaidEntry, "spec" | "wow_class">): stri
   if (wowClass) return wowClass.name;
   return "";
 }
+
+/** "Group 2" — a group's heading on the raid page. */
+export function groupLabel(number: number): string {
+  return `Group ${number}`;
+}

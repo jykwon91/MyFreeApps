@@ -15,8 +15,9 @@ import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { SHOWN } from "@platform/mobile/test-support/shown";
+import { withLeaseHouses } from "../test-support/withLeaseHouses";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 jest.mock("expo-sharing", () => ({ shareAsync: jest.fn() }));
 jest.mock("expo-local-authentication", () => ({ SecurityLevel: { NONE: 0 }, authenticateAsync: jest.fn(), getEnrolledLevelAsync: jest.fn() }));
@@ -90,7 +91,7 @@ function startServer(lease: SignedLeaseDetail = aLease()): FakeServer {
     }
     return server.commitsThenFails ? respond({ detail: "boom" }, 500) : respond(server.lease);
   };
-  api.defaults.adapter = adapter;
+  api.defaults.adapter = withLeaseHouses(adapter);
   return server;
 }
 
@@ -399,6 +400,21 @@ describe("extending a lease", () => {
       await act(async () => alertButtons()[1].onPress?.());
       expect(await screen.findByText("This tenant has no email on file. Nothing was changed.")).toBeTruthy();
       await waitFor(() => expect(screen.queryByLabelText(SWITCH)).toBeNull());
+    });
+
+    it("says nothing changed when the lease has been emailed too often, and keeps the switch on", async () => {
+      const server = startServer();
+      await renderScreen();
+      await openSheet();
+      await pickDateAndSwitchOn();
+      server.writeFailure = { status: 429, detail: { code: "lease_email_rate_limited", retry_after_seconds: 600 } };
+      await fireEvent.press(submitButton());
+      await act(async () => alertButtons()[1].onPress?.());
+      expect(await screen.findByText(
+        "That's a lot of lease emails in the last hour, so nothing was changed. Try again in about 10 minutes. " +
+          "Or extend without emailing and send the addendum to the tenant yourself.",
+      )).toBeTruthy();
+      expect(screen.getByRole("switch", { name: SWITCH }).props.accessibilityState).toMatchObject({ checked: true });
     });
 
     it("doesn't claim the email went out when only the extension can be confirmed", async () => {

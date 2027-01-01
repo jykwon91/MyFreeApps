@@ -11,14 +11,14 @@ vi.mock("@mygamingassistant/api-client/wow/api/wowCharacterApi", () => ({
 }));
 
 const character = (level: number) =>
-  ({ slug: "jason-kwon", name: "Jason", surname: "Kwon", level, race: "Gnome", class_id: 9, class_name: "Warlock", faction: "alliance" }) as unknown as CharacterResponse;
+  ({ slug: "test-character", name: "Test", surname: "Character", level, race: "Gnome", class_id: 9, class_name: "Warlock", faction: "alliance" }) as unknown as CharacterResponse;
 const settings = () => JSON.parse(window.localStorage.getItem(PLAYER_SETTINGS_STORAGE_KEY) ?? "{}");
 
 beforeEach(() => {
   window.localStorage.clear();
   window.localStorage.setItem(
     PLAYER_SETTINGS_STORAGE_KEY,
-    JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 37, position: null, characterSlug: "jason-kwon" }),
+    JSON.stringify({ faction: "A", classId: "warlock", zoneId: null, level: 37, position: null, characterSlug: "test-character" }),
   );
   mockQuery.mockReturnValue({ data: character(37) });
 });

@@ -419,6 +419,21 @@ test("the daily cap says so, with nothing to retry", async ({ page }) => {
   await expect(notice).toContainText("Ask has answered all it can for today.");
   await expect(notice.getByRole("button")).toHaveCount(0);
   await expect(page.getByTestId("ask-answer")).toHaveCount(0);
+  // Nothing else sends either: not the composer, and (on a new chat) not the examples.
+  await page.getByLabel("Your question").fill("One more question");
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
+});
+
+test("while the server asks for a wait, the examples don't send either", async ({ page }) => {
+  const relay = await mockRelay(page, () => json({ detail: "Too many requests" }, 429, { "Retry-After": "3" }));
+  await page.goto("/wow-forever/ask");
+  await ask(page, "Where is Booty Bay?");
+  await expect(page.getByTestId("ask-error")).toContainText("You're asking a lot right now.");
+  await page.getByLabel("Your question").fill("Another question");
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
+  const examples = page.getByRole("region", { name: /./ }).filter({ hasText: "Try one of these" }).getByRole("button");
+  await expect(examples.first()).toBeDisabled();
+  expect(relay.bodies).toHaveLength(1);
 });
 
 test("a follow-up question keeps the chat going, also after a trip to the World Map", async ({ page }) => {

@@ -133,9 +133,9 @@ const RATE_WATCH_RESPONSE = {
   outlooks: [
     {
       policy_id: POLICY_ID,
-      policy_name: "Dwelling DP-3, E2E Peerless",
+      policy_name: "Dwelling DP-3, E2E Example",
       policy_label: "Dwelling DP-3",
-      property_name: "E2E Peerless",
+      property_name: "E2E Example",
       carrier: "SafePoint",
       is_checkable: true,
       expiration_date: "2026-09-24",
@@ -149,7 +149,7 @@ const RATE_WATCH_RESPONSE = {
       policy_id: UNMATCHED_POLICY_ID,
       policy_name: "Dwelling DP-3",
       policy_label: "Dwelling DP-3",
-      property_name: "E2E Second Peerless",
+      property_name: "E2E Second Example",
       carrier: "Benchmark/Swyfft",
       is_checkable: true,
       expiration_date: "2027-02-01",
@@ -225,7 +225,7 @@ test.describe("Check for rate increases", () => {
     // The answer comes first, in the operator's own unit. Without it the
     // section is a filing table the reader has to interpret themselves.
     const verdict = page.getByTestId("rate-watch-verdict");
-    await expect(verdict).toContainText("E2E Peerless");
+    await expect(verdict).toContainText("E2E Example");
     await expect(verdict).toContainText("+$268/yr");
     await expect(page.getByTestId("rate-watch-verdict-detail")).toContainText(
       "SafePoint filed a +11.1% average rate increase with the state",

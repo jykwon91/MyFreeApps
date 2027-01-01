@@ -1,6 +1,7 @@
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
 import { ClampedText, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
-import { Pressable, Text } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import CalendarSourceSwatch from "./CalendarSourceSwatch";
 import { continuesInto, eventHeadline, eventPlace, eventSpokenLabel, stayDates, stayLength } from "./calendarDisplay";
 
 interface CalendarEventRowProps {
@@ -30,9 +31,12 @@ export default function CalendarEventRow({ event, month, onPress }: CalendarEven
         backgroundColor: pressed ? colors.muted : colors.background,
       })}
     >
-      <ClampedText numberOfLines={1} style={{ fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
-        {eventHeadline(event)}
-      </ClampedText>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        <CalendarSourceSwatch source={event.source} />
+        <ClampedText numberOfLines={1} style={{ flex: 1, fontSize: fontSize.md, fontWeight: "600", color: colors.foreground }}>
+          {eventHeadline(event)}
+        </ClampedText>
+      </View>
       <ClampedText numberOfLines={1} style={secondaryText}>
         {eventPlace(event)}
       </ClampedText>

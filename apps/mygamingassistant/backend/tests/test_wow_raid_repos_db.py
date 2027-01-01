@@ -17,6 +17,7 @@ from app.models.wow.wow_raid_notification import MAX_ATTEMPTS
 from app.repositories.wow import (
     wow_raid_event_repo,
     wow_raid_guild_repo,
+    wow_raid_notification_delivery_repo,
     wow_raid_notification_repo,
     wow_raid_signup_repo,
 )
@@ -103,18 +104,18 @@ async def test_claim_mark_and_give_up(db: AsyncSession) -> None:
     )
 
     later = event.starts_at - timedelta(minutes=30)  # everything is due
-    claimed = await wow_raid_notification_repo.claim_due(db, now=later)
+    claimed = await wow_raid_notification_delivery_repo.claim_due(db, now=later)
     assert len(claimed) == 4
     # Claimed rows aren't handed out again until the claim goes stale.
-    assert await wow_raid_notification_repo.claim_due(db, now=later) == []
+    assert await wow_raid_notification_delivery_repo.claim_due(db, now=later) == []
 
-    await wow_raid_notification_repo.mark_sent(db, claimed[0])
+    await wow_raid_notification_delivery_repo.mark_sent(db, claimed[0])
     for _ in range(MAX_ATTEMPTS):
-        await wow_raid_notification_repo.mark_failed(db, claimed[1], error="50007")
+        await wow_raid_notification_delivery_repo.mark_failed(db, claimed[1], error="50007")
     assert claimed[1].sent_at is not None  # given up
 
     stale = later + timedelta(minutes=11)
-    reclaimed = await wow_raid_notification_repo.claim_due(db, now=stale)
+    reclaimed = await wow_raid_notification_delivery_repo.claim_due(db, now=stale)
     assert {n.id for n in reclaimed} == {claimed[2].id, claimed[3].id}
 
     deleted = await wow_raid_notification_repo.cancel_pending_for_event(db, event.id)

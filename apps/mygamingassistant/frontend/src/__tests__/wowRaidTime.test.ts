@@ -10,7 +10,7 @@ import {
   relativeTime,
   unixIso,
   updatedLabel,
-} from "@/games/wow-forever/lib/raidTime";
+} from "@mygamingassistant/api-client/wow/lib/raidTime";
 
 const EN_UTC = { locale: "en-US", timeZone: "UTC" } as const;
 const EN_CHICAGO = { locale: "en-US", timeZone: "America/Chicago" } as const;

@@ -3,8 +3,7 @@ import { createFarmLookup } from "./createFarmLookup";
 import { loadRecipeBook } from "../recipes/loadRecipeBook";
 import type { FarmData } from "../../types/farm/farmData";
 import type { RawFarmFile } from "../../types/farm/rawFarmFile";
-
-let cached: Promise<FarmData> | null = null;
+import { memoizeUntilFailure } from "@platform/core/utils/memoizeUntilFailure";
 
 async function load(): Promise<FarmData> {
   const [entries, crafting, food, drops] = await Promise.all([
@@ -17,12 +16,4 @@ async function load(): Promise<FarmData> {
 }
 
 /** The farm page's data, loaded once (a failed load is tried again next time). */
-export function loadFarmData(): Promise<FarmData> {
-  if (!cached) {
-    cached = load().catch((error: unknown) => {
-      cached = null;
-      throw error;
-    });
-  }
-  return cached;
-}
+export const loadFarmData = memoizeUntilFailure<FarmData>(load);

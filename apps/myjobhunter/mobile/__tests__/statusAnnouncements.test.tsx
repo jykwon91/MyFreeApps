@@ -15,12 +15,12 @@ beforeEach(() => jest.clearAllMocks());
 /** These were live regions or alerts, which VoiceOver never reads; each now has the screen reader say it on iOS as well. */
 describe("status messages a screen reader hears on both platforms", () => {
   it("ResearchBody reads the running note while research runs", async () => {
-    await render(<ResearchBody companyName="Acme" failure={null} isRunning mode="loading" onRun={jest.fn()} research={undefined} />);
+    await render(<ResearchBody canRun companyName="Acme" failure={null} isRunning mode="loading" onRun={jest.fn()} research={undefined} />);
     expect(announcePolitely).toHaveBeenCalledWith(COMPANY_RESEARCH_MESSAGES.runningNote("Acme"), POLITE);
   });
 
   it("ResearchFailed shows why the research failed without reading it a second time over the run's error toast", async () => {
-    await render(<ResearchFailed failure={{ reason: "retryable", detail: null }} isRunning={false} onRun={jest.fn()} />);
+    await render(<ResearchFailed canRun failure={{ reason: "retryable", detail: null }} isRunning={false} onRun={jest.fn()} />);
     expect(screen.getByText(COMPANY_RESEARCH_MESSAGES.failedBody)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(announce).not.toHaveBeenCalled();

@@ -1,6 +1,7 @@
 import { COMPARE_COPY } from "@mygamingassistant/api-client/wow/data/compare/compareCopy";
 import { MAX_TOOLTIP_TEXT_CHARS } from "@mygamingassistant/api-client/wow/data/compare/compareConfig";
 import { parseTooltipText, type ParsedTooltip } from "@mygamingassistant/api-client/wow/parsing/parseTooltipText";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, LoadingButton, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { View } from "react-native";
@@ -19,6 +20,7 @@ export default function CompareTextReader({ onRead }: CompareTextReaderProps) {
         autoCapitalize="none"
         autoCorrect={false}
         label={COMPARE_COPY.textLabel}
+        counter={characterCount(text, MAX_TOOLTIP_TEXT_CHARS)}
         maxLength={MAX_TOOLTIP_TEXT_CHARS}
         multiline
         onChangeText={setText}

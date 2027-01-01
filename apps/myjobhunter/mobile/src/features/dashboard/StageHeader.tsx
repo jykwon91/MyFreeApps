@@ -1,6 +1,7 @@
 import { KANBAN_COLUMN_LABELS } from "@myjobhunter/api-client/constants/kanbanColumnLabels";
 import { CollapsibleHeader, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
+import { FOLD_GLYPHS } from "../../constants/foldGlyphs";
 import { DASHBOARD_MESSAGES as MESSAGES } from "../../constants/dashboard";
 import { applicationCount } from "../../lib/boardCardDisplay";
 import type { StageHeaderProps } from "../../types/StageHeaderProps";
@@ -24,7 +25,7 @@ export default function StageHeader({ column, count, isCollapsible, isOpen, onTo
   }
   return (
     <CollapsibleHeader
-      action={<Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{isOpen ? "▾" : "▸"}</Text>}
+      action={<Text style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>{isOpen ? FOLD_GLYPHS.open : FOLD_GLYPHS.closed}</Text>}
       actionHint={MESSAGES.showsClosed}
       actionLabel={accessibleName}
       aside={countText}

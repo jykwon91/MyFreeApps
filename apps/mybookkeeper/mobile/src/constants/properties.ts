@@ -1,6 +1,10 @@
 export const PROPERTY_SKELETON_ROWS = ["a", "b", "c", "d", "e"];
 
+/** Where the phone remembers the Properties page's explanation was dismissed, as the website does in the browser. */
+export const PROPERTIES_INFO_DISMISSED_KEY = "mbk_properties_info_dismissed";
+
 export const PROPERTY_MESSAGES = {
+  dismissInfo: "Dismiss",
   loading: "Loading your properties",
   loadingOne: "Loading this property",
   couldntLoad: "I couldn't load your properties.",

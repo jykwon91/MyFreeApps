@@ -1,5 +1,5 @@
 import { LoadingRegion, Skeleton } from "@platform/ui";
-import { SAVINGS_MESSAGES as MSG } from "@/shared/lib/savings-messages";
+import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
 import { SAVINGS_SKELETON_ROWS } from "@/shared/lib/savings-pages";
 
 const HEADER_TILES = 3;

@@ -13,10 +13,11 @@ from typing import NoReturn
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.db.violated_constraint import violated_constraint_name
+
 from app.core.company_key import company_key
 from app.core.discovered_job_state import DiscoveredJobState
 from app.db.session import unit_of_work
-from app.db.violated_constraint import violated_constraint_name
 from app.models.discovery.discovered_job import DiscoveredJob
 from app.repositories.discovery import (
     discovery_duplicate_repository,

@@ -21,10 +21,11 @@ serve_only_build_arg: false
 env_seed_command: seed with 'cd /srv/myfreeapps && PYTHONPATH=packages/shared-backend
   python3 -m platform_shared.infra.seed_env --app mybookkeeper'
 # script-src hash = the inline theme-bootstrap <script> in frontend/index.html
-# (LF bytes, as CI builds it; byte-identical in every app but MGA). Editing that
-# script means regenerating the hash — rules/inline-script-csp-hashes.md;
+# (LF bytes, as CI builds it), byte-identical in every app: its single source is
+# infra/templates/theme-bootstrap.js, which `render --all` splices in. Editing that
+# means regenerating the hash — rules/inline-script-csp-hashes.md;
 # test_inline_script_csp_hashes.py checks it.
-csp: "default-src 'self'; script-src 'self' 'sha256-pRmp+e9Kbp/gMfqkTunUSwQiXg5fOIUXX1ZIdhOiwW8=' https://us.i.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://cdn.plaid.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://storage.{$DOMAIN} https:; font-src 'self'; connect-src 'self' https://storage.{$DOMAIN} https://us.i.posthog.com https://*.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://*.plaid.com; frame-src 'self' blob: https://storage.{$DOMAIN} https://us.posthog.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://cdn.plaid.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+csp: "default-src 'self'; script-src 'self' 'sha256-16oRSKa2PZf2hklndnQHOmv3/PV2BxZt9w+3TbVK8pI=' https://us.i.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://cdn.plaid.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://storage.{$DOMAIN}; font-src 'self'; connect-src 'self' https://storage.{$DOMAIN} https://us.i.posthog.com https://*.posthog.com https://challenges.cloudflare.com https://*.sentry.io https://*.plaid.com; frame-src 'self' blob: https://storage.{$DOMAIN} https://us.posthog.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://cdn.plaid.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
 # cdn.plaid.com (script + frame) and *.plaid.com (connect) are Plaid Link,
 # the bank-connect widget on the Accounts page.
 # api drains tracked background tasks at shutdown; renders api stop_grace_period.
@@ -36,13 +37,17 @@ workers:
   - name: upload-processor
     command: ["python", "-m", "app.workers.upload_processor_worker"]
     healthcheck:
-      test: ["CMD", "python", "-m", "app.workers.upload_processor_healthcheck"]
+      # Mirrors app/core/upload_processor_constants.py (a test keeps them equal).
+      heartbeat_path: /tmp/mbk-upload-processor-heartbeat
+      heartbeat_max_age_seconds: 1500
   # The ONLY process that runs Gmail sync, rent reminders, lease auto-end and
   # the transparency cost sync. Exactly one replica: never scale this service.
   - name: scheduler
     command: ["python", "-m", "app.workers.scheduler_worker"]
     healthcheck:
-      test: ["CMD", "python", "-m", "app.workers.scheduler_healthcheck"]
+      # Mirrors app/core/scheduler_worker_constants.py (a test keeps them equal).
+      heartbeat_path: /tmp/mbk-scheduler-heartbeat
+      heartbeat_max_age_seconds: 180
     # On SIGTERM the worker finishes its current tick before exiting. 60s
     # covers an hourly reminders tick (DB queries + a few SMS hand-offs) and
     # the daily cost sync (usually one Anthropic cost-API page, 30s timeout per

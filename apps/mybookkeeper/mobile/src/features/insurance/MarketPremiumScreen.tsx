@@ -1,7 +1,7 @@
 import { useDeleteInsuranceBenchmarkMutation, useGetInsuranceBenchmarkQuery } from "@mybookkeeper/api-client/store/insuranceBenchmarksApi";
-import { EmptyState, LoadingButton, LoadingRegion, Skeleton, StaleDataBanner, useRefresh, useTheme, useToast } from "@platform/mobile";
+import { EmptyState, LoadingButton, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, StaleDataBanner, useRefresh, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useRef, useState } from "react";
-import { Alert, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { MARKET_MESSAGES } from "../../constants/insuranceMarket";
 import { useCanWrite } from "../workspace/useCanWrite";
 import { marketRemoveFailure } from "./marketFailure";
@@ -36,7 +36,7 @@ export default function MarketPremiumScreen() {
   }
 
   function confirmRemove(): void {
-    Alert.alert(MARKET_MESSAGES.removeTitle, MARKET_MESSAGES.removeBody, [
+    askChoice(MARKET_MESSAGES.removeTitle, MARKET_MESSAGES.removeBody, [
       { text: MARKET_MESSAGES.cancel, style: "cancel" },
       { text: MARKET_MESSAGES.remove, style: "destructive", onPress: () => void remove() },
     ]);
@@ -47,7 +47,7 @@ export default function MarketPremiumScreen() {
       <LoadingRegion label={MARKET_MESSAGES.loading} style={{ gap: spacing.md, padding: spacing.lg }} testID="market-premium-skeleton">
         <Skeleton height={20} width="40%" />
         <Skeleton height={28} />
-        <Skeleton height={44} />
+        <Skeleton height={MIN_TOUCH_TARGET} />
       </LoadingRegion>
     );
   }
@@ -56,7 +56,14 @@ export default function MarketPremiumScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }} contentInsetAdjustmentBehavior="automatic" refreshControl={refreshControl} testID="market-premium">
+    <>
+      <ScrollView
+        contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        refreshControl={refreshControl}
+        testID="market-premium"
+      >
       <StaleDataBanner isShown={Boolean(error)} />
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{MARKET_MESSAGES.blurb}</Text>
       {benchmark ? <MarketPremiumSummary benchmark={benchmark} /> : <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{MARKET_MESSAGES.none}</Text>}
@@ -72,7 +79,8 @@ export default function MarketPremiumScreen() {
           ) : null}
         </View>
       ) : null}
+      </ScrollView>
       {isEditing ? <MarketPremiumSheet existing={benchmark} onClose={() => setIsEditing(false)} /> : null}
-    </ScrollView>
+    </>
   );
 }

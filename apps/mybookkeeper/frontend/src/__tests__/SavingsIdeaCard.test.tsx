@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import SavingsIdeaCard from "@/app/features/savings/SavingsIdeaCard";
 import type { SavingsIdea } from "@mybookkeeper/api-client/types/savings/savings-idea";
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
 
 const setStatus = vi.fn();
 

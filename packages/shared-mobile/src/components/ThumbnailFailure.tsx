@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ImageStyle } from "react-native";
-import { THUMBNAIL_MIN_TOUCH_TARGET, THUMBNAIL_RETRY_HINT } from "../constants/thumbnail";
+import { THUMBNAIL_RETRY_HINT } from "../constants/thumbnail";
+import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { useTheme } from "../theme/useTheme";
 
 interface ThumbnailFailureProps {
@@ -33,7 +34,7 @@ export default function ThumbnailFailure({ message, style, testID, onRetry, retr
       accessibilityLabel={retryLabel ?? message}
       accessibilityRole="button"
       onPress={onRetry}
-      style={[...box, { minHeight: THUMBNAIL_MIN_TOUCH_TARGET, minWidth: THUMBNAIL_MIN_TOUCH_TARGET }]}
+      style={[...box, { minHeight: MIN_TOUCH_TARGET, minWidth: MIN_TOUCH_TARGET }]}
       testID={testID}
     >
       {hideText ? null : <Text style={text}>{message}</Text>}

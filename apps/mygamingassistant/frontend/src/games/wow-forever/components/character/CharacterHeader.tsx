@@ -64,7 +64,7 @@ export default function CharacterHeader({ character }: { character: CharacterRes
           <Link
             to={`${GUILD_PAGE_PATH}?${LEADERBOARD_PARAMS.me}=${encodeURIComponent(character.slug)}`}
             className="inline-flex min-h-[44px] items-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={`Guild ${character.guild}: see its members`}
+            aria-label={CHARACTER_COPY.guildLink(character.guild ?? "")}
           >
             <span className={`${BADGE} hover:bg-muted/40 underline-offset-2 hover:underline`}>{guild}</span>
           </Link>

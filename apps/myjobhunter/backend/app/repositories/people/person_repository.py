@@ -49,12 +49,19 @@ async def list_for_user(
     return list(result.scalars().all())
 
 
-async def get_by_id(db: AsyncSession, person_id: uuid.UUID, user_id: uuid.UUID) -> Person | None:
-    result = await db.execute(
+async def get_by_id(
+    db: AsyncSession, person_id: uuid.UUID, user_id: uuid.UUID, *, for_update: bool = False,
+) -> Person | None:
+    """``for_update`` locks the row until commit, so a check of ``updated_at``
+    holds until the write: a concurrent writer waits, then reads what this one wrote."""
+    query = (
         select(Person)
         .options(selectinload(Person.company))
-        .where(Person.id == person_id, Person.user_id == user_id),
+        .where(Person.id == person_id, Person.user_id == user_id)
     )
+    if for_update:
+        query = query.with_for_update(of=Person).execution_options(populate_existing=True)
+    result = await db.execute(query)
     return result.scalar_one_or_none()
 
 

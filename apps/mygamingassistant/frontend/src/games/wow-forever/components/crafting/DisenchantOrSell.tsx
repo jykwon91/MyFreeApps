@@ -1,12 +1,6 @@
 import type { ComponentProps } from "react";
 import { Badge } from "@platform/ui";
-import type { LootCall, LootRule } from "@mygamingassistant/api-client/wow/data/professions/crafting/disenchantOrSell";
-
-const CALL_LABEL: Readonly<Record<LootCall, string>> = {
-  disenchant: "Disenchant",
-  compare: "Check the price first",
-  vendor: "Vendor it",
-};
+import { LOOT_CALL_LABEL, type LootCall, type LootRule } from "@mygamingassistant/api-client/wow/data/professions/crafting/disenchantOrSell";
 
 const CALL_COLOR: Readonly<Record<LootCall, ComponentProps<typeof Badge>["color"]>> = {
   disenchant: "purple",
@@ -22,7 +16,7 @@ export default function DisenchantOrSell({ rules }: { rules: readonly LootRule[]
         <li key={rule.id} data-rule={rule.id} className="space-y-1 p-3 sm:grid sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:gap-4 sm:space-y-0">
           <div className="space-y-1">
             <p className="font-medium">{rule.when}</p>
-            <Badge label={CALL_LABEL[rule.call]} color={CALL_COLOR[rule.call]} />
+            <Badge label={LOOT_CALL_LABEL[rule.call]} color={CALL_COLOR[rule.call]} />
           </div>
           <p className="text-sm">{rule.why}</p>
         </li>

@@ -3,7 +3,9 @@
 # Currently runs the MinIO object-storage service that every app in the
 # monorepo consumes. Each app gets its own bucket (mybookkeeper-files,
 # myjobhunter-files, ...) on a single MinIO cluster, with its own access
-# key + secret key — bucket-level isolation, not container-level.
+# key + secret key — bucket-level isolation, not container-level. The key's
+# policy (infra/minio/app-policy.sh, attached by infra/bootstrap-app-minio.sh)
+# is what keeps one app out of another's bucket.
 #
 # Why this lives at the monorepo root rather than per-app: a single
 # MinIO is the right shape for the operator running multiple apps on
@@ -55,16 +57,13 @@ services:
     volumes:
       - minio_data:/data
     environment:
-      # Dev defaults — production OVERRIDES these via /srv/myfreeapps/infra/.env.
-      # Never use these credentials in production: see deploy/MINIO_SETUP.md
-      # in apps/mybookkeeper/ for the production setup procedure.
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      # From infra/.env, and required: MinIO is reachable from the internet through
+      # Caddy, so a missing file must stop it rather than start it on known values.
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set it in infra/.env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set it in infra/.env}
       MINIO_KMS_AUTO_ENCRYPTION: "on"
-      # Dev/CI fallback only. MinIO needs exactly 32 key bytes; the
-      # minio/minio build accepted this placeholder at 34, the current one
-      # refuses to start.
-      MINIO_KMS_SECRET_KEY: ${MINIO_KMS_SECRET_KEY:-key1:V0VBSyBERVYgS0VZIC0gUkVQTEFDRSBJTiBQUk9EISE=}
+      # name:base64 of exactly 32 bytes. Every stored file is encrypted under it.
+      MINIO_KMS_SECRET_KEY: ${MINIO_KMS_SECRET_KEY:?set it in infra/.env}
       MINIO_BROWSER_REDIRECT_URL: ${MINIO_BROWSER_URL:-http://localhost:9001}
     command: server /data --console-address ":9001"
     healthcheck:

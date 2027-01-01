@@ -2,7 +2,7 @@ import { useGetMonthlyExpenseCategoryQuery } from "@mybookkeeper/api-client/stor
 import type { MonthlyExpensesQuery } from "@mybookkeeper/api-client/types/monthly-expenses/monthly-expenses-query";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
-import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@/shared/lib/monthly-expenses-messages";
+import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/monthlyExpensesMessages";
 import MonthlyExpenseDetailSkeleton from "./MonthlyExpenseDetailSkeleton";
 import MonthlyExpensePayeeList from "./MonthlyExpensePayeeList";
 import MonthlyExpenseTransactionList from "./MonthlyExpenseTransactionList";

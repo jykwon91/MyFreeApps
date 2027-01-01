@@ -16,6 +16,7 @@ import { mergeTrainerVisits } from "./mergeTrainerVisits";
 import { phaseForSkill } from "./rankSkills";
 import { rankStops } from "./rankStops";
 import { recipeItemStop } from "./recipeStops";
+import type { SourceLookup } from "../../data/sourceDecode";
 import type { AuctionPrices } from "../../types/auctionPrices";
 import type { CraftingProfession, ResolvedRouteEntry } from "../../types/crafting";
 import type { CraftingData } from "../../types/craftingData";
@@ -40,6 +41,8 @@ export interface CraftingPlanInput {
   faction: PlayerFaction;
   /** Trainer recipes you asked for, learned on this profession's trainer visits. */
   extraTaught: readonly TaughtRecipe[];
+  /** Where profession books come from. */
+  foodSources: SourceLookup;
 }
 
 function craftRow(entry: ResolvedRouteEntry, profession: CraftingProfession, book: PriceBook | null): PlanCraftRow {
@@ -120,7 +123,7 @@ export function craftingProfessionPlan(input: CraftingPlanInput): ProfessionPlan
     profession,
     label: input.label,
     faction: input.faction,
-    rankStops: rankStops({ profession, current: input.current, target }, input.faction, input.label),
+    rankStops: rankStops({ profession, current: input.current, target }, input.faction, input.label, input.foodSources),
     taught: [...routeTaught(entries, input.current), ...input.extraTaught],
     startPhase: phaseForSkill(profession, from),
   });

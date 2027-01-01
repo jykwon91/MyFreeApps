@@ -1,6 +1,7 @@
 /** A made-up character and world, just big enough for the advisor's checks. */
 import { resolveWeights } from "../../wow/scoring/resolveWeights";
 import { DEFAULT_GEAR_SETTINGS } from "../../wow/gear/gearSettings";
+import recipeSpellData from "../../wow/data/character/recipeSpells.json";
 import type { AdvisorInput } from "../../wow/types/advisor/advisorInput";
 import type { CharacterItem } from "../../wow/types/character/characterItem";
 import type { ClientItem } from "../../wow/types/clientItem";
@@ -68,6 +69,7 @@ export function advisorInput({ worn = [wornItem("NECK", 1)], bank = [], bags = t
     now: Date.parse("2026-01-02T00:00:00Z"),
     recipeBook: [],
     recipeList: {},
+    recipeSpells: recipeSpellData.spells,
     reputation: { rewards: [], factions: new Map(), earn: new Map(), clientBuild: "test" },
     cooldowns: [
       { spell: 18560, profession: "tailoring", name: "Mooncloth", skill: 250, cooldownMs: 342_000_000, item: null, reagents: [{ id: 14256, name: "Felcloth", count: 2 }], creates: { id: 14342, name: "Mooncloth", count: 1 }, shared: null, focus: "Moonwell" },

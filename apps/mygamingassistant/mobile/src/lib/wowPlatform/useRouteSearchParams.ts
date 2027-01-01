@@ -1,5 +1,6 @@
 import type { WowSearchParams } from "@mygamingassistant/api-client/wow/types/platform/wowSearchParams";
-import { useLocalSearchParams, useNavigation, useRoute, useRouter } from "expo-router";
+import type { NavigationProp, ParamListBase } from "expo-router/react-navigation";
+import { useLocalSearchParams, useNavigation, useRoute } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { PendingParamsWrite } from "../../types/PendingParamsWrite";
 import type { RouteParams } from "../../types/RouteParams";
@@ -15,9 +16,8 @@ import { holdsPatch, queryKey, routeParamsPatch, toRouteParams, toSearchParams }
  */
 export function useRouteSearchParams(): WowSearchParams {
   const routeParams = useLocalSearchParams() as RouteParams;
-  const router = useRouter();
   // The screen's own route: unlike the app-wide segments, it doesn't re-render every open screen on each navigation.
-  const navigation = useNavigation();
+  const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const { name } = useRoute();
   const params = useMemo(() => toSearchParams(routeParams), [routeParams]);
   const drawn = useRef(params);
@@ -49,9 +49,10 @@ export function useRouteSearchParams(): WowSearchParams {
       if (Object.keys(patch).length === 0) return;
       if (pending.current.length === 0) before.current = drawn.current;
       pending.current = [...pending.current, { patch, query: next }];
-      router.setParams(patch);
+      // The screen's own navigation tags the write with this route's key, so it lands on this screen at mount and while another screen is focused.
+      navigation.setParams(patch);
     },
-    [router, navigation, name],
+    [navigation, name],
   );
 
   return [params, setParams];

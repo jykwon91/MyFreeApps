@@ -2,14 +2,14 @@ import { useGetVendorByIdQuery } from "@mybookkeeper/api-client/store/vendorsApi
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
 import { EmptyState, goBackOr } from "@platform/mobile";
 import { VENDOR_MESSAGES } from "../../constants/vendors";
-import VendorDetailSkeleton from "./VendorDetailSkeleton";
+import VendorFormSkeleton from "./VendorFormSkeleton";
 import VendorFormScreen from "./VendorFormScreen";
 
 export default function VendorEditLoader({ id }: { id: string }) {
   const { currentData: vendor, error, isFetching, refetch } = useGetVendorByIdQuery(id);
 
   if (vendor) return <VendorFormScreen key={vendor.id} original={vendor} />;
-  if (isFetching || !error) return <VendorDetailSkeleton />;
+  if (isFetching || !error) return <VendorFormSkeleton />;
   const isGone = httpStatus(error) === 404;
   return (
     <EmptyState

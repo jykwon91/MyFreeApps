@@ -8,6 +8,7 @@ import masksJson from "@mygamingassistant/api-client/wow/data/worldMap/mapMasks.
 import areasJson from "@mygamingassistant/api-client/wow/data/worldMap/areas.json";
 import interiorsJson from "@mygamingassistant/api-client/wow/data/worldMap/classic/classicInteriors.json";
 import { DEFAULT_PLAYER_SETTINGS, type PlayerSettings } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
+import { WOW_ICONS } from "@mygamingassistant/api-client/wow/data/icons/wowIconData";
 import { loadGoldFarms } from "@mygamingassistant/api-client/wow/gold/loadGoldFarms";
 import { loadProfessionRoute } from "@mygamingassistant/api-client/wow/lib/ask/loadProfessionRoute";
 import { loadDungeons } from "@mygamingassistant/api-client/wow/lib/dungeons/loadDungeons";
@@ -44,6 +45,7 @@ export function askToolData(player: Partial<PlayerSettings> = {}, overrides: Par
     loadWalkGraphs: () => Promise.resolve(new Map()),
     loadRares,
     loadGoldFarms,
+    loadIcons: () => Promise.resolve(WOW_ICONS),
     loadProfessionRoute,
     loadPrices: noLiveData,
     loadServerStatus: noLiveData,

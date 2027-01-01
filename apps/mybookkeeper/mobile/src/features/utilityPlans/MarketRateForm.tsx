@@ -5,6 +5,7 @@ import type { UtilityServiceType } from "@mybookkeeper/api-client/types/utility/
 import { BENCHMARK_NOTES_MAX_LENGTH, BENCHMARK_SOURCE_MAX_LENGTH } from "@mybookkeeper/api-client/constants/benchmarkForm";
 import { isFlatService, marketRateFormProblems, marketRateToFormValues } from "@mybookkeeper/api-client/utils/marketRateForm";
 import { localToday } from "@platform/core/utils/localToday";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, KeyboardAwareScroll, LoadingButton, useDiscardPrompt, useFieldChain, useTheme } from "@platform/mobile";
 import { useRef, useState } from "react";
 
@@ -22,10 +23,10 @@ interface MarketRateFormProps {
 /** Records one service's going rate, or changes or removes the one on file. */
 export default function MarketRateForm({ serviceType, existing }: MarketRateFormProps) {
   const { spacing } = useTheme();
-  const [saved] = useState(() => marketRateToFormValues(serviceType, existing));
+  const [decimalSeparator] = useState(deviceDecimalSeparator);
+  const [saved] = useState(() => marketRateToFormValues(serviceType, existing, decimalSeparator));
   const [values, setValues] = useState<MarketRateFormValues>(saved);
   const [hasTried, setHasTried] = useState(false);
-  const [decimalSeparator] = useState(deviceDecimalSeparator);
   const asking = useRef(false);
   const { save, remove, isSaving, isRemoving, isLeaving, failure } = useSaveMarketRate(serviceType, existing === undefined);
   const isBusy = isSaving || isRemoving;
@@ -64,12 +65,13 @@ export default function MarketRateForm({ serviceType, existing }: MarketRateForm
         hint={MESSAGES.sourceHint}
         label={MESSAGES.source}
         error={problems.source}
+        counter={characterCount(values.source, BENCHMARK_SOURCE_MAX_LENGTH)}
         maxLength={BENCHMARK_SOURCE_MAX_LENGTH}
         onChangeText={(text) => set("source", text)}
         value={values.source}
       />
       <OptionalDateField disabled={locked} error={problems.observedOn} label={MESSAGES.observedOn} maximumDate={new Date()} onChange={(iso) => set("observedOn", iso ?? "")} required startsAt={new Date()} value={values.observedOn || null} />
-      <FormField {...fields.target("notes")} editable={!locked} error={problems.notes} label={MESSAGES.notes} maxLength={BENCHMARK_NOTES_MAX_LENGTH} multiline onChangeText={(text) => set("notes", text)} value={values.notes} />
+      <FormField {...fields.target("notes")} editable={!locked} error={problems.notes} label={MESSAGES.notes} counter={characterCount(values.notes, BENCHMARK_NOTES_MAX_LENGTH)} maxLength={BENCHMARK_NOTES_MAX_LENGTH} multiline onChangeText={(text) => set("notes", text)} value={values.notes} />
       <LoadingButton disabled={locked} isLoading={isSaving} loadingText={MESSAGES.saving} onPress={submit}>
         {MESSAGES.save}
       </LoadingButton>

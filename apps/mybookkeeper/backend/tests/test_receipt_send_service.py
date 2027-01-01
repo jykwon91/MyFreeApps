@@ -502,7 +502,7 @@ async def test_stale_send_found_by_its_attachment_is_marked_sent(
     with pytest.raises(ReceiptAlreadySentError):
         await _send(org, user, txn_id)
 
-    assert queries[1] == f'from:me to:"andrew@example.com" filename:"{filename}"'
+    assert queries[1] == f'from:me to:"blake@example.com" filename:"{filename}"'
     assert (await _row(db, txn_id)).status == "sent"
     assert receipt_gmail_send.await_count == 1
     # Found in the connected account's Sent, so that's who it went out from.

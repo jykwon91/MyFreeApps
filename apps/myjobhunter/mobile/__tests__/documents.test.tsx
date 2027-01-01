@@ -479,7 +479,7 @@ describe("a document's actions", () => {
     await showScreen();
 
     await fireEvent.press(await screen.findByRole("button", { name: `${DOCUMENTS.delete} General cover letter` }));
-    expect(alert).toHaveBeenLastCalledWith(DOCUMENTS.deleteTitle, `"General cover letter" — ${DOCUMENTS.deleteBody}`, expect.any(Array));
+    expect(alert).toHaveBeenLastCalledWith(DOCUMENTS.deleteTitle, `"General cover letter" — ${DOCUMENTS.deleteBody}`, expect.any(Array), expect.anything());
     // Keep leaves it alone.
     expect(alertButton(DOCUMENTS.keep).style).toBe("cancel");
     expect(sent.filter(({ route }) => route.startsWith("DELETE"))).toEqual([]);

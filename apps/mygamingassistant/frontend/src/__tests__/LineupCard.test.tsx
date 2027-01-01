@@ -85,6 +85,7 @@ const BASE_LINEUP: Lineup = {
   suggested_utility_type_id: null,
   classification_confidence: null,
   classification_reasoning: null,
+  classification_error_codes: [],
   target_zone: { id: "zone-1", slug: "a-site", name: "A Site", polygon_points: [] },
   stand_zone: { id: "zone-2", slug: "ct-spawn", name: "CT Spawn", polygon_points: [] },
   utility_type: { id: "util-1", slug: "smoke", name: "Smoke", placement: "thrown", agent: null },

@@ -26,7 +26,7 @@ transforms:
     source: |
       # Only these compose projects are stored; a test holds the list to apps/*.
       project = string(.label."com.docker.compose.project") ?? ""
-      if !includes(["mybookkeeper", "mygamingassistant", "myjobhunter", "mylanguagetutor", "mypizzatracker", "myrecipes", "myfreeapps-logging"], project) {
+      if !includes(["mybookkeeper", "mygamingassistant", "myjobhunter", "mylanguagetutor", "mypizzatracker", "myquicklist", "myfoodlog", "myrecipes", "myfreeapps-logging"], project) {
         abort
       }
       service = string(.label."com.docker.compose.service") ?? ""

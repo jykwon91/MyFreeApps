@@ -2,12 +2,13 @@
 /** No WoW screen links to a page the app doesn't have: links are worked out from the shared paths and asked of wowPhoneHref. */
 import fs from "fs";
 import path from "path";
+import { GUILD_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/guild/guildConfig";
 import { wowPhoneHref } from "../src/utils/wowPhoneHref";
 
 describe("where a website path opens in the app", () => {
   it.each([
     "/wow-forever/character",
-    "/wow-forever/character/jason-kwon",
+    "/wow-forever/character/test-character",
     "/wow-forever/classes",
     "/wow-forever/classes/mage",
     "/wow-forever/races?faction=horde",
@@ -32,6 +33,19 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/quests?zone=1429&side=H&min=10&max=20&new=1&seen=1&q=wolf",
     "/wow-forever/quests/192",
     "/wow-forever/compare",
+    "/wow-forever/gear",
+    "/wow-forever/gear?view=leveling",
+    "/wow-forever/gear?view=preraid",
+    "/wow-forever/pre-bis",
+    "/wow-forever/goal-planner",
+    "/wow-forever/goal-planner?g=tailoring.40.300~cooking.0.300&r=tailoring:3914",
+    "/wow-forever/raid-prep",
+    "/wow-forever/raid-prep?raid=hyjal_summit",
+    "/wow-forever/raid-prep?raid=onyxia",
+    "/wow-forever/recipes/farm?r=tailoring%3A18458",
+    "/wow-forever/recipes/farm?r=tailoring%3A18458&fit=1",
+    "/wow-forever/builds",
+    "/wow-forever/builds/drain",
     "/wow-forever/dungeons",
     "/wow-forever/food",
     "/wow-forever/food?lvl=35&class=warrior&act=raid&skill=50",
@@ -44,22 +58,39 @@ describe("where a website path opens in the app", () => {
     "/wow-forever/talents",
     "/wow-forever/talents/mage",
     "/wow-forever/talents/mage?b=2-1&lvl=40&talent=1",
+    "/wow-forever/ask",
+    "/wow-forever/map?m=1429",
+    "/wow-forever/map?to=npc:5482&dir=1",
   ])("%s opens in the app", (href) => {
     expect(wowPhoneHref(href)).toBe(href);
   });
 
+  it.each([GUILD_PAGE_PATH, `${GUILD_PAGE_PATH}?me=test-character`, `${GUILD_PAGE_PATH}?tab=titles`, `${GUILD_PAGE_PATH}?class=Mage&level=60&prof=tailoring&sort=skill`, `${GUILD_PAGE_PATH}?tab=roster&recipe=linen`, `${GUILD_PAGE_PATH}?tab=crafting`, `${GUILD_PAGE_PATH}?tab=help`, `${GUILD_PAGE_PATH}?me=test-character&tab=help`, `${GUILD_PAGE_PATH}?tab=help&help_mode=pvp&help_type=gear`, `${GUILD_PAGE_PATH}?tab=crafting&recipe=linen`, `${GUILD_PAGE_PATH}?recipe=linen`, `${GUILD_PAGE_PATH}?tab=firsts&me=test-character`, `${GUILD_PAGE_PATH}?tab=home&me=test-character&board=honorable-kills`, `${GUILD_PAGE_PATH}?tab=week&me=test-character`, `${GUILD_PAGE_PATH}?tab=arena`])(
+    "the guild page, %s, opens in the app",
+    (href) => {
+      expect(wowPhoneHref(href)).toBe(href);
+    },
+  );
+
   it("drops an anchor, which the app's screens don't have", () => {
+    expect(wowPhoneHref("/wow-forever/pre-bis#enchants")).toBe("/wow-forever/pre-bis");
     expect(wowPhoneHref("/wow-forever/races/orc#orc-command")).toBe("/wow-forever/races/orc");
   });
 
   it.each([
-    "/wow-forever/map?m=1429",
+    "/wow-forever/map/1429",
     "/wow-forever/classes/",
     "/wow-forever/classes/mage/spells",
     "/wow-forever/server-status/history",
     "/wow-forever/classesx",
     "/wow-forever/hunter-pets/cat",
     "/wow-forever/quests/192/chain",
+    "/wow-forever/recipes/farmland",
+    "/wow-forever/recipes/farm/extra",
+    "/wow-forever/gear?view=mine",
+    "/wow-forever/gear?class=mage&view=mine",
+    // A shared map view (its marks and route) the phone's map doesn't draw yet.
+    "/wow-forever/map?m=1429#view=1~abc",
     "https://example.com/wow-forever/classes",
   ])("%s isn't in the app", (href) => {
     expect(wowPhoneHref(href)).toBeNull();

@@ -33,6 +33,8 @@ export async function createTestUser(
     password: overrides.password ?? `TestPass${timestamp}-${nonce}!`,
   };
 
+  // Registration is limited per network, and every spec registers from one IP.
+  await resetRateLimit(request);
   const response = await request.post(`${BACKEND_URL}/api/auth/register`, {
     data: { email: user.email, password: user.password },
   });

@@ -1,11 +1,17 @@
 import { useState } from "react";
-import { Pressable, Text, View, type TextLayoutEvent } from "react-native";
-import { DISABLED_OPACITY } from "../constants/disabledOpacity";
+import { ScrollView, View, type TextLayoutEvent } from "react-native";
 import { SEGMENT_GROUP_ROLE, SEGMENT_ROLE } from "../constants/segmentRole";
 import { useLargeText } from "../hooks/useLargeText";
-import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
+import { useScrollSegmentIntoView } from "../hooks/useScrollSegmentIntoView";
 import { useTheme } from "../theme/useTheme";
+import type { SegmentFit } from "../types/SegmentButtonProps";
 import type { SegmentedControlProps } from "../types/SegmentedControlProps";
+import SegmentButton from "./SegmentButton";
+
+function fitOf(isScrollable: boolean, isStacked: boolean): SegmentFit {
+  if (isScrollable) return "label";
+  return isStacked ? "stack" : "share";
+}
 
 /** A line that ends without a space before the next one broke inside a word. */
 function breaksMidWord(event: TextLayoutEvent): boolean {
@@ -15,6 +21,8 @@ function breaksMidWord(event: TextLayoutEvent): boolean {
 /**
  * Segments side by side, each as wide as the others. When a label can't fit its share without breaking inside a word
  * (a long tree name at 375 pt, or any label at a large text size), they stack one to a row instead, which gives each the full width.
+ * With `isScrollable` they never stack: each is as wide as its label, on one line, in a row that slides sideways with the selected
+ * one kept in view (for more segments than a phone's width holds, and any added later).
  */
 export default function SegmentedControl<Value extends string>({
   segments,
@@ -23,57 +31,42 @@ export default function SegmentedControl<Value extends string>({
   accessibilityLabel,
   disabled = false,
   role = SEGMENT_ROLE.tab,
+  isScrollable = false,
 }: SegmentedControlProps<Value>) {
-  const { colors, spacing, radius, fontSize } = useTheme();
-  const isRadio = role === SEGMENT_ROLE.radio;
+  const { colors, spacing, radius } = useTheme();
   const isLargeText = useLargeText();
   const [hasBrokenLabel, setHasBrokenLabel] = useState(false);
-  const isStacked = isLargeText || hasBrokenLabel;
+  const isStacked = !isScrollable && (isLargeText || hasBrokenLabel);
+  const { measure, scrollProps } = useScrollSegmentIntoView(value, spacing.xs);
+  const fit = fitOf(isScrollable, isStacked);
 
+  const buttons = segments.map((segment) => (
+    <SegmentButton
+      accessibilityLabel={segment.accessibilityLabel}
+      disabled={disabled}
+      fit={fit}
+      isSelected={segment.value === value}
+      key={segment.value}
+      label={segment.label}
+      onLayout={isScrollable ? measure(segment.value) : undefined}
+      onPress={() => onChange(segment.value)}
+      onTextLayout={isScrollable ? undefined : (event) => breaksMidWord(event) && setHasBrokenLabel(true)}
+      role={role}
+    />
+  ));
   return (
     <View
       accessibilityLabel={accessibilityLabel}
       accessibilityRole={SEGMENT_GROUP_ROLE[role]}
       style={{ flexDirection: isStacked ? "column" : "row", gap: spacing.xs, padding: spacing.xs, borderRadius: radius.md, backgroundColor: colors.muted }}
     >
-      {segments.map((segment) => {
-        const isSelected = segment.value === value;
-        return (
-          <Pressable
-            accessibilityLabel={segment.accessibilityLabel}
-            accessibilityRole={role}
-            // A radio is announced as checked and a tab as selected; giving a radio both would read it out twice.
-            accessibilityState={isRadio ? { checked: isSelected, disabled } : { selected: isSelected, disabled }}
-            disabled={disabled}
-            key={segment.value}
-            onPress={() => onChange(segment.value)}
-            style={{
-              flex: isStacked ? undefined : 1,
-              minHeight: MIN_TOUCH_TARGET,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: radius.md,
-              borderWidth: 1,
-              borderColor: isSelected ? colors.inputBorder : "transparent",
-              backgroundColor: isSelected ? colors.card : "transparent",
-              opacity: disabled ? DISABLED_OPACITY : 1,
-            }}
-          >
-            <Text
-              onTextLayout={(event) => {
-                if (breaksMidWord(event)) setHasBrokenLabel(true);
-              }}
-              style={{
-                fontSize: fontSize.sm,
-                fontWeight: isSelected ? "600" : "400",
-                color: isSelected ? colors.foreground : colors.mutedForeground,
-              }}
-            >
-              {segment.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {isScrollable ? (
+        <ScrollView {...scrollProps} contentContainerStyle={{ flexGrow: 1, gap: spacing.xs }} horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
+          {buttons}
+        </ScrollView>
+      ) : (
+        buttons
+      )}
     </View>
   );
 }

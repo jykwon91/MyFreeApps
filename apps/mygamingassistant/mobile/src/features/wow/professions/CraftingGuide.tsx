@@ -10,6 +10,7 @@ import { PROFESSIONS_MESSAGES, PROFESSIONS_TEST_IDS } from "../../../constants/w
 import SectionCard from "../shared/SectionCard";
 import CityTrainerCards from "./CityTrainerCards";
 import CraftingRoute from "./CraftingRoute";
+import DisenchantOrSellSection from "./DisenchantOrSellSection";
 import ForeverChanges from "./ForeverChanges";
 import HowToSteps from "./HowToSteps";
 import ProfessionRouteSkeleton from "./ProfessionRouteSkeleton";
@@ -18,10 +19,14 @@ interface CraftingGuideProps {
   profession: CraftingProfession;
   faction: PlayerFaction;
   zoneId: number | null;
+  /** The player's level, to rank the mobs they can farm first. Null = not set. */
+  level: number | null;
+  /** Map percent in the player's zone; null = its middle. */
+  position: { x: number; y: number } | null;
 }
 
 /** A crafting profession: train it first, the route to 300 for your skill, and what Forever changed. */
-export default function CraftingGuide({ profession, faction, zoneId }: CraftingGuideProps) {
+export default function CraftingGuide({ profession, faction, zoneId, level, position }: CraftingGuideProps) {
   const { colors, spacing, fontSize } = useTheme();
   const guide = CRAFTING_GUIDES[profession];
   const { worksWith } = CRAFTING_FEATURES[profession];
@@ -43,6 +48,7 @@ export default function CraftingGuide({ profession, faction, zoneId }: CraftingG
           ) : null}
         </View>
       </SectionCard>
+      {guide.lootRules ? <DisenchantOrSellSection rules={guide.lootRules} /> : null}
       {state.status === "loading" ? <ProfessionRouteSkeleton /> : null}
       {state.status === "error" ? (
         <View testID={PROFESSIONS_TEST_IDS.error}>
@@ -55,7 +61,7 @@ export default function CraftingGuide({ profession, faction, zoneId }: CraftingG
           />
         </View>
       ) : null}
-      {state.status === "ready" ? <CraftingRoute data={state.data} faction={faction} profession={profession} zoneId={zoneId} /> : null}
+      {state.status === "ready" ? <CraftingRoute data={state.data} faction={faction} level={level} position={position} profession={profession} zoneId={zoneId} /> : null}
       <SectionCard title={PROFESSIONS_MESSAGES.forever}>
         <ForeverChanges changes={guide.forever} />
       </SectionCard>

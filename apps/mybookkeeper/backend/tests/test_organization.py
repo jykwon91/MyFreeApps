@@ -141,7 +141,7 @@ class TestMemberManagement:
         member = OrganizationMember(
             organization_id=org_with_owner.id,
             user_id=member_user.id,
-            org_role="editor",
+            org_role="user",
         )
         db.add(member)
         await db.commit()
@@ -186,13 +186,13 @@ class TestInvites:
     ) -> None:
         with caplog.at_level(logging.INFO):
             invite = await organization_service.create_invite(
-                org_with_owner.id, "new@example.com", "editor", owner.id,
+                org_with_owner.id, "new@example.com", "user", owner.id,
             )
         # Logs carry the invite id and the address's domain, never the address.
         assert "new@example.com" not in caplog.text
         assert f"invite={invite.id} email=***@example.com" in caplog.text
         assert invite.email == "new@example.com"
-        assert invite.org_role == "editor"
+        assert invite.org_role == "user"
         assert invite.status == "pending"
         assert invite.token is not None
         assert invite.email_sent is True
@@ -364,7 +364,7 @@ class TestInvites:
         self, db: AsyncSession, owner: User, member_user: User, org_with_owner: Organization
     ) -> None:
         invite = await organization_repo.create_invite(
-            db, org_with_owner.id, "member@example.com", "editor", owner.id,
+            db, org_with_owner.id, "member@example.com", "user", owner.id,
         )
         invite.expires_at = datetime.now(timezone.utc) - timedelta(days=1)
         await db.commit()

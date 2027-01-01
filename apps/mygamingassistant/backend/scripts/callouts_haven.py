@@ -15,6 +15,10 @@ CLAUDE.md tech-debt policy). ``lineup_callout_tables`` aggregates every map's ta
 # (`callout_zones.py haven` + `plot_callouts.py haven`); the overlay lands cleanly on all 21
 # callouts with NO outlier, so the geometry is trustworthy on this map.
 HAVEN_CALLOUTS = [
+    # Names the pack builder's old hand-written table accepted (see ASCENT_CALLOUTS). "sewers" is the
+    # plural of Riot's A Sewer and follows it to b-site (the CONNECTOR rule above); the legacy table's
+    # garage was a guess that contradicts Riot's coordinates. The back of a site is that site.
+    ("sewers", "b-site"), ("a back", "a-site"), ("c back", "c-site"), ("c backsite", "c-site"),
     ("attacker side spawn", "t-spawn"), ("defender side spawn", "ct-spawn"),
     ("attacker spawn", "t-spawn"), ("defender spawn", "ct-spawn"),
     ("ct spawn", "ct-spawn"), ("t spawn", "t-spawn"),

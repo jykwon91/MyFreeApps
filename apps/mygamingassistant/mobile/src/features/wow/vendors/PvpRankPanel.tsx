@@ -6,6 +6,7 @@ import type { PlayerFaction } from "@mygamingassistant/api-client/wow/types/worl
 import { MIN_TOUCH_TARGET, useOpenLink, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
 import { VENDORS_TEST_IDS } from "../../../constants/wowVendors";
+import DirectionsLink from "../shared/DirectionsLink";
 import SectionCard from "../shared/SectionCard";
 import ProvenanceBadge from "../shared/ProvenanceBadge";
 
@@ -45,6 +46,7 @@ export default function PvpRankPanel({ halls, faction }: { halls: readonly PvpHa
                 <Text style={small}>{spotText({ ...hall, subzone: "" })}</Text>
                 <ProvenanceBadge provenance={PROVENANCE.classic} />
               </View>
+              <DirectionsLink name={hall.name} spot={hall} />
             </View>
           ))}
       </SectionCard>

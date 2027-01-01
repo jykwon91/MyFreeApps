@@ -50,6 +50,10 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://myjobhunter:${DB_PASSWORD}@postgres/myjobhunter
+      # A deployed app is production even if its env file forgets to say so.
+      # Without it the app falls back to "development", where the boot guards for
+      # Turnstile, email, Sentry and the rest pass without being configured.
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,6 +80,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://myjobhunter:${DB_PASSWORD}@postgres/myjobhunter
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -111,6 +116,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://myjobhunter:${DB_PASSWORD}@postgres/myjobhunter
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -119,7 +125,8 @@ services:
       - myfreeapps
     # The deploy workflow waits for this to report healthy before finishing.
     healthcheck:
-      test: ["CMD", "python", "-m", "app.workers.resume_parser_healthcheck"]
+      # `$` doubled: compose would otherwise interpolate the shell's own `$(...)`.
+      test: ["CMD-SHELL", "m=$$(stat -c %Y /tmp/mjh-resume-worker-heartbeat) \u0026\u0026 [ $$(( $$(date +%s) - m )) -le 180 ]"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -141,6 +148,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://myjobhunter:${DB_PASSWORD}@postgres/myjobhunter
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -149,7 +157,8 @@ services:
       - myfreeapps
     # The deploy workflow waits for this to report healthy before finishing.
     healthcheck:
-      test: ["CMD", "python", "-m", "app.workers.discovery_scheduler_healthcheck"]
+      # `$` doubled: compose would otherwise interpolate the shell's own `$(...)`.
+      test: ["CMD-SHELL", "m=$$(stat -c %Y /tmp/discovery-scheduler-heartbeat) \u0026\u0026 [ $$(( $$(date +%s) - m )) -le 180 ]"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -176,6 +185,14 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+    # The deploy workflow waits for this to report healthy, so a Caddy that
+    # crashes on its Caddyfile fails the deploy instead of shipping a dead site.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     depends_on:
       api:
         condition: service_healthy

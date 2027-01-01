@@ -1,0 +1,29 @@
+# Leaves one note waiting on the phone, for delete-account.yaml's count. SCRATCH backend only (see that file).
+# Run it with the scratch backend STOPPED (the note can't reach it, so it stays unsynced), signed in as the throwaway account.
+#
+# maestro test -e ALLOW_DESTRUCTIVE=1 apps/myquicklist/mobile/.maestro/delete-account-queue-note.yaml
+appId: org.myfreeapps.myquicklist
+---
+- assertTrue:
+    condition: ${ALLOW_DESTRUCTIVE == '1'}
+    label: "Set ALLOW_DESTRUCTIVE=1"
+- launchApp
+- tapOn:
+    id: tab-more
+- scrollUntilVisible:
+    element:
+      id: dev-api-host
+- assertVisible:
+    id: dev-api-host
+    text: "API host: (localhost|127\\.0\\.0\\.1|10\\.0\\.2\\.2|192\\.168\\.\\d+\\.\\d+|10\\.\\d+\\.\\d+\\.\\d+)(:\\d+)?"
+- tapOn:
+    id: tab-index
+- tapOn:
+    id: capture-field
+- inputText: "milk, eggs"
+- tapOn:
+    id: capture-save
+- assertVisible: "milk, eggs"
+# Still on the phone, not synced: the offline banner or a failed row.
+- assertVisible:
+    id: offline-banner

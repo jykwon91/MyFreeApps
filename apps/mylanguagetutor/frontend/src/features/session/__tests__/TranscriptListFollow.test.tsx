@@ -15,6 +15,7 @@ const ENTRY: TranscriptEntry = {
   retryPrompt: null,
   status: "pending",
   correctionsMissing: false,
+  turnId: null,
 };
 
 function list(entries: TranscriptEntry[]) {

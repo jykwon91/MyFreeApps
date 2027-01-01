@@ -67,6 +67,7 @@ function makeLineup(id: string): Lineup {
     suggested_utility_type_id: null,
     classification_confidence: null,
     classification_reasoning: null,
+    classification_error_codes: [],
     target_zone: null,
     stand_zone: null,
     utility_type: null,

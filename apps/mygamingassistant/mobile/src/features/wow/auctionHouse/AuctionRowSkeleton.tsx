@@ -1,7 +1,6 @@
-import { Skeleton, useTheme } from "@platform/mobile";
+import { Skeleton, scaledTextHeight, useTheme } from "@platform/mobile";
 import { useWindowDimensions, View } from "react-native";
 import { AUCTION_ROW_ICON_SIZE, AUCTION_TEST_IDS } from "../../../constants/wowAuctionHouse";
-import { scaledTextHeight } from "../../../utils/scaledTextHeight";
 
 /** Stands in for a row: an icon, the name, the market value and the cheapest line. */
 export default function AuctionRowSkeleton() {

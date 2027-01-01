@@ -17,11 +17,11 @@ import { stubUnmatchedApi } from "@platform/ui/test-support/mockSession";
 import { stubEmptyPrices } from "./fixtures/emptyPrices";
 
 const SHEET_PATTERN = (url: URL) => /\/wow\/characters\/[^/]+$/.test(url.pathname);
-const SAVED_PLAYER = { faction: "A", classId: "warlock", zoneId: null, level: 40, position: null, characterSlug: "jason-kwon" };
+const SAVED_PLAYER = { faction: "A", classId: "warlock", zoneId: null, level: 40, position: null, characterSlug: "test-character" };
 
 function character() {
   return {
-    slug: "jason-kwon", name: "Jason", surname: "Kwon", level: 59, race: "Gnome", class_id: 9, class_name: "Warlock",
+    slug: "test-character", name: "Test", surname: "Character", level: 59, race: "Gnome", class_id: 9, class_name: "Warlock",
     gender: "Female", faction: "alliance", guild: null, guild_slug: null, ruleset: "PvP", equipped_item_level: 50,
     last_login: new Date().toISOString(), has_render: false, items: [], stats: null, talents: null,
     professions: {
@@ -56,9 +56,9 @@ test("the map's level follows the character, and a typed level sticks until the 
   await page.reload();
   await expect(level).toHaveValue("30");
 
-  await page.getByRole("button", { name: "Use Jason Kwon's" }).click();
+  await page.getByRole("button", { name: "Use Test Character's" }).click();
   await expect(level).toHaveValue("59");
-  await expect(page.getByRole("button", { name: "Use Jason Kwon's" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Use Test Character's" })).toHaveCount(0);
 });
 
 test("professions open on the character's profession at its real skill, and a typed skill sticks", async ({ page }) => {
@@ -71,6 +71,6 @@ test("professions open on the character's profession at its real skill, and a ty
   await page.reload();
   await expect(skill).toHaveValue("100");
 
-  await page.getByRole("button", { name: "Use Jason Kwon's" }).first().click();
+  await page.getByRole("button", { name: "Use Test Character's" }).first().click();
   await expect(skill).toHaveValue("254");
 });

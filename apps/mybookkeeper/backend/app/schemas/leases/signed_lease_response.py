@@ -37,6 +37,10 @@ class SignedLeaseResponse(BaseModel):
     ended_at: _dt.datetime | None = None
     auto_email_tenant: bool = True
     last_emailed_to_tenant_at: _dt.datetime | None = None
+    # Set only on a generate response: the automatic first-generate email was
+    # skipped because the user's lease-email allowance is spent, and this is the
+    # seconds until a manual send can go. Null otherwise.
+    auto_email_skipped_retry_after_seconds: int | None = None
     created_at: _dt.datetime
     updated_at: _dt.datetime
     attachments: list[SignedLeaseAttachmentResponse]

@@ -130,7 +130,7 @@ describe("DrillDownPanel", () => {
   });
 
   it("passes a real property id through and leaves unassigned unset", async () => {
-    renderPanel({ propertyId: "prop-42", type: "revenue", label: "6734 Peerless — Revenue" });
+    renderPanel({ propertyId: "prop-42", type: "revenue", label: "102 Example — Revenue" });
 
     await screen.findByText(EMPTY_STATE);
     expect(pageQueries[0].get("property_id")).toBe("prop-42");

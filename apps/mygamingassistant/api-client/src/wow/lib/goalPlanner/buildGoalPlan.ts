@@ -25,6 +25,7 @@ import { rankVisitSkills, relativePhase } from "./relativePhase";
 import type { AuctionPrices } from "../../types/auctionPrices";
 import type { CraftingProfession } from "../../types/crafting";
 import type { CraftingData } from "../../types/craftingData";
+import type { GoalFoodData } from "../../types/goalPlanner/goalFoodData";
 import type { GoalPlan } from "../../types/goalPlanner/goalPlan";
 import type { GoalPlannerGoals } from "../../types/goalPlanner/goalPlannerGoals";
 import type { OrderedStop } from "../../types/goalPlanner/orderedStop";
@@ -50,6 +51,8 @@ export interface GoalPlanInput<P> {
   /** Each crafting profession's data, loaded for every crafting goal. */
   crafting: ReadonlyMap<CraftingProfession, CraftingData>;
   recipeBook: readonly RecipeEntry[];
+  /** The foods and where recipes and books come from, for Cooking and the profession books. */
+  food: GoalFoodData;
   auction: AuctionPrices | null;
   overrides: EnteredPrices;
   knownFormulas: Readonly<Partial<Record<CraftingProfession, ReadonlySet<number>>>>;
@@ -99,7 +102,7 @@ function recipeParts(keys: readonly string[], book: readonly RecipeEntry[], leve
 function professionPlan<P>(goal: ProfessionGoal, input: GoalPlanInput<P>, extraTaught: readonly TaughtRecipe[]): ProfessionPlan | null {
   const label = PLANNER_PROFESSION_LABELS[goal.profession];
   if (goal.profession === PROFESSION.cooking) {
-    return cookingProfessionPlan({ label, current: goal.current, target: goal.target, auction: input.auction, faction: input.faction, extraTaught });
+    return cookingProfessionPlan({ label, current: goal.current, target: goal.target, auction: input.auction, faction: input.faction, extraTaught, food: input.food });
   }
   const data = input.crafting.get(goal.profession);
   if (!data) return null;
@@ -115,6 +118,7 @@ function professionPlan<P>(goal: ProfessionGoal, input: GoalPlanInput<P>, extraT
     excludedSlots: input.excludedSlots,
     faction: input.faction,
     extraTaught,
+    foodSources: input.food.sources,
   });
 }
 

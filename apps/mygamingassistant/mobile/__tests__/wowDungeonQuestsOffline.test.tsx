@@ -22,7 +22,7 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 
 const PATH = "/wow-forever/dungeons/deadmines";
-const ASK = "GET /wow/characters/jason-kwon/quests/completed";
+const ASK = "GET /wow/characters/test-character/quests/completed";
 const SAVED_AT = Date.parse("2026-12-05T12:00:00Z");
 const offline: FakeRoute = () => Promise.reject(new Error("offline"));
 const ok = (ids: number[]): FakeRoute => () => ({ status: 200, data: { quest_ids: ids } });
@@ -55,10 +55,10 @@ beforeEach(() => {
 
 describe("the saved completed quests' text", () => {
   const build = appBuildId();
-  const entry = (patch: Record<string, unknown> = {}) => JSON.stringify({ version: 1, build, slug: "jason-kwon", savedAt: SAVED_AT, ids: [1, 2, 3], ...patch });
+  const entry = (patch: Record<string, unknown> = {}) => JSON.stringify({ version: 1, build, slug: "test-character", savedAt: SAVED_AT, ids: [1, 2, 3], ...patch });
 
   it("reads back what was saved", () => {
-    expect(parseSavedCompletedQuests(entry(), build)).toEqual({ version: 1, build, slug: "jason-kwon", savedAt: SAVED_AT, ids: [1, 2, 3] });
+    expect(parseSavedCompletedQuests(entry(), build)).toEqual({ version: 1, build, slug: "test-character", savedAt: SAVED_AT, ids: [1, 2, 3] });
   });
 
   it("is nothing for another build or version", () => {
@@ -82,7 +82,7 @@ describe("the saved completed quests' text", () => {
 describe("keeping one list, bounded", () => {
   it("replaces the one saved with the next, in the cache folder and out of backups", async () => {
     const { result } = await renderHook(() => useSavedCompletedQuests());
-    await act(async () => saveCompletedQuests("jason-kwon", [1], SAVED_AT));
+    await act(async () => saveCompletedQuests("test-character", [1], SAVED_AT));
     await act(async () => saveCompletedQuests("ada-vale", [2], SAVED_AT + 1));
     expect(result.current).toMatchObject({ slug: "ada-vale", ids: [2], build: appBuildId() });
     expect(fakeFiles().some((file) => file.startsWith("cache:") && file.endsWith("wow-saved-completed-quests.json"))).toBe(true);
@@ -91,8 +91,8 @@ describe("keeping one list, bounded", () => {
 
   it("keeps the one already saved when the next is over the limit, and allows every quest in the game many times over", async () => {
     const { result } = await renderHook(() => useSavedCompletedQuests());
-    await act(async () => saveCompletedQuests("jason-kwon", [1], SAVED_AT));
-    await act(async () => saveCompletedQuests("jason-kwon", Array.from({ length: SAVED_QUESTS_MAX_CHARS }, (_, at) => at), SAVED_AT + 1));
+    await act(async () => saveCompletedQuests("test-character", [1], SAVED_AT));
+    await act(async () => saveCompletedQuests("test-character", Array.from({ length: SAVED_QUESTS_MAX_CHARS }, (_, at) => at), SAVED_AT + 1));
     expect(result.current?.savedAt).toBe(SAVED_AT);
     // About 10,000 quest ids is more than the game has.
     expect(JSON.stringify(JSON.stringify({ ids: Array.from({ length: 10_000 }, (_, at) => 10_000 + at) })).length).toBeLessThan(SAVED_QUESTS_MAX_CHARS);
@@ -101,16 +101,16 @@ describe("keeping one list, bounded", () => {
 
 describe("the dungeon page with no connection", () => {
   it("saves what Battle.net says is done after a load", async () => {
-    select("jason-kwon");
+    select("test-character");
     serve({ [ASK]: ok([stepId]) });
     const { result } = await renderHook(() => useSavedCompletedQuests());
     await renderApp(PATH);
-    await waitFor(() => expect(result.current).toMatchObject({ slug: "jason-kwon", ids: [stepId] }));
+    await waitFor(() => expect(result.current).toMatchObject({ slug: "test-character", ids: [stepId] }));
   });
 
   it("cold starts offline with the saved ticks shown as Battle.net's, and says as of when", async () => {
-    select("jason-kwon");
-    saveCompletedQuests("jason-kwon", [stepId], SAVED_AT);
+    select("test-character");
+    saveCompletedQuests("test-character", [stepId], SAVED_AT);
     serve({ [ASK]: offline });
     await renderApp(PATH);
     await waitFor(() => expect(stepBox().props.accessibilityState).toEqual({ checked: true, disabled: true }));
@@ -118,26 +118,26 @@ describe("the dungeon page with no connection", () => {
   });
 
   it("never shows saved ticks as fresh: a failed check says what they were saved as of", async () => {
-    select("jason-kwon");
-    saveCompletedQuests("jason-kwon", [stepId], SAVED_AT);
+    select("test-character");
+    saveCompletedQuests("test-character", [stepId], SAVED_AT);
     serve({ [ASK]: offline });
     await renderApp(PATH);
-    expect(await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetSavedError("Jason Kwon", formatSavedTime(SAVED_AT)))).toBeTruthy();
-    expect(screen.queryByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Jason Kwon"))).toBeNull();
+    expect(await screen.findByText(BEFORE_YOU_GO_MESSAGES.battleNetSavedError("Test Character", formatSavedTime(SAVED_AT)))).toBeTruthy();
+    expect(screen.queryByText(BEFORE_YOU_GO_MESSAGES.battleNetReady("Test Character"))).toBeNull();
   });
 
   it("shows the saved ticks while it asks again, and says what they were saved as of", async () => {
-    select("jason-kwon");
-    saveCompletedQuests("jason-kwon", [stepId], SAVED_AT);
+    select("test-character");
+    saveCompletedQuests("test-character", [stepId], SAVED_AT);
     serve({ [ASK]: () => new Promise(() => undefined) });
     await renderApp(PATH);
     await waitFor(() => expect(stepBox().props.accessibilityState).toEqual({ checked: true, disabled: true }));
-    expect(screen.getByText(BEFORE_YOU_GO_MESSAGES.battleNetSavedLoading("Jason Kwon", formatSavedTime(SAVED_AT)))).toBeTruthy();
+    expect(screen.getByText(BEFORE_YOU_GO_MESSAGES.battleNetSavedLoading("Test Character", formatSavedTime(SAVED_AT)))).toBeTruthy();
   });
 
   it("trusts a fresh answer over the saved one, and saves it", async () => {
-    select("jason-kwon");
-    saveCompletedQuests("jason-kwon", [stepId], SAVED_AT);
+    select("test-character");
+    saveCompletedQuests("test-character", [stepId], SAVED_AT);
     serve({ [ASK]: ok([]) });
     const { result } = await renderHook(() => useSavedCompletedQuests());
     await renderApp(PATH);
@@ -146,8 +146,8 @@ describe("the dungeon page with no connection", () => {
   });
 
   it("drops the saved list when Blizzard says the character isn't there", async () => {
-    select("jason-kwon");
-    saveCompletedQuests("jason-kwon", [stepId], SAVED_AT);
+    select("test-character");
+    saveCompletedQuests("test-character", [stepId], SAVED_AT);
     serve({ [ASK]: notFound });
     const { result } = await renderHook(() => useSavedCompletedQuests());
     await renderApp(PATH);
@@ -155,8 +155,8 @@ describe("the dungeon page with no connection", () => {
   });
 
   it("is dropped with 'Stop using', manual ticks staying, and brought back by its undo even offline", async () => {
-    select("jason-kwon");
-    saveCompletedQuests("jason-kwon", [stepId], SAVED_AT);
+    select("test-character");
+    saveCompletedQuests("test-character", [stepId], SAVED_AT);
     serve({ [ASK]: offline });
     const { result } = await renderHook(() => useSavedCompletedQuests());
     await renderApp(PATH);
@@ -168,13 +168,13 @@ describe("the dungeon page with no connection", () => {
     await waitFor(() => expect(result.current).toBeNull());
     expect(stepBox().props.accessibilityState).toEqual({ checked: false, disabled: false });
     await act(async () => undo());
-    await waitFor(() => expect(result.current).toMatchObject({ slug: "jason-kwon", ids: [stepId] }));
+    await waitFor(() => expect(result.current).toMatchObject({ slug: "test-character", ids: [stepId] }));
     await waitFor(() => expect(stepBox().props.accessibilityState).toEqual({ checked: true, disabled: true }));
   });
 
   it("is dropped when another character is selected", async () => {
-    select("jason-kwon");
-    saveCompletedQuests("jason-kwon", [stepId], SAVED_AT);
+    select("test-character");
+    saveCompletedQuests("test-character", [stepId], SAVED_AT);
     serve({ [ASK]: offline });
     const { result } = await renderHook(() => useSavedCompletedQuests());
     await renderApp(PATH);

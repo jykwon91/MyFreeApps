@@ -1,4 +1,4 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { PAYMENT_REVIEW_MESSAGES, PAYMENT_REVIEW_SKELETON_ROWS } from "../../constants/paymentReview";
 
@@ -14,8 +14,8 @@ export default function PaymentReviewSkeleton() {
           <Skeleton height={20} width="70%" />
           <Skeleton height={14} width="40%" />
           <Skeleton height={20} width="55%" />
-          <Skeleton height={44} />
-          <Skeleton height={44} />
+          <Skeleton height={MIN_TOUCH_TARGET} />
+          <Skeleton height={MIN_TOUCH_TARGET} />
         </View>
       ))}
     </LoadingRegion>

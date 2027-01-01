@@ -64,7 +64,7 @@ test.describe("Insurance premium capture", () => {
     try {
       const property = await createProperty(api, {
         name: propertyName,
-        address: `${runId} Peerless St, Houston, TX 77021`,
+        address: `${runId} Example St, Houston, TX 00000`,
       });
       propertyId = property.id;
 

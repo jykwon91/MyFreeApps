@@ -13,16 +13,27 @@ import { Platform } from "react-native";
 import { CHARACTER_HUB_ROUTE, CHARACTER_SHEET_ROUTE } from "../../../src/constants/wowCharacter";
 import { SERVER_STATUS_MESSAGES } from "../../../src/constants/serverStatus";
 import { ITEM_MESSAGES } from "../../../src/constants/wowItems";
+import { ADVISOR_TITLE } from "../../../src/constants/wowAdvisor";
+import { ASK_TITLE } from "../../../src/constants/wowAsk";
 import { AUCTION_HOUSE_TITLE } from "../../../src/constants/wowAuctionHouse";
 import { CRATES_TITLE } from "../../../src/constants/wowCrates";
+import { BUILDS_TITLE } from "../../../src/constants/wowBuilds";
+import { GEAR_TITLE } from "../../../src/constants/wowGear";
+import { GUILD_ROUTE, GUILD_TITLE } from "../../../src/constants/wowGuild";
+import { MAP_TITLE } from "../../../src/constants/wowMap";
+import { PRE_BIS_TITLE } from "../../../src/constants/wowPreBis";
+import { RAID_ENTRY_TITLE, RAID_TITLE } from "../../../src/constants/wowRaid";
+import { RAID_PREP_TITLE } from "../../../src/constants/wowRaidPrep";
 import { COMPARE_TITLE } from "../../../src/constants/wowCompare";
 import { DROP_RECIPES_TITLE } from "../../../src/constants/wowDropRecipes";
 import { DUNGEON_TITLE, DUNGEONS_TITLE } from "../../../src/constants/wowDungeons";
 import { FOOD_DETAIL_TITLE, FOOD_TITLE } from "../../../src/constants/wowFood";
+import { GOAL_PLANNER_TITLE } from "../../../src/constants/wowGoalPlanner";
 import { GOLD_TITLE } from "../../../src/constants/wowGold";
 import { LEGACY_TITLE } from "../../../src/constants/wowLegacy";
 import { LIBRARY_TITLE } from "../../../src/constants/wowLibrary";
 import { PROFESSIONS_TITLE } from "../../../src/constants/wowProfessions";
+import { FARM_TITLE } from "../../../src/constants/wowFarm";
 import { RECIPES_TITLE } from "../../../src/constants/wowRecipes";
 import { QUEST_TITLE, QUESTS_TITLE } from "../../../src/constants/wowQuests";
 import { RARES_TITLE } from "../../../src/constants/wowRares";
@@ -55,7 +66,13 @@ export default function WowForeverLayout() {
           name={WOW_MENU_ROUTE}
           options={{ title: WOW_GAME_NAME, headerLeft: Platform.OS === "ios" ? () => <ParentBackButton /> : undefined }}
         />
+        <Stack.Screen name="raids/index" options={{ title: RAID_ENTRY_TITLE }} />
+        <Stack.Screen name="raids/[webId]" options={{ title: RAID_TITLE }} />
+        <Stack.Screen name="advisor" options={{ title: ADVISOR_TITLE }} />
+        <Stack.Screen name="ask" options={{ title: ASK_TITLE }} />
         <Stack.Screen name="auction-house" options={{ title: AUCTION_HOUSE_TITLE }} />
+        <Stack.Screen name="builds/index" options={{ title: BUILDS_TITLE }} />
+        <Stack.Screen name="builds/[style]" options={{ title: BUILDS_TITLE }} />
         <Stack.Screen name="changes" options={{ title: CHANGES_COPY.title }} />
         <Stack.Screen name={CHARACTER_HUB_ROUTE} options={{ title: CHARACTER_COPY.title }} />
         <Stack.Screen name={CHARACTER_SHEET_ROUTE} options={{ title: CHARACTER_COPY.title }} />
@@ -66,7 +83,13 @@ export default function WowForeverLayout() {
         <Stack.Screen name="downrank" options={{ title: DOWNRANK_COPY.title }} />
         <Stack.Screen name="food/index" options={{ title: FOOD_TITLE }} />
         <Stack.Screen name="food/[foodId]" options={{ title: FOOD_DETAIL_TITLE }} />
+        <Stack.Screen name="gear" options={{ title: GEAR_TITLE }} />
         <Stack.Screen name="gold" options={{ title: GOLD_TITLE }} />
+        <Stack.Screen name={GUILD_ROUTE} options={{ title: GUILD_TITLE }} />
+        <Stack.Screen name="map" options={{ title: MAP_TITLE }} />
+        <Stack.Screen name="pre-bis" options={{ title: PRE_BIS_TITLE }} />
+        <Stack.Screen name="goal-planner" options={{ title: GOAL_PLANNER_TITLE }} />
+        <Stack.Screen name="raid-prep" options={{ title: RAID_PREP_TITLE }} />
         <Stack.Screen name="hunter-pets" options={{ title: HUNTER_PETS_COPY.title }} />
         <Stack.Screen name="items/index" options={{ title: ITEM_BROWSER_COPY.title }} />
         <Stack.Screen name="items/[id]" options={{ title: ITEM_MESSAGES.itemTitle }} />
@@ -88,7 +111,8 @@ export default function WowForeverLayout() {
         <Stack.Screen name="quests/index" options={{ title: QUESTS_TITLE }} />
         <Stack.Screen name="quests/[id]" options={{ title: QUEST_TITLE }} />
         <Stack.Screen name="professions" options={{ title: PROFESSIONS_TITLE }} />
-        <Stack.Screen name="recipes" options={{ title: RECIPES_TITLE }} />
+        <Stack.Screen name="recipes/index" options={{ title: RECIPES_TITLE }} />
+        <Stack.Screen name="recipes/farm" options={{ title: FARM_TITLE }} />
         <Stack.Screen name="rares" options={{ title: RARES_TITLE }} />
         <Stack.Screen name="recipe-drops" options={{ title: DROP_RECIPES_TITLE }} />
         <Stack.Screen name="reputation" options={{ title: REPUTATION_TITLE }} />

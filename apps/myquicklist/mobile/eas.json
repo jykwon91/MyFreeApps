@@ -1,0 +1,44 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "development"
+    },
+    "development-simulator": {
+      "extends": "development",
+      "ios": { "simulator": true }
+    },
+    "testflight": {
+      "autoIncrement": true,
+      "channel": "production",
+      "ios": { "resourceClass": "default" }
+    },
+    "production": {
+      "autoIncrement": true,
+      "channel": "production",
+      "ios": { "resourceClass": "default" }
+    },
+    "apk": {
+      "android": { "buildType": "apk" },
+      "distribution": "internal",
+      "channel": "preview"
+    }
+  },
+  "submit": {
+    "testflight": {
+      "ios": {
+        "ascAppId": "6853408470"
+      }
+    },
+    "production": {
+      "ios": {
+        "ascAppId": "6853408470"
+      }
+    }
+  }
+}

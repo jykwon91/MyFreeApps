@@ -11,6 +11,7 @@ from app.core.gmail_connect_client import GmailConnectClient
 from app.core.gmail_connect_constants import GMAIL_CONNECT_FORBIDDEN_FAILURES
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org_write, require_write_access
+from app.core.rate_limit import check_gmail_callback_rate_limit
 from app.models.responses.connect_response import ConnectResponse
 from app.models.responses.extract_response import ExtractResponse
 from app.models.responses.integration_response import IntegrationResponse
@@ -53,7 +54,7 @@ async def connect_gmail(
     return ConnectResponse(auth_url=auth_url)
 
 
-@router.get("/gmail/callback")
+@router.get("/gmail/callback", dependencies=[Depends(check_gmail_callback_rate_limit)])
 async def gmail_callback(
     state: str,
     code: str | None = None,

@@ -9,7 +9,7 @@ dependencies = [
     # the same failure mybookkeeper hit in #893. Bump in a coordinated fastapi-0.137
     # migration across all apps.
     "fastapi==0.136.3",
-    "uvicorn[standard]==0.56.0",
+    "uvicorn[standard]==0.58.0",
     "sqlalchemy==2.0.59",
     "alembic==1.20.1",
     "asyncpg==0.32.0",

@@ -24,8 +24,9 @@ fit; the budget cap and circuit-breaker still apply on top.
 Cost guard
 ==========
 
-Each scoring call reserves $0.04 (``DISCOVERY_SCORE_COST_MICRO_USD``: the analysis prompt measured at
-$0.02 on average and $0.0315 at most on 2026-12-21). To bound
+Each scoring call reserves $0.04 (``DISCOVERY_SCORE_COST_MICRO_USD``: with cache tokens priced, a
+20-posting pass averages about $0.022 and a cold-cache call costs up to about $0.042; see the
+constant for the measurement). To bound
 runaway cost we:
 
 1. Prefilter to top-N by cosine similarity (PR 4b).
@@ -90,6 +91,7 @@ from app.core.config import settings
 from app.db.session import AsyncSessionLocal
 from app.repositories.discovery import discovery_prefilter_repository
 from app.services.ai_usage import ai_access_service, ai_quota_service
+from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.discovery import discovery_prefilter_service
 from app.services.job_analysis.job_analysis_error import JobAnalysisError
 from app.mappers.posting_facts_mapper import discovered_job_to_posting_facts
@@ -131,7 +133,7 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
     returns. No-op when there are no eligible postings, AI is switched off or the budget
     is already spent.
     """
-    if not await ai_access_service.ai_enabled_for_user_id(user_id):
+    if not await ai_access_service.ai_allowed_for_user_id(user_id):
         # Listings stay unscored for a user outside private testing; no Claude call.
         logger.info("Discovery scoring skipped: AI features not enabled for user_id=%s", user_id)
         return
@@ -185,9 +187,10 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
             )
             continue
 
-        if not await ai_quota_service.reserve_discovery_posting(
+        allowance = await ai_quota_service.reserve_discovery_posting(
             user_id, user_cap_micro_usd=daily_cap_micro_usd,
-        ):
+        )
+        if allowance is None:
             budget_hits = True
             break
 
@@ -203,7 +206,12 @@ async def score_user_inbox(user_id: uuid.UUID, *, batch: int = DEFAULT_SCORE_BAT
                     "location": job.location,
                 },
                 facts=discovered_job_to_posting_facts(job),
+                budget=allowance,
             )
+        except AiQuotaExceeded:
+            # Real spend reached the ceiling while this pass ran: stop, as for a spent budget.
+            budget_hits = True
+            break
         except JobAnalysisError as exc:
             _emit_sentry_failure(
                 exc=exc,
@@ -325,22 +333,12 @@ def _emit_circuit_break_warning(
 
 
 def _resolve_top_n(batch: int) -> int:
-    """Resolve the effective prefilter top-N for this pass.
+    """The prefilter top-N for this pass: ``settings.discovery_score_top_n`` capped at ``batch``.
 
-    The prefilter respects ``settings.discovery_score_top_n`` (default
-    20) but never exceeds the legacy ``batch`` ceiling — so a misconfigured
-    env (e.g. ``DISCOVERY_SCORE_TOP_N=10000``) can't bypass the per-pass
-    safety cap. Returns the smaller of the two, clamped to >= 1 so an
-    operator setting 0 or negative doesn't silently disable scoring.
+    ``Settings`` range-checks the value when the app boots, so a bad one never
+    reaches here; ``batch`` is the per-pass safety ceiling.
     """
-    raw = getattr(settings, "discovery_score_top_n", 20)
-    try:
-        value = int(raw)
-    except (TypeError, ValueError):
-        value = 20
-    if value < 1:
-        value = 20
-    return min(value, batch)
+    return min(settings.discovery_score_top_n, batch)
 
 
 def _resolve_daily_budget() -> float:

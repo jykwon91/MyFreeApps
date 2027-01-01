@@ -6,6 +6,7 @@ import GearSlotsSkeleton from "@/games/wow-forever/components/gear/GearSlotsSkel
 import PreBisPlanView from "@/games/wow-forever/components/preBis/PreBisPlanView";
 import WowPageHeader from "@/games/wow-forever/components/shared/WowPageHeader";
 import { useGearSettings } from "@/games/wow-forever/hooks/useGearSettings";
+import { PRE_BIS_COPY } from "@mygamingassistant/api-client/wow/data/preBis/preBisCopy";
 import { useCoveredPicks } from "@mygamingassistant/api-client/wow/hooks/useCoveredPicks";
 import { useGearData } from "@mygamingassistant/api-client/wow/hooks/useGearData";
 import { usePreBisPlan } from "@mygamingassistant/api-client/wow/hooks/usePreBisPlan";
@@ -22,20 +23,19 @@ export default function WowPreBisPage() {
   return (
     <div className="p-4 sm:p-8 space-y-6 max-w-5xl">
       <WowPageHeader
-        title="Pre-raid BiS plan"
-        subtitle="Your best gear and enchants before raiding, every way to get each, and the order to do it in."
+        title={PRE_BIS_COPY.title}
+        subtitle={PRE_BIS_COPY.subtitle}
         backTo="/wow-forever"
         backLabel="Back to WoW Forever"
       />
       <AlertBox variant="info">
-        Ranked with Classic&apos;s Pawn stat weights (Forever hasn&apos;t published its own). Drops, quest chains and vendors are Classic data;
-        items, recipes and enchants are from the Forever game files. Tick what you have and the runs and route update.
+        {PRE_BIS_COPY.note}
       </AlertBox>
       <GearSettingsBar settings={settings} onChange={update} preRaid />
       <UseCharacterReset state={characterDefault} />
       {state.status === "loading" ? <GearSlotsSkeleton classId={settings.classId} /> : null}
       {state.status === "error" ? (
-        <LoadErrorRetry message="Couldn't load the plan. Check your connection and try again." onRetry={state.retry} retrying={state.retrying} />
+        <LoadErrorRetry message={PRE_BIS_COPY.loadError} onRetry={state.retry} retrying={state.retrying} />
       ) : null}
       {state.status === "ready" ? (
         <PreBisPlanView plan={state.plan} faction={settings.faction} warlock={settings.classId === "warlock"} items={items} covered={covered} />

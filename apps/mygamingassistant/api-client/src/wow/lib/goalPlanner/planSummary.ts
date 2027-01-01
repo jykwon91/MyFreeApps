@@ -1,4 +1,5 @@
 import { formatCost, formatPrice } from "../../crafting/matPrices";
+import { GOAL_PLANNER_TEXT } from "../../data/goalPlanner/goalPlannerText";
 import { formatTravelTime } from "./formatTravelTime";
 import type { GoalPlan } from "../../types/goalPlanner/goalPlan";
 
@@ -11,6 +12,8 @@ export interface PlanSummary {
   gold: PlanStat;
   travel: PlanStat;
   crafts: PlanStat;
+  /** The number behind `crafts.value`, for the one-line text that says "1 craft". */
+  craftCount: number;
 }
 
 const NO_VALUE = "—";
@@ -29,6 +32,12 @@ export function planSummary(plan: GoalPlan, withoutPrices: boolean): PlanSummary
       ? { value: NO_VALUE, detail: "Auction prices didn't load" }
       : { value: `${floor}${formatCost(gold)}`, detail: `Materials ${formatCost(plan.materialsCost)} · recipes and books ${formatPrice(plan.vendorCost)}` },
     travel: { value: formatTravelTime(plan.travelSeconds), detail: `${plural(stops, "stop", "stops")}, ${plural(plan.phases.length, "trip", "trips")}` },
+    craftCount: plan.crafts,
     crafts: { value: String(plan.crafts), detail: `expected, across ${plural(plan.professions.length, "profession", "professions")}` },
   };
+}
+
+/** The three headline numbers on one line, for a place with room for no more: "Gold ~1g 20s · Travel about 5 min · 12 crafts". */
+export function planSummaryLine(summary: PlanSummary): string {
+  return `${GOAL_PLANNER_TEXT.goldTitle} ${summary.gold.value} · ${GOAL_PLANNER_TEXT.travelTitle} ${summary.travel.value} · ${plural(summary.craftCount, "craft", "crafts")}`;
 }

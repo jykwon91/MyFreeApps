@@ -1,6 +1,7 @@
 import { useWaiveRentChargeMutation } from "@mybookkeeper/api-client/store/rentLedgerApi";
 import type { RentCharge } from "@mybookkeeper/api-client/types/rent/rent-charge";
 import { formatCurrency } from "@platform/core/utils/currency";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, FormSheet, FormSheetCancelButton, LoadingButton, useTheme, useToast } from "@platform/mobile";
 import { useState } from "react";
 import { Text } from "react-native";
@@ -35,6 +36,7 @@ export default function RentWaiveSheet({ applicantId, charge, onClose }: { appli
         editable={!isBusy}
         hint={`${RENT_MANAGE_MESSAGES.waiveReasonHint} ${reason.length}/${RENT_WAIVE_REASON_MAX_LENGTH}`}
         label={RENT_MANAGE_MESSAGES.waiveReason}
+        counter={characterCount(reason, RENT_WAIVE_REASON_MAX_LENGTH)}
         maxLength={RENT_WAIVE_REASON_MAX_LENGTH}
         multiline
         onChangeText={setReason}

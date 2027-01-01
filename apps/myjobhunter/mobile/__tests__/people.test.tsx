@@ -1,6 +1,7 @@
 /** The people section on an application's and a company's screen: list, add, edit and remove. */
 import { baseApi } from "@platform/core/store/baseApi";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { PERSON_NOTES_MAX_LENGTH } from "@myjobhunter/api-client/constants/personFieldLimits";
 import { PERSON_MESSAGES as PEOPLE } from "@myjobhunter/api-client/constants/personMessages";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 import { alertButton } from "@platform/mobile/test-support/alertButton";
@@ -18,6 +19,7 @@ import { applicationDetailRecord } from "../test-support/applicationDetailRecord
 import { applicationDetailRoutes } from "../test-support/applicationDetailRoutes";
 import { companyDetailRoutes } from "../test-support/companyDetailRoutes";
 import { companyRecord } from "../test-support/companyRecord";
+import { applyPersonPatch, nextPersonVersion, patchFields } from "@myjobhunter/api-client/__tests__/support/personPatch";
 import { personRecord } from "../test-support/personRecord";
 import { renderApplicationDetail } from "../test-support/renderApplicationDetail";
 import { renderCompanyDetail } from "../test-support/renderCompanyDetail";
@@ -71,8 +73,9 @@ function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) 
       return { status: 201, data: made };
     },
     "PATCH /people/p-1": (body) => {
-      people = people.map((entry) => (entry.id === "p-1" ? { ...entry, ...body } : entry));
-      return { status: 200, data: people[0] };
+      const { reply, saved } = applyPersonPatch(people[0], body);
+      if (saved !== null) people = people.map((entry) => (entry.id === "p-1" ? saved : entry));
+      return reply;
     },
     "GET /people/p-1": () => ({ status: 200, data: SAM }),
     "DELETE /people/p-1": () => {
@@ -83,12 +86,38 @@ function servePeople(initial: Person[], writes: Record<string, FakeRoute> = {}) 
   });
 }
 
-const bodies = (sent: ReturnType<typeof serve>, route: string) => sent.filter((each) => each.route === route).map(({ body }) => body);
+const bodies = (sent: ReturnType<typeof serve>, route: string) => sent.filter((each) => each.route === route).map(({ body }) => patchFields(body));
 const openAddSheet = async () => fireEvent.press(await screen.findByRole("button", { name: PEOPLE.add }));
 const type = (label: string, value: string) => fireEvent.changeText(screen.getByLabelText(fieldLabel(label)), value);
 const press = (name: string) => fireEvent.press(screen.getByRole("button", { name }));
 
 describe("the people on an application", () => {
+  it("shows every capped field's count against its backend limit from the start", async () => {
+    serve(applicationDetailRoutes(APPLICATION, { people: [] }));
+    await renderApplicationDetail(APP);
+    await openAddSheet();
+    const limit = PERSON_NOTES_MAX_LENGTH.toLocaleString("en-US");
+    // The person's notes, and the application's own notes field behind the sheet, share a limit.
+    expect(screen.getAllByText(`0 / ${limit}`, { includeHiddenElements: true })).toHaveLength(2);
+    expect(screen.getAllByText("0 / 200", { includeHiddenElements: true })).toHaveLength(2);
+    expect(screen.getByText("0 / 254", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("0 / 2,048", { includeHiddenElements: true })).toBeTruthy();
+
+    await type(PEOPLE.notesLabel, "Met at a meetup");
+    expect(screen.getByText(`15 / ${limit}`, { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("counts the link and the address as they will be sent, so the count and the too-long check on Save agree", async () => {
+    serve(applicationDetailRoutes(APPLICATION, { people: [] }));
+    await renderApplicationDetail(APP);
+    await openAddSheet();
+
+    await type(PEOPLE.linkedinLabel, `linkedin.com/in/${"a".repeat(2045 - 16)}`);
+    expect(screen.getByText("2,053 / 2,048", { includeHiddenElements: true })).toBeTruthy();
+    await type(PEOPLE.emailLabel, `Sam Lee <${"b".repeat(250)}>`);
+    expect(screen.getByText("250 / 254", { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it("splits this application's people from the others, with title, relationship and note", async () => {
     const sent = serve(applicationDetailRoutes(APPLICATION, { people: [SAM, ADA] }));
     await renderApplicationDetail(APP);
@@ -176,6 +205,34 @@ describe("the people at a company", () => {
     expect(bodies(sent, "PATCH /people/p-1")).toEqual([{ title: null }]);
   });
 
+  it("shows what changed elsewhere when an edit is refused for that, keeps the rest of the edit, and saves it on the new version", async () => {
+    let stored: Person = SAM;
+    const sent = servePeople([SAM], {
+      "PATCH /people/p-1": (body) => {
+        const { reply, saved } = applyPersonPatch(stored, body);
+        if (saved !== null) stored = saved;
+        return reply;
+      },
+    });
+    await renderCompanyDetail(COMPANY.id);
+    await fireEvent.press(await screen.findByRole("button", { name: PEOPLE.editLabel("Sam Lee") }));
+    // Changed on another device while the sheet is open.
+    stored = { ...SAM, title: "Head of Talent", updated_at: nextPersonVersion() };
+    const elsewhere = stored.updated_at;
+    await type(PEOPLE.notesLabel, "Met at a meetup");
+    await press(PEOPLE.save);
+
+    expect(await screen.findByText(PEOPLE.changedElsewhere)).toBeTruthy();
+    expect(screen.getByLabelText(fieldLabel(PEOPLE.titleLabel)).props.value).toBe("Head of Talent");
+    expect(screen.getByLabelText(fieldLabel(PEOPLE.notesLabel)).props.value).toBe("Met at a meetup");
+
+    await press(PEOPLE.save);
+    expect(await screen.findByText(PHONE.updated)).toBeTruthy();
+    const sentOn = sent.filter((each) => each.route === "PATCH /people/p-1").map(({ body }) => body.expected_updated_at);
+    expect(sentOn).toEqual([SAM.updated_at, elsewhere]);
+    expect(stored).toMatchObject({ title: "Head of Talent", notes: "Met at a meetup" });
+  });
+
   it("offers to open the person who already has that profile, in the same sheet", async () => {
     servePeople([SAM], {
       "POST /people": () => ({
@@ -228,7 +285,7 @@ describe("the people at a company", () => {
     const remove = await screen.findByRole("button", { name: PEOPLE.removeLabel("Sam Lee") });
 
     await fireEvent.press(remove);
-    expect(alert).toHaveBeenCalledWith(PEOPLE.removeTitle, PEOPLE.removeBody("Sam Lee"), expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(PEOPLE.removeTitle, PEOPLE.removeBody("Sam Lee"), expect.any(Array), expect.anything());
     await act(async () => alertButton(PHONE.keep).onPress?.());
     expect(sent.filter(({ route }) => route === "DELETE /people/p-1")).toHaveLength(0);
 
