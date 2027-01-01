@@ -145,6 +145,8 @@ async def save_email_extraction(
         property_id = await resolve_property_id(
             data.get("address"), None, organization_id, db,
             user_id=user_id, tags=doc_tags,
+            # An email's address only picks a property already on file.
+            allow_create=False,
             account_number=data.get("account_number"),
             sender_domain=sender_domain_from_email(sender_email),
         )
@@ -251,7 +253,7 @@ async def save_email_extraction(
             # exemptions land the transaction directly on the dashboard:
             #   - Trusted payment senders (Airbnb, Zelle, etc.): unambiguous
             #     structured receipts; the review step is friction without
-            #     value.
+            #     value. Attribution still holds one whose payer is a tenant.
             #   - Utility / recurring-service bills (Constellation, CenterPoint,
             #     City of Houston Water, AT&T, etc.): a "bill ready" / "Auto Pay"
             #     notification with a stated amount IS the record of that
@@ -283,6 +285,7 @@ async def save_email_extraction(
                         payer_name=payer_name if isinstance(payer_name, str) else None,
                         organization_id=organization_id,
                         user_id=user_id,
+                        payer_confirmed_by_bank=False,
                         is_airbnb_payout=is_airbnb_payout,
                         payer_handle=payer_handle if isinstance(payer_handle, str) else None,
                     )

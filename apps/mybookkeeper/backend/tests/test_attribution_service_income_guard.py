@@ -97,6 +97,7 @@ async def test_expense_is_not_attributed_via_payer_name(db: AsyncSession):
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Vello",
             organization_id=org_id, user_id=user_id,
+            payer_confirmed_by_bank=True,
         )
 
     assert txn.applicant_id is None
@@ -132,6 +133,7 @@ async def test_expense_is_not_attributed_via_airbnb_payout_path(db: AsyncSession
         await maybe_attribute_payment(
             db, txn=txn, payer_name=None, organization_id=org_id, user_id=user_id,
             is_airbnb_payout=True,
+            payer_confirmed_by_bank=False,
         )
 
     assert txn.property_id is None
@@ -157,6 +159,7 @@ async def test_income_payment_is_still_attributed(db: AsyncSession):
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Parker Example",
             organization_id=org_id, user_id=user_id,
+            payer_confirmed_by_bank=True,
         )
 
     assert txn.applicant_id == parker.id

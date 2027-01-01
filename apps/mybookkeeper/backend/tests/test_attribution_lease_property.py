@@ -277,6 +277,7 @@ async def _auto_attribute(db: AsyncSession, ids, txn: Transaction) -> None:
     with patch(RECEIPT, new_callable=AsyncMock):
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Sam Rivera", organization_id=ids[0], user_id=ids[1],
+            payer_confirmed_by_bank=True,
         )
 
 
@@ -365,6 +366,7 @@ async def test_the_alias_path_also_queues_two_houses(db: AsyncSession, ids) -> N
     with patch(RECEIPT, new_callable=AsyncMock):
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Pat Relative", organization_id=ids[0], user_id=ids[1],
+            payer_confirmed_by_bank=True,
         )
 
     assert txn.applicant_id is None

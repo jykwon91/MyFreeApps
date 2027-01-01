@@ -15,7 +15,7 @@ from typing import Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.transaction_statuses import NOT_MONEY_STATUSES
+from app.core.transaction_statuses import NOT_MONEY_STATUSES, UNVERIFIED_STATUS
 from app.models.applicants.applicant import Applicant
 from app.models.rent.rent_charge import RentCharge
 from app.models.transactions.transaction import Transaction
@@ -33,7 +33,7 @@ def _counts_as_rent_paid(organization_id: uuid.UUID) -> tuple:
         Transaction.organization_id == organization_id,
         Transaction.transaction_type == "income",
         Transaction.category.in_(RENT_PAYMENT_CATEGORIES),
-        Transaction.status.not_in(NOT_MONEY_STATUSES),
+        Transaction.status.not_in((*NOT_MONEY_STATUSES, UNVERIFIED_STATUS)),
         Transaction.deleted_at.is_(None),
     )
 

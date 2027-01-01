@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.core.source_quality import QUALITY_GAP_THRESHOLD, source_quality_rank
+from app.core.transaction_statuses import SAME_PAYER_REVIEW_REASON_PREFIX
 from app.core.vendors import normalize_vendor
 from app.models.transactions.transaction import Transaction
 from app.repositories import extraction_repo, booking_statement_repo, transaction_repo
@@ -76,13 +77,13 @@ async def evaluate_dedup(
                 return DedupDecision(
                     action="skip",
                     existing_transaction=payer_match,
-                    reason=f"Same payer ({payer_name}) + amount, {date_diff}d apart",
+                    reason=f"{SAME_PAYER_REVIEW_REASON_PREFIX}{payer_name}) + amount, {date_diff}d apart",
                     confidence="high",
                 )
             return DedupDecision(
                 action="review",
                 existing_transaction=payer_match,
-                reason=f"Same payer ({payer_name}) + amount, {date_diff}d apart (wider gap)",
+                reason=f"{SAME_PAYER_REVIEW_REASON_PREFIX}{payer_name}) + amount, {date_diff}d apart (wider gap)",
                 confidence="medium",
             )
         return DedupDecision(

@@ -67,9 +67,11 @@ async def _applicant(db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID) ->
 
 
 async def _attribute_payout(db: AsyncSession, txn: Transaction, org_id: uuid.UUID, user_id: uuid.UUID) -> None:
+    txn.status = "approved"  # a payout from a trusted sender
     with patch(_LISTINGS_PATCH, new_callable=AsyncMock, return_value=[]):
         await maybe_attribute_payment(
             db, txn=txn, payer_name=None, organization_id=org_id, user_id=user_id, is_airbnb_payout=True,
+            payer_confirmed_by_bank=False,
         )
     await db.flush()
 
@@ -120,6 +122,7 @@ async def test_exact_name_match_keeps_the_split(db: AsyncSession) -> None:
     ):
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Parker Example", organization_id=org_id, user_id=user_id,
+            payer_confirmed_by_bank=True,
         )
     await db.flush()
 
@@ -146,6 +149,7 @@ async def test_learned_alias_match_keeps_the_split(db: AsyncSession) -> None:
     ):
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Devon Example", organization_id=org_id, user_id=user_id,
+            payer_confirmed_by_bank=True,
         )
     await db.flush()
 
@@ -166,6 +170,7 @@ async def test_exact_name_match_still_places_an_unplaced_row(db: AsyncSession) -
     ):
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Parker Example", organization_id=org_id, user_id=user_id,
+            payer_confirmed_by_bank=True,
         )
 
     assert (txn.property_id, txn.property_splits) == (houses[0].id, [])

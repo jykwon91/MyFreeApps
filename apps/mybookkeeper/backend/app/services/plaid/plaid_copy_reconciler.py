@@ -36,6 +36,7 @@ from app.repositories.transactions import plaid_copy_repo, transaction_repo
 from app.schemas.plaid.wire.plaid_wire_transaction import PlaidWireTransaction
 from app.schemas.transactions.bank_row_classification import BankRowClassification
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource
+from app.services.plaid import plaid_rent_attribution
 from app.services.plaid.plaid_copy_matcher import copy_pairs, is_bill, only_copy
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_conflict_error import MergeConflictError
@@ -81,6 +82,9 @@ async def link_existing_copy(
         account_id=account.id,
     )
     await transaction_repo.update(db, copy)
+    await plaid_rent_attribution.confirm_emailed_rent(
+        db, copy, (plaid_transaction_mapper.description_for(txn), txn.name),
+    )
     return copy
 
 
@@ -139,6 +143,7 @@ async def _merge_pair(db: AsyncSession, *, synced: Transaction, on_file: Transac
         )
     await transaction_repo.update(db, on_file)
     await tax_return_repo.flag_unfiled_if_totals_moved(db, on_file, old_tax_inputs)
+    await plaid_rent_attribution.confirm_emailed_rent(db, on_file, (synced.vendor, synced.description))
     # The removed copy no longer counts, which moves the totals on its own.
     await tax_return_repo.flag_unfiled_if_totals_moved(db, synced, synced_tax_inputs)
     return True

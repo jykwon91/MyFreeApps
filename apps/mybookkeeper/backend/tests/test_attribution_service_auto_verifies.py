@@ -1,13 +1,13 @@
 """Auto-attribution verifies the payment (status -> approved).
 
-The dashboard sums only ``status='approved'``. A payment extracted from a
-non-trusted email sender (e.g. a bank-routed Zelle alert) is created
-``unverified``; when the auto-pipeline confidently attributes it (learned payer
-alias, exact name match, or Airbnb-auto), that attribution must promote it to
-``approved`` — exactly as the manual confirm/link paths do — so recurring rent
-reaches the dashboard without the host re-approving every month.
+The dashboard sums only ``status='approved'``. When the bank names the payer and
+the auto-pipeline confidently attributes the row (learned payer alias or exact
+name match), that attribution must promote it to ``approved`` — exactly as the
+manual confirm/link paths do — so recurring rent reaches the dashboard without
+the host re-approving every month. A payout email still unverified is not
+promoted (see also ``test_email_rent_needs_confirmation``).
 
-The negative case (fuzzy / unmatched) must NOT promote: those go to the review
+The negative case (fuzzy / unmatched) must NOT promote either: those go to the review
 queue and stay ``unverified`` until the host confirms.
 """
 from __future__ import annotations
@@ -78,6 +78,7 @@ async def test_alias_auto_attribution_promotes_unverified_to_approved(db: AsyncS
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Devon Example",
             organization_id=org_id, user_id=user_id,
+            payer_confirmed_by_bank=True,
         )
 
     assert txn.applicant_id == parker.id
@@ -95,6 +96,7 @@ async def test_exact_name_match_promotes_unverified_to_approved(db: AsyncSession
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Parker Example",
             organization_id=org_id, user_id=user_id,
+            payer_confirmed_by_bank=True,
         )
 
     assert txn.applicant_id == parker.id
@@ -103,7 +105,7 @@ async def test_exact_name_match_promotes_unverified_to_approved(db: AsyncSession
 
 
 @pytest.mark.asyncio
-async def test_airbnb_auto_attribution_promotes_unverified_to_approved(db: AsyncSession):
+async def test_airbnb_payout_from_an_unknown_sender_is_only_proposed(db: AsyncSession):
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
     prop = Property(id=uuid.uuid4(), organization_id=org_id, user_id=user_id, name="Beach House")
     stmt = BookingStatement(
@@ -123,11 +125,17 @@ async def test_airbnb_auto_attribution_promotes_unverified_to_approved(db: Async
         await maybe_attribute_payment(
             db, txn=txn, payer_name=None, organization_id=org_id, user_id=user_id,
             is_airbnb_payout=True,
+            payer_confirmed_by_bank=False,
         )
 
-    assert txn.property_id == prop.id
-    assert txn.attribution_source == "auto_exact"
-    assert await _status_of(db, txn.id) == "approved"
+    assert txn.property_id is None
+    assert await _status_of(db, txn.id) == "unverified"
+    review = (
+        await db.execute(
+            select(RentAttributionReviewQueue).where(RentAttributionReviewQueue.transaction_id == txn.id)
+        )
+    ).scalar_one()
+    assert review.proposed_property_id == prop.id
 
 
 @pytest.mark.asyncio
@@ -140,6 +148,7 @@ async def test_unmatched_payment_stays_unverified(db: AsyncSession):
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Nobody Known",
             organization_id=org_id, user_id=user_id,
+            payer_confirmed_by_bank=True,
         )
 
     assert txn.applicant_id is None

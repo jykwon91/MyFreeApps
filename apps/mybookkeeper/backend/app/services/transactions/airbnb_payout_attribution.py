@@ -9,6 +9,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.transaction_statuses import COUNTED_STATUS
 from app.models.transactions.transaction import Transaction
 from app.repositories import attribution_repo
 from app.repositories import booking_statement_repo
@@ -57,7 +58,9 @@ async def attribute_airbnb_payout(
         txn_address=txn.address,
     )
 
-    if match.confidence == "auto":
+    # The payout is read from an email: one held for review (an unknown sender,
+    # a possible duplicate) stays held, with the property only proposed.
+    if match.confidence == "auto" and txn.status == COUNTED_STATUS:
         # decide_airbnb_attribution only returns "auto" with a non-None
         # property_id (both auto branches gate on `... is not None`).
         # Preserve the idempotency guard — never overwrite a set property_id.
@@ -67,16 +70,13 @@ async def attribute_airbnb_payout(
             txn.property_id = match.property_id
             enforce_row_invariants(txn)
         txn.attribution_source = "auto_exact"
-        # Auto-attributing a payout to a property verifies it (see the tenant
-        # auto-attribution branches in maybe_attribute_payment).
-        txn.status = "approved"
         logger.info(
             "Auto-attributed Airbnb payout %s to property %s (res_code=%s)",
             txn.id, match.property_id, res_code,
         )
         return
 
-    if match.confidence == "propose":
+    if match.confidence in ("auto", "propose"):
         await attribution_repo.create(
             db,
             user_id=user_id,

@@ -216,6 +216,7 @@ async def test_a_remembered_senders_next_payment_skips_review(db: AsyncSession, 
     await attribution_service.maybe_attribute_payment(
         db, txn=nxt, payer_name="dao nguyen", payer_handle="dao@example.com",
         organization_id=org_id, user_id=user_id,
+        payer_confirmed_by_bank=True,
     )
 
     assert nxt.status == "personal_transfer"
@@ -236,6 +237,7 @@ async def test_a_forgotten_senders_next_payment_is_reviewed_again(db: AsyncSessi
 
     await attribution_service.maybe_attribute_payment(
         db, txn=nxt, payer_name="Dao Nguyen", organization_id=org_id, user_id=user_id,
+        payer_confirmed_by_bank=True,
     )
 
     assert nxt.status == "unverified"
