@@ -53,6 +53,12 @@ async def compute_schedule_e(
     org_id = tax_return.organization_id
     tax_year = tax_return.tax_year
 
+    # A deleted property leaves its form behind with no property. It can't be worked
+    # out again, and nothing would tell it apart from the total, which has none either.
+    await tax_return_repo.delete_computed_forms_without_property(
+        db, tax_return.id, "schedule_e", keep_label=SCHEDULE_E_AGGREGATE_LABEL,
+    )
+
     rows = await transaction_repo.sum_schedule_e_by_property_line(db, org_id, tax_year)
 
     property_data: dict[uuid.UUID, dict[str, Decimal]] = {}
@@ -71,6 +77,7 @@ async def compute_schedule_e(
     # A property or line with nothing left still has to be written back as zero,
     # or the return keeps the figure from the last recompute.
     instances = await tax_return_repo.get_form_instances(db, tax_return.id, "schedule_e")
+    has_total = any(i.source_type == "computed" and i.property_id is None for i in instances)
     saved_lines = {
         i.property_id: {f.field_id for f in i.fields}
         for i in instances
@@ -164,7 +171,7 @@ async def compute_schedule_e(
             total_net += line_21.value_numeric or Decimal("0")
 
     # Line 26 (sum of all property Line 21s) as a single-instance aggregate
-    if property_data:
+    if property_data or has_total:
         aggregate = await tax_return_repo.upsert_form_instance(
             db, tax_return.id, "schedule_e", "computed",
             instance_label=SCHEDULE_E_AGGREGATE_LABEL,

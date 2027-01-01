@@ -104,6 +104,7 @@ async def compute_form_4562(
             amount=amount_field.value_numeric or Decimal("0"),
         )
 
+    await tax_return_repo.delete_computed_forms_without_property(db, tax_return.id, "form_4562")
     saved = await tax_return_repo.get_form_instances(db, tax_return.id, "form_4562")
     for instance in saved:
         if instance.source_type != "computed" or instance.property_id is None:

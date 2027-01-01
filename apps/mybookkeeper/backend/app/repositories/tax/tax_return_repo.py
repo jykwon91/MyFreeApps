@@ -2,8 +2,8 @@ import uuid
 from collections.abc import Iterable, Sequence
 from decimal import Decimal
 
-from platform_shared.repositories.audited_writes import update_rows
-from sqlalchemy import select
+from platform_shared.repositories.audited_writes import delete_rows, update_rows
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -201,6 +201,24 @@ async def get_all_form_instances(
         )
     )
     return result.scalars().all()
+
+
+async def delete_computed_forms_without_property(
+    db: AsyncSession, tax_return_id: uuid.UUID, form_name: str, *, keep_label: str | None = None,
+) -> int:
+    """Delete this kind's computed forms whose property was deleted.
+
+    ``keep_label`` names a form that never had one, the total across properties.
+    """
+    return len(await delete_rows(
+        db,
+        TaxFormInstance,
+        TaxFormInstance.tax_return_id == tax_return_id,
+        TaxFormInstance.form_name == form_name,
+        TaxFormInstance.source_type == "computed",
+        TaxFormInstance.property_id.is_(None),
+        or_(TaxFormInstance.instance_label.is_(None), TaxFormInstance.instance_label != (keep_label or "")),
+    ))
 
 
 async def upsert_form_instance(

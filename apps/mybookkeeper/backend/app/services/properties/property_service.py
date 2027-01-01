@@ -152,4 +152,6 @@ async def delete_property(
         if not prop:
             return False
         await property_repo.delete(db, prop)
+        # Its rent and costs no longer have a rental to be reported under.
+        await tax_return_repo.flag_unfiled_for_recompute(db, ctx.organization_id)
         return True
