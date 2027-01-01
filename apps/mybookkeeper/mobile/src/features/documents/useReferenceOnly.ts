@@ -17,7 +17,7 @@ export function useReferenceOnly(document: Document) {
   async function set(isReferenceOnly: boolean): Promise<void> {
     try {
       const result = await toggleEscrow({ id: document.id, is_escrow_paid: isReferenceOnly }).unwrap();
-      showToast(isReferenceOnly ? referenceOnlyMarkedMessage(result.transactions_removed) : REFERENCE_ONLY_COPY.unmarked, "success");
+      showToast(isReferenceOnly ? referenceOnlyMarkedMessage(result.transactions_removed, result.transactions_kept) : REFERENCE_ONLY_COPY.unmarked, "success");
     } catch (error) {
       if (isCancelledRequest(error)) return;
       showToast(referenceOnlyFailureMessage(error), "error");

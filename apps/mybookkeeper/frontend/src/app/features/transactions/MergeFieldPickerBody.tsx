@@ -2,6 +2,7 @@ import type { MergeFieldPickerMode } from "@/shared/types/transaction/merge-fiel
 import type { DuplicateTransaction } from "@mybookkeeper/api-client/types/transaction/DuplicateTransaction";
 import type { MergeFieldSide } from "@mybookkeeper/api-client/types/transaction/MergeFieldSide";
 import type { MergeableField } from "@mybookkeeper/api-client/types/transaction/MergeableField";
+import { bankRecordSide } from "@mybookkeeper/api-client/utils/mergeDefaults";
 import MergeNoConflictsState from "./MergeNoConflictsState";
 import MergeDateOnlyState from "./MergeDateOnlyState";
 import MergeConflictsState from "./MergeConflictsState";
@@ -33,7 +34,7 @@ export default function MergeFieldPickerBody({
 }: MergeFieldPickerBodyProps) {
   switch (mode) {
     case "no-conflicts":
-      return <MergeNoConflictsState />;
+      return <MergeNoConflictsState fromBank={bankRecordSide(txnA, txnB) !== null} />;
     case "date-only":
       return (
         <MergeDateOnlyState

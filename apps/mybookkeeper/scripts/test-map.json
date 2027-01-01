@@ -409,6 +409,7 @@
         "test_dedup_replace_integration.py",
         "test_dedup_service.py",
         "test_dedup_service_payer.py",
+        "test_bank_rows_protected.py",
         "test_duplicates.py",
         "test_extraction_mapper.py",
         "test_extraction_repo.py",

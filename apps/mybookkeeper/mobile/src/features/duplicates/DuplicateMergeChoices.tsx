@@ -2,6 +2,7 @@ import type { Property } from "@mybookkeeper/api-client/types/property/property"
 import type { DuplicateTransaction } from "@mybookkeeper/api-client/types/transaction/DuplicateTransaction";
 import type { MergeableField } from "@mybookkeeper/api-client/types/transaction/MergeableField";
 import type { MergeFieldSide } from "@mybookkeeper/api-client/types/transaction/MergeFieldSide";
+import { bankRecordSide } from "@mybookkeeper/api-client/utils/mergeDefaults";
 import { FIELD_LABELS } from "@mybookkeeper/api-client/constants/mergeableTransactionFields";
 import { LabelValueRow, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
@@ -31,13 +32,15 @@ export default function DuplicateMergeChoices({
   const { colors, spacing, radius, fontSize } = useTheme();
   const mode = duplicateMergeMode(differing);
   const tags = mergedTagCount(txnA, txnB);
+  // A bank record's amount and date aren't offered, so the two can still differ there.
+  const noConflicts = bankRecordSide(txnA, txnB) === null ? MESSAGES.noConflicts : MESSAGES.nothingToChoose;
   return (
     <View style={{ gap: spacing.md }}>
       <Text accessibilityRole="header" style={{ fontSize: fontSize.lg, fontWeight: "600", color: colors.foreground }}>
         {MESSAGES.merge}
       </Text>
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>
-        {mode === "no-conflicts" ? MESSAGES.noConflicts : mode === "date-only" ? MESSAGES.dateOnly : MESSAGES.pickBest}
+        {mode === "no-conflicts" ? noConflicts : mode === "date-only" ? MESSAGES.dateOnly : MESSAGES.pickBest}
       </Text>
       {differing.map((field) => (
         <DuplicateFieldChoice

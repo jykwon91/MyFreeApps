@@ -39,6 +39,7 @@ from app.schemas.transactions.bank_row_classification import BankRowClassificati
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource
 from app.services.plaid import plaid_rent_attribution
 from app.services.plaid.plaid_copy_matcher import copy_pairs, is_bill, only_copy
+from app.services.transactions.bank_record import release_bank_identity
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_conflict_error import MergeConflictError
 from app.services.transactions.merge_placement import carry_filing, preferred_placement, take_placement
@@ -127,10 +128,7 @@ async def _merge_pair(db: AsyncSession, *, synced: Transaction, on_file: Transac
         # something to settle without the person.
         logger.warning("Synced row %s matches %s but they conflict; left for review", synced.id, on_file.id)
         return False
-    # The Plaid id is unique per org, deleted rows included, so it leaves the
-    # removed copy before the kept row takes it.
-    synced.external_source = None
-    synced.external_id = None
+    release_bank_identity(synced)
     if paying_a_bill:
         plaid_transaction_mapper.take_payment_date(on_file, paid_on)
     if take_synced_placement:

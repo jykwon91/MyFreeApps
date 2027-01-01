@@ -35,3 +35,6 @@ CONFLICTING_LINK_LABELS: dict[str, str] = {
     "vendor_id": "vendors",
     "activity_id": "activities",
 }
+
+# Merge fields whose value is the bank's whenever either row is linked to it.
+BANK_RECORD_FIELDS: frozenset[str] = frozenset({"amount", "transaction_date"})

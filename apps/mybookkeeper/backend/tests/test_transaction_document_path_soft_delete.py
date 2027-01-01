@@ -135,11 +135,12 @@ class TestDocumentPathSoftDelete:
 
         await repo.mark_deleted(db, single)
         await db.commit()
-        returned = await repo.soft_delete_by_document_id(db, doc.id, org_id)
+        returned, kept = await repo.soft_delete_by_document_id(db, doc.id, org_id)
         await db.commit()
 
         assert {t.id for t in returned} == {t.id for t in linked}
         assert already_deleted.id not in {t.id for t in returned}
+        assert kept == []
         expected = await _audit(db, single.id)
         assert {f for f, _, _, _ in expected} >= {"status", "deleted_at"}
         assert {by for _, _, _, by in expected} == {acting_user}
@@ -160,7 +161,7 @@ class TestDocumentPathSoftDelete:
         unlinked = (await _seed(db, org_id, user.id))[0]
         other_org_txn = (await _seed(db, other_org_id, other_user.id, doc=other_doc))[0]
 
-        returned = await repo.soft_delete_by_document_id(db, doc.id, org_id)
+        returned, kept = await repo.soft_delete_by_document_id(db, doc.id, org_id)
         await db.commit()
 
         assert [t.id for t in returned] == [target.id]
@@ -168,7 +169,7 @@ class TestDocumentPathSoftDelete:
             await db.refresh(txn)
             assert txn.deleted_at is None and txn.status == "approved"
         # The other org's document id, asked for by this org, matches nothing.
-        assert await repo.soft_delete_by_document_id(db, other_doc.id, org_id) == []
+        assert await repo.soft_delete_by_document_id(db, other_doc.id, org_id) == ([], [])
         await db.refresh(other_org_txn)
         assert other_org_txn.deleted_at is None
 
@@ -176,4 +177,4 @@ class TestDocumentPathSoftDelete:
     async def test_nothing_to_delete_returns_empty(self, db: AsyncSession) -> None:
         _, org_id = await setup_org_and_user(db)
 
-        assert await repo.soft_delete_by_document_id(db, uuid.uuid4(), org_id) == []
+        assert await repo.soft_delete_by_document_id(db, uuid.uuid4(), org_id) == ([], [])

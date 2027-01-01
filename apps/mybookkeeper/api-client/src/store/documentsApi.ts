@@ -91,7 +91,7 @@ export const documentsApi = baseApi.enhanceEndpoints({
       invalidatesTags: ["Document", "Summary", "Transaction"],
     }),
     toggleEscrowPaid: builder.mutation<
-      { is_escrow_paid: boolean; transactions_removed: number },
+      { is_escrow_paid: boolean; transactions_removed: number; transactions_kept: number },
       { id: string; is_escrow_paid: boolean }
     >({
       query: ({ id, is_escrow_paid }) => ({

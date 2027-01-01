@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.bank_linked import is_bank_linked
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.core.source_quality import QUALITY_GAP_THRESHOLD, source_quality_rank
 from app.core.transaction_statuses import SAME_PAYER_REVIEW_REASON_PREFIX
@@ -291,10 +292,17 @@ async def evaluate_dedup(
 
 
 async def _get_source_document_type(db: AsyncSession, txn: Transaction) -> str | None:
-    """Get the document_type of the extraction that produced this transaction."""
-    if not txn.extraction_id:
-        return None
-    return await extraction_repo.get_document_type(db, txn.extraction_id)
+    """The document_type a transaction is known from.
+
+    A bank row is filled by a document rather than replaced, so the documents
+    linked to it count: the best of them ranks the row.
+    """
+    types: list[str | None] = []
+    if txn.extraction_id:
+        types.append(await extraction_repo.get_document_type(db, txn.extraction_id))
+    if is_bank_linked(txn.external_source, txn.external_id):
+        types.extend(await extraction_repo.list_linked_document_types(db, txn.id))
+    return max(types, key=source_quality_rank, default=None)
 
 
 def _file_type_to_doc_type(file_type: str | None) -> str | None:

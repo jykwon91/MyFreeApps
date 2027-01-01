@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.extraction.extraction import Extraction
+from app.models.transactions.transaction_document import TransactionDocument
 
 
 async def create(db: AsyncSession, extraction: Extraction) -> Extraction:
@@ -56,6 +57,18 @@ async def get_document_type(
         select(Extraction.document_type).where(Extraction.id == extraction_id)
     )
     return result.scalar_one_or_none()
+
+
+async def list_linked_document_types(
+    db: AsyncSession, transaction_id: uuid.UUID
+) -> list[str]:
+    """The document types of every extraction linked to a transaction."""
+    result = await db.execute(
+        select(Extraction.document_type)
+        .join(TransactionDocument, TransactionDocument.extraction_id == Extraction.id)
+        .where(TransactionDocument.transaction_id == transaction_id, Extraction.document_type.is_not(None))
+    )
+    return list(result.scalars().all())
 
 
 async def get_document_id(

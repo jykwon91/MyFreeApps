@@ -1,6 +1,7 @@
 """Two suspected-duplicate transactions as the pair the merge dialog compares."""
 import uuid
 
+from app.core.bank_linked import is_bank_linked
 from app.core.duplicate_pair_constants import HIGH_CONFIDENCE_MAX_DAYS, MEDIUM_CONFIDENCE_MAX_DAYS
 from app.models.transactions.transaction import Transaction
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicatePair, DuplicateTransactionRead
@@ -15,6 +16,7 @@ def _confidence(date_diff_days: int) -> str:
 def _side(txn: Transaction, linked_document_ids: list[uuid.UUID]) -> DuplicateTransactionRead:
     side = DuplicateTransactionRead.model_validate(txn)
     side.linked_document_ids = linked_document_ids
+    side.is_bank_linked = is_bank_linked(txn.external_source, txn.external_id)
     return side
 
 

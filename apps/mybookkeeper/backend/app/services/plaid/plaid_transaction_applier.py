@@ -58,7 +58,7 @@ from app.schemas.plaid.wire.plaid_wire_transaction import PlaidWireTransaction
 from app.services.classification import rule_actions, rule_engine
 from app.services.net_worth import net_worth_service
 from app.services.plaid import plaid_copy_reconciler, plaid_rent_attribution, plaid_transfer_reconciler
-from app.services.plaid.plaid_copy_matcher import is_bill_from_paperwork
+from app.services.plaid.plaid_copy_matcher import is_bill_from_paperwork, is_paperwork_a_person_kept
 from app.services.transactions.bank_row_classifier import classify_bank_row
 from app.services.transactions.row_invariants import enforce_row_invariants_in_batch
 from app.services.transactions.transfer_merge import merge_into_transfer
@@ -258,8 +258,9 @@ async def _apply_removed(
     )
     withdrawn: list[Transaction] = []
     for row in rows:
-        # A bill is still owed or was paid again; only its payment is gone.
-        if is_bill_from_paperwork(row):
+        # A bill is still owed or was paid again, and a record a person kept is
+        # theirs; only the payment is gone.
+        if is_bill_from_paperwork(row) or is_paperwork_a_person_kept(row):
             plaid_transaction_mapper.unlink_from_plaid(row)
             await transaction_repo.update(db, row)
         else:

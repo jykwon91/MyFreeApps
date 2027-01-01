@@ -18,6 +18,7 @@ export const DUPLICATES_MESSAGES = {
   differentProperties: "Different properties",
   differs: "Differs",
   noConflicts: "No conflicts found. All fields match, so it's ready to merge.",
+  nothingToChoose: "There's nothing to choose, so it's ready to merge.",
   dateOnly: "These look like the same expense from different dates. Which date is correct?",
   amountsDiffer: "The amounts are different. Check which one is right.",
   pickBest: "Pick the best value for each field. The surviving record will be saved.",

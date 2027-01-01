@@ -38,6 +38,8 @@ class DuplicateTransactionRead(BaseModel):
     is_manual: bool = False
     created_at: datetime
     linked_document_ids: list[uuid.UUID] = []
+    # A bank sync or CSV row: a merge keeps its amount and date.
+    is_bank_linked: bool = False
 
     model_config = {"from_attributes": True}
 

@@ -5,15 +5,19 @@ Links documents via transaction_documents junction table.
 """
 import logging
 import uuid
+from dataclasses import replace
 from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.bank_linked import is_bank_linked
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
+from app.core.tax_total_inputs import tax_total_inputs
 from app.mappers.property_split_mapper import copied_shares
 from app.models.transactions.transaction import Transaction
 from app.repositories import extraction_repo, tax_return_repo, transaction_repo
+from app.services.extraction.dedup_bank_fill import fill_empty_from_document, why_not_filled
 from app.services.extraction.dedup_category_carry import carry_category
 from app.services.extraction.dedup_service import DedupDecision
 from app.services.transactions.category_tax_fields import settle_tax_relevant, tax_vote
@@ -50,6 +54,17 @@ async def resolve_and_link(
 
     Returns None if the transaction was skipped (no new record created).
     """
+    existing = decision.existing_transaction
+    if (
+        decision.action == "replace"
+        and existing
+        and new_transaction
+        and is_bank_linked(existing.external_source, existing.external_id)
+    ):
+        doubt = why_not_filled(existing, new_transaction)
+        if doubt:
+            decision = replace(decision, action="review", reason=f"{doubt} ({decision.reason})")
+
     if decision.action == "create":
         if new_transaction:
             await transaction_repo.create(db, new_transaction)
@@ -69,6 +84,17 @@ async def resolve_and_link(
 
     if decision.action == "replace":
         existing = decision.existing_transaction
+        if existing and new_transaction and is_bank_linked(existing.external_source, existing.external_id):
+            old_tax_inputs = tax_total_inputs(existing)
+            fill_empty_from_document(existing, new_transaction)
+            await transaction_repo.update(db, existing)
+            await tax_return_repo.flag_unfiled_if_totals_moved(db, existing, old_tax_inputs)
+            await _link_document(db, existing.id, document_id, extraction_id, "corroborating")
+            logger.info(
+                "Dedup replace: kept bank txn %s and filled it from doc %s — %s",
+                existing.id, document_id, decision.reason,
+            )
+            return existing
         if existing and new_transaction:
             # Copy user edits from old to new
             _copy_user_edits(existing, new_transaction)
