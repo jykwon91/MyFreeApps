@@ -3,7 +3,6 @@ import {
   useGetPropertiesQuery,
   useCreatePropertyMutation,
   useUpdatePropertyMutation,
-  useDeletePropertyMutation,
 } from "@mybookkeeper/api-client/store/propertiesApi";
 import { PROPERTIES_INFO_MESSAGE } from "@mybookkeeper/api-client/constants/propertiesInfo";
 import type { PropertyForm } from "@mybookkeeper/api-client/types/property/PropertyForm";
@@ -13,11 +12,11 @@ import { FormField, LoadingButton } from "@platform/ui";
 import Select from "@/shared/components/ui/Select";
 import { TilePicker } from "@platform/ui";
 import SectionHeader from "@/shared/components/ui/SectionHeader";
-import { ConfirmDialog } from "@platform/ui";
 import type { PropertyClassification } from "@mybookkeeper/api-client/types/property/PropertyClassification";
 import { CLASSIFICATION_OPTIONS } from "@/shared/lib/property-labels";
 import { blankForm, addressComplete, toAddress } from "@mybookkeeper/api-client/utils/propertyForm";
 import AddressInputs from "@/app/features/properties/AddressInputs";
+import PropertyDeleteDialog from "@/app/features/properties/PropertyDeleteDialog";
 import PropertyEditCard from "@/app/features/properties/PropertyEditCard";
 import PropertyListItem from "@/app/features/properties/PropertyListItem";
 import PropertiesSkeleton from "@/app/features/properties/PropertiesSkeleton";
@@ -42,7 +41,6 @@ export default function Properties() {
   const mode = resolveListLoadMode({ hasData: data !== undefined, hasError: error !== undefined, itemCount: properties.length });
   const [createProperty, { isLoading: isCreating }] = useCreatePropertyMutation();
   const [updateProperty] = useUpdatePropertyMutation();
-  const [deleteProperty, { isLoading: isDeletePending }] = useDeletePropertyMutation();
 
   const deleteTarget = confirmDeleteId ? properties.find((p) => p.id === confirmDeleteId) : null;
 
@@ -88,17 +86,6 @@ export default function Properties() {
       .then(() => {
         setForm(blankForm());
         showSuccess("Property created");
-      })
-      .catch((err) => showError(extractErrorMessage(err)));
-  }
-
-  function handleConfirmDelete() {
-    if (!confirmDeleteId) return;
-    deleteProperty(confirmDeleteId)
-      .unwrap()
-      .then(() => {
-        setConfirmDeleteId(null);
-        showSuccess("Property deleted");
       })
       .catch((err) => showError(extractErrorMessage(err)));
   }
@@ -201,16 +188,7 @@ export default function Properties() {
         </ul>
       )}
 
-      <ConfirmDialog
-        open={!!confirmDeleteId}
-        title="Delete property"
-        description={`Are you sure you want to delete ${deleteTarget?.name ?? "this property"}? This also permanently deletes its listings and their photos, tenant and lease records, mortgages, insurance policies and utility plans. Documents, transactions and signed leases stay, but won't be linked to this property anymore.`}
-        confirmLabel="Delete"
-        variant="danger"
-        isLoading={isDeletePending}
-        onConfirm={handleConfirmDelete}
-        onCancel={() => setConfirmDeleteId(null)}
-      />
+      <PropertyDeleteDialog property={deleteTarget ?? null} onClose={() => setConfirmDeleteId(null)} />
     </div>
   );
 }

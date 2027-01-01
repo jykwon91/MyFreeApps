@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures/auth";
 import { toastRegion } from "@platform/ui/test-support/toast";
+import { createProperty, createTransaction, deleteProperty, deleteTransaction } from "./fixtures/seed-data";
 import { classificationTile, type PropertyClassification } from "./fixtures/classification-tiles";
 
 // Unique suffix per run to avoid collisions
@@ -107,6 +108,33 @@ test.describe("Properties CRUD", () => {
     const props = await res.json();
     const still = props.find((p: { name: string }) => p.name === name);
     expect(still).toBeUndefined();
+  });
+
+  test("a property with transactions can't be deleted — says why and deactivates it instead", async ({ authedPage: page, api }) => {
+    const name = `E2E Keep ${RUN_ID}`;
+    const property = await createProperty(api, { name });
+    const transaction = await createTransaction(api, { property_id: property.id });
+
+    try {
+      await page.reload();
+      const card = page.locator("li").filter({ hasText: name });
+      await card.getByTitle("Remove").click();
+      await page.getByRole("button", { name: /^delete$/i }).click();
+
+      const refusal = page.getByRole("dialog", { name: `I can't delete ${name}` });
+      await expect(refusal).toContainText("It has 1 transaction.");
+      await refusal.getByRole("button", { name: "Deactivate" }).click();
+
+      await expect(toastRegion(page).getByText("Property deactivated", { exact: true })).toBeVisible();
+      await expect(refusal).toBeHidden();
+      await expect(card.getByText("Inactive", { exact: true })).toBeVisible();
+      const props = await (await api.get("/properties")).json();
+      expect(props.find((p: { id: string }) => p.id === property.id)?.is_active).toBe(false);
+    } finally {
+      // The transaction goes first: a property with one can't be deleted.
+      await deleteTransaction(api, transaction.id);
+      await deleteProperty(api, property.id);
+    }
   });
 
   test("add button is disabled when required fields are empty", async ({ authedPage: page }) => {

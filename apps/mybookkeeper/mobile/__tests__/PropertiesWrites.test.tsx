@@ -4,8 +4,13 @@ import { ToastProvider } from "@platform/mobile";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { Provider } from "react-redux";
+import {
+  cantDeletePropertyReason,
+  cantDeletePropertyTitle,
+  DELETE_PROPERTY_BODY,
+} from "@mybookkeeper/api-client/constants/propertyDelete";
 import { FORM_MESSAGES } from "../src/constants/forms";
-import { DELETE_PROPERTY_BODY, deletePropertyTitle, PROPERTY_MESSAGES } from "../src/constants/properties";
+import { deletePropertyTitle, PROPERTY_MESSAGES } from "../src/constants/properties";
 import { PROPERTY_FORM_MESSAGES as FORM } from "../src/constants/propertyForm";
 import { RENTED_SINCE_MESSAGES } from "@mybookkeeper/api-client/constants/rentedSince";
 import PropertiesScreen from "../src/features/properties/PropertiesScreen";
@@ -197,6 +202,50 @@ describe("a property's own screen", () => {
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(writesOf(server, "delete")).toEqual([{ url: "/properties/p1", body: {} }]);
     expect(screen.getByText(PROPERTY_MESSAGES.deleted)).toBeTruthy();
+  });
+
+  it("says why a property with transactions stays, and deactivates it when asked", async () => {
+    const server = serverWith();
+    server.propertyTaxRefusal = { transactionCount: 4 };
+    await show(<PropertyDetailScreen id="p1" />);
+    await fireEvent.press(await screen.findByRole("button", { name: PROPERTY_MESSAGES.delete }));
+    await confirmDelete();
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(2));
+    expect(alertSpy.mock.calls[1].slice(0, 2)).toEqual([cantDeletePropertyTitle("Elm House"), cantDeletePropertyReason({ transactionCount: 4, recomputeClears: false }, true)]);
+    expect(mockBack).not.toHaveBeenCalled();
+
+    const offered = alertSpy.mock.calls[1][2] as { text: string; onPress?: () => void }[];
+    expect(offered.map((choice) => choice.text)).toEqual([FORM_MESSAGES.cancel, PROPERTY_MESSAGES.deactivate]);
+    await act(async () => offered[1].onPress?.());
+
+    await screen.findByText(PROPERTY_MESSAGES.deactivated);
+    expect(writesOf(server, "patch")).toEqual([{ url: "/properties/p1", body: { is_active: false } }]);
+  });
+
+  it("blames the tax form for a property with no transactions, and still offers to deactivate it", async () => {
+    const server = serverWith();
+    server.propertyTaxRefusal = { transactionCount: 0 };
+    await show(<PropertyDetailScreen id="p1" />);
+    await fireEvent.press(await screen.findByRole("button", { name: PROPERTY_MESSAGES.delete }));
+    await confirmDelete();
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(2));
+    expect(alertSpy.mock.calls[1][1]).toBe(cantDeletePropertyReason({ transactionCount: 0, recomputeClears: false }, true));
+    expect((alertSpy.mock.calls[1][2] as { text: string }[]).map((choice) => choice.text)).toEqual([
+      FORM_MESSAGES.cancel,
+      PROPERTY_MESSAGES.deactivate,
+    ]);
+  });
+
+  it("only explains when the property with transactions is already inactive", async () => {
+    const server = serverWith([aProperty({ is_active: false })]);
+    server.propertyTaxRefusal = { transactionCount: 1 };
+    await show(<PropertyDetailScreen id="p1" />);
+    await fireEvent.press(await screen.findByRole("button", { name: PROPERTY_MESSAGES.delete }));
+    await confirmDelete();
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(2));
+    expect(alertSpy.mock.calls[1][1]).toBe(cantDeletePropertyReason({ transactionCount: 1, recomputeClears: false }, false));
+    expect((alertSpy.mock.calls[1][2] as { text: string }[]).map((choice) => choice.text)).toEqual([PROPERTY_MESSAGES.ok]);
+    expect(screen.getByRole("button", { name: PROPERTY_MESSAGES.delete }).props.accessibilityState.disabled).toBeFalsy();
   });
 
   it.each([

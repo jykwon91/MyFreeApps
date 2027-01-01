@@ -187,6 +187,7 @@ def to_property_data(prop: Property, advisor_name: str) -> AdvisorPropertyData:
     return AdvisorPropertyData(
         id=str(prop.id),
         name=advisor_name,
+        is_active=prop.is_active,
         location=scrub_text(location_without_street(prop.address)),
         type=prop.type.value if prop.type else None,
         purchase_price=float(prop.purchase_price) if prop.purchase_price else None,

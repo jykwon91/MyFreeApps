@@ -1,10 +1,15 @@
 import { CLASSIFICATION_LABELS, TYPE_LABELS } from "@mybookkeeper/api-client/constants/propertyLabels";
+import {
+  cantDeletePropertyReason,
+  cantDeletePropertyTitle,
+  DELETE_PROPERTY_BODY,
+} from "@mybookkeeper/api-client/constants/propertyDelete";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
-import { Banner, Chip, LoadingButton, StaleDataBanner, useTheme } from "@platform/mobile";
+import { askChoice, Banner, Chip, LoadingButton, StaleDataBanner, useTheme } from "@platform/mobile";
 import { router } from "expo-router";
 import { type ReactElement, useRef } from "react";
 import { type RefreshControlProps, ScrollView, Text, View } from "react-native";
-import { DELETE_PROPERTY_BODY, deletePropertyTitle, PROPERTY_MESSAGES } from "../../constants/properties";
+import { deletePropertyTitle, PROPERTY_MESSAGES } from "../../constants/properties";
 import { askOnce } from "../../lib/askOnce";
 import TransactionFact from "../transactions/TransactionFact";
 import { activityPeriodText, needsClassification } from "./propertyDisplay";
@@ -24,6 +29,18 @@ export default function PropertyDetailBody({ property, canWrite, hasStaleData, r
   const asking = useRef(false);
   const actions = usePropertyActions(property, onDeleted);
   const isBusy = actions.isToggling || actions.isDeleting;
+
+  async function remove(): Promise<void> {
+    const refusal = await actions.remove();
+    if (!refusal) return;
+    const title = cantDeletePropertyTitle(property.name);
+    const reason = cantDeletePropertyReason(refusal, property.is_active);
+    if (!property.is_active) {
+      askChoice(title, reason, [{ text: PROPERTY_MESSAGES.ok, style: "cancel" }]);
+      return;
+    }
+    askOnce(asking, title, reason, { text: PROPERTY_MESSAGES.deactivate, onPress: () => void actions.toggleActive() });
+  }
 
   return (
     <ScrollView contentContainerStyle={{ gap: spacing.lg, padding: spacing.lg }} contentInsetAdjustmentBehavior="automatic" refreshControl={refreshControl}>
@@ -77,7 +94,7 @@ export default function PropertyDetailBody({ property, canWrite, hasStaleData, r
               askOnce(asking, deletePropertyTitle(property.name), DELETE_PROPERTY_BODY, {
                 text: PROPERTY_MESSAGES.delete,
                 style: "destructive",
-                onPress: () => void actions.remove(),
+                onPress: () => void remove(),
               })
             }
             variant="destructive"

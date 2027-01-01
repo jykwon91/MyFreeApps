@@ -206,7 +206,6 @@ async def _assemble_tax_data(
     properties = [
         tax_advisor_payload_mapper.to_property_data(p, names[p.id])
         for p in property_models
-        if p.is_active
     ]
     schedule_e = await _load_schedule_e(db, tax_return, names)
     unassigned = await _load_unassigned_expenses(db, org_id, tax_year, replacements)

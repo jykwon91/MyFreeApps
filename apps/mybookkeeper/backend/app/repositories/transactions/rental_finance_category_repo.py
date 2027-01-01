@@ -92,3 +92,20 @@ async def distinct_property_ids_by_category(
     )
     result = await db.execute(stmt)
     return [row[0] for row in result.all()]
+
+
+async def property_ids_with_transactions(
+    db: AsyncSession, organization_id: uuid.UUID, tax_year: int,
+) -> set[uuid.UUID]:
+    """Properties (a split's included) with a counted rental-finance transaction in the tax year."""
+    stmt = (
+        allocated(select(ALLOCATED_PROPERTY_ID).select_from(Transaction))
+        .where(
+            *rental_finance_filters(organization_id),
+            Transaction.tax_year == tax_year,
+            ALLOCATED_PROPERTY_ID.isnot(None),
+        )
+        .distinct()
+    )
+    result = await db.execute(stmt)
+    return set(result.scalars().all())

@@ -887,3 +887,28 @@ class TestStandardVsItemized:
         std_warnings = [r for r in results if "standard deduction" in r.message.lower() and r.severity == "warning"]
         assert len(std_warnings) == 1
         assert "$15,750" in std_warnings[0].message
+
+
+@pytest.mark.asyncio
+async def test_a_deactivated_rental_is_still_checked(
+    db: AsyncSession, test_user: User, test_org: Organization,
+) -> None:
+    """Missing depreciation and personal use are about the tax year, not whether the home is active now."""
+    db.add(Property(
+        id=uuid.uuid4(), organization_id=test_org.id, user_id=test_user.id, name="Sold Condo",
+        classification=PropertyClassification.INVESTMENT, type=PropertyType.SHORT_TERM,
+        purchase_price=Decimal("200000.00"), personal_use_days=20, is_active=False,
+    ))
+    tr = _make_return(test_org)
+    db.add(tr)
+    await db.commit()
+
+    @asynccontextmanager
+    async def _fake():
+        yield db
+
+    with patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake):
+        results = await tax_validation_service.validate(test_org.id, tr.id)
+
+    assert any("no Form 4562" in r.message and "Sold Condo" in r.message for r in results)
+    assert any("20 personal use days" in r.message for r in results)

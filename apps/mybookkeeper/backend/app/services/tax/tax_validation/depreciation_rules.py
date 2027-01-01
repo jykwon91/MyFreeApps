@@ -26,6 +26,7 @@ async def run_rules(
 ) -> list[ValidationResult]:
     results: list[ValidationResult] = []
     results.extend(await _validate_missing_depreciation(db, tax_return, all_instances))
+    results.extend(await _validate_deactivated_depreciation(db, tax_return, all_instances))
     results.extend(_validate_depreciation_dollar_impact(all_instances))
     return results
 
@@ -43,7 +44,7 @@ async def _validate_missing_depreciation(
         if inst.form_name == "form_4562" and inst.property_id:
             props_with_4562.add(inst.property_id)
 
-    properties = await property_repo.list_active_with_purchase_price(
+    properties = await property_repo.list_with_purchase_price(
         db, tax_return.organization_id
     )
 
@@ -65,6 +66,43 @@ async def _validate_missing_depreciation(
             ))
 
     return results
+
+
+async def _validate_deactivated_depreciation(
+    db: AsyncSession,
+    tax_return: TaxReturn,
+    instances: list[TaxFormInstance],
+) -> list[ValidationResult]:
+    """Say so when a deactivated rental is still being depreciated.
+
+    Deactivating doesn't stop depreciation, and nothing records a sale, so only
+    the owner knows whether this one should. An amount they entered is their answer.
+    """
+    claimed = {
+        inst.property_id
+        for inst in instances
+        if inst.form_name == "form_4562" and inst.property_id and any(
+            f.field_id == DEPRECIATION_FIELD_BY_FORM["form_4562"] and f.value_numeric and not f.is_overridden
+            for f in inst.fields
+        )
+    }
+    if not claimed:
+        return []
+    return [
+        ValidationResult(
+            severity="warning",
+            form_name="form_4562",
+            field_id=None,
+            message=(
+                f"Property '{prop.name}' is deactivated, and I'm still depreciating it. "
+                f"If you sold it or stopped renting it, enter the right amount on its Form 4562."
+            ),
+            expected_value=None,
+            actual_value=None,
+        )
+        for prop in await property_repo.list_with_purchase_price(db, tax_return.organization_id)
+        if prop.id in claimed and not prop.is_active
+    ]
 
 
 def _validate_depreciation_dollar_impact(
