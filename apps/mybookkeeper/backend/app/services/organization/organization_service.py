@@ -17,6 +17,7 @@ from app.repositories import integration_repo, organization_repo, user_repo
 from app.repositories.leases import signed_lease_repo
 from app.repositories.user import account_files_repo
 from app.services.organization.invite_email import send_invite_email
+from app.services.plaid import plaid_item_service
 from app.services.user.account_deletion_service import remove_stored_files
 
 logger = logging.getLogger(__name__)
@@ -70,10 +71,12 @@ async def delete_organization(org_id: uuid.UUID, user_id: uuid.UUID) -> None:
         if not org:
             raise LookupError("Organization not found")
         storage_keys = await account_files_repo.list_storage_keys(db, [org_id])
+        bank_tokens = await plaid_item_service.list_access_tokens_for_organization(db, org_id)
         await signed_lease_repo.hard_delete_for_organization(db, org_id)
         await organization_repo.delete(db, org)
         logger.info("ORG_ACTION delete org=%s user=%s", org_id, user_id)
     remove_stored_files(storage_keys)
+    await plaid_item_service.revoke_access_tokens(bank_tokens)
 
 
 async def list_members(
@@ -111,6 +114,7 @@ async def update_member_role(
     if parsed_role not in valid_assignable_roles:
         raise ValueError("Cannot assign owner role — use ownership transfer")
 
+    bank_tokens: list[str] = []
     async with unit_of_work() as db:
         member = await organization_repo.get_member_for_update(db, org_id, target_user_id)
         if not member:
@@ -126,14 +130,15 @@ async def update_member_role(
         if parsed_role != OrgRole.ADMIN:
             await _cancel_their_invites(db, org_id, target_user_id)
         if parsed_role == OrgRole.VIEWER:
-            await _disconnect_their_integrations(
+            bank_tokens = await _disconnect_their_integrations(
                 db, org_id, target_user_id, reason="made_viewer", acting_user_id=acting_user_id,
             )
         logger.info(
             "ORG_ACTION role_change org=%s target=%s old=%s new=%s by=%s",
             org_id, target_user_id, old_role, new_role, acting_user_id,
         )
-        return result
+    await plaid_item_service.revoke_access_tokens(bank_tokens)
+    return result
 
 
 async def _require_owner_to_touch_admin(
@@ -168,10 +173,13 @@ async def _disconnect_their_integrations(
     *,
     reason: str,
     acting_user_id: uuid.UUID,
-) -> None:
+) -> list[str]:
     """Delete the connections ``user_id`` made, once they can no longer make one.
 
-    A Gmail connection is the connecting member's mailbox, not the org's. Call
+    Returns the bank access tokens to revoke at Plaid after the commit.
+
+    A Gmail connection is the connecting member's mailbox, not the org's, and a
+    bank connection is their sign-in at their bank. Call
     after the membership change is flushed: a connect finishing at the same time
     holds a share lock on the membership, so that change waits for it, and under
     READ COMMITTED this query then sees the connection it saved.
@@ -184,6 +192,9 @@ async def _disconnect_their_integrations(
             succeeded=True,
             metadata={"provider": provider, "reason": reason, "by": str(acting_user_id)},
         )
+    return await plaid_item_service.forget_connections_of_member(
+        db, user_id=user_id, organization_id=org_id,
+    )
 
 
 async def remove_member(
@@ -206,13 +217,14 @@ async def remove_member(
 
         await organization_repo.remove_member(db, member)
         await _cancel_their_invites(db, org_id, target_user_id)
-        await _disconnect_their_integrations(
+        bank_tokens = await _disconnect_their_integrations(
             db, org_id, target_user_id, reason="member_removed", acting_user_id=acting_user_id,
         )
         logger.info(
             "ORG_ACTION remove_member org=%s target=%s by=%s",
             org_id, target_user_id, acting_user_id,
         )
+    await plaid_item_service.revoke_access_tokens(bank_tokens)
 
 
 async def create_invite(

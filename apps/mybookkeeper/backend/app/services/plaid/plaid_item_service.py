@@ -17,6 +17,7 @@ from collections import Counter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.plaid_constants import (
+    PLAID_CONNECT_NOT_ALLOWED_MESSAGE,
     PLAID_ADDITIONAL_CONSENTED_PRODUCTS,
     PLAID_ERROR_INVALID_PRODUCT,
     PLAID_ERROR_ITEM_NOT_FOUND,
@@ -26,6 +27,8 @@ from app.core.plaid_link_platform import PlaidLinkPlatform
 from app.db.session import unit_of_work
 from app.mappers import plaid_account_mapper, plaid_item_mapper
 from app.models.integrations.plaid_item import PlaidItem
+from app.models.organization.organization_member import OrgRole
+from app.repositories import organization_repo
 from app.repositories.financial_accounts import financial_account_repo
 from app.repositories.plaid import plaid_item_repo
 from app.schemas.plaid.plaid_account_selection import PlaidAccountSelection
@@ -117,6 +120,11 @@ async def connect(
         if unknown:
             raise InvalidPlaidConnectionError("An account isn't part of this bank connection")
         async with unit_of_work() as db:
+            # Rechecked here, locked: they may have been removed, or made a
+            # viewer, while they were signing in at the bank.
+            member = await organization_repo.lock_member(db, organization_id, user_id)
+            if member is None or member.org_role == OrgRole.VIEWER:
+                raise InvalidPlaidConnectionError(PLAID_CONNECT_NOT_ALLOWED_MESSAGE)
             if await plaid_item_repo.get_by_plaid_item_id(db, exchange.item_id) is not None:
                 raise InvalidPlaidConnectionError("This bank connection is already saved")
             item = PlaidItem(
@@ -216,8 +224,31 @@ async def disconnect(*, item_id: uuid.UUID, user_id: uuid.UUID, organization_id:
         except PlaidApiError as exc:
             if exc.error_code != PLAID_ERROR_ITEM_NOT_FOUND:
                 raise
-        await financial_account_repo.unlink_plaid_item(db, item.id)
-        await plaid_item_repo.delete(db, item.id)
+        await _forget(db, item)
+
+
+async def _forget(db: AsyncSession, item: PlaidItem) -> None:
+    await financial_account_repo.unlink_plaid_item(db, item.id)
+    await plaid_item_repo.delete(db, item.id)
+
+
+async def forget_connections_of_member(
+    db: AsyncSession, *, user_id: uuid.UUID, organization_id: uuid.UUID,
+) -> list[str]:
+    """Drop the connections a member made in a workspace they can no longer
+    write to, keeping the accounts. Returns the access tokens to revoke at
+    Plaid once the caller's transaction commits."""
+    items = await plaid_item_repo.list_for_user(db, user_id=user_id, organization_id=organization_id)
+    access_tokens = [item.access_token for item in items]
+    for item in items:
+        await _forget(db, item)
+    return access_tokens
+
+
+async def list_access_tokens_for_organization(db: AsyncSession, organization_id: uuid.UUID) -> list[str]:
+    """Every connection's access token for workspace deletion, read before the
+    rows go so they can be revoked at Plaid after the commit."""
+    return [item.access_token for item in await plaid_item_repo.list_for_organization(db, organization_id)]
 
 
 async def list_access_tokens_for_user(db: AsyncSession, user_id: uuid.UUID) -> list[str]:

@@ -80,6 +80,12 @@ async def list_for_user_all_orgs(db: AsyncSession, user_id: uuid.UUID) -> list[P
     return list(result.scalars().all())
 
 
+async def list_for_organization(db: AsyncSession, organization_id: uuid.UUID) -> list[PlaidItem]:
+    """Every member's connections in the workspace (workspace deletion)."""
+    result = await db.execute(select(PlaidItem).where(PlaidItem.organization_id == organization_id))
+    return list(result.scalars().all())
+
+
 async def list_active_ids(db: AsyncSession) -> list[uuid.UUID]:
     """Connections the daily sync should pull. One needing re-auth is left
     alone until the person reconnects — Plaid would only refuse again."""

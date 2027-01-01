@@ -36,6 +36,10 @@ PLAID_SYNC_PAGE_SIZE: Final = 500
 # next trigger.
 PLAID_SYNC_MAX_RESTARTS: Final = 3
 
+PLAID_CONNECT_NOT_ALLOWED_MESSAGE: Final = (
+    "You can't connect a bank to this workspace anymore. Ask its owner for access, then try again."
+)
+
 PLAID_HTTP_TIMEOUT_SECONDS: Final = 30.0
 
 # The path Plaid posts webhooks to, behind the public origin
