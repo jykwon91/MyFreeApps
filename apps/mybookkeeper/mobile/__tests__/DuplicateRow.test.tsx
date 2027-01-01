@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import DuplicateRow from "../src/features/duplicates/DuplicateRow";
 import { aDuplicatePair, aDuplicateSide } from "../test-support/aDuplicatePair";
+import { pinToday } from "../test-support/pinToday";
 
 const LONG_VENDOR = "Northwest Plumbing and Heating Supply Company";
 
@@ -18,6 +19,8 @@ async function showRow(): Promise<void> {
 function dates() {
   return screen.getByText(/Mar 14 and Mar 16$/);
 }
+
+pinToday();
 
 describe("DuplicateRow text size", () => {
   it("keeps the name and the dates to one line each, the name beside the amount, at the default text size", async () => {

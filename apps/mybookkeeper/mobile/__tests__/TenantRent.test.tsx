@@ -16,6 +16,7 @@ import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { aRentCharge, aRentLedger, aRentPayment, aRentPeriod, aRentSchedule } from "../test-support/aRentLedger";
 import { withFakeTimers } from "../test-support/withFakeTimers";
+import { pinToday } from "../test-support/pinToday";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("expo-local-authentication", () => ({ SecurityLevel: { NONE: 0 }, authenticateAsync: jest.fn(), getEnrolledLevelAsync: jest.fn() }));
@@ -56,6 +57,8 @@ const IN_PROGRESS = aRentLedger({
   total_paid: "750.00",
   balance: "750.00",
 });
+
+pinToday();
 
 beforeEach(async () => {
   await session.tokenStore.set("token");

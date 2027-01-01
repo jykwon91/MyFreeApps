@@ -30,6 +30,7 @@ import { GOOGLE_ANSWER_QUERY } from "../test-support/googleAuthUrl";
 import { aReceipt, cachedReceiptPages, startReceiptServer } from "../test-support/receiptsServer";
 import { permitAi } from "../test-support/permitAi";
 import { SHOWN } from "@platform/mobile/test-support/shown";
+import { pinToday } from "../test-support/pinToday";
 
 jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
 jest.mock("../src/features/workspace/useCanWrite", () => ({ useCanWrite: jest.fn() }));
@@ -87,6 +88,8 @@ async function pressAlert(button: string) {
 function sendButton() {
   return screen.getByRole("button", { name: /^Review & send/ });
 }
+
+pinToday();
 
 beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
