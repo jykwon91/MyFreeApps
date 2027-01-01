@@ -26,6 +26,7 @@ from app.repositories import (
     transaction_repo,
 )
 from app.services.tax import tax_validation_service
+from app.services.tax.form_1040_aggregation import compute_1040_aggregation
 from app.services.tax.form_4562_recompute import compute_form_4562
 from app.services.tax.schedule_e_recompute import compute_schedule_e
 
@@ -74,7 +75,7 @@ async def recompute(
         forms_updated += await compute_schedule_e(db, tax_return, depreciation)
         forms_updated += await _compute_schedule_c(db, tax_return)
         forms_updated += await _compute_schedule_se(db, tax_return)
-        forms_updated += await _compute_1040_aggregation(db, tax_return)
+        forms_updated += await compute_1040_aggregation(db, tax_return)
 
         tax_return.needs_recompute = False
 
@@ -227,146 +228,3 @@ async def _compute_schedule_se(db: AsyncSession, tax_return: TaxReturn) -> int:
     )
 
     return 1
-
-
-async def _compute_1040_aggregation(db: AsyncSession, tax_return: TaxReturn) -> int:
-    """Aggregate source form fields into 1040 and intermediate schedule fields."""
-    all_instances = await tax_return_repo.get_all_form_instances(db, tax_return.id)
-
-    field_map: dict[str, dict[str, Decimal]] = {}
-    for inst in all_instances:
-        if inst.form_name not in field_map:
-            field_map[inst.form_name] = {}
-        for f in inst.fields:
-            if f.value_numeric is not None:
-                key = f.field_id
-                existing = field_map[inst.form_name].get(key, Decimal("0"))
-                field_map[inst.form_name][key] = existing + f.value_numeric
-
-    forms_updated = 0
-
-    # W-2 wages sum -> 1040 Line 1a
-    w2_box_1 = field_map.get("w2", {}).get("box_1", Decimal("0"))
-    if w2_box_1:
-        inst_1040 = await tax_return_repo.upsert_form_instance(
-            db, tax_return.id, "1040", "computed",
-            instance_label="Form 1040",
-        )
-        forms_updated += 1
-        await tax_return_repo.upsert_field(
-            db, inst_1040.id, "line_1a",
-            "Wages, salaries, tips",
-            value_numeric=w2_box_1, is_calculated=True,
-        )
-
-    # W-2 Box 2 sum -> 1040 Line 25a
-    w2_box_2 = field_map.get("w2", {}).get("box_2", Decimal("0"))
-    if w2_box_2:
-        inst_1040 = await tax_return_repo.upsert_form_instance(
-            db, tax_return.id, "1040", "computed",
-            instance_label="Form 1040",
-        )
-        await tax_return_repo.upsert_field(
-            db, inst_1040.id, "line_25a",
-            "Federal income tax withheld from W-2",
-            value_numeric=w2_box_2, is_calculated=True,
-        )
-
-    # 1099-INT Box 1 -> Schedule B Line 4 -> 1040 Line 2b
-    int_box_1 = field_map.get("1099_int", {}).get("box_1", Decimal("0"))
-    if int_box_1:
-        inst_sched_b = await tax_return_repo.upsert_form_instance(
-            db, tax_return.id, "schedule_b", "computed",
-            instance_label="Schedule B",
-        )
-        forms_updated += 1
-        await tax_return_repo.upsert_field(
-            db, inst_sched_b.id, "line_4",
-            "Total interest income",
-            value_numeric=int_box_1, is_calculated=True,
-        )
-
-        inst_1040 = await tax_return_repo.upsert_form_instance(
-            db, tax_return.id, "1040", "computed",
-            instance_label="Form 1040",
-        )
-        await tax_return_repo.upsert_field(
-            db, inst_1040.id, "line_2b",
-            "Taxable interest",
-            value_numeric=int_box_1, is_calculated=True,
-        )
-
-    # 1099-DIV Box 1a -> Schedule B Line 6 -> 1040 Line 3b
-    div_box_1a = field_map.get("1099_div", {}).get("box_1a", Decimal("0"))
-    if div_box_1a:
-        inst_sched_b = await tax_return_repo.upsert_form_instance(
-            db, tax_return.id, "schedule_b", "computed",
-            instance_label="Schedule B",
-        )
-        await tax_return_repo.upsert_field(
-            db, inst_sched_b.id, "line_6",
-            "Total ordinary dividends",
-            value_numeric=div_box_1a, is_calculated=True,
-        )
-
-        inst_1040 = await tax_return_repo.upsert_form_instance(
-            db, tax_return.id, "1040", "computed",
-            instance_label="Form 1040",
-        )
-        await tax_return_repo.upsert_field(
-            db, inst_1040.id, "line_3b",
-            "Ordinary dividends",
-            value_numeric=div_box_1a, is_calculated=True,
-        )
-
-    # Schedule E Line 26 -> Schedule 1 Line 5 -> 1040 Line 8
-    # Written whenever Schedule E has a line 26, zero included, so a total that falls
-    # to zero doesn't leave the last figure on Schedule 1 and the 1040.
-    se_line_26 = field_map.get("schedule_e", {}).get("line_26")
-    if se_line_26 is not None:
-        inst_sched_1 = await tax_return_repo.upsert_form_instance(
-            db, tax_return.id, "schedule_1", "computed",
-            instance_label="Schedule 1",
-        )
-        forms_updated += 1
-        await tax_return_repo.upsert_field(
-            db, inst_sched_1.id, "line_5",
-            "Rental real estate, royalties, partnerships, S corps, trusts",
-            value_numeric=se_line_26, is_calculated=True,
-        )
-
-        # Schedule 1 Line 10 = Line 5 (simplified — other lines would add here)
-        sched_1_line_10 = se_line_26
-        await tax_return_repo.upsert_field(
-            db, inst_sched_1.id, "line_10",
-            "Total income adjustments",
-            value_numeric=sched_1_line_10, is_calculated=True,
-        )
-
-        inst_1040 = await tax_return_repo.upsert_form_instance(
-            db, tax_return.id, "1040", "computed",
-            instance_label="Form 1040",
-        )
-        await tax_return_repo.upsert_field(
-            db, inst_1040.id, "line_8",
-            "Other income from Schedule 1, line 10",
-            value_numeric=sched_1_line_10, is_calculated=True,
-        )
-
-    # Schedule SE deductible_half -> Schedule 1 Line 15 (reduces AGI)
-    se_deductible_half = field_map.get("schedule_se", {}).get(
-        "deductible_half", Decimal("0"),
-    )
-    if se_deductible_half:
-        inst_sched_1 = await tax_return_repo.upsert_form_instance(
-            db, tax_return.id, "schedule_1", "computed",
-            instance_label="Schedule 1",
-        )
-        forms_updated += 1
-        await tax_return_repo.upsert_field(
-            db, inst_sched_1.id, "line_15",
-            "Deductible part of self-employment tax",
-            value_numeric=se_deductible_half, is_calculated=True,
-        )
-
-    return forms_updated

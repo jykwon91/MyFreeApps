@@ -2194,6 +2194,7 @@
         "test_tax_form_fields.py",
         "test_tax_form_repo.py",
         "test_tax_recompute_service.py",
+        "test_form_1040_totals.py",
         "test_tax_return_repo.py",
         "test_tax_return_routes.py",
         "test_tax_return_service.py",
