@@ -85,11 +85,48 @@ SE_TAX_WAGE_BASE: dict[int, Decimal] = {
     2023: Decimal("160200"),
     2024: Decimal("168600"),
     2025: Decimal("176100"),
+    2026: Decimal("184500"),
+    2027: Decimal("192300"),
 }
 
 # --- Validation Thresholds ---
+#
+# Yearly figures come from the IRS's annual Rev. Proc. (2026: Rev. Proc. 2025-32).
+# A year missing from a table skips the check that needs it, and the return says
+# so (``general_rules._validate_year_figures_missing``).
 
-SALT_CAP = Decimal("10000")
+# Most state and local tax an itemizer can deduct (26 U.S.C. 164(b)(6)-(7)). From
+# 2025 it shrinks as income passes SALT_CAP_PHASEDOWN_START, never below 2024's.
+SALT_CAP: dict[int, dict[str, Decimal]] = {
+    2023: {
+        "single": Decimal("10000"),
+        "married_filing_jointly": Decimal("10000"),
+        "married_filing_separately": Decimal("5000"),
+        "head_of_household": Decimal("10000"),
+    },
+    2024: {
+        "single": Decimal("10000"),
+        "married_filing_jointly": Decimal("10000"),
+        "married_filing_separately": Decimal("5000"),
+        "head_of_household": Decimal("10000"),
+    },
+    2025: {
+        "single": Decimal("40000"),
+        "married_filing_jointly": Decimal("40000"),
+        "married_filing_separately": Decimal("20000"),
+        "head_of_household": Decimal("40000"),
+    },
+    2026: {
+        "single": Decimal("40400"),
+        "married_filing_jointly": Decimal("40400"),
+        "married_filing_separately": Decimal("20200"),
+        "head_of_household": Decimal("40400"),
+    },
+}
+SALT_CAP_PHASEDOWN_START: dict[int, Decimal] = {
+    2025: Decimal("500000"),
+    2026: Decimal("505000"),
+}
 CAPITAL_LOSS_LIMIT = Decimal("3000")
 PAL_SPECIAL_ALLOWANCE = Decimal("25000")
 PAL_PHASEOUT_START = Decimal("100000")
@@ -136,6 +173,12 @@ QBI_PHASEOUT_START: dict[int, dict[str, Decimal]] = {
         "married_filing_jointly": Decimal("394600"),
         "married_filing_separately": Decimal("197300"),
         "head_of_household": Decimal("197300"),
+    },
+    2026: {
+        "single": Decimal("201750"),
+        "married_filing_jointly": Decimal("403500"),
+        "married_filing_separately": Decimal("201775"),
+        "head_of_household": Decimal("201750"),
     },
 }
 
@@ -226,6 +269,44 @@ TAX_BRACKETS: dict[int, dict[str, list[tuple[Decimal, Decimal]]]] = {
             (Decimal("999999999"), Decimal("0.37")),
         ],
     },
+    2026: {
+        "single": [
+            (Decimal("12400"), Decimal("0.10")),
+            (Decimal("50400"), Decimal("0.12")),
+            (Decimal("105700"), Decimal("0.22")),
+            (Decimal("201775"), Decimal("0.24")),
+            (Decimal("256225"), Decimal("0.32")),
+            (Decimal("640600"), Decimal("0.35")),
+            (Decimal("999999999"), Decimal("0.37")),
+        ],
+        "married_filing_jointly": [
+            (Decimal("24800"), Decimal("0.10")),
+            (Decimal("100800"), Decimal("0.12")),
+            (Decimal("211400"), Decimal("0.22")),
+            (Decimal("403550"), Decimal("0.24")),
+            (Decimal("512450"), Decimal("0.32")),
+            (Decimal("768700"), Decimal("0.35")),
+            (Decimal("999999999"), Decimal("0.37")),
+        ],
+        "married_filing_separately": [
+            (Decimal("12400"), Decimal("0.10")),
+            (Decimal("50400"), Decimal("0.12")),
+            (Decimal("105700"), Decimal("0.22")),
+            (Decimal("201775"), Decimal("0.24")),
+            (Decimal("256225"), Decimal("0.32")),
+            (Decimal("384350"), Decimal("0.35")),
+            (Decimal("999999999"), Decimal("0.37")),
+        ],
+        "head_of_household": [
+            (Decimal("17700"), Decimal("0.10")),
+            (Decimal("67450"), Decimal("0.12")),
+            (Decimal("105700"), Decimal("0.22")),
+            (Decimal("201750"), Decimal("0.24")),
+            (Decimal("256200"), Decimal("0.32")),
+            (Decimal("640600"), Decimal("0.35")),
+            (Decimal("999999999"), Decimal("0.37")),
+        ],
+    },
 }
 
 # Estimated tax safe harbor: 90% of current year or 100%/110% of prior year
@@ -234,7 +315,8 @@ ESTIMATED_TAX_PRIOR_YEAR_PCT = Decimal("1.00")
 ESTIMATED_TAX_HIGH_INCOME_PRIOR_PCT = Decimal("1.10")
 ESTIMATED_TAX_HIGH_INCOME_AGI = Decimal("150000")
 
-# Standard deduction by (tax_year, filing_status).
+# Standard deduction by (tax_year, filing_status). 2025 is the amount after the
+# July 2025 law raised it, not the one first published in Rev. Proc. 2024-40.
 # Filing statuses: single, married_filing_jointly, married_filing_separately, head_of_household
 STANDARD_DEDUCTION: dict[int, dict[str, Decimal]] = {
     2023: {
@@ -250,10 +332,16 @@ STANDARD_DEDUCTION: dict[int, dict[str, Decimal]] = {
         "head_of_household": Decimal("21900"),
     },
     2025: {
-        "single": Decimal("15000"),
-        "married_filing_jointly": Decimal("30000"),
-        "married_filing_separately": Decimal("15000"),
-        "head_of_household": Decimal("22500"),
+        "single": Decimal("15750"),
+        "married_filing_jointly": Decimal("31500"),
+        "married_filing_separately": Decimal("15750"),
+        "head_of_household": Decimal("23625"),
+    },
+    2026: {
+        "single": Decimal("16100"),
+        "married_filing_jointly": Decimal("32200"),
+        "married_filing_separately": Decimal("16100"),
+        "head_of_household": Decimal("24150"),
     },
 }
 

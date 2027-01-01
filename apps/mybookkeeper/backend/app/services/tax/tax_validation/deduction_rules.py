@@ -8,6 +8,7 @@ from app.core.tax_constants import (
     QBI_DEDUCTION_RATE,
     QBI_PHASEOUT_START,
     SALT_CAP,
+    SALT_CAP_PHASEDOWN_START,
     STANDARD_DEDUCTION,
 )
 from app.models.tax.tax_form_instance import TaxFormInstance
@@ -24,7 +25,7 @@ async def run_rules(
     all_instances: list[TaxFormInstance],
 ) -> list[ValidationResult]:
     results: list[ValidationResult] = []
-    results.extend(_validate_salt_cap(form_fields))
+    results.extend(_validate_salt_cap(tax_return.tax_year, tax_return.filing_status, form_fields))
     results.extend(_validate_1098_unclaimed(form_fields, all_instances))
     results.extend(_validate_standard_vs_itemized(
         tax_return.tax_year, tax_return.filing_status, form_fields,
@@ -40,19 +41,29 @@ async def run_rules(
     return results
 
 
-def _validate_salt_cap(form_fields: FormFieldIndex) -> list[ValidationResult]:
-    """Rule 5: If Schedule A Line 5d > $10,000, SALT cap error."""
+def _validate_salt_cap(
+    tax_year: int, filing_status: str, form_fields: FormFieldIndex,
+) -> list[ValidationResult]:
+    """Rule 5: Schedule A Line 5d over the year's state and local tax cap."""
+    cap = SALT_CAP.get(tax_year, {}).get(filing_status)
+    if cap is None:
+        return []
+
+    phasedown_start = SALT_CAP_PHASEDOWN_START.get(tax_year)
+    phasedown_note = (
+        f" It can be lower if your income is over ${phasedown_start:,.0f}." if phasedown_start else ""
+    )
     salt_total = sum_field(form_fields, "schedule_a", "line_5d")
-    if salt_total > SALT_CAP:
+    if salt_total > cap:
         return [ValidationResult(
             severity="error",
             form_name="schedule_a",
             field_id="line_5d",
             message=(
-                f"State and local tax deduction of {salt_total} exceeds the "
-                f"$10,000 SALT cap. Deduction is limited to $10,000."
+                f"State and local tax deduction of ${salt_total:,.2f} exceeds the "
+                f"{tax_year} SALT cap. Deduction is limited to ${cap:,.0f}.{phasedown_note}"
             ),
-            expected_value=SALT_CAP,
+            expected_value=cap,
             actual_value=salt_total,
         )]
     return []
@@ -329,7 +340,7 @@ def _validate_property_tax_salt_allocation(
                 f"You have property taxes on both Schedule E (${se_taxes:,.2f} for "
                 f"rental properties) and Schedule A (${sa_taxes:,.2f} for personal "
                 f"residence). Rental property taxes on Schedule E are not subject "
-                f"to the $10,000 SALT cap. Verify taxes are allocated to the "
+                f"to the SALT cap. Verify taxes are allocated to the "
                 f"correct schedule."
             ),
             expected_value=None,

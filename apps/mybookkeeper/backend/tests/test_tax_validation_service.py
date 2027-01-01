@@ -339,7 +339,7 @@ class TestSALTCap:
         db.add(inst)
         await db.flush()
 
-        db.add(_make_field(inst, "line_5d", "SALT deduction", value_numeric=Decimal("15000.00")))
+        db.add(_make_field(inst, "line_5d", "SALT deduction", value_numeric=Decimal("45000.00")))
         await db.commit()
 
         @asynccontextmanager
@@ -886,4 +886,4 @@ class TestStandardVsItemized:
 
         std_warnings = [r for r in results if "standard deduction" in r.message.lower() and r.severity == "warning"]
         assert len(std_warnings) == 1
-        assert "$15,000" in std_warnings[0].message
+        assert "$15,750" in std_warnings[0].message
