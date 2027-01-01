@@ -32,6 +32,7 @@ from app.models.transactions.spending_category import SpendingCategory
 from app.models.transactions.transaction import Transaction
 from app.models.transactions.transaction_property_split import TransactionPropertySplit
 from app.models.user.user import User
+from app.repositories.plaid import plaid_item_repo
 from app.schemas.plaid.plaid_sync_batch import PlaidSyncBatch
 from app.schemas.plaid.wire.plaid_wire_account import PlaidWireAccount
 from app.schemas.plaid.wire.plaid_wire_balances import PlaidWireBalances
@@ -520,7 +521,7 @@ class TestErrors:
             _session(db),
             patch.object(svc, "sync_item_in_background", sync),
             patch.object(
-                plaid_item_service, "forget_connections_of_member", AsyncMock(side_effect=RuntimeError("lock timeout")),
+                plaid_item_repo, "lock_for_user", AsyncMock(side_effect=RuntimeError("lock timeout")),
             ) as drop,
         ):
             assert await svc.sync_all_active() == 0

@@ -30,6 +30,7 @@ from app.schemas.plaid.wire.plaid_wire_exchange_response import PlaidWireExchang
 from app.services.organization import organization_service
 from app.services.plaid import plaid_client, plaid_item_service, plaid_sync_service
 from app.services.plaid.invalid_plaid_connection_error import InvalidPlaidConnectionError
+from app.services.plaid.plaid_api_error import PlaidApiError
 
 pytestmark = pytest.mark.asyncio
 
@@ -185,6 +186,72 @@ async def test_the_daily_job_drops_connections_left_by_people_who_lost_access_ea
     sync.assert_awaited_once_with(owners.id)
     names = (await db.scalars(select(FinancialAccount.institution_name))).all()
     assert sorted(n or "" for n in names) == ["owners", "theirs"]
+
+
+@pytest.mark.parametrize("role", ["admin", "user"])
+async def test_the_daily_job_keeps_every_connection_whose_owner_can_still_write(
+    db: AsyncSession, test_user: User, test_org: Organization, member: User,
+    removed_at_plaid: AsyncMock, role: str,
+) -> None:
+    """Access is judged per workspace: being a viewer in one says nothing about the others."""
+    membership = await organization_repo.get_member(db, test_org.id, member.id)
+    assert membership is not None
+    await organization_repo.update_member_role(db, membership, role)
+    own_workspace = await organization_repo.create(db, "Their own", member.id)
+    await organization_repo.accept_invite(
+        db, await organization_repo.create_invite(db, own_workspace.id, test_user.email, "admin", member.id), test_user.id,
+    )
+    await _connect(test_org, test_user, "owner")
+    await _connect(test_org, member, role)
+    await _connect(own_workspace, member, "own")
+    await _connect(own_workspace, test_user, "lost")
+    await _lose_access(db, own_workspace, test_user, "made_viewer")
+
+    assert await plaid_item_service.forget_connections_without_access() == 1
+
+    assert await _connected_banks(db) == sorted(["owner", role, "own"])
+    removed_at_plaid.assert_awaited_once_with("access-lost")
+
+
+async def test_the_daily_job_keeps_a_connection_plaid_would_not_remove_and_tries_again(
+    db: AsyncSession, test_org: Organization, member: User,
+    removed_at_plaid: AsyncMock, caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Its token is the only way to end it at Plaid, so the token must outlive a failed try."""
+    await _connect(test_org, member, "down")
+    await _connect(test_org, member, "up")
+    await _lose_access(db, test_org, member, "removed")
+
+    async def unreachable_for_one(access_token: str) -> None:
+        if access_token == "access-down":
+            raise PlaidApiError(
+                endpoint="/item/remove", status_code=0, error_type="API_ERROR",
+                error_code="NETWORK_ERROR", request_id=None,
+            )
+
+    removed_at_plaid.side_effect = unreachable_for_one
+    await plaid_item_service.forget_connections_without_access()
+    assert await _connected_banks(db) == ["down"]
+    assert "item-down" in caplog.text
+
+    removed_at_plaid.side_effect = None
+    await plaid_item_service.forget_connections_without_access()
+    assert await _connected_banks(db) == []
+
+
+async def test_the_daily_job_drops_a_connection_whose_token_cannot_be_decrypted(
+    db: AsyncSession, test_org: Organization, member: User,
+    removed_at_plaid: AsyncMock, caplog: pytest.LogCaptureFixture,
+) -> None:
+    await _connect(test_org, member, "broken")
+    (await db.scalars(select(PlaidItem))).one().access_token_encrypted = "written-with-another-key"
+    await _lose_access(db, test_org, member, "removed")
+
+    assert await plaid_item_service.forget_connections_without_access() == 1
+
+    assert await _connected_banks(db) == []
+    removed_at_plaid.assert_not_awaited()
+    assert "item-broken can't be decrypted" in caplog.text
 
 
 @pytest.mark.parametrize("action", ["remove", "delete_workspace"])

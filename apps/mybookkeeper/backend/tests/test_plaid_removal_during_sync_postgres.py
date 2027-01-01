@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from app.models.financial_accounts.financial_account import FinancialAccount
 from app.models.integrations.plaid_item import PlaidItem
+from app.models.organization.organization_member import OrganizationMember
 from app.repositories.plaid import plaid_item_repo
 from app.services.plaid import plaid_client, plaid_item_service
 from tests.transaction_postgres_support import (
@@ -83,3 +84,23 @@ async def test_a_removal_waits_for_the_sync_and_then_goes_through(workspace: Wor
             select(FinancialAccount).where(FinancialAccount.organization_id == workspace.org_id),
         )).one()
         assert (account.plaid_item_id, account.mask) == (None, "4321")
+
+
+async def test_someone_let_back_in_while_the_daily_job_waits_for_a_sync_keeps_their_bank(workspace: Workspace) -> None:
+    """The workspace's user starts with no membership, so the job sets out to drop their connection."""
+    item_id = await _a_connection(workspace)
+
+    async with workspace.sessions.begin() as sync:
+        await plaid_item_repo.lock(sync, item_id)
+        job = asyncio.create_task(plaid_item_service.forget_connections_without_access())
+        finished, _ = await asyncio.wait([job], timeout=0.5)
+        assert not finished
+        async with workspace.sessions.begin() as db:
+            db.add(OrganizationMember(
+                organization_id=workspace.org_id, user_id=workspace.user_id, org_role="user",
+            ))
+
+    assert await job == 0
+    plaid_client.remove_item.assert_not_awaited()  # type: ignore[attr-defined]
+    async with workspace.sessions() as db:
+        assert await db.get(PlaidItem, item_id) is not None
