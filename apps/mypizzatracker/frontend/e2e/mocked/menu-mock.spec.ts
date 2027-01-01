@@ -190,7 +190,9 @@ test("cancelling a half-typed edit leaves the next edit starting from the saved 
     await expect(row.getByLabel("Name")).not.toHaveValue("abandoned");
     await row.getByLabel(label).fill(price);
     await row.getByRole("button", { name: "Save" }).click();
-    await expect(toast(page, "Updated")).toBeVisible();
+    // The editor closes only once this save has answered. Both saves toast "Updated", so the toast
+    // can't say which one finished: the first one is still up during the second.
+    await expect(row.getByRole("button", { name: "Edit" })).toBeVisible();
   }
 
   expect(writes).toEqual([

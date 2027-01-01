@@ -9,11 +9,14 @@ import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
 import { aDuplicatePair, aDuplicateSide } from "../test-support/aDuplicatePair";
 import { startTransactionServer } from "../test-support/transactionsServer";
+import { pinToday } from "../test-support/pinToday";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({ router: { push: (path: string) => mockPush(path) } }));
 
 const originalAdapter = api.defaults.adapter;
+
+pinToday();
 
 beforeEach(() => {
   session.tokenStore.set("token");
