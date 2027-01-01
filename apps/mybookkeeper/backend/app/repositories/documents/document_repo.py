@@ -5,7 +5,7 @@ transaction_repo and booking_statement_repo.
 """
 import uuid
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from platform_shared.db.advisory_lock import lock_scope_bigint
 from sqlalchemy import Select, or_, select, func
@@ -15,7 +15,7 @@ from sqlalchemy.orm import undefer
 from platform_shared.repositories import soft_delete as _soft_delete
 from platform_shared.repositories.audited_writes import update_rows
 
-from app.core.document_constants import DOCUMENT_IN_PROGRESS_STATUSES
+from app.core.document_constants import DOCUMENT_IN_PROGRESS_STATUSES, EXTRACTION_CLAIM_LIFETIME_SECONDS
 from app.core.document_list_constants import DOCUMENT_NOT_IN_LIBRARY_STATUSES
 from app.models.documents.document import Document
 
@@ -451,13 +451,21 @@ async def lock_uploads_of_user(db: AsyncSession, user_id: uuid.UUID) -> None:
 
 
 async def count_waiting_to_be_read(db: AsyncSession, user_id: uuid.UUID) -> int:
-    """Files this person uploaded, in any organization, that Claude has still to read."""
+    """Files this person uploaded, in any organization, that Claude has still to read.
+
+    A claim older than its lifetime was left by a worker that died, so that file
+    isn't being read (``document_read_state.is_claimed_by_worker``).
+    """
+    stale_before = datetime.now(timezone.utc) - timedelta(seconds=EXTRACTION_CLAIM_LIFETIME_SECONDS)
     result = await db.execute(
         select(func.count())
         .select_from(Document)
         .where(
             Document.user_id == user_id,
-            Document.status.in_(DOCUMENT_IN_PROGRESS_STATUSES),
+            or_(
+                Document.status == "processing",
+                (Document.status == "extracting") & (Document.updated_at > stale_before),
+            ),
             Document.is_escrow_paid.is_(False),
             Document.deleted_at.is_(None),
         )

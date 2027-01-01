@@ -7,12 +7,14 @@ import io
 import uuid
 import zipfile
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.context import RequestContext, worker_context
+from app.core.document_constants import EXTRACTION_CLAIM_LIFETIME_SECONDS
 from app.core.storage import get_storage
 from app.core.upload_errors import upload_error_status
 from app.models.documents.document import Document
@@ -102,3 +104,24 @@ async def test_a_zip_with_more_files_than_are_left_is_refused_and_says_how_many(
 
 async def test_a_zip_that_uses_exactly_what_is_left_is_accepted() -> None:
     assert (await _upload_zip(worker_context(uuid.uuid4(), uuid.uuid4()), 2))["batch_total"] == 2
+
+
+@pytest.mark.parametrize(("claim_age", "counts"), [
+    (EXTRACTION_CLAIM_LIFETIME_SECONDS - 60, True),
+    (EXTRACTION_CLAIM_LIFETIME_SECONDS + 60, False),
+])
+async def test_a_file_left_half_read_by_a_dead_worker_stops_counting(
+    db: AsyncSession, claim_age: int, counts: bool,
+) -> None:
+    ctx = worker_context(uuid.uuid4(), uuid.uuid4())
+    claimed = await db.get_one(Document, uuid.UUID((await _upload(ctx, "a.pdf"))["document_id"]))
+    claimed.status = "extracting"
+    claimed.updated_at = datetime.now(timezone.utc) - timedelta(seconds=claim_age)
+    await db.flush()
+    await _upload(ctx, "b.pdf")
+
+    if counts:
+        with pytest.raises(ValueError, match="Daily upload limit reached"):
+            await _upload(ctx, "c.pdf")
+    else:
+        assert (await _upload(ctx, "c.pdf"))["batch_total"] == 1
