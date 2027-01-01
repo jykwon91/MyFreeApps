@@ -192,6 +192,22 @@ async def delete_other_pending_invites(
         await db.delete(invite)
 
 
+async def delete_pending_invites_from(db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID) -> int:
+    """Delete the unanswered invites to ``org_id`` that ``user_id`` sent. Returns how many."""
+    result = await db.execute(
+        select(OrganizationInvite).where(
+            OrganizationInvite.organization_id == org_id,
+            OrganizationInvite.invited_by == user_id,
+            OrganizationInvite.status == "pending",
+        )
+    )
+    invites = result.scalars().all()
+    for invite in invites:
+        await db.delete(invite)
+    await db.flush()
+    return len(invites)
+
+
 async def get_invite_by_token(db: AsyncSession, token: str) -> OrganizationInvite | None:
     result = await db.execute(
         select(OrganizationInvite).where(

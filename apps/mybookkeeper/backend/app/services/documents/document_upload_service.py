@@ -11,7 +11,7 @@ from app.core.storage import get_storage
 from app.core.upload_size_messages import document_too_large_message
 from app.db.session import unit_of_work
 from app.models.documents.document import Document
-from app.repositories import document_repo, usage_log_repo
+from app.repositories import document_repo, upload_limit_repo, usage_log_repo
 from app.repositories.demo import demo_repo
 from app.schemas.documents.prepared_document_file import PreparedDocumentFile
 from app.services.documents.document_mime_type import stored_document_mime_type
@@ -143,13 +143,17 @@ async def accept_upload(
     async with unit_of_work() as db:
         standing, _ = await _earlier_upload(db, ctx, content, file_type, for_update=False)
         if standing is None:
-            await _assert_upload_allowed(db, ctx, property_id)
+            await _assert_upload_allowed(db, ctx, property_id, file_count=1)
     if standing is not None:
         return standing
 
     # Files go to storage before the transaction opens, so no row lock or
     # pooled connection is held while they upload.
     files = await _prepare_files(ctx.organization_id, content, filename, file_type)
+    if len(files) > 1:
+        # Only now is it known how many files the zip holds.
+        async with unit_of_work() as db:
+            await _assert_upload_allowed(db, ctx, property_id, file_count=len(files))
     new_keys = [f.stored.key for f in files]
     storage = get_storage()
     await upload_objects(storage, [f.stored for f in files])
@@ -184,13 +188,15 @@ async def _save_placeholder_documents(
     to be a duplicate.
     """
     new_keys = [f.stored.key for f in files]
+    # Before any row lock, so two uploads by one person never wait on each other both ways.
+    await upload_limit_repo.lock_uploads_of_user(db, ctx.user_id)
     # Checked again under the locks: a concurrent upload of the same bytes may
     # have landed meanwhile, and gets its earlier answer back before the limit
     # (which that upload just used) is counted.
     standing, replaced = await _earlier_upload(db, ctx, content, file_type, for_update=True)
     if standing is not None:
         return standing, new_keys
-    await _assert_upload_allowed(db, ctx, property_id)
+    await _assert_upload_allowed(db, ctx, property_id, file_count=len(files))
     content_hash = hashlib.sha256(content).hexdigest()
 
     if file_type == "zip":
@@ -225,9 +231,9 @@ async def _save_placeholder_documents(
 
 
 async def _assert_upload_allowed(
-    db: AsyncSession, ctx: RequestContext, property_id: uuid.UUID | None,
+    db: AsyncSession, ctx: RequestContext, property_id: uuid.UUID | None, *, file_count: int,
 ) -> None:
-    """Refuse a ``property_id`` that isn't the caller's, or a used-up daily limit."""
+    """Refuse a ``property_id`` that isn't the caller's, or more files than the daily limit has left."""
     # Every transaction extracted from the file inherits this property.
     await assert_references_owned(
         db,
@@ -235,13 +241,23 @@ async def _assert_upload_allowed(
         user_id=ctx.user_id,
         fields={"property_id": property_id},
     )
-    today_count = await usage_log_repo.count_today(db, ctx.organization_id)
+    # The limit caps what one person can have read by Claude in a day, so files
+    # still in the queue count as well as those already read.
+    today_count = (
+        await usage_log_repo.count_today(db, ctx.user_id)
+        + await upload_limit_repo.count_waiting_to_be_read(db, ctx.user_id)
+    )
 
     # Demo orgs get a stricter daily upload limit
     is_demo = await demo_repo.is_demo_org(db, ctx.organization_id)
     max_uploads = settings.demo_max_uploads_per_day if is_demo else settings.max_uploads_per_user_per_day
-    if today_count >= max_uploads:
+    left = max_uploads - today_count
+    if left <= 0:
         raise ValueError("Daily upload limit reached")
+    if file_count > left:
+        raise ValueError(
+            f"This has {file_count} files, more than your daily upload limit allows: {left} left today"
+        )
 
 
 async def _earlier_upload(

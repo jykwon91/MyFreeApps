@@ -13,10 +13,13 @@ import datetime as _dt
 import logging
 import uuid
 from collections import Counter
+from collections.abc import Sequence
 
+from cryptography.fernet import InvalidToken
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.plaid_constants import (
+    PLAID_CONNECT_NOT_ALLOWED_MESSAGE,
     PLAID_ADDITIONAL_CONSENTED_PRODUCTS,
     PLAID_ERROR_INVALID_PRODUCT,
     PLAID_ERROR_ITEM_NOT_FOUND,
@@ -26,6 +29,8 @@ from app.core.plaid_link_platform import PlaidLinkPlatform
 from app.db.session import unit_of_work
 from app.mappers import plaid_account_mapper, plaid_item_mapper
 from app.models.integrations.plaid_item import PlaidItem
+from app.models.organization.organization_member import OrganizationMember, OrgRole
+from app.repositories import organization_repo
 from app.repositories.financial_accounts import financial_account_repo
 from app.repositories.plaid import plaid_item_repo
 from app.schemas.plaid.plaid_account_selection import PlaidAccountSelection
@@ -117,6 +122,11 @@ async def connect(
         if unknown:
             raise InvalidPlaidConnectionError("An account isn't part of this bank connection")
         async with unit_of_work() as db:
+            # Rechecked here, locked: they may have been removed, or made a
+            # viewer, while they were signing in at the bank.
+            member = await organization_repo.lock_member(db, organization_id, user_id)
+            if not _may_connect(member):
+                raise InvalidPlaidConnectionError(PLAID_CONNECT_NOT_ALLOWED_MESSAGE)
             if await plaid_item_repo.get_by_plaid_item_id(db, exchange.item_id) is not None:
                 raise InvalidPlaidConnectionError("This bank connection is already saved")
             item = PlaidItem(
@@ -136,6 +146,11 @@ async def connect(
     except Exception:
         await _remove_quietly(access_token, plaid_item_id=exchange.item_id)
         raise
+
+
+def _may_connect(member: OrganizationMember | None) -> bool:
+    """Whether this membership lets a person have a bank connected to the workspace."""
+    return member is not None and member.org_role != OrgRole.VIEWER
 
 
 async def _attach_account(
@@ -210,20 +225,127 @@ async def disconnect(*, item_id: uuid.UUID, user_id: uuid.UUID, organization_id:
     revoked when it wasn't.
     """
     async with unit_of_work() as db:
-        item = await _get_owned(db, item_id, user_id=user_id, organization_id=organization_id)
+        await _get_owned(db, item_id, user_id=user_id, organization_id=organization_id)
+        item = await plaid_item_repo.lock(db, item_id)
+        if item is None:
+            raise PlaidItemNotFoundError(str(item_id))
+        await _remove_at_plaid(item.access_token)
+        await _forget(db, item)
+
+
+async def _remove_at_plaid(access_token: str) -> None:
+    """Revoke a connection. One Plaid no longer has counts as revoked; any other refusal is raised."""
+    try:
+        await plaid_client.remove_item(access_token)
+    except PlaidApiError as exc:
+        if exc.error_code != PLAID_ERROR_ITEM_NOT_FOUND:
+            raise
+
+
+async def _forget(db: AsyncSession, item: PlaidItem) -> None:
+    """``item`` must already be locked: a sync locks it before its accounts."""
+    await financial_account_repo.unlink_plaid_item(db, item.id)
+    await plaid_item_repo.delete(db, item.id)
+
+
+async def forget_connections_of_member(
+    db: AsyncSession, *, user_id: uuid.UUID, organization_id: uuid.UUID,
+) -> list[str]:
+    """Drop the connections a member made in a workspace they can no longer
+    write to, keeping the accounts. Returns the access tokens to revoke at
+    Plaid once the caller's transaction commits."""
+    items = await plaid_item_repo.lock_for_user(db, user_id=user_id, organization_id=organization_id)
+    access_tokens = _readable_access_tokens(items)
+    for item in items:
+        await _forget(db, item)
+    return access_tokens
+
+
+async def forget_connections_without_access() -> int:
+    """Drop, here and at Plaid, every connection whose owner was removed from
+    the workspace or made a viewer. Removing or demoting someone does this at
+    once; this catches those from before it did. One person failing never stops
+    the rest. Returns how many people's connections were dropped."""
+    async with unit_of_work() as db:
+        owners = await plaid_item_repo.list_owners_without_access(db)
+    dropped = 0
+    for organization_id, user_id in owners:
         try:
-            await plaid_client.remove_item(item.access_token)
+            dropped += await _forget_if_without_access(organization_id, user_id)
+        except Exception:
+            logger.exception(
+                "Could not drop the bank connections of user %s in org %s", user_id, organization_id,
+            )
+    return dropped
+
+
+async def _forget_if_without_access(organization_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+    """Revoke each connection at Plaid, then forget it. One Plaid wouldn't revoke
+    is kept for the next run: its token is the only way to revoke it."""
+    dropped = 0
+    async with unit_of_work() as db:
+        # Rechecked, locked: they may have been let back in since the list was read.
+        if _may_connect(await organization_repo.lock_member(db, organization_id, user_id)):
+            return False
+        for item in await plaid_item_repo.lock_for_user(db, user_id=user_id, organization_id=organization_id):
+            # Someone removed has no membership to lock, and waiting for a sync or
+            # for Plaid takes long enough for them to be let back in.
+            if _may_connect(await organization_repo.get_member(db, organization_id, user_id)):
+                break
+            if await _revoked_or_unreadable(item):
+                await _forget(db, item)
+                dropped += 1
+    if dropped:
+        logger.info(
+            "Dropped %d bank connections of user %s, who lost access to org %s", dropped, user_id, organization_id,
+        )
+    return dropped > 0
+
+
+async def _revoked_or_unreadable(item: PlaidItem) -> bool:
+    """Whether nothing more can be done for ``item`` at Plaid: it is revoked, or its token can't be read."""
+    for access_token in _readable_access_tokens([item]):
+        try:
+            await _remove_at_plaid(access_token)
         except PlaidApiError as exc:
-            if exc.error_code != PLAID_ERROR_ITEM_NOT_FOUND:
-                raise
-        await financial_account_repo.unlink_plaid_item(db, item.id)
-        await plaid_item_repo.delete(db, item.id)
+            logger.error(
+                "Could not remove Plaid item %s, so it is kept for the next try: "
+                "error_type=%s error_code=%s request_id=%s",
+                item.plaid_item_id, exc.error_type, exc.error_code, exc.request_id,
+            )
+            return False
+    return True
+
+
+def _readable_access_tokens(items: Sequence[PlaidItem]) -> list[str]:
+    """The items' access tokens, leaving out any that can't be decrypted.
+
+    Removing a person, a workspace or an account must not fail on one: the
+    connection is deleted here anyway. It can't be revoked at Plaid without its
+    token, so it is logged by Plaid's id for the operator to remove there.
+    """
+    access_tokens: list[str] = []
+    for item in items:
+        try:
+            access_tokens.append(item.access_token)
+        except InvalidToken:
+            logger.error(
+                "The access token of Plaid item %s can't be decrypted, so it wasn't removed at Plaid",
+                item.plaid_item_id,
+            )
+    return access_tokens
+
+
+async def list_access_tokens_for_organization(db: AsyncSession, organization_id: uuid.UUID) -> list[str]:
+    """Every connection's access token for workspace deletion, read before the
+    rows go so they can be revoked at Plaid after the commit."""
+    return _readable_access_tokens(await plaid_item_repo.list_for_organization(db, organization_id))
 
 
 async def list_access_tokens_for_user(db: AsyncSession, user_id: uuid.UUID) -> list[str]:
     """Every connection's access token for account deletion, read before the
     rows go so they can be revoked at Plaid after the commit."""
-    return [item.access_token for item in await plaid_item_repo.list_for_user_all_orgs(db, user_id)]
+    return _readable_access_tokens(await plaid_item_repo.list_for_user_all_orgs(db, user_id))
 
 
 async def revoke_access_tokens(access_tokens: list[str]) -> None:

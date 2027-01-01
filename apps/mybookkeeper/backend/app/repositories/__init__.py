@@ -2,6 +2,7 @@ from app.repositories.extraction import extraction_repo  # noqa: F401
 from app.repositories.extraction import extraction_prompt_repo  # noqa: F401
 from app.repositories.documents import document_repo  # noqa: F401
 from app.repositories.documents import document_list_repo  # noqa: F401
+from app.repositories.documents import upload_limit_repo  # noqa: F401
 from app.repositories.email import email_queue_repo  # noqa: F401
 from app.repositories.email import email_payment_proof_repo  # noqa: F401
 from app.repositories.email import email_filter_log_repo  # noqa: F401

@@ -32,6 +32,7 @@ from app.schemas.plaid.plaid_sync_result import PlaidSyncResult
 from app.services.plaid import (
     plaid_client,
     plaid_holdings_sync_service,
+    plaid_item_service,
     plaid_item_status_rules,
     plaid_transaction_applier,
 )
@@ -135,8 +136,9 @@ async def sync_item_in_background(item_id: uuid.UUID) -> None:
 
 
 async def sync_all_active() -> int:
-    """The daily sync: every connection that isn't waiting on its owner.
-    One failing never stops the rest. Returns how many were attempted."""
+    """The daily sync: drop the connections of people who lost access, then
+    pull every other one that isn't waiting on its owner. One failing never stops the rest. Returns how many were attempted."""
+    await plaid_item_service.forget_connections_without_access()
     async with unit_of_work() as db:
         item_ids = await plaid_item_repo.list_active_ids(db)
     for item_id in item_ids:

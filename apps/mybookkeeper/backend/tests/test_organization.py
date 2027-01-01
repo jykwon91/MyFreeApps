@@ -317,6 +317,8 @@ class TestInvites:
         other_org = Organization(name="Other", created_by=owner.id)
         db.add(other_org)
         await db.flush()
+        db.add(OrganizationMember(organization_id=other_org.id, user_id=owner.id, org_role="owner"))
+        await db.flush()
         other_person = await organization_service.create_invite(
             org_with_owner.id, "other@example.com", "viewer", owner.id,
         )

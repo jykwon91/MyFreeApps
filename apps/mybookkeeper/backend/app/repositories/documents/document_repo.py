@@ -14,6 +14,7 @@ from sqlalchemy.orm import undefer
 from platform_shared.repositories import soft_delete as _soft_delete
 from platform_shared.repositories.audited_writes import update_rows
 
+from app.core.document_constants import DOCUMENT_IN_PROGRESS_STATUSES
 from app.core.document_list_constants import DOCUMENT_NOT_IN_LIBRARY_STATUSES
 from app.models.documents.document import Document
 
@@ -169,7 +170,7 @@ async def list_unfinished_in_batch_for_update(
         .where(
             Document.organization_id == organization_id,
             Document.batch_id == batch_id,
-            Document.status.in_(["processing", "extracting"]),
+            Document.status.in_(DOCUMENT_IN_PROGRESS_STATUSES),
             Document.deleted_at.is_(None),
         )
         .order_by(Document.id)

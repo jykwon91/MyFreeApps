@@ -7,7 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.system.usage_log import UsageLog
 
 
-async def count_today(db: AsyncSession, organization_id: uuid.UUID) -> int:
+async def count_today(db: AsyncSession, user_id: uuid.UUID) -> int:
+    """Files this person had read today, in every organization they belong to."""
     today_start = datetime.now(timezone.utc).replace(
         hour=0, minute=0, second=0, microsecond=0
     )
@@ -15,7 +16,7 @@ async def count_today(db: AsyncSession, organization_id: uuid.UUID) -> int:
         select(func.count())
         .select_from(UsageLog)
         .where(
-            UsageLog.organization_id == organization_id,
+            UsageLog.user_id == user_id,
             UsageLog.created_at >= today_start,
             UsageLog.file_type != "email",
         )

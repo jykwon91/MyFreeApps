@@ -9,6 +9,10 @@ from platform_shared.core.auth_events import AuthEventType
 from platform_shared.services.auth_event_service import log_auth_event
 from platform_shared.core.mask_email import mask_email
 
+from app.core.organization_invite_messages import (
+    INVITE_SENDER_NO_LONGER_ALLOWED_MESSAGE,
+    INVITER_NOT_ALLOWED_MESSAGE,
+)
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.organization.organization import Organization
 from app.models.organization.organization_invite import OrganizationInvite
@@ -17,6 +21,7 @@ from app.repositories import integration_repo, organization_repo, user_repo
 from app.repositories.leases import signed_lease_repo
 from app.repositories.user import account_files_repo
 from app.services.organization.invite_email import send_invite_email
+from app.services.plaid import plaid_item_service
 from app.services.user.account_deletion_service import remove_stored_files
 
 logger = logging.getLogger(__name__)
@@ -70,10 +75,12 @@ async def delete_organization(org_id: uuid.UUID, user_id: uuid.UUID) -> None:
         if not org:
             raise LookupError("Organization not found")
         storage_keys = await account_files_repo.list_storage_keys(db, [org_id])
+        bank_tokens = await plaid_item_service.list_access_tokens_for_organization(db, org_id)
         await signed_lease_repo.hard_delete_for_organization(db, org_id)
         await organization_repo.delete(db, org)
         logger.info("ORG_ACTION delete org=%s user=%s", org_id, user_id)
     remove_stored_files(storage_keys)
+    await plaid_item_service.revoke_access_tokens(bank_tokens)
 
 
 async def list_members(
@@ -111,6 +118,7 @@ async def update_member_role(
     if parsed_role not in valid_assignable_roles:
         raise ValueError("Cannot assign owner role — use ownership transfer")
 
+    bank_tokens: list[str] = []
     async with unit_of_work() as db:
         member = await organization_repo.get_member_for_update(db, org_id, target_user_id)
         if not member:
@@ -123,15 +131,18 @@ async def update_member_role(
 
         old_role = member.org_role
         result = await organization_repo.update_member_role(db, member, new_role)
+        if parsed_role != OrgRole.ADMIN:
+            await _cancel_their_invites(db, org_id, target_user_id)
         if parsed_role == OrgRole.VIEWER:
-            await _disconnect_their_integrations(
+            bank_tokens = await _disconnect_their_integrations(
                 db, org_id, target_user_id, reason="made_viewer", acting_user_id=acting_user_id,
             )
         logger.info(
             "ORG_ACTION role_change org=%s target=%s old=%s new=%s by=%s",
             org_id, target_user_id, old_role, new_role, acting_user_id,
         )
-        return result
+    await plaid_item_service.revoke_access_tokens(bank_tokens)
+    return result
 
 
 async def _require_owner_to_touch_admin(
@@ -149,6 +160,16 @@ async def _require_owner_to_touch_admin(
         raise PermissionError(message)
 
 
+async def _cancel_their_invites(db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID) -> None:
+    """Cancel the invites ``user_id`` sent, once they can no longer send one.
+
+    An open invite would let them back in, through another address of theirs.
+    """
+    cancelled = await organization_repo.delete_pending_invites_from(db, org_id, user_id)
+    if cancelled:
+        logger.info("ORG_ACTION cancel_invites_of org=%s inviter=%s count=%d", org_id, user_id, cancelled)
+
+
 async def _disconnect_their_integrations(
     db: AsyncSession,
     org_id: uuid.UUID,
@@ -156,10 +177,13 @@ async def _disconnect_their_integrations(
     *,
     reason: str,
     acting_user_id: uuid.UUID,
-) -> None:
+) -> list[str]:
     """Delete the connections ``user_id`` made, once they can no longer make one.
 
-    A Gmail connection is the connecting member's mailbox, not the org's. Call
+    Returns the bank access tokens to revoke at Plaid after the commit.
+
+    A Gmail connection is the connecting member's mailbox, not the org's, and a
+    bank connection is their sign-in at their bank. Call
     after the membership change is flushed: a connect finishing at the same time
     holds a share lock on the membership, so that change waits for it, and under
     READ COMMITTED this query then sees the connection it saved.
@@ -172,6 +196,9 @@ async def _disconnect_their_integrations(
             succeeded=True,
             metadata={"provider": provider, "reason": reason, "by": str(acting_user_id)},
         )
+    return await plaid_item_service.forget_connections_of_member(
+        db, user_id=user_id, organization_id=org_id,
+    )
 
 
 async def remove_member(
@@ -193,13 +220,21 @@ async def remove_member(
         )
 
         await organization_repo.remove_member(db, member)
-        await _disconnect_their_integrations(
+        await _cancel_their_invites(db, org_id, target_user_id)
+        bank_tokens = await _disconnect_their_integrations(
             db, org_id, target_user_id, reason="member_removed", acting_user_id=acting_user_id,
         )
         logger.info(
             "ORG_ACTION remove_member org=%s target=%s by=%s",
             org_id, target_user_id, acting_user_id,
         )
+    await plaid_item_service.revoke_access_tokens(bank_tokens)
+
+
+async def _may_invite(db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+    """Whether ``user_id`` may bring people into the org, held true until this transaction ends."""
+    member = await organization_repo.lock_member(db, org_id, user_id)
+    return member is not None and member.org_role in (OrgRole.OWNER, OrgRole.ADMIN)
 
 
 async def create_invite(
@@ -214,6 +249,11 @@ async def create_invite(
     email = email.strip().lower()
 
     async with unit_of_work() as db:
+        # The route's check is over: they may have been removed or demoted since.
+        # Held, a removal waits for this invite and then cancels it with their others.
+        if not await _may_invite(db, org_id, invited_by):
+            raise PermissionError(INVITER_NOT_ALLOWED_MESSAGE)
+
         existing_user = await user_repo.get_by_email_ci(db, email)
         if existing_user:
             existing_member = await organization_repo.get_member(db, org_id, existing_user.id)
@@ -323,6 +363,15 @@ async def accept_invite(
                 invite.organization_id, user_id,
             )
             raise PermissionError("Verify your email address before accepting this invite")
+
+        # Losing the right to invite cancels a sender's open invites, but one whose
+        # sender lost it before that rule existed may still be open.
+        if not await _may_invite(db, invite.organization_id, invite.invited_by):
+            logger.warning(
+                "ORG_ACTION accept_invite_sender_not_allowed org=%s inviter=%s",
+                invite.organization_id, invite.invited_by,
+            )
+            raise PermissionError(INVITE_SENDER_NO_LONGER_ALLOWED_MESSAGE)
 
         existing = await organization_repo.get_member(
             db, invite.organization_id, user_id,
