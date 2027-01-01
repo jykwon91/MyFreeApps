@@ -2474,6 +2474,7 @@
         "test_audited_writes_records.py",
         "test_transaction_transfers.py",
         "test_bank_csv_account_import.py",
+        "test_bank_csv_repeated_rows.py",
         "test_property_split.py",
         "test_property_split_math.py",
         "test_property_split_api.py",
@@ -2585,6 +2586,7 @@
         "test_financial_account_mapper.py",
         "test_transaction_transfers.py",
         "test_bank_csv_account_import.py",
+        "test_bank_csv_repeated_rows.py",
         "test_account_export_domains.py"
       ],
       "frontend_tests": [
@@ -2675,6 +2677,7 @@
         "test_plaid_webhook_service.py",
         "test_plaid_webhook_verifier.py",
         "test_bank_csv_account_import.py",
+        "test_bank_csv_repeated_rows.py",
         "test_plaid_holdings_sync_service.py",
         "test_plaid_investments_consent.py",
         "test_plaid_rent_attribution.py",

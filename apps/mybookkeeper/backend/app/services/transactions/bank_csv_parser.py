@@ -3,6 +3,7 @@ import csv
 import hashlib
 import io
 import uuid
+from collections import Counter
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
@@ -62,15 +63,24 @@ def parse_bank_csv(
         "transaction_scope": transaction_scope,
         "spending_category_id": spending_category_id,
     }
-    if fmt == "chase":
-        return _parse_chase(content, organization_id, user_id, property_id, **kwargs)
-    if fmt == "wellsfargo":
-        return _parse_wellsfargo(content, organization_id, user_id, property_id, **kwargs)
-    if fmt == "bofa":
-        return _parse_bofa(content, organization_id, user_id, property_id, **kwargs)
-    if fmt == "generic":
-        return _parse_generic(content, organization_id, user_id, property_id, **kwargs)
-    return []
+    parsers = {"chase": _parse_chase, "wellsfargo": _parse_wellsfargo, "bofa": _parse_bofa, "generic": _parse_generic}
+    parse = parsers.get(fmt)
+    if parse is None:
+        return []
+    return _number_repeated_rows(parse(content, organization_id, user_id, property_id, **kwargs))
+
+
+def _number_repeated_rows(transactions: list[Transaction]) -> list[Transaction]:
+    """Two coffees at the same price on one day are two rows with one key, which the
+    database refuses. The second and later ones get their count in the key; the first
+    keeps the plain key, so rows imported before this still count as imported."""
+    seen: Counter[str | None] = Counter()
+    for txn in transactions:
+        key = txn.external_id
+        seen[key] += 1
+        if seen[key] > 1:
+            txn.external_id = f"{key}#{seen[key]}"
+    return transactions
 
 
 def _parse_date_flexible(date_str: str) -> date:
