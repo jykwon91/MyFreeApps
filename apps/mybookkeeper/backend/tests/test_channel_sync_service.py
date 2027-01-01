@@ -23,7 +23,7 @@ import ipaddress
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -253,7 +253,7 @@ class TestPollOne:
                 client=_mock_client_returning(
                     _ical(
                         _vevent("uid-keep", "20260615", "20260620")
-                        + _vevent("uid-cancel", "20260701", "20260705"),
+                        + _vevent("uid-cancel", "20990701", "20990705"),
                     )
                 ),
             )
@@ -265,6 +265,88 @@ class TestPollOne:
         rows = await listing_blackout_repo.list_by_listing(db, cl.listing_id)
         assert len(rows) == 1
         assert rows[0].source_event_id == "uid-keep"
+
+    @pytest.mark.asyncio
+    async def test_a_finished_booking_stays_once_the_channel_stops_listing_it(
+        self, db, seeded_channel_listing,
+    ) -> None:
+        """Channels list current and future bookings only, so a stay that ended
+        drops out of the feed. The host's notes and files on it must not go with it."""
+        cl = seeded_channel_listing
+        today = datetime.now(timezone.utc).date()
+        ended = _vevent("uid-past", f"{today - timedelta(days=5):%Y%m%d}", f"{today:%Y%m%d}")
+        with _patched_uow(db):
+            await channel_sync_service.poll_one(cl, client=_mock_client_returning(_ical(ended)))
+            await channel_sync_service.poll_one(cl, client=_mock_client_returning(_ical("")))
+
+        [kept] = await listing_blackout_repo.list_by_listing(db, cl.listing_id)
+        assert kept.source_event_id == "uid-past"
+
+    @pytest.mark.asyncio
+    async def test_a_booking_added_from_its_email_keeps_its_notes_when_the_feed_lists_it(
+        self, db, seeded_channel_listing,
+    ) -> None:
+        cl = seeded_channel_listing
+        booked = await listing_blackout_repo.record_emailed_booking(
+            db, listing_id=cl.listing_id, source="airbnb", email_message_id="gmail-1",
+            starts_on=date(2099, 7, 1), ends_on=date(2099, 7, 5),
+        )
+        await listing_blackout_repo.set_host_notes(db, booked, "Guest: Dana")
+        with _patched_uow(db):
+            await channel_sync_service.poll_one(
+                cl, client=_mock_client_returning(_ical(_vevent("uid-1", "20990701", "20990705"))),
+            )
+
+        [row] = await listing_blackout_repo.list_by_listing(db, cl.listing_id)
+        assert (row.id, row.source_event_id, row.host_notes) == (booked.id, "uid-1", "Guest: Dana")
+
+    @pytest.mark.asyncio
+    async def test_a_booking_email_read_after_the_feed_does_not_add_the_booking_twice(
+        self, db, seeded_channel_listing,
+    ) -> None:
+        cl = seeded_channel_listing
+        with _patched_uow(db):
+            await channel_sync_service.poll_one(
+                cl, client=_mock_client_returning(_ical(_vevent("uid-1", "20990701", "20990705"))),
+            )
+        for _ in range(2):
+            await listing_blackout_repo.record_emailed_booking(
+                db, listing_id=cl.listing_id, source="airbnb", email_message_id="gmail-1",
+                starts_on=date(2099, 7, 1), ends_on=date(2099, 7, 5),
+            )
+
+        [row] = await listing_blackout_repo.list_by_listing(db, cl.listing_id)
+        assert row.source_event_id == "uid-1"
+
+    @pytest.mark.asyncio
+    async def test_a_second_guest_on_the_same_dates_gets_their_own_row(
+        self, db, seeded_channel_listing,
+    ) -> None:
+        """The first guest cancelled; their name must not stand for the second's."""
+        cl = seeded_channel_listing
+        stay = {
+            "listing_id": cl.listing_id, "source": "airbnb",
+            "starts_on": date(2099, 7, 1), "ends_on": date(2099, 7, 5),
+        }
+        first = await listing_blackout_repo.record_emailed_booking(db, email_message_id="gmail-1", **stay)
+        await listing_blackout_repo.set_host_notes(db, first, "Guest: Dana")
+
+        second = await listing_blackout_repo.record_emailed_booking(db, email_message_id="gmail-2", **stay)
+
+        assert (second.id != first.id, second.host_notes) == (True, None)
+
+    @pytest.mark.asyncio
+    async def test_two_bookings_in_one_feed_with_the_same_dates_both_stay(
+        self, db, seeded_channel_listing,
+    ) -> None:
+        cl = seeded_channel_listing
+        feed = _ical(_vevent("uid-1", "20990701", "20990705") + _vevent("uid-2", "20990701", "20990705"))
+        with _patched_uow(db):
+            for _ in range(2):
+                await channel_sync_service.poll_one(cl, client=_mock_client_returning(feed))
+
+        rows = await listing_blackout_repo.list_by_listing(db, cl.listing_id)
+        assert sorted(r.source_event_id for r in rows) == ["uid-1", "uid-2"]
 
     @pytest.mark.asyncio
     async def test_http_failure_preserves_existing_rows(

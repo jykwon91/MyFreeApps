@@ -5,7 +5,7 @@ Used by:
 - the inbound iCal poll job (``upsert_by_uid``, ``delete_missing_uids``)
 - the service that removes a channel_listing (``delete_by_listing_and_source``)
 - the blackout notes + attachment endpoints (``get_by_id_scoped``, ``update_notes``)
-- booking-email ingestion and the review queue (``upsert_by_uid``, ``set_host_notes``, ``refresh``)
+- booking-email ingestion and the review queue (``record_emailed_booking``, ``set_host_notes``, ``refresh``)
 """
 import uuid
 from datetime import date
@@ -97,24 +97,106 @@ async def upsert_by_uid(
     return row
 
 
+async def _same_stay(
+    db: AsyncSession,
+    *,
+    listing_id: uuid.UUID,
+    source: str,
+    starts_on: date,
+    ends_on: date,
+    excluding_uids: set[str] | None = None,
+) -> ListingBlackout | None:
+    """The channel's booking on these exact dates, oldest first."""
+    stmt = select(ListingBlackout).where(
+        ListingBlackout.listing_id == listing_id,
+        ListingBlackout.source == source,
+        ListingBlackout.source_event_id.is_not(None),
+        ListingBlackout.starts_on == starts_on,
+        ListingBlackout.ends_on == ends_on,
+    )
+    if excluding_uids:
+        stmt = stmt.where(ListingBlackout.source_event_id.notin_(excluding_uids))
+    return (await db.execute(stmt.order_by(ListingBlackout.created_at).limit(1))).scalar_one_or_none()
+
+
+async def record_feed_event(
+    db: AsyncSession,
+    *,
+    listing_id: uuid.UUID,
+    source: str,
+    uid: str,
+    starts_on: date,
+    ends_on: date,
+    feed_uids: set[str],
+) -> ListingBlackout:
+    """Insert or update the row for one event of a channel's feed.
+
+    A row on the same dates that the feed doesn't list under its own id is this
+    booking, known by another id: added from its email, or renamed by the
+    channel. It takes the feed's id, so the host's notes and files stay with it.
+    """
+    known = await list_uids_by_source(db, listing_id, source)
+    if uid not in known:
+        row = await _same_stay(
+            db, listing_id=listing_id, source=source,
+            starts_on=starts_on, ends_on=ends_on, excluding_uids=feed_uids,
+        )
+        if row is not None:
+            row.source_event_id = uid
+            await db.flush()
+            return row
+    return await upsert_by_uid(
+        db, listing_id=listing_id, source=source, source_event_id=uid,
+        starts_on=starts_on, ends_on=ends_on,
+    )
+
+
+async def record_emailed_booking(
+    db: AsyncSession,
+    *,
+    listing_id: uuid.UUID,
+    source: str,
+    email_message_id: str,
+    starts_on: date,
+    ends_on: date,
+) -> ListingBlackout:
+    """The row for a booking read from its email: the one the channel's feed
+    already added for those dates, or else a row keyed on the email.
+
+    A row with notes is left alone: they may name another guest, who booked the
+    same dates and cancelled."""
+    row = await _same_stay(
+        db, listing_id=listing_id, source=source, starts_on=starts_on, ends_on=ends_on,
+    )
+    if row is not None and row.host_notes is None:
+        return row
+    return await upsert_by_uid(
+        db, listing_id=listing_id, source=source, source_event_id=email_message_id,
+        starts_on=starts_on, ends_on=ends_on,
+    )
+
+
 async def delete_missing_uids(
     db: AsyncSession,
     *,
     listing_id: uuid.UUID,
     source: str,
     keep_uids: set[str],
+    ending_after: date,
 ) -> int:
     """Delete blackouts for (listing, source) whose UID is not in ``keep_uids``.
 
-    A UID disappearing from the feed is taken as a cancellation. Returns
-    the number of rows deleted.
+    A UID disappearing from the feed is taken as a cancellation, but only for a
+    stay that ends after ``ending_after``: channels stop listing a stay once
+    it's over. Returns the number of rows deleted.
     """
     # Only rows with a UID are feed rows. (Manual rows have source != channel
-    # slug and are never affected.) With nothing to keep, every feed row goes.
+    # slug and are never affected.) With nothing to keep, every current or future feed row goes.
     criteria = [
         ListingBlackout.listing_id == listing_id,
         ListingBlackout.source == source,
         ListingBlackout.source_event_id.is_not(None),
+        ListingBlackout.ends_on > ending_after,
     ]
     if keep_uids:
         criteria.append(ListingBlackout.source_event_id.notin_(keep_uids))

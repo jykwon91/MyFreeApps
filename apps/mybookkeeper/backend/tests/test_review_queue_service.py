@@ -9,7 +9,7 @@ Tests:
 - Missing check_out: raises MissingPayloadFieldsError.
 - Invalid date format: raises MissingPayloadFieldsError.
 - Transactional rollback: if blackout flush raises, queue item stays pending.
-- Idempotency: calling resolve twice returns the same blackout (upsert_by_uid no-op).
+- Idempotency: calling resolve twice returns the same blackout (record_emailed_booking no-op).
 """
 from __future__ import annotations
 
@@ -114,7 +114,7 @@ class TestResolveItemHappyPath:
                 return_value=listing,
             ),
             patch(
-                "app.services.calendar.review_queue_service.listing_blackout_repo.upsert_by_uid",
+                "app.services.calendar.review_queue_service.listing_blackout_repo.record_emailed_booking",
                 return_value=blackout,
             ),
             patch(
@@ -145,8 +145,8 @@ class TestResolveItemHappyPath:
         assert result.blackout.source == "airbnb"
 
     @pytest.mark.asyncio
-    async def test_upsert_uses_email_message_id_as_source_event_id(self) -> None:
-        """The email_message_id must be passed as source_event_id to upsert_by_uid."""
+    async def test_booking_is_recorded_under_its_email_message_id(self) -> None:
+        """The email_message_id must be passed to record_emailed_booking."""
         item_id = uuid.uuid4()
         listing_id = uuid.uuid4()
         org_id = uuid.uuid4()
@@ -178,7 +178,7 @@ class TestResolveItemHappyPath:
                 return_value=listing,
             ),
             patch(
-                "app.services.calendar.review_queue_service.listing_blackout_repo.upsert_by_uid",
+                "app.services.calendar.review_queue_service.listing_blackout_repo.record_emailed_booking",
                 upsert_mock,
             ),
             patch("app.services.calendar.review_queue_service.review_queue_repo.mark_resolved"),
@@ -199,7 +199,7 @@ class TestResolveItemHappyPath:
 
         upsert_mock.assert_awaited_once()
         call_kwargs = upsert_mock.call_args.kwargs
-        assert call_kwargs["source_event_id"] == "unique-msg-id-xyz"
+        assert call_kwargs["email_message_id"] == "unique-msg-id-xyz"
         assert call_kwargs["source"] == "vrbo"
         assert call_kwargs["listing_id"] == listing_id
 
@@ -353,7 +353,7 @@ class TestResolveItemErrorCases:
 
     @pytest.mark.asyncio
     async def test_blackout_flush_failure_rolls_back_queue_update(self) -> None:
-        """If upsert_by_uid raises, the queue item must NOT be marked resolved.
+        """If record_emailed_booking raises, the queue item must NOT be marked resolved.
 
         Both writes share one transaction — the context-manager rolls back on
         any exception raised inside unit_of_work, so nothing commits.
@@ -380,7 +380,7 @@ class TestResolveItemErrorCases:
                 return_value=listing,
             ),
             patch(
-                "app.services.calendar.review_queue_service.listing_blackout_repo.upsert_by_uid",
+                "app.services.calendar.review_queue_service.listing_blackout_repo.record_emailed_booking",
                 side_effect=RuntimeError("DB write failure"),
             ),
             patch(
@@ -391,7 +391,7 @@ class TestResolveItemErrorCases:
             with pytest.raises(RuntimeError):
                 await resolve_item(item_id, org_id, user_id, listing_id=listing_id)
 
-        # mark_resolved must not have been called — it comes after upsert_by_uid.
+        # mark_resolved must not have been called — it comes after record_emailed_booking.
         mark_resolved_mock.assert_not_awaited()
         # unit_of_work saw the exception, so it rolled back instead of committing.
         exc_type = mock_db.__aexit__.await_args.args[0]

@@ -11,7 +11,7 @@ Business rules:
     SAME transaction — if either write fails, both roll back atomically.
     Idempotency: if the same email_message_id has already been resolved for
     this (listing, source_channel) pair, the second call is a no-op and returns
-    the existing blackout (uses ``upsert_by_uid`` under the hood).
+    the existing blackout (``record_emailed_booking``).
   - Ignore: upserts a blocklist entry for (user, channel, source_listing_id).
   - Soft-delete: sets deleted_at; the item disappears from the queue UI.
 """
@@ -86,7 +86,7 @@ async def resolve_item(
     stays pending (rolls back atomically).
 
     Idempotency: if ``email_message_id`` was already resolved for this
-    (listing, source_channel) pair, ``upsert_by_uid`` in the repo is a no-op
+    (listing, source_channel) pair, ``record_emailed_booking`` in the repo is a no-op
     and returns the existing row — the caller gets a 200 with the existing
     blackout. This handles accidental double-clicks gracefully.
 
@@ -137,11 +137,11 @@ async def resolve_item(
 
         # Use email_message_id as the upsert key so re-resolving the same
         # email is idempotent (returns the existing blackout row).
-        blackout = await listing_blackout_repo.upsert_by_uid(
+        blackout = await listing_blackout_repo.record_emailed_booking(
             db,
             listing_id=listing_id,
             source=item.source_channel,
-            source_event_id=item.email_message_id,
+            email_message_id=item.email_message_id,
             starts_on=starts_on,
             ends_on=ends_on,
         )

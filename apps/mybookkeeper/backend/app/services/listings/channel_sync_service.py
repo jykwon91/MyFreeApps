@@ -7,7 +7,7 @@ DB-stored blackouts for that (listing, source) pair:
 
 - New UID → insert
 - Existing UID with new dates → update in place
-- UID disappears → delete (cancellation)
+- UID disappears → delete (cancellation), unless the stay is already over
 
 On HTTP / parse failure we log the real error and set ``last_import_error``
 on the channel_listing row to fixed copy chosen by the error's class (the
@@ -185,21 +185,24 @@ async def poll_one(
 
     async with unit_of_work() as db:
         for parsed_event in parsed:
-            await listing_blackout_repo.upsert_by_uid(
+            await listing_blackout_repo.record_feed_event(
                 db,
                 listing_id=channel_listing.listing_id,
                 source=channel_listing.channel_id,
-                source_event_id=parsed_event.uid,
+                uid=parsed_event.uid,
                 starts_on=parsed_event.starts_on,
                 ends_on=parsed_event.ends_on,
+                feed_uids=seen_uids,
             )
 
-        # UIDs that disappeared from the feed are cancellations — drop them.
+        # UIDs that disappeared from the feed are cancellations — drop them,
+        # unless the stay is over: channels stop listing those.
         await listing_blackout_repo.delete_missing_uids(
             db,
             listing_id=channel_listing.listing_id,
             source=channel_listing.channel_id,
             keep_uids=seen_uids,
+            ending_after=datetime.now(timezone.utc).date(),
         )
 
         await channel_listing_repo.mark_imported(

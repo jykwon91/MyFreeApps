@@ -167,11 +167,11 @@ async def _route_parsed_booking(
 
         if channel_listing is not None:
             # Auto-match path: create/update a listing_blackout.
-            blackout = await listing_blackout_repo.upsert_by_uid(
+            blackout = await listing_blackout_repo.record_emailed_booking(
                 db,
                 listing_id=channel_listing.listing_id,
                 source=source_channel,
-                source_event_id=email_message_id,
+                email_message_id=email_message_id,
                 starts_on=parse_result.check_in,
                 ends_on=parse_result.check_out,
             )

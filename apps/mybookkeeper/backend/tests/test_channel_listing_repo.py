@@ -264,6 +264,7 @@ class TestListingBlackoutUpsertAndDelete:
 
         deleted = await listing_blackout_repo.delete_missing_uids(
             db, listing_id=listing.id, source="airbnb", keep_uids={"a", "b"},
+            ending_after=date(2026, 6, 1),
         )
         await db.commit()
 
@@ -294,6 +295,7 @@ class TestListingBlackoutUpsertAndDelete:
 
         deleted = await listing_blackout_repo.delete_missing_uids(
             db, listing_id=listing.id, source="airbnb", keep_uids=set(),
+            ending_after=date(2026, 6, 1),
         )
         await db.commit()
         assert deleted == 2
