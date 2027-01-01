@@ -16,15 +16,20 @@ Key design decisions
   should pause the source and surface to the operator).
 - **429 / 5xx = transient** — retried up to 3 times with exponential
   backoff via tenacity.
-- **Plain-text description** — Lever returns ``descriptionPlain`` so no
-  HTML stripping is needed.  We fall back to the HTML ``description``
-  field (stripping tags) if ``descriptionPlain`` is absent.
+- **Description text** — Lever splits a posting into an opening
+  (``descriptionPlain``, else the HTML ``description``), requirement
+  ``lists`` (a heading plus ``<li>`` HTML each) and a closing note
+  (``additionalPlain``, else the HTML ``additional``).  All three are joined
+  into one plain-text description; HTML is stripped by ``html_text``.
 - **company_name** — derived from the company_slug since the v0 postings
   endpoint doesn't return the company display name directly.  We use
   ``_humanize_slug()`` to produce a readable name (e.g. ``stripe-inc``
   → ``Stripe Inc``).  Not perfect but better than the raw slug in the
   card UI.  The operator can later link the job to a Company record which
   has the canonical name.
+- **Salary** — a posting's optional ``salaryRange`` is mapped by
+  ``lever_salary``: amounts, currency and period as the posting gave them, or
+  all ``None`` when any of them can't be stated.
 - **createdAt is epoch milliseconds** in Lever's v0 API.
 
 Per ``rules/check-third-party-error-codes.md``: HTTP status + response
@@ -34,7 +39,6 @@ the failure reason without a debug endpoint.
 from __future__ import annotations
 
 import logging
-import re
 from datetime import datetime, timezone
 
 import httpx
@@ -47,6 +51,8 @@ from tenacity import (
 
 from app.core.discovery_placeholders import PLACEHOLDER_TITLE, UNKNOWN_REMOTE_TYPE
 from app.schemas.discovery.lever_source_config import LeverSourceConfig
+from app.services.discovery.sources.lever_salary import lever_salary_fields
+from app.services.text.html_text import html_to_text
 
 logger = logging.getLogger(__name__)
 
@@ -57,10 +63,6 @@ USER_AGENT = "MyJobHunter/1.0 (+https://myjobhunter.myfreeapps.org)"
 
 # HTTP statuses that warrant exponential backoff + retry.
 _TRANSIENT_STATUS = frozenset({429, 500, 502, 503, 504})
-
-# Lightweight HTML tag stripper for the fallback ``description`` field.
-_HTML_TAG_RE = re.compile(r"<[^>]+>", re.IGNORECASE)
-_WHITESPACE_RE = re.compile(r"\s{2,}")
 
 # Cap description length consistent with jsearch.py and greenhouse.py.
 _MAX_DESCRIPTION_CHARS = 12_000
@@ -217,14 +219,36 @@ async def fetch_postings(
 # ---------------------------------------------------------------------------
 
 
+def _plain_or_html(raw: dict, plain_key: str, html_key: str) -> str | None:
+    """Lever's plain-text field, else its HTML twin stripped to text."""
+    plain = _str_or_none(raw.get(plain_key))
+    if plain is not None:
+        return plain
+    markup = _str_or_none(raw.get(html_key))
+    return html_to_text(markup) if markup else None
+
+
+def _description_text(raw: dict) -> str | None:
+    """The posting's opening, its requirement lists and its closing note, as plain text.
+
+    Lever puts the requirements and responsibilities in ``lists`` (a heading
+    and an HTML ``<li>`` run each), outside ``description``/``descriptionPlain``.
+    """
+    parts = [_plain_or_html(raw, "descriptionPlain", "description")]
+    for section in raw.get("lists") or []:
+        if not isinstance(section, dict):
+            continue
+        heading = _str_or_none(section.get("text"))
+        items = _str_or_none(section.get("content"))
+        body = html_to_text(items) if items else None
+        parts.append(" ".join(p for p in (heading, body) if p))
+    parts.append(_plain_or_html(raw, "additionalPlain", "additional"))
+    return "\n\n".join(p for p in parts if p) or None
+
+
 def _normalize(raw: dict, *, company_name: str) -> dict:
     """Map one Lever posting object to the DiscoveredJob column shape."""
-    # Prefer the plain-text description; fall back to stripped HTML.
-    description: str | None = _str_or_none(raw.get("descriptionPlain"))
-    if description is None:
-        html = _str_or_none(raw.get("description"))
-        if html:
-            description = _strip_html(html) or None
+    description = _description_text(raw)
 
     if description and len(description) > _MAX_DESCRIPTION_CHARS:
         description = description[: _MAX_DESCRIPTION_CHARS - 1] + "…"
@@ -255,10 +279,7 @@ def _normalize(raw: dict, *, company_name: str) -> dict:
         # Expiry for Lever is detected by disappearance from the feed (the
         # fetch service sets ``expired_at`` on rows that stop appearing).
         "source_expires_at": None,
-        "salary_min": None,
-        "salary_max": None,
-        "salary_currency": "USD",
-        "salary_period": None,
+        **lever_salary_fields(raw),
         "raw_payload": raw,
     }
 
@@ -274,19 +295,6 @@ def _humanize_slug(slug: str) -> str:
     the job to a Company record that has the canonical name.
     """
     return " ".join(word.capitalize() for word in slug.split("-"))
-
-
-def _strip_html(html: str) -> str:
-    """Remove HTML tags and normalize whitespace to plain text."""
-    text = re.sub(
-        r"</?(p|br|li|h[1-6]|div|section|article)[^>]*>",
-        " ",
-        html,
-        flags=re.IGNORECASE,
-    )
-    text = _HTML_TAG_RE.sub("", text)
-    text = _WHITESPACE_RE.sub(" ", text)
-    return text.strip()
 
 
 def _infer_remote_type(location: str | None) -> str:

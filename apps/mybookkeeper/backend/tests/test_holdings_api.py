@@ -67,7 +67,7 @@ class TestList:
     def test_lists_the_callers_holdings_narrowed_to_an_account(self, client: TestClient) -> None:
         listing = HoldingListResponse(
             financial_account_id=_ACCOUNT_ID, currency="USD", holdings=[_holding()],
-            totals=HoldingTotalsResponse(value_cents=262_630), allocation=[],
+            totals=HoldingTotalsResponse(value_cents=262_630, known_value_cents=262_630, unpriced_count=0), allocation=[],
         )
         service = AsyncMock(return_value=listing)
         with patch(f"{_SERVICE}.list_holdings", service):

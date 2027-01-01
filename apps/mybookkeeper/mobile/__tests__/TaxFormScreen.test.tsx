@@ -11,7 +11,7 @@ import { aTaxField, aTaxForm, aTaxInstance } from "../test-support/aTaxForm";
 import { startTaxServer, type TaxAnswer } from "../test-support/taxReturnsServer";
 
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: (path: string) => mockPush(path) } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: (path: string) => mockPush(path) } }));
 jest.mock("../src/features/workspace/useIsAdmin", () => ({ useIsAdmin: jest.fn() }));
 
 const originalAdapter = api.defaults.adapter;

@@ -4,7 +4,7 @@ import { useUpdateHoldingMutation } from "@mybookkeeper/api-client/store/holding
 import type { Holding } from "@mybookkeeper/api-client/types/investments/holding";
 import { holdingToFormValues, toHoldingUpdateRequest } from "@mybookkeeper/api-client/utils/holdingForm";
 import FormDialogShell from "@/shared/components/ui/FormDialogShell";
-import { HOLDINGS_MESSAGES as MSG } from "@/shared/lib/holdings-messages";
+import { HOLDINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/holdingsMessages";
 import HoldingDialogActions from "./HoldingDialogActions";
 import HoldingFormFields from "./HoldingFormFields";
 import { holdingWriteError } from "./holding-write-error";
@@ -18,7 +18,7 @@ export interface EditHoldingDialogProps {
 /** Edit a hand-entered holding. Only what changed is sent, so a new price alone keeps the ticker as it is. */
 export default function EditHoldingDialog({ holding, onClose }: EditHoldingDialogProps) {
   const [updateHolding, { isLoading }] = useUpdateHoldingMutation();
-  const initial = holdingToFormValues(holding);
+  const initial = holdingToFormValues(holding, NUMBER_INPUT_DECIMAL_SEPARATOR);
   const form = useHoldingForm(initial);
 
   async function handleSubmit(e: React.FormEvent) {

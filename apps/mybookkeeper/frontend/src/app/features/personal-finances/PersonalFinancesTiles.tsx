@@ -1,6 +1,6 @@
 import type { PersonalFinances } from "@mybookkeeper/api-client/types/personal-finances/personal-finances";
 import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAccountFormat";
-import { PERSONAL_FINANCES_MESSAGES as MSG } from "@/shared/lib/personal-finances-messages";
+import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 import { PERSONAL_FINANCES_TILES_GRID_CLASS } from "@/shared/lib/personal-finances-pages";
 import PersonalFinancesTile from "./PersonalFinancesTile";
 

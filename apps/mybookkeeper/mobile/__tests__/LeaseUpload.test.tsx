@@ -18,9 +18,10 @@ import { store } from "../src/lib/store";
 import { formParts, formValue } from "../test-support/applicantsServer";
 import { fakeFiles, File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { SHOWN } from "@platform/mobile/test-support/shown";
+import { withLeaseHouses } from "../test-support/withLeaseHouses";
 
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
 jest.mock("expo-sharing", () => ({ shareAsync: jest.fn() }));
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
 jest.mock("expo-image-picker", () => ({
@@ -122,7 +123,7 @@ function startServer(attachments: SignedLeaseAttachment[] = []): FakeServer {
     }
     return respond({ detail: "Not found" }, 404);
   };
-  api.defaults.adapter = adapter;
+  api.defaults.adapter = withLeaseHouses(adapter);
   return server;
 }
 

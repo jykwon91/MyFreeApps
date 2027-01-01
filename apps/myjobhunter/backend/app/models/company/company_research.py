@@ -37,7 +37,6 @@ class CompanyResearch(Base):
         ForeignKey("companies.id", ondelete="CASCADE"),
         nullable=False,
         unique=True,
-        index=True,
     )
 
     overall_sentiment: Mapped[str] = mapped_column(String(20), default="unknown")

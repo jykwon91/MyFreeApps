@@ -65,9 +65,9 @@ def _response(**overrides) -> InsuranceMarketWatchResponse:
         "outlooks": [
             InsurancePolicyRateOutlook(
                 policy_id=POLICY_ID,
-                policy_name="Dwelling DP-3, 6738 Peerless St",
+                policy_name="Dwelling DP-3, 106 Example St",
                 policy_label="Dwelling DP-3",
-                property_name="6738 Peerless St",
+                property_name="106 Example St",
                 carrier="SafePoint",
                 expiration_date=_dt.date(2026, 9, 24),
                 current_premium_cents=241_000,

@@ -11,7 +11,7 @@ import { aBookingThisMonth, openBooking } from "../test-support/calendarSheet";
 import { holdWrites } from "../test-support/holdWrites";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn() } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn() } }));
 jest.mock("react-native/Libraries/Modal/Modal", () => ({
   __esModule: true,
   default: ({ visible, children }: { visible: boolean; children: unknown }) => (visible ? children : null),
@@ -114,7 +114,7 @@ describe("a booking's notes", () => {
     await openBooking();
     await fireEvent.changeText(await screen.findByLabelText(NOTES), "Unsaved");
     await fireEvent.press(screen.getByRole("button", { name: "Close" }));
-    expect(Alert.alert).toHaveBeenCalledWith("Save your notes?", "I haven't saved them yet.", expect.any(Array));
+    expect(Alert.alert).toHaveBeenCalledWith("Save your notes?", "I haven't saved them yet.", expect.any(Array), expect.anything());
     expect(screen.getByText("Booking notes")).toBeTruthy();
 
     await act(async () => alertButton("Save")?.onPress?.());
@@ -146,7 +146,7 @@ describe("a booking's notes", () => {
     await openBooking();
     await fireEvent.changeText(await screen.findByLabelText(NOTES), "Unsaved");
     await fireEvent(screen.getByTestId(SHEET_MODAL_ROOT_TEST_ID), "accessibilityEscape");
-    expect(Alert.alert).toHaveBeenCalledWith("Save your notes?", "I haven't saved them yet.", expect.any(Array));
+    expect(Alert.alert).toHaveBeenCalledWith("Save your notes?", "I haven't saved them yet.", expect.any(Array), expect.anything());
     expect(alertButton("Keep editing")?.onPress).toBeUndefined();
     expect(screen.getByDisplayValue("Unsaved")).toBeTruthy();
   });

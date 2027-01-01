@@ -107,7 +107,7 @@ async def import_signed_lease(
     organization_id: uuid.UUID,
     applicant_id: uuid.UUID,
     listing_id: uuid.UUID | None,
-    starts_on: _dt.date | None,
+    starts_on: _dt.date,
     ends_on: _dt.date | None,
     notes: str | None,
     status: str,

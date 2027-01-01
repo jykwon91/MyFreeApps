@@ -1,12 +1,11 @@
 import type * as EmbeddedAppSdk from "@discord/embedded-app-sdk";
+import { memoizeUntilFailure } from "@platform/core/utils/memoizeUntilFailure";
 
 /** The `@discord/embedded-app-sdk` module namespace. */
 export type EmbeddedAppSdkModule = typeof EmbeddedAppSdk;
 
 /** A constructed `DiscordSDK` client. */
 export type DiscordSdkClient = InstanceType<EmbeddedAppSdkModule["DiscordSDK"]>;
-
-let sdkModule: Promise<EmbeddedAppSdkModule> | null = null;
 
 /**
  * Load the Discord Embedded App SDK on demand.
@@ -17,12 +16,4 @@ let sdkModule: Promise<EmbeddedAppSdkModule> | null = null;
  * never call this never bundle it. Keep every other SDK reference type-only.
  * A failed load is not cached, so a later call can retry.
  */
-export function loadEmbeddedAppSdk(): Promise<EmbeddedAppSdkModule> {
-  if (sdkModule === null) {
-    sdkModule = import("@discord/embedded-app-sdk").catch((error: unknown) => {
-      sdkModule = null;
-      throw error;
-    });
-  }
-  return sdkModule;
-}
+export const loadEmbeddedAppSdk = memoizeUntilFailure((): Promise<EmbeddedAppSdkModule> => import("@discord/embedded-app-sdk"));

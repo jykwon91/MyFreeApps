@@ -65,6 +65,12 @@ dev = [
     # the real JWTStrategy write/read paths. Runtime apps that authenticate
     # pull fastapi-users in via their own pyproject.toml.
     "fastapi-users[sqlalchemy]>=15.0,<16.0",
+    # Required for tests of platform_shared.core.image_cleaning. Runtime apps that clean uploaded
+    # images pull these in via their own pyproject.toml deps.
+    "pillow>=13.0.0",
+    "pillow-heif>=1.9.0",
+    # Required by platform_shared.testing.models_match_migrations (compare_metadata); the apps pin their own.
+    "alembic>=1.13",
 ]
 
 [tool.pytest.ini_options]
@@ -74,6 +80,8 @@ asyncio_mode = "auto"
 # different event loops (asyncpg: "attached to a different loop"). With the plugin off, --strict-markers
 # makes an anyio mark a collection error. tests/test_pytest_loop_plugins.py.
 addopts = "-p no:anyio --strict-markers"
+# The workflow scripts import one another as siblings, as they do when Actions runs them.
+pythonpath = ["../../.github/scripts"]
 
 # Empty on purpose: the table makes ruff (which CI runs from the repo root) read
 # this file, and so take its target version from requires-python. Without it,

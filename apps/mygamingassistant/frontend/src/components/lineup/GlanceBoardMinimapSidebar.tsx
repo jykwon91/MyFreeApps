@@ -23,6 +23,7 @@ import { useState } from "react";
 import type { Lineup, MapZone, ZoneDensity } from "@mygamingassistant/api-client/types/game";
 import { zoneAnchorId } from "./glanceBoardUtils";
 import MapLineupPins, { type PinMode } from "./MapLineupPins";
+import ZoneHoverTooltip from "./ZoneHoverTooltip";
 
 interface Props {
   minimapUrl: string | null;
@@ -99,6 +100,7 @@ export default function GlanceBoardMinimapSidebar({
   // two surfaces stay consistent.
   const handleZoneClick = onZoneClick ?? scrollToZone;
   const usingFilterMode = onZoneClick !== undefined;
+  const hoveredZone = zones.find((z) => z.slug === hoveredZoneSlug);
 
   // Fallback: text zone list when minimap unavailable
   if (!minimapUrl || minimapFailed) {
@@ -212,19 +214,9 @@ export default function GlanceBoardMinimapSidebar({
       </svg>
 
       {/* Hover tooltip */}
-      {hoveredZoneSlug && (() => {
-        const zone = zones.find((z) => z.slug === hoveredZoneSlug);
-        if (!zone) return null;
-        const count = density[zone.id]?.count ?? 0;
-        return (
-          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-none z-10 px-2 py-1 rounded-md bg-card text-card-foreground border text-xs shadow-md whitespace-nowrap">
-            <span className="font-semibold">{zone.name}</span>
-            <span className="ml-1.5 text-muted-foreground">
-              {count} lineup{count !== 1 ? "s" : ""}
-            </span>
-          </div>
-        );
-      })()}
+      {hoveredZone && (
+        <ZoneHoverTooltip name={hoveredZone.name} count={density[hoveredZone.id]?.count ?? 0} />
+      )}
 
       {/* Lineup-pin overlay — only in the image branch (this render path is
           inherently !minimapFailed). Aligns with zones via the shared 1000×

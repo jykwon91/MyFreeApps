@@ -28,6 +28,7 @@ from app.core.scheduler_constants import (
     JOB_REFRESH_GUILD_ROSTERS,
     JOB_PURGE_FEATURE_SUBMISSIONS,
     JOB_PURGE_SERVER_STATUS,
+    JOB_PURGE_SOURCE_SYNC_JOBS,
     JOB_RAID_NOTIFICATIONS,
     JOB_RECORD_SERVER_STATUS,
     JOB_REFRESH_WOW_PRICES,
@@ -52,13 +53,14 @@ _JOB_BODIES = (
     "run_price_refresh_requests",
     "run_record_server_status",
     "run_purge_server_status_history",
+    "run_purge_source_sync_jobs",
     "run_purge_character_metrics",
     "run_refresh_guild_rosters",
     "run_purge_feature_submissions",
     "run_cleanup_downloads",
 )
 # The jobs with no switch.
-_ALWAYS_ON = {JOB_PURGE_FEATURE_SUBMISSIONS, JOB_PURGE_SERVER_STATUS, JOB_PURGE_CHARACTER_METRICS, JOB_REFRESH_GUILD_ROSTERS}
+_ALWAYS_ON = {JOB_PURGE_FEATURE_SUBMISSIONS, JOB_PURGE_SERVER_STATUS, JOB_PURGE_SOURCE_SYNC_JOBS, JOB_PURGE_CHARACTER_METRICS, JOB_REFRESH_GUILD_ROSTERS}
 _ALL_JOBS = _ALWAYS_ON | {
     JOB_SYNC_ALL_SOURCES, JOB_CLEANUP_DOWNLOADS, JOB_RAID_NOTIFICATIONS,
     JOB_REFRESH_WOW_PRICES, JOB_RUN_PRICE_REFRESH_REQUESTS, JOB_RECORD_SERVER_STATUS,
@@ -158,6 +160,7 @@ async def test_raid_notifications_only_when_discord_is_on() -> None:
         (JOB_RECORD_SERVER_STATUS, timedelta(minutes=5), 300),
         (JOB_PURGE_FEATURE_SUBMISSIONS, timedelta(hours=24), 3600),
         (JOB_PURGE_SERVER_STATUS, timedelta(hours=24), 3600),
+        (JOB_PURGE_SOURCE_SYNC_JOBS, timedelta(hours=24), 3600),
         (JOB_PURGE_CHARACTER_METRICS, timedelta(hours=24), 3600),
         (JOB_REFRESH_GUILD_ROSTERS, timedelta(minutes=30), 1800),
     ],

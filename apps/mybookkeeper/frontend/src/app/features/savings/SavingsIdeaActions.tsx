@@ -1,7 +1,8 @@
 import { LoadingButton, showError, showSuccess } from "@platform/ui";
 import { useSetSavingsIdeaStatusMutation } from "@mybookkeeper/api-client/store/savingsApi";
 import type { SavingsIdeaStatus } from "@mybookkeeper/api-client/types/savings/savings-idea-status";
-import { SAVINGS_MESSAGES as MSG } from "@/shared/lib/savings-messages";
+import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 export interface SavingsIdeaActionsProps {
   ideaId: string;
@@ -9,6 +10,7 @@ export interface SavingsIdeaActionsProps {
 
 /** Done and Dismiss. Either takes the idea off the list, and a later run won't bring it back. */
 export default function SavingsIdeaActions({ ideaId }: SavingsIdeaActionsProps) {
+  const canWrite = useCanWrite();
   const [setStatus, { isLoading, originalArgs }] = useSetSavingsIdeaStatusMutation();
   const pending = isLoading ? originalArgs?.status : undefined;
 
@@ -21,6 +23,7 @@ export default function SavingsIdeaActions({ ideaId }: SavingsIdeaActionsProps) 
     }
   }
 
+  if (!canWrite) return null;
   return (
     <div className="flex flex-wrap gap-2">
       <LoadingButton

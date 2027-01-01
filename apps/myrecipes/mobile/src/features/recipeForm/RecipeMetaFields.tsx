@@ -3,7 +3,7 @@ import {
   RECIPE_SOURCE_MAX_LENGTH,
   RECIPE_TITLE_MAX_LENGTH,
 } from "@myrecipes/api-client/constants/recipeForm";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField } from "@platform/mobile";
 import { NEW_RECIPE_MESSAGES as MESSAGES } from "../../constants/newRecipe";
 import type { RecipeMetaFieldsProps } from "../../types/RecipeMetaFieldsProps";
@@ -20,7 +20,7 @@ export default function RecipeMetaFields({ values, problems, disabled, focusTitl
         editable={!disabled}
         error={problems.title}
         label={MESSAGES.titleLabel}
-        counter={characterCounter(values.title.trim(), RECIPE_TITLE_MAX_LENGTH)}
+        counter={characterCount(values.title.trim(), RECIPE_TITLE_MAX_LENGTH)}
         onChangeText={(text) => onEdit("title", text)}
         required
         value={values.title}
@@ -28,7 +28,7 @@ export default function RecipeMetaFields({ values, problems, disabled, focusTitl
       <FormField
         {...fields.target("description")}
         editable={!disabled}
-        counter={characterCounter(values.description.trim(), RECIPE_DESCRIPTION_MAX_LENGTH)}
+        counter={characterCount(values.description.trim(), RECIPE_DESCRIPTION_MAX_LENGTH)}
         error={problems.description}
         label={MESSAGES.descriptionLabel}
         multiline
@@ -39,7 +39,7 @@ export default function RecipeMetaFields({ values, problems, disabled, focusTitl
         {...fields.field("source")}
         autoCapitalize="none"
         editable={!disabled}
-        counter={characterCounter(values.source.trim(), RECIPE_SOURCE_MAX_LENGTH)}
+        counter={characterCount(values.source.trim(), RECIPE_SOURCE_MAX_LENGTH)}
         error={problems.source}
         label={MESSAGES.sourceLabel}
         onChangeText={(text) => onEdit("source", text)}

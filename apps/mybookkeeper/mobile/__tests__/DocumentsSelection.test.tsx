@@ -19,6 +19,7 @@ import { holdWrites } from "../test-support/holdWrites";
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   router: { push: (path: string) => mockPush(path) },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);

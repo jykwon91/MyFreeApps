@@ -12,18 +12,11 @@ import { useRefreshWatch } from "./useRefreshWatch";
 import { baselineOf, refreshFinished } from "../lib/guild/refreshCooldown";
 import { statusOf } from "../lib/queryErrorStatus";
 import { cooldownMinutes } from "../lib/refreshCooldown";
+import type { GuildRefresh } from "../types/guild/guildRefresh";
 import type { GuildRefreshBaseline } from "../types/guild/guildRefreshBaseline";
 import type { GuildResponse } from "../types/guild/guildResponse";
 
 const TOO_MANY_REQUESTS = 429;
-
-interface GuildRefresh {
-  /** The refresh was asked for and the page is waiting for it to finish. */
-  isRefreshing: boolean;
-  /** Milliseconds until "Refresh now" works again; 0 when it does. */
-  cooldownLeft: number;
-  refresh: () => Promise<void>;
-}
 
 /**
  * "Refresh now" on the guild page. A click starts the refresh on the server (it answers at once and

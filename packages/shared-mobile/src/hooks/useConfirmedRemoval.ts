@@ -2,11 +2,11 @@ import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 import { isNotFound } from "@platform/core/utils/isNotFound";
 import { writeOutcome } from "@platform/core/utils/writeOutcome";
 import { useState } from "react";
-import { Alert } from "react-native";
 import { REMOVAL_UNSURE_MESSAGE } from "../constants/removal";
 import type { RemovalMessages } from "../types/RemovalMessages";
 import type { RemovalOptions } from "../types/RemovalOptions";
 import { useToast } from "./useToast";
+import { askChoice } from "../utils/askChoice";
 
 /**
  * Asks first, then removes, says how it went, and reports the removal in flight. A 404 means it's
@@ -48,7 +48,7 @@ export function useConfirmedRemoval(remove: () => Promise<unknown>, messages: Re
   }
 
   function confirmRemove(): void {
-    Alert.alert(messages.removeTitle, messages.removeBody, [
+    askChoice(messages.removeTitle, messages.removeBody, [
       { text: messages.keep, style: "cancel" },
       { text: messages.remove, style: "destructive", onPress: () => void run() },
     ]);

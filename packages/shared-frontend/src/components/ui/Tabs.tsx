@@ -2,6 +2,7 @@ import { useRef, type KeyboardEvent } from "react";
 import { nextTabIndex } from "../../utils/tabKeyboard";
 import type { TabOption } from "../../types/tab-option";
 import { tabDomId, tabPanelDomId } from "../../utils/tab-dom-ids";
+import TabBadge from "./TabBadge";
 
 export interface TabsProps<T extends string> {
   tabs: ReadonlyArray<TabOption<T>>;
@@ -12,6 +13,8 @@ export interface TabsProps<T extends string> {
   ariaLabel?: string;
   className?: string;
   tabClassName: (selected: boolean) => string;
+  /** Classes for a tab's `badge`. */
+  badgeClassName?: (selected: boolean) => string;
   testId?: string;
   /** Each tab controls its own panel; pair with `TabPanel panelPerTab`. Default: one panel shared by all tabs. */
   panelPerTab?: boolean;
@@ -30,9 +33,11 @@ export default function Tabs<T extends string>({
   ariaLabel,
   className,
   tabClassName,
+  badgeClassName,
   testId,
   panelPerTab = false,
 }: TabsProps<T>) {
+  const badgeClassFor = (selected: boolean): string => (badgeClassName === undefined ? "" : badgeClassName(selected));
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -65,6 +70,10 @@ export default function Tabs<T extends string>({
             className={tabClassName(selected)}
           >
             {tab.label}
+            {tab.badge === undefined ? null : " "}
+            {tab.badge === undefined ? null : (
+              <TabBadge badge={tab.badge} context={tab.badgeContext} className={badgeClassFor(selected)} />
+            )}
           </button>
         );
       })}

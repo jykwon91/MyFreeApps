@@ -1,7 +1,7 @@
 import { RENTAL_ROI_FEW_MONTHS } from "@mybookkeeper/api-client/constants/rentalRoi";
 import { RENTAL_ROI_BREAKDOWN_MESSAGES } from "@mybookkeeper/api-client/constants/rentalRoiBreakdown";
 import type { RentalRoiProperty } from "@mybookkeeper/api-client/types/analytics/rental-roi-property";
-import { useTheme } from "@platform/mobile";
+import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { RENTAL_ROI_MESSAGES as MESSAGES } from "../../constants/rentalRoi";
@@ -43,7 +43,7 @@ export default function RentalRoiPropertyNotes({ property }: RentalRoiPropertyNo
           <Pressable
             accessibilityRole="link"
             onPress={() => router.push("/mortgages")}
-            style={{ minHeight: 44, justifyContent: "center" }}
+            style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}
           >
             <Text style={{ fontSize: fontSize.sm, color: colors.primary, fontWeight: "500" }}>{MESSAGES.addMortgage}</Text>
           </Pressable>

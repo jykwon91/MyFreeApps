@@ -21,7 +21,7 @@ contract:
 3. **The premium is not the total.** Much of this market is written through
    non-admitted (surplus lines) carriers, whose bills add a policy fee, an
    inspection fee, an agent fee, 4.85% Texas surplus lines tax and a 0.04%
-   stamping fee on top of the premium. On the 2026 Peerless renewal that is
+   stamping fee on top of the premium. On the 2026 Example renewal that is
    $2,591.00 of premium against a $2,985.17 total. The two are reported
    separately because they answer different questions — an earlier version of
    this prompt said to report the total, and the resulting figure went straight
@@ -31,19 +31,18 @@ And the rule that outranks both: **a missing value is null, never an inference.*
 A plausible invented limit is worse than a blank, because a blank is visibly
 unknown and a number is not.
 
-The same rule is why the address gets a section of its own. The 2026 Peerless
-renewal names the insured location as 6732 and the insured's mailing address as
-6734 — the house next door, because that is where the landlord lives. Read off
-the text layer, where the labels sit in one block and the values in another and
-the agent's ZIP runs straight into the next street number
-("Houston, TX 770366734 Peerless St"), the policy came back named for 6734 at
-confidence "high". Every other field on it was right. A policy filed against the
-neighbouring building does not look like a failed read, which is exactly what
+The same rule is why the address gets a section of its own. A renewal can name
+one house as the insured location and the house next door, where the landlord
+lives, as the insured's mailing address. Read off the text layer, where the
+labels sit in one block and the values in another and the agent's ZIP runs
+straight into the next street number ("Houston, TX 00003102 Example St"), the
+policy came back named for the neighbouring house at confidence "high". Every
+other field on it was right. A policy filed against the neighbouring building does not look like a failed read, which is exactly what
 makes it worth spelling out.
 
 ``notes`` gets a section of its own for a different reason: it is rendered to the
 operator verbatim. Left undescribed, it came back as one unbroken block — 2,172
-characters on the Peerless renewal, carrying the fee itemisation, the arithmetic
+characters on the Example renewal, carrying the fee itemisation, the arithmetic
 check and the address ambiguity in a single paragraph nobody reads to the end of.
 Asking for one subject per paragraph turned that into six on the same document,
 and 5-9 across every declarations page tested. Everything else about the split
@@ -189,8 +188,8 @@ Two things about how these pages extract make the wrong one easy to grab:
   first and every value after, in the same order. Match them by position: the
   third address in the value block belongs to the third address label.
 - Adjacent values can run together with no separator. A line reading
-  "Houston, TX 770366734 Peerless St" is the END of one address ("Houston, TX
-  77036") immediately followed by the START of the next ("6734 Peerless St").
+  "Houston, TX 00003102 Example St" is the END of one address ("Houston, TX
+  00003") immediately followed by the START of the next ("102 Example St").
   Do not read the digits as a single ZIP or a single street number.
 
 If more than one address appears and you cannot tell with certainty which is

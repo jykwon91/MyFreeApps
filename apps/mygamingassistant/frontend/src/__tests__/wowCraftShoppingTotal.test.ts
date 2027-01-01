@@ -12,6 +12,7 @@ import { annotateRoute, cheapestRoute, routeTotal, type CraftContext } from "@my
 import { resolveRoute } from "@mygamingassistant/api-client/wow/crafting/craftRoute";
 import { createPriceBook, type EnteredPrices, type PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";
 import { isGathered } from "@mygamingassistant/api-client/wow/crafting/matSources";
+import { shoppingTotal } from "@mygamingassistant/api-client/wow/crafting/shoppingView";
 import { shoppingList, shoppingListText, type ShoppingList } from "@mygamingassistant/api-client/wow/crafting/shoppingList";
 import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingGuide";
 import { CRAFTING_ROUTES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingRoutes";
@@ -59,7 +60,10 @@ function listFor(entries: readonly ResolvedRouteEntry[], profession: CraftingPro
 
 /** What CraftShoppingTotal adds up: lines with a price; the rest are "not counting". */
 function listTotal(list: ShoppingList, book: PriceBook): number {
-  return list.buy.reduce((sum, l) => sum + (book.item(l.id, l.name).price ?? 0) * l.count, 0);
+  return shoppingTotal(list.buy, (l) => {
+    const unit = book.item(l.id, l.name).price;
+    return unit === undefined ? undefined : unit * l.count;
+  }).total;
 }
 
 function routeFor(profession: CraftingProfession, prices: EnteredPrices) {

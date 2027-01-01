@@ -91,7 +91,7 @@ async def analyze_job(
 
     try:
         analysis = await job_analysis_service.analyze(
-            user.id, url=url, jd_text=jd_text,
+            user.id, url=url, jd_text=jd_text, budget=charge,
             before_url_claude=lambda: gate_url_fallback(user),
         )
     except AiQuotaExceeded:

@@ -50,6 +50,10 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://mygamingassistant:${DB_PASSWORD}@postgres/mygamingassistant
+      # A deployed app is production even if its env file forgets to say so.
+      # Without it the app falls back to "development", where the boot guards for
+      # Turnstile, email, Sentry and the rest pass without being configured.
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,6 +61,10 @@ services:
   api:
     image: ghcr.io/jykwon91/myfreeapps-mygamingassistant-backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    # uvicorn request wait + tracked-task drain + margin (see
+    # platform_shared.core.tracked_task_constants); compose's 10s default would
+    # SIGKILL the api mid-drain and lose in-flight background work.
+    stop_grace_period: 45s
     # Highest single consumer on the box (the busiest app's API steady-states
     # well under this); cap leaves headroom for request-handling spikes while
     # still bounding a runaway. See the postgres service for the full rationale.
@@ -72,6 +80,7 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://mygamingassistant:${DB_PASSWORD}@postgres/mygamingassistant
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -103,12 +112,14 @@ services:
         format: raw
     environment:
       DATABASE_URL: postgresql+asyncpg://mygamingassistant:${DB_PASSWORD}@postgres/mygamingassistant
+      ENVIRONMENT: ${ENVIRONMENT:-production}
     depends_on:
       migrate:
         condition: service_completed_successfully
     # The deploy workflow waits for this to report healthy before finishing.
     healthcheck:
-      test: ["CMD", "python", "-m", "app.workers.scheduler_healthcheck"]
+      # `$` doubled: compose would otherwise interpolate the shell's own `$(...)`.
+      test: ["CMD-SHELL", "m=$$(stat -c %Y /tmp/mga-scheduler-heartbeat) \u0026\u0026 [ $$(( $$(date +%s) - m )) -le 45 ]"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -135,6 +146,14 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+    # The deploy workflow waits for this to report healthy, so a Caddy that
+    # crashes on its Caddyfile fails the deploy instead of shipping a dead site.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     depends_on:
       api:
         condition: service_healthy

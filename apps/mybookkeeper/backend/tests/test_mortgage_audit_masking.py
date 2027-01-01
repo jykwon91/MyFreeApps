@@ -25,7 +25,7 @@ from app.models.properties.property import Property
 from app.models.system.audit_log import AuditLog
 from app.models.user.user import User
 
-PLAINTEXT_ACCOUNT = "240224944"
+PLAINTEXT_ACCOUNT = "000200001"
 
 
 @pytest.fixture(autouse=True)
@@ -39,7 +39,7 @@ async def _property(db: AsyncSession, user: User, org: Organization) -> Property
         id=uuid.uuid4(),
         organization_id=org.id,
         user_id=user.id,
-        name="6734 Peerless",
+        name="102 Example",
     )
     db.add(prop)
     await db.flush()

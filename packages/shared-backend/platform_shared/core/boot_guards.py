@@ -41,7 +41,7 @@ def check_test_mode_off(
     actually set. A production env file that omits ENVIRONMENT falls back to the
     "development" default and must not unlock them. Every app except
     MyGamingAssistant (maintained separately) passes ``environment_is_explicit``;
-    test_app_conformance enforces that, so the default only keeps MGA's
+    test_conformance_accounts enforces that, so the default only keeps MGA's
     existing behaviour.
     """
     if not flag_is_on:

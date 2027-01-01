@@ -31,6 +31,7 @@ from app.services.inquiries.public_inquiry_service import (
     PublicInquiryOutcome,
     PublicInquiryResult,
 )
+from tests.app_route_paths import app_route_paths
 from tests.utc_today import utc_today
 
 
@@ -280,10 +281,8 @@ class TestPublicInquiryRouting:
             )
 
     def test_listing_lookup_not_mounted_under_api_prefix(self) -> None:
-        # Sanity-check via the full app — confirms that hitting the route
-        # WITHOUT the /api prefix (i.e. what the backend actually receives
-        # in production) returns the application 404 message, while hitting
-        # WITH the /api prefix returns FastAPI's default unmatched-route 404.
+        # The path without /api (what the backend receives in production)
+        # reaches the application route, and no route is declared under /api.
         client = TestClient(app)
         with (
             patch(
@@ -296,20 +295,12 @@ class TestPublicInquiryRouting:
             ),
         ):
             unprefixed = client.get("/listings/public/anything")
-        prefixed = client.get("/api/listings/public/anything")
         # Post-strip path resolves to the application route (custom message)
         assert unprefixed.status_code == 404
         assert unprefixed.json() == {"detail": "Listing not found"}
-        # Pre-strip path is genuinely unmounted (FastAPI default message)
-        assert prefixed.status_code == 404
-        assert prefixed.json() == {"detail": "Not Found"}
+        assert "/api/listings/public/{slug}" not in app_route_paths()
 
     def test_inquiry_submit_not_mounted_under_api_prefix(self) -> None:
-        client = TestClient(app)
-        # POST /api/inquiries/public must NOT be a registered route.
-        # An unrelated route ``GET /inquiries/{inquiry_id}`` also exists
-        # (under ``inquiries.router``) — the request path here doesn't
-        # match it (different prefix), so we expect a hard 404 not a 405.
-        prefixed = client.post("/api/inquiries/public", json=_valid_body())
-        assert prefixed.status_code == 404
-        assert prefixed.json() == {"detail": "Not Found"}
+        paths = app_route_paths()
+        assert "/inquiries/public" in paths
+        assert "/api/inquiries/public" not in paths

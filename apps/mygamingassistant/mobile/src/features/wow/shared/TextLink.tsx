@@ -17,10 +17,11 @@ interface TextLinkProps {
   isDisabled?: boolean;
   /** For one that does something in place (cancel, clear, skip) rather than going elsewhere: a screen reader says "button". */
   isAction?: boolean;
+  testID?: string;
 }
 
 /** A line of text that opens another screen, a full touch target tall. */
-export default function TextLink({ label, onPress, accessibilityLabel, isSmall = false, isMuted = false, isExpanded, isDisabled = false, isAction = false }: TextLinkProps) {
+export default function TextLink({ label, onPress, accessibilityLabel, isSmall = false, isMuted = false, isExpanded, isDisabled = false, isAction = false, testID }: TextLinkProps) {
   const { colors, fontSize } = useTheme();
   return (
     <Pressable
@@ -29,6 +30,7 @@ export default function TextLink({ label, onPress, accessibilityLabel, isSmall =
       accessibilityState={isDisabled || isExpanded !== undefined ? { disabled: isDisabled || undefined, expanded: isExpanded } : undefined}
       disabled={isDisabled}
       onPress={onPress}
+      testID={testID}
       style={({ pressed }) => ({ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", opacity: isDisabled ? UNAVAILABLE_OPACITY : pressed ? PRESSED_OPACITY : 1 })}
     >
       <Text style={{ fontSize: isSmall ? fontSize.sm : fontSize.md, color: isMuted ? colors.mutedForeground : colors.primary }}>{label}</Text>

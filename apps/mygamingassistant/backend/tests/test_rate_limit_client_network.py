@@ -23,8 +23,9 @@ from platform_shared.testing.client_network_assertions import (
 from platform_shared.testing.client_request import client_request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api import raid_web, wow_characters, wow_chat, wow_features, wow_guilds, wow_items, wow_prices
+from app.api import discord_interactions, raid_web, wow_characters, wow_chat, wow_features, wow_guilds, wow_items, wow_prices
 from app.core.config import settings
+from app.core import rate_limit
 from app.core.rate_limit import check_with_retry_after, login_limiter, totp_limiter
 from app.core.wow_guild import GUILD_SLUG
 from app.services.wow.character import character_lookup_service
@@ -47,6 +48,7 @@ _LIMITERS = (
     wow_chat.turn_hourly_limiter,
     wow_chat.turn_daily_limiter,
     wow_chat.continuation_limiter,
+    wow_chat.request_limiter,
     raid_web.raid_page_limiter,
     raid_web.raid_plan_limiter,
     wow_prices.price_refresh_limiter,
@@ -77,6 +79,13 @@ async def _unless_refused(call: Awaitable[object]) -> None:
             raise
 
 
+async def _route(request: Request, checks: tuple[Charge, ...], call: Callable[[], Awaitable[object]]) -> None:
+    """The route's limit dependencies in order, then its endpoint."""
+    for check in checks:
+        await check(request)
+    await call()
+
+
 def _with_body(request: Request, body: bytes) -> Request:
     async def receive() -> dict[str, object]:
         return {"type": "http.request", "body": body, "more_body": False}
@@ -86,27 +95,39 @@ def _with_body(request: Request, body: bytes) -> Request:
 
 async def _character(request: Request) -> None:
     with patch.object(character_lookup_service, "get_character", AsyncMock(side_effect=_NOT_FOUND)):
-        await _unless_refused(wow_characters.get_character("Arthas-Menethil", request, Response()))
+        await _unless_refused(_route(
+            request, (wow_characters.check_character_limit,), lambda: wow_characters.get_character("Arthas-Menethil", Response()),
+        ))
 
 
 async def _character_render(request: Request) -> None:
     with patch.object(character_lookup_service, "get_character_render", AsyncMock(side_effect=_NOT_FOUND)):
-        await _unless_refused(wow_characters.get_character_render("Arthas-Menethil", request))
+        await _unless_refused(_route(
+            request, (wow_characters.check_character_render_limit,), lambda: wow_characters.get_character_render("Arthas-Menethil"),
+        ))
 
 
 async def _character_quests(request: Request) -> None:
     with patch.object(character_lookup_service, "get_completed_quests", AsyncMock(side_effect=_NOT_FOUND)):
-        await _unless_refused(wow_characters.get_completed_quests("Arthas-Menethil", request, Response()))
+        await _unless_refused(_route(
+            request,
+            (wow_characters.check_character_quests_limit,),
+            lambda: wow_characters.get_completed_quests("Arthas-Menethil", Response()),
+        ))
 
 
 async def _guild(request: Request) -> None:
     with patch.object(guild_view_service, "get_guild", AsyncMock(return_value=None)):
-        await _unless_refused(wow_guilds.get_guild(GUILD_SLUG, request))
+        await _unless_refused(_route(request, (wow_guilds.check_guild_limit,), lambda: wow_guilds.get_guild(GUILD_SLUG)))
 
 
 async def _guild_refresh(request: Request) -> None:
     with patch.object(guild_refresh_service, "claim", AsyncMock(return_value=None)):
-        await _unless_refused(wow_guilds.refresh_guild(GUILD_SLUG, request, Response(), None))
+        await _unless_refused(_route(
+            request,
+            (wow_guilds.check_guild_limit, wow_guilds.check_guild_refresh_limit),
+            lambda: wow_guilds.refresh_guild(GUILD_SLUG, Response(), None),
+        ))
 
 
 async def _chat_turn(request: Request) -> None:
@@ -195,10 +216,18 @@ def test_the_sign_in_and_public_limits_also_cap_the_48() -> None:
             "turn_hourly_limiter": wow_chat.turn_hourly_limiter,
             "turn_daily_limiter": wow_chat.turn_daily_limiter,
             "continuation_limiter": wow_chat.continuation_limiter,
+            "request_limiter": wow_chat.request_limiter,
             "raid_page_limiter": raid_web.raid_page_limiter,
             "raid_plan_limiter": raid_web.raid_plan_limiter,
             "price_refresh_limiter": wow_prices.price_refresh_limiter,
             "price_refresh_state_limiter": wow_prices.price_refresh_state_limiter,
+            "password_reset_limiter": rate_limit.password_reset_limiter,
+            "password_reset_submit_limiter": rate_limit.password_reset_submit_limiter,
+            "health_limiter": rate_limit.health_limiter,
+            "email_verify_limiter": rate_limit.email_verify_limiter,
+            "public_read_limiter": rate_limit.public_read_limiter,
+            "public_asset_limiter": rate_limit.public_asset_limiter,
+            "interactions_limiter": discord_interactions.interactions_limiter,
         },
     )
 
@@ -231,3 +260,18 @@ def test_ipv4_clients_keep_their_own_key() -> None:
 
 def test_a_proxied_request_without_forwarding_keys_on_the_socket_peer() -> None:
     assert client_network_key(client_request(client_host="203.0.113.9")) == "203.0.113.9"
+
+
+@pytest.mark.parametrize("name", ["public_read_limiter", "public_asset_limiter"])
+def test_the_big_public_budgets_are_one_budget_per_48_not_per_64(name: str) -> None:
+    """At thousands per window, a per-/64 share would let one /48 make a key per request and fill the table."""
+    limiter: ClientNetworkLimiter = getattr(rate_limit, name)
+    half = limiter.max_attempts // 2
+    for _ in range(half):
+        limiter.check(client_request(forwarded_for="2001:db8:a:1::1"))
+    for _ in range(limiter.max_attempts - half):
+        limiter.check(client_request(forwarded_for="2001:db8:a:2::1"))
+    with pytest.raises(HTTPException) as refused:
+        limiter.check(client_request(forwarded_for="2001:db8:a:3::1"))
+    assert refused.value.status_code == 429
+    limiter.check(client_request(forwarded_for="2001:db8:b:1::1"))

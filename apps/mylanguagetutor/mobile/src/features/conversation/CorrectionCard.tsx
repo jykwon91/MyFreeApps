@@ -2,9 +2,10 @@ import { PRACTICE_COPY } from "@mylanguagetutor/api-client/constants/practiceCop
 import { useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import type { CorrectionCardProps } from "../../types/CorrectionCardProps";
+import ReportCorrection from "./ReportCorrection";
 
 /** One gentle correction, worded as what it looked like the learner said, as on the website. */
-export default function CorrectionCard({ correction, languageName }: CorrectionCardProps) {
+export default function CorrectionCard({ correction, languageName, turnId, index }: CorrectionCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   return (
     <View
@@ -23,6 +24,7 @@ export default function CorrectionCard({ correction, languageName }: CorrectionC
         {languageName}: <Text style={{ color: colors.primary, fontWeight: "500" }}>"{correction.corrected_span}"</Text>
       </Text>
       {correction.explanation ? <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>{correction.explanation}</Text> : null}
+      {turnId ? <ReportCorrection correctionIndex={index} turnId={turnId} /> : null}
     </View>
   );
 }

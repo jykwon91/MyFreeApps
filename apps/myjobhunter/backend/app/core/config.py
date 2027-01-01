@@ -59,9 +59,9 @@ class Settings(BaseAppSettings):
 
     # Interactive AI daily quota (every user-triggered Claude route). Durable,
     # shared across workers, resets at 00:00 UTC. The per-user cap is counted in
-    # call units (weights in app/core/ai_quota_constants.py); the global ceiling
-    # is dollars of ESTIMATED spend (units x ai_estimated_cost_usd_per_unit), not
-    # measured spend, so keep the unit cost at or above what one unit really costs.
+    # call units (weights in app/core/ai_quota_constants.py); the global ceiling is
+    # charged ESTIMATED spend up front (units x ai_estimated_cost_usd_per_unit) and also
+    # refuses new calls once today's REAL Claude cost plus the estimate would pass it.
     # Global ceiling 0 is the hard stop: it switches off every Claude call, interactive,
     # worker retries, preparation and scheduled discovery scoring (``ai_spend_allowed``).
     # Both it and ``ai_features_mode`` are read once at startup: a change needs the api
@@ -70,6 +70,10 @@ class Settings(BaseAppSettings):
     # a few users cannot use it all up.
     ai_user_daily_units: int = Field(default=150, ge=AI_MAX_CALL_WEIGHT, le=1_000_000)
     ai_global_daily_spend_usd: float = Field(default=25.0, ge=0, le=2000)
+    # The part of the global ceiling only superusers may spend: everyone else, interactive and
+    # discovery alike, stops at ceiling minus this, so users filling the ceiling can't lock the
+    # operator out of AI for the day. Superusers draw on the whole ceiling.
+    ai_superuser_reserved_daily_spend_usd: float = Field(default=5.0, ge=0, le=2000, allow_inf_nan=False)
     ai_estimated_cost_usd_per_unit: float = Field(default=0.05, ge=0.000001, le=10)
 
     # /discover scoring top-N (PR 4b). After the cosine-similarity
@@ -80,7 +84,7 @@ class Settings(BaseAppSettings):
     # rarely runs out of fresh high-relevance scored rows. Tune up if
     # the budget headroom is available and the operator wants more
     # scored rows per pass; tune down if Anthropic latency dominates.
-    discovery_score_top_n: int = 20
+    discovery_score_top_n: int = Field(default=20, ge=1, le=1000)
 
     # /discover refresh rate-limit (per user). JSearch is paid; cap how
     # often an operator can hit /refresh in a window to bound runaway
@@ -153,6 +157,14 @@ class Settings(BaseAppSettings):
                 f"AI_GLOBAL_DAILY_SPEND_USD ({self.ai_global_daily_spend_usd}) is below the estimated cost of "
                 f"the largest single AI call ({largest:.2f}): use 0 to switch interactive AI off, or at least "
                 f"{largest:.2f}.",
+            )
+        shared = self.ai_global_daily_spend_usd - self.ai_superuser_reserved_daily_spend_usd
+        if self.ai_global_daily_spend_usd > 0 and shared < largest:
+            raise ValueError(
+                f"AI_GLOBAL_DAILY_SPEND_USD ({self.ai_global_daily_spend_usd}) minus "
+                f"AI_SUPERUSER_RESERVED_DAILY_SPEND_USD ({self.ai_superuser_reserved_daily_spend_usd}) leaves "
+                f"{shared:.2f} for ordinary users, below the largest single AI call ({largest:.2f}): lower the "
+                "reserve or raise the ceiling.",
             )
         return self
 

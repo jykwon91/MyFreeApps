@@ -1,7 +1,7 @@
 import type { BudgetMonth } from "@mybookkeeper/api-client/types/budget/budget-month";
 import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAccountFormat";
 import FinancialAccountTotalTile from "@/app/features/financial-accounts/FinancialAccountTotalTile";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 import BudgetProgressBar from "./BudgetProgressBar";
 
 export interface BudgetSummaryProps {

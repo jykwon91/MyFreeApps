@@ -10,6 +10,8 @@ export interface PublicWelcomeManualUnlockResult {
 
 export interface PublicWelcomeManualPinFormProps {
   onSubmit: (pin: string) => Promise<PublicWelcomeManualUnlockResult>;
+  /** Shown before any try: the gate check itself failed in a way a retry can fix (a 429). */
+  initialError?: PublicWelcomeManualUnlockError;
 }
 
 const ERROR_MESSAGES: Record<PublicWelcomeManualUnlockError, string> = {
@@ -23,9 +25,9 @@ const ERROR_MESSAGES: Record<PublicWelcomeManualUnlockError, string> = {
  * put in the URL — it's submitted via POST so it doesn't leak into browser
  * history, referrer headers, or server access logs.
  */
-export default function PublicWelcomeManualPinForm({ onSubmit }: PublicWelcomeManualPinFormProps) {
+export default function PublicWelcomeManualPinForm({ onSubmit, initialError }: PublicWelcomeManualPinFormProps) {
   const [pin, setPin] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError ? ERROR_MESSAGES[initialError] : null);
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 

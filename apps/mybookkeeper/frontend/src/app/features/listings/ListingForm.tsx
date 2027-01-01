@@ -6,6 +6,7 @@ import Markdown from "@/shared/components/ui/Markdown";
 import { listingFormResolver } from "@/shared/lib/listing-form-resolver";
 import { LISTING_TITLE_MAX_LENGTH } from "@mybookkeeper/api-client/constants/listingForm";
 import { LISTING_ROOM_TYPES, LISTING_ROOM_TYPE_LABELS, LISTING_STATUSES, LISTING_STATUS_LABELS } from "@mybookkeeper/api-client/constants/listingLabels";
+import { NUMBER_INPUT_DECIMAL_SEPARATOR } from "@platform/ui/constants/number-input-decimal-separator";
 import {
   useCreateListingMutation,
   useUpdateListingMutation,
@@ -39,7 +40,7 @@ export default function ListingForm({
   const [updateListing, { isLoading: isUpdating }] = useUpdateListingMutation();
 
   const defaults = useMemo<ListingFormValues>(
-    () => (listing ? listingToFormValues(listing) : EMPTY_LISTING_FORM),
+    () => (listing ? listingToFormValues(listing, NUMBER_INPUT_DECIMAL_SEPARATOR) : EMPTY_LISTING_FORM),
     [listing],
   );
 

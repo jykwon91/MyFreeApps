@@ -11,6 +11,11 @@ describe("recipeFacts", () => {
       { label: "Prep", value: "15 min" },
       { label: "Cook", value: "30 min" },
     ]);
+    // Long times read as hours, the same as on the discovery cards.
+    expect(recipeFacts({ servings: null, prep_minutes: 0, cook_minutes: 90 })).toEqual([
+      { label: "Prep", value: "0 min" },
+      { label: "Cook", value: "1 hr 30 min" },
+    ]);
     expect(recipeFacts({ servings: null, prep_minutes: null, cook_minutes: null })).toEqual([]);
     expect(recipeFacts({ servings: "", prep_minutes: null, cook_minutes: null })).toEqual([]);
   });

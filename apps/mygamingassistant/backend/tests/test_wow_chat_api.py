@@ -523,6 +523,15 @@ async def test_ticket_is_checked_before_the_continuation_limit(client: AsyncClie
     assert resp.json()["detail"] == DETAIL_TICKET_INVALID
 
 
+async def test_every_request_is_charged_before_its_body_is_read(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A continuation with a bad ticket fails before the continuation limit, but not before this one."""
+    conversation, _ = await _first_tool_turn(client)
+    monkeypatch.setattr(wow_chat, "request_limiter", ClientNetworkLimiter(2, 3600))
+    body = [*conversation, tool_results("toolu_01")]
+    statuses = [(await _turn(client, body, ticket="garbage")).status_code for _ in range(3)]
+    assert statuses == [400, 400, 429]
+
+
 # --- Token budgets ----------------------------------------------------------------------
 
 

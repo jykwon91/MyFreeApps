@@ -11,9 +11,11 @@ export const RECEIPT_SEND_FIXED_BY_RECONNECTING: ReadonlySet<ReceiptSendErrorCod
 
 /**
  * Codes after which sending again from the dialog can't help: the receipt is finished,
- * or it went through an account that has to be reconnected first.
+ * it went through an account that has to be reconnected first, or the server changed its
+ * lease and period (reopening starts from the refreshed row, not the dialog's old period).
  */
 export const RECEIPT_SEND_NOTHING_TO_SEND_HERE: ReadonlySet<ReceiptSendErrorCode> = new Set<ReceiptSendErrorCode>([
   ...RECEIPT_SEND_FINISHED_CODES,
   "receipt_sent_from_other_gmail",
+  "receipt_refiled",
 ]);

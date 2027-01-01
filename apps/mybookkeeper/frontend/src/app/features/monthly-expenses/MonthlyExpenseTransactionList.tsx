@@ -1,9 +1,9 @@
 import type { MonthlyExpenseTransaction } from "@mybookkeeper/api-client/types/monthly-expenses/monthly-expense-transaction";
-import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@/shared/lib/monthly-expenses-messages";
+import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/monthlyExpensesMessages";
 import { MONTHLY_EXPENSE_PAYMENTS_PAGE_SIZE } from "@/shared/lib/monthly-expenses-pages";
 import MonthlyExpenseTransactionItem from "./MonthlyExpenseTransactionItem";
 import ShowMoreButton from "./ShowMoreButton";
-import { useShowMore } from "./useShowMore";
+import { useShowMore } from "@mybookkeeper/api-client/hooks/useShowMore";
 
 export interface MonthlyExpenseTransactionListProps {
   transactions: MonthlyExpenseTransaction[];

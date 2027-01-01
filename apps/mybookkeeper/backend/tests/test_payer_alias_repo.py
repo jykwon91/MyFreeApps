@@ -16,7 +16,7 @@ from app.models.transactions.payer_alias import PayerAlias
 from app.repositories.transactions import payer_alias_repo
 
 
-async def _make_applicant(db: AsyncSession, org_id, user_id, name="Prince Kapoor"):
+async def _make_applicant(db: AsyncSession, org_id, user_id, name="Parker Example"):
     applicant = Applicant(
         id=uuid.uuid4(),
         organization_id=org_id,
@@ -31,7 +31,7 @@ async def _make_applicant(db: AsyncSession, org_id, user_id, name="Prince Kapoor
 
 def test_normalize_matches_matcher():
     """normalize_payer_name mirrors find_best_match's lower().strip()."""
-    assert payer_alias_repo.normalize_payer_name("  Tushar KAPOOR ") == "tushar kapoor"
+    assert payer_alias_repo.normalize_payer_name("  Devon EXAMPLE ") == "devon example"
     assert payer_alias_repo.normalize_payer_name("") == ""
 
 
@@ -52,18 +52,18 @@ async def test_upsert_creates_then_get_normalizes(db: AsyncSession):
         db,
         user_id=user_id,
         organization_id=org_id,
-        payer_name="Tushar Kapoor",
+        payer_name="Devon Example",
         applicant_id=applicant.id,
         source="manual_link",
     )
     assert created is not None
-    assert created.normalized_payer_name == "tushar kapoor"
+    assert created.normalized_payer_name == "devon example"
     assert created.applicant_id == applicant.id
     assert created.source == "manual_link"
 
     # Lookup is case/whitespace-insensitive.
     found = await payer_alias_repo.get_by_payer_name(
-        db, organization_id=org_id, payer_name="  TUSHAR KAPOOR  "
+        db, organization_id=org_id, payer_name="  DEVON EXAMPLE  "
     )
     assert found is not None
     assert found.id == created.id
@@ -73,16 +73,16 @@ async def test_upsert_creates_then_get_normalizes(db: AsyncSession):
 async def test_upsert_same_key_touches_single_row(db: AsyncSession):
     """Re-confirming the SAME (name, handle, tenant) touches one row, not adds."""
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
-    prince = await _make_applicant(db, org_id, user_id, "Prince Kapoor")
+    parker = await _make_applicant(db, org_id, user_id, "Parker Example")
 
     await payer_alias_repo.upsert(
         db, user_id=user_id, organization_id=org_id,
-        payer_name="Tushar Kapoor", applicant_id=prince.id, source="confirm",
+        payer_name="Devon Example", applicant_id=parker.id, source="confirm",
     )
     # Same name (case/space-insensitive), same (absent) handle, same tenant.
     await payer_alias_repo.upsert(
         db, user_id=user_id, organization_id=org_id,
-        payer_name="  tushar kapoor ", applicant_id=prince.id, source="manual_link",
+        payer_name="  devon example ", applicant_id=parker.id, source="manual_link",
     )
 
     rows = (
@@ -91,7 +91,7 @@ async def test_upsert_same_key_touches_single_row(db: AsyncSession):
         )
     ).scalars().all()
     assert len(rows) == 1
-    assert rows[0].applicant_id == prince.id
+    assert rows[0].applicant_id == parker.id
     assert rows[0].source == "manual_link"  # latest source wins on touch
     assert rows[0].payer_handle == ""  # '' sentinel, never NULL
 
@@ -105,16 +105,16 @@ async def test_upsert_same_name_different_tenant_creates_two_rows(db: AsyncSessi
     flag the name ambiguous and route to review.
     """
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
-    first = await _make_applicant(db, org_id, user_id, "Prince Kapoor")
-    second = await _make_applicant(db, org_id, user_id, "Rahul Kapoor")
+    first = await _make_applicant(db, org_id, user_id, "Parker Example")
+    second = await _make_applicant(db, org_id, user_id, "Riley Example")
 
     await payer_alias_repo.upsert(
         db, user_id=user_id, organization_id=org_id,
-        payer_name="Tushar Kapoor", applicant_id=first.id, source="confirm",
+        payer_name="Devon Example", applicant_id=first.id, source="confirm",
     )
     await payer_alias_repo.upsert(
         db, user_id=user_id, organization_id=org_id,
-        payer_name="tushar kapoor", applicant_id=second.id, source="manual_link",
+        payer_name="devon example", applicant_id=second.id, source="manual_link",
     )
 
     rows = (
@@ -156,18 +156,18 @@ async def test_upsert_same_name_different_handle_creates_two_rows(db: AsyncSessi
 async def test_get_by_payer_name_none_when_ambiguous(db: AsyncSession):
     """get_by_payer_name returns None (not the first) when a name has 2+ rows."""
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
-    first = await _make_applicant(db, org_id, user_id, "Prince Kapoor")
-    second = await _make_applicant(db, org_id, user_id, "Rahul Kapoor")
+    first = await _make_applicant(db, org_id, user_id, "Parker Example")
+    second = await _make_applicant(db, org_id, user_id, "Riley Example")
     for app_ in (first, second):
         await payer_alias_repo.upsert(
             db, user_id=user_id, organization_id=org_id,
-            payer_name="Tushar Kapoor", applicant_id=app_.id, source="confirm",
+            payer_name="Devon Example", applicant_id=app_.id, source="confirm",
         )
     assert await payer_alias_repo.get_by_payer_name(
-        db, organization_id=org_id, payer_name="Tushar Kapoor"
+        db, organization_id=org_id, payer_name="Devon Example"
     ) is None
     assert len(await payer_alias_repo.list_by_payer_name(
-        db, organization_id=org_id, payer_name="Tushar Kapoor"
+        db, organization_id=org_id, payer_name="Devon Example"
     )) == 2
 
 
@@ -204,8 +204,8 @@ async def test_tenant_isolation(db: AsyncSession):
     applicant = await _make_applicant(db, org_a, user_id)
     await payer_alias_repo.upsert(
         db, user_id=user_id, organization_id=org_a,
-        payer_name="Tushar Kapoor", applicant_id=applicant.id, source="confirm",
+        payer_name="Devon Example", applicant_id=applicant.id, source="confirm",
     )
     assert await payer_alias_repo.get_by_payer_name(
-        db, organization_id=org_b, payer_name="Tushar Kapoor"
+        db, organization_id=org_b, payer_name="Devon Example"
     ) is None

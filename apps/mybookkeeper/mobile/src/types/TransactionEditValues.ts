@@ -1,7 +1,9 @@
 import type { TransactionScope } from "@mybookkeeper/api-client/types/transaction/TransactionScope";
 import type { TransactionType } from "@mybookkeeper/api-client/types/transaction/TransactionType";
 
-export interface TransactionEditValues {
+import type { TransactionAccountValues } from "./TransactionAccountValues";
+
+export interface TransactionEditValues extends TransactionAccountValues {
   /** The transaction date, "YYYY-MM-DD". */
   date: string;
   /** As typed, so a half-typed year can be shown back. */

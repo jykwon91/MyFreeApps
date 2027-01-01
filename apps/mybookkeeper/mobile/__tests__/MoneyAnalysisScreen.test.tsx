@@ -14,7 +14,7 @@ import { store } from "../src/lib/store";
 import { useToday } from "../src/lib/useToday";
 
 const mockNavigate = jest.fn();
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { navigate: (path: string) => mockNavigate(path), push: jest.fn() } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { navigate: (path: string) => mockNavigate(path), push: jest.fn() } }));
 jest.mock("../src/lib/useToday", () => ({ useToday: jest.fn() }));
 jest.mock("react-native/Libraries/Modal/Modal", () => ({
   __esModule: true,

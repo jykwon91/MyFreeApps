@@ -9,7 +9,7 @@ from app.api import wow_guilds
 from app.core.rate_limit import ClientNetworkLimiter
 from app.services.wow.character import character_store_service
 
-from wow_guild_fixtures import GUILD, NOW, make_fetch, professions_json, specializations_json
+from wow_guild_fixtures import NOW, make_fetch, professions_json, specializations_json
 
 
 @pytest.fixture(autouse=True)

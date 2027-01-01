@@ -11,7 +11,7 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.models.wow.wow_raid_event import RAID_KEYS, RAID_STATUSES
+from app.models.wow.wow_raid_event import RAID_KEYS
 from app.models.wow.wow_raid_signup import RAID_ROLES, WOW_CLASSES, WOW_SPECS
 from app.services.wow.raid_catalog import spec_info
 from app.services.wow.raid_roster import REQUESTABLE_STATUSES
@@ -261,23 +261,3 @@ class MemberPrefRead(BaseModel):
     dm_opt_out: bool
     created_at: datetime
     updated_at: datetime
-
-
-# ---------------------------------------------------------------------------
-# WowRaidNotification
-# ---------------------------------------------------------------------------
-
-
-class NotificationRead(BaseModel):
-    model_config = ConfigDict(extra="forbid", from_attributes=True)
-
-    id: uuid.UUID
-    event_id: uuid.UUID
-    kind: str
-    target_user_id: Optional[str]
-    due_at: datetime
-    sent_at: Optional[datetime]
-    attempts: int
-    last_error: Optional[str]
-    claimed_at: Optional[datetime]
-    created_at: datetime

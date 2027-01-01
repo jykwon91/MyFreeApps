@@ -30,6 +30,13 @@ const HEADING_CLASS = {
   3: "text-sm font-bold mt-2",
 } as const;
 
+// Marks a highlighted block so the scroll effect can find the first one in the DOM.
+const HIGHLIGHT_ATTRIBUTE = "data-highlight";
+
+function highlightAttribute(highlight: boolean): Record<string, string> {
+  return highlight ? { [HIGHLIGHT_ATTRIBUTE]: "true" } : {};
+}
+
 // Screen-reader marker for the amber band — the highlight is otherwise color-only.
 function activeMarker(highlight: boolean): React.ReactNode {
   if (!highlight) return null;
@@ -43,16 +50,7 @@ export default function MarkdownPreview({
   clickDisabled = false,
 }: MarkdownPreviewProps) {
   const blocks = draftBlocks(source, highlightText, !!onLineClick);
-  const firstHighlightRef = useRef<HTMLElement | null>(null);
-  let firstHighlightAssigned = false;
-
-  // Capture-callback: assigns the first matching DOM node to the ref so the effect below can
-  // scroll to it whenever the highlight target changes.
-  function attachIfFirst(node: HTMLElement | null, isHighlight: boolean) {
-    if (!isHighlight || !node || firstHighlightAssigned) return;
-    firstHighlightAssigned = true;
-    firstHighlightRef.current = node;
-  }
+  const containerRef = useRef<HTMLDivElement>(null);
 
   function content(line: DraftLineModel): React.ReactNode {
     if (line.pickable && onLineClick) {
@@ -68,16 +66,16 @@ export default function MarkdownPreview({
     return <InlineText source={line.text} />;
   }
 
-  // Auto-scroll the matched block into view whenever the target changes.
+  // Auto-scroll the first highlighted block into view whenever the target changes.
   useEffect(() => {
-    const node = firstHighlightRef.current;
+    const node = containerRef.current?.querySelector(`[${HIGHLIGHT_ATTRIBUTE}]`);
     if (node) {
       node.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }, [highlightText]);
 
   return (
-    <div className="space-y-1.5">
+    <div ref={containerRef} className="space-y-1.5">
       {blocks.map((block, index) => {
         if (block.kind === "list") {
           return (
@@ -85,7 +83,7 @@ export default function MarkdownPreview({
               {block.items.map((item, idx) => (
                 <li
                   key={idx}
-                  ref={(node) => attachIfFirst(node, item.highlight)}
+                  {...highlightAttribute(item.highlight)}
                   className={item.highlight ? HIGHLIGHT_CLASS : undefined}
                 >
                   {content(item)}
@@ -102,7 +100,7 @@ export default function MarkdownPreview({
           return (
             <Heading
               key={`h-${index}`}
-              ref={(node: HTMLHeadingElement | null) => attachIfFirst(node, line.highlight)}
+              {...highlightAttribute(line.highlight)}
               className={`${HEADING_CLASS[block.level]} ${highlight}`}
             >
               <InlineText source={line.text} />
@@ -113,7 +111,7 @@ export default function MarkdownPreview({
         return (
           <p
             key={`p-${index}`}
-            ref={(node) => attachIfFirst(node, line.highlight)}
+            {...highlightAttribute(line.highlight)}
             className={`text-sm ${highlight}`}
           >
             {content(line)}

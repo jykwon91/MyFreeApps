@@ -18,7 +18,7 @@ from decimal import Decimal
 
 from app.core.address_utils import location_without_street
 from app.core.slug_utils import slugify
-from app.core.text_redaction import without_long_numbers
+from app.core.pii import without_long_numbers
 from app.models.financial_accounts.financial_account import FinancialAccount
 from app.models.insurance.insurance_policy import InsurancePolicy
 from app.models.properties.property import Property
@@ -142,7 +142,7 @@ class TestHelpers:
     def test_location_drops_the_street_and_never_guesses(self) -> None:
         assert location_without_street("12 Elm St, Austin, TX 78701") == "Austin, TX 78701"
         assert location_without_street("12 Elm St") is None
-        assert location_without_street("6738 Peerless St Houston TX 77021") == "TX 77021"
+        assert location_without_street("106 Example St Houston TX 00000") == "TX 00000"
         assert location_without_street(None) is None
 
     def test_long_numbers_are_scrubbed_from_typed_names(self) -> None:

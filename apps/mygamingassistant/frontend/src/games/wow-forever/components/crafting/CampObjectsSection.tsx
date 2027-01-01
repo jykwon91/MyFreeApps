@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import CampObjectCard from "@/games/wow-forever/components/crafting/CampObjectCard";
-import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
+import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
 import { CAMP_OBJECTS_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/campObjectsText";
 import { campRecipes } from "@mygamingassistant/api-client/wow/lib/campObjects/campRecipes";

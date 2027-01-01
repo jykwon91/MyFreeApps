@@ -116,12 +116,10 @@ async def test_long_location_is_saved_and_can_be_applied_to(
 @pytest.mark.parametrize(
     ("bad_job", "logged"),
     [
-        # salary_min is NUMERIC(12, 2): a data error naming no column.
-        (_job("too-rich", job_min_salary=1e12), "salary_min"),
         # Random, so it can't compress under the unique index's row limit.
         (_job(secrets.token_urlsafe(6000)), "uq_discovered_user_source_extid"),
     ],
-    ids=["numeric-overflow", "id-too-big-to-index"],
+    ids=["id-too-big-to-index"],
 )
 async def test_one_unsaveable_posting_does_not_sink_the_batch(
     client: AsyncClient,
@@ -155,10 +153,26 @@ async def test_one_unsaveable_posting_does_not_sink_the_batch(
 
 
 @pytest.mark.asyncio
+async def test_posting_whose_salary_overflows_the_column_is_saved_without_a_salary(
+    client: AsyncClient, db: AsyncSession, user_factory, as_user, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """salary_min is NUMERIC(12, 2); the adapter drops a range the column can't hold."""
+    _serve(monkeypatch, [_job("too-rich", job_min_salary=1e12), _job("edge", job_min_salary=9999999999.995)])
+    user = await user_factory()
+
+    async with await as_user(user) as authed:
+        source_id = await _create_source(authed)
+        resp = await authed.post(f"/discover/sources/{source_id}/refresh")
+
+    assert (resp.status_code, resp.json()["status"], resp.json()["new_count"]) == (200, "success", 2)
+    assert {(r.source_external_id, r.salary_min) for r in await _rows(db)} == {("too-rich", None), ("edge", None)}
+
+
+@pytest.mark.asyncio
 async def test_no_posting_saved_is_a_recorded_error(
     client: AsyncClient, db: AsyncSession, user_factory, as_user, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _serve(monkeypatch, [_job("too-rich", job_min_salary=1e12)])
+    _serve(monkeypatch, [_job(secrets.token_urlsafe(6000))])
     user = await user_factory()
 
     async with await as_user(user) as authed:

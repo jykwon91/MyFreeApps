@@ -72,7 +72,7 @@ test.describe("Utility Plans", () => {
     try {
       const property = await createProperty(api, {
         name: propertyName,
-        address: `${runId} Peerless St, Houston, TX 77021`,
+        address: `${runId} Example St, Houston, TX 00000`,
       });
       propertyId = property.id;
 
@@ -194,7 +194,7 @@ test.describe("Utility Plans", () => {
         "no renewal alert",
       );
       await page.getByTestId("utility-plan-provider-input").fill(providerName);
-      await page.getByTestId("utility-plan-account-input").fill("6403771807-5");
+      await page.getByTestId("utility-plan-account-input").fill("0000100004-1");
       await page.getByTestId("utility-plan-save-button").click();
 
       await expect(page.getByTestId("add-utility-plan-dialog")).toBeHidden({ timeout: 10000 });
@@ -228,7 +228,7 @@ test.describe("Utility Plans", () => {
     authedPage: page,
     api,
   }) => {
-    // The seeded Peerless plans carry a minimum-usage clause and a provenance
+    // The seeded Example plans carry a minimum-usage clause and a provenance
     // note that this dialog has no fields for. Because PATCH applies exactly
     // the keys it is sent, a save that emitted them as null would silently
     // erase both — so the plan is created with them set and asserted intact
@@ -288,7 +288,7 @@ test.describe("Utility Plans", () => {
 
       // 2) Fill in the account number the row was missing and renew the term.
       const renewedEnd = localDateOffset(300);
-      await page.getByTestId("utility-plan-account-input").fill("6403771807-5");
+      await page.getByTestId("utility-plan-account-input").fill("0000100004-1");
       await page.getByTestId("utility-plan-end-date-input").fill(renewedEnd);
       await page.getByTestId("utility-plan-save-button").click();
 
@@ -308,7 +308,7 @@ test.describe("Utility Plans", () => {
       const saved = await fetchPlan(api, planId);
       // Stored in lookup-key form: the service strips dashes so a number typed
       // as it appears on the bill still matches the learned bill→property link.
-      expect(saved.account_number).toBe("64037718075");
+      expect(saved.account_number).toBe("00001000041");
       expect(saved.term_end_date).toBe(renewedEnd);
       expect(saved.renewal_status).toBe("active");
       expect(saved.plan_name).toBe("12 Month Fixed");

@@ -13,7 +13,7 @@ import { startTaxServer, type TaxAnswer, writesOnly } from "../test-support/taxR
 const mockReplace = jest.fn();
 const mockPreventRemove = { active: false };
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { replace: (path: string) => mockReplace(path), back: jest.fn(), canGoBack: () => true },
   usePreventRemove: (active: boolean) => {
     mockPreventRemove.active = active;

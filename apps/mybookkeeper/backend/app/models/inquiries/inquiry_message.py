@@ -27,7 +27,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
 from app.core.inquiry_enums import (
     INQUIRY_MESSAGE_CHANNELS_SQL,
     INQUIRY_MESSAGE_DIRECTIONS_SQL,
@@ -51,8 +51,8 @@ class InquiryMessage(Base):
     direction: Mapped[str] = mapped_column(String(10), nullable=False)
     channel: Mapped[str] = mapped_column(String(20), nullable=False)
 
-    from_address: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
-    to_address: Mapped[str | None] = mapped_column(EncryptedString(255), nullable=True)
+    from_address: Mapped[str | None] = mapped_column(EncryptedText(255), nullable=True)
+    to_address: Mapped[str | None] = mapped_column(EncryptedText(255), nullable=True)
     subject: Mapped[str | None] = mapped_column(String(500), nullable=True)
     raw_email_body: Mapped[str | None] = mapped_column(Text, nullable=True)
     parsed_body: Mapped[str | None] = mapped_column(Text, nullable=True)

@@ -109,10 +109,7 @@ describe("LineupUpload", () => {
     expect(mocks.uploadMock).toHaveBeenCalledWith(urls.aim_upload_url, expect.any(File), expect.any(Function));
   });
 
-  // Known race, intentionally not fixed here: when both files are chosen before the first
-  // URL request resolves, each slot requests its own pair. Un-skip when ensureUploadUrls
-  // shares an in-flight request.
-  it.skip("fetches the presigned URL pair once when both files are chosen concurrently", async () => {
+  it("fetches the presigned URL pair once when both files are chosen concurrently", async () => {
     renderPage();
     act(() => {
       pickFile("stand");

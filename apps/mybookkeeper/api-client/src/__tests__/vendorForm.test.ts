@@ -30,7 +30,7 @@ const vendor: VendorResponse = {
 
 describe("vendor form values", () => {
   it("turns missing optional fields into empty text and back to null", () => {
-    const values = vendorToFormValues(vendor);
+    const values = vendorToFormValues(vendor, ".");
     expect(values.phone).toBe("");
     expect(formValuesToCreateRequest(values, ".").phone).toBeNull();
     expect(formValuesToCreateRequest(values, ".").hourly_rate).toBe("95.00");
@@ -45,12 +45,12 @@ describe("vendor form values", () => {
 
 describe("vendorDirtyFields and update request", () => {
   it("reports nothing when only whitespace differs", () => {
-    const saved = vendorToFormValues(vendor);
+    const saved = vendorToFormValues(vendor, ".");
     expect(vendorDirtyFields({ ...saved, name: " Reliable Plumbing " }, saved, ".")).toEqual({});
   });
 
   it("sends only touched fields and null for an emptied one", () => {
-    const saved = vendorToFormValues(vendor);
+    const saved = vendorToFormValues(vendor, ".");
     const values = { ...saved, name: "New", email: "" };
     const dirty = vendorDirtyFields(values, saved, ".");
     expect(dirty).toEqual({ name: true, email: true });
@@ -81,7 +81,7 @@ describe("hourly rate on a decimal-comma phone", () => {
   );
 
   it("sends the canonical amount in an update, only when the rate changed", () => {
-    const saved = vendorToFormValues(vendor);
+    const saved = vendorToFormValues(vendor, ".");
     const values = { ...saved, hourly_rate: "110,25" };
     const dirty = vendorDirtyFields(values, saved, ",");
     expect(dirty).toEqual({ hourly_rate: true });
@@ -112,5 +112,26 @@ describe("hourly rate on a decimal-point phone", () => {
     expect(vendorFormProblems(withRate("9.999"), ".").hourly_rate).toBe(VENDOR_FORM_PROBLEMS.rateInvalid("."));
     expect(vendorFormProblems(withRate("12345678901"), ".").hourly_rate).toBe(VENDOR_FORM_PROBLEMS.rateInvalid("."));
     expect(vendorFormProblems(withRate("1234567890.99"), ".")).toEqual({});
+  });
+});
+
+describe.each([[".", "95.5"], [",", "95,5"]] as const)("hourly rate on a %s keypad", (separator, shown) => {
+  const opened = vendorToFormValues({ ...vendor, hourly_rate: "95.5" }, separator);
+
+  it("opens with the keypad's own separator", () => {
+    expect(opened.hourly_rate).toBe(shown);
+  });
+
+  it("does not count an untouched rate as changed", () => {
+    expect(vendorDirtyFields(opened, opened, separator)).toEqual({});
+  });
+
+  it("refuses the opened rate with 05 typed after it, rather than reading it as thousands", () => {
+    expect(vendorFormProblems({ ...opened, hourly_rate: `${shown}05` }, separator).hourly_rate).toBeDefined();
+  });
+
+  it("saves the opened rate unchanged", () => {
+    const body = formValuesToCreateRequest(opened, separator);
+    expect(body.hourly_rate).toBe("95.5");
   });
 });

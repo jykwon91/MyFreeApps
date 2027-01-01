@@ -22,3 +22,6 @@ export const NET_WORTH_GROUP_KEYS = [
 ] as const;
 
 export const NET_WORTH_LINE_SOURCES = ["account", "mortgage", "property"] as const;
+
+/** Fewer points than this is just today: no line to draw yet. */
+export const NET_WORTH_MIN_CHART_POINTS = 2;

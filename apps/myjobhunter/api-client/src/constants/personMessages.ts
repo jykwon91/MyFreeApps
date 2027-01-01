@@ -27,6 +27,7 @@ export const PERSON_MESSAGES = {
   openProfileLabel: (name: string) => `Open ${name}'s LinkedIn profile`,
   openExisting: "Open existing",
   alreadySaved: "You've already saved this LinkedIn profile.",
+  changedElsewhere: "This person was changed since you opened it. Review them and try again.",
   unnamed: "Unnamed person",
   added: "Person added",
   updated: "Changes saved",

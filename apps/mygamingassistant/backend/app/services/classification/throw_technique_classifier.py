@@ -26,6 +26,8 @@ from typing import Any, Optional
 import anthropic
 
 from app.core.config import settings
+from app.services.classification.classifier_api_failure import classifier_api_failure
+from app.services.classification.classifier_call import create_classifier_message
 from app.services.classification.classification_result import ThrowTechniqueResult
 from app.services.classification.response_parsing import strip_json_fences
 
@@ -125,7 +127,7 @@ Rules:
 """
 
 # Module-level so tests can patch it and so it sits visibly alongside its PR2
-# counterpart (clip_generator._CLIP_CONFIDENCE_GATE). Identical 0.55 value by
+# counterpart (clip_pipeline.CLIP_CONFIDENCE_GATE). Identical 0.55 value by
 # design — the footer renders technique as unqualified fact on a
 # trust-at-a-glance mid-game surface, so a confidently-wrong technique costs a
 # round. One mental model with the clip gate.
@@ -240,52 +242,23 @@ async def classify_throw_technique_from_frames(
     user_content.append({"type": "text", "text": "\n".join(context_parts)})
 
     try:
-        client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
-        response = client.messages.create(
+        response = await create_classifier_message(
+            api_key=settings.anthropic_api_key,
             model=settings.claude_classifier_model,
             max_tokens=300,
-            system=[
-                {
-                    "type": "text",
-                    "text": system_prompt,
-                    "cache_control": {"type": "ephemeral"},
-                }
-            ],
-            messages=[{"role": "user", "content": user_content}],
-        )
-    except anthropic.RateLimitError as exc:
-        error_type = getattr(exc, "type", "rate_limit_error") or "rate_limit_error"
-        logger.warning(
-            "throw_technique: rate limit hit: chapter=%r error_type=%s message=%s",
-            chapter_title, error_type, str(exc),
-        )
-        return ThrowTechniqueResult(
-            success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API rate limit: {exc}",
-        )
-    except anthropic.APIStatusError as exc:
-        error_type = getattr(exc, "type", None) or f"api_status_{exc.status_code}"
-        logger.error(
-            "throw_technique: API status error: chapter=%r error_type=%s "
-            "status_code=%s message=%s",
-            chapter_title, error_type, exc.status_code, str(exc),
-        )
-        return ThrowTechniqueResult(
-            success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API error ({exc.status_code}): {exc}",
+            system_prompt=system_prompt,
+            user_content=user_content,
         )
     except anthropic.APIError as exc:
-        error_type = getattr(exc, "type", "api_error") or "api_error"
-        logger.error(
-            "throw_technique: API error: chapter=%r error_type=%s message=%s",
-            chapter_title, error_type, str(exc),
+        failure = classifier_api_failure(
+            exc, log_prefix="throw_technique", logger=logger, item="chapter", item_id=chapter_title
         )
         return ThrowTechniqueResult(
             success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API error: {exc}",
+            error_codes=failure.error_codes,
+            reasoning=failure.reasoning,
+            failure_kind=failure.failure_kind,
+            api_status=failure.api_status,
         )
 
     raw_text = response.content[0].text if response.content else ""
@@ -330,7 +303,7 @@ async def classify_throw_technique_from_frames(
     model_reasoning = str(parsed.get("reasoning") or "")
 
     # 0.55 confidence gate via module-level _TECHNIQUE_CONFIDENCE_GATE; matches
-    # clip_generator._CLIP_CONFIDENCE_GATE. The footer renders technique as
+    # clip_pipeline.CLIP_CONFIDENCE_GATE. The footer renders technique as
     # unqualified fact on a trust-at-a-glance mid-game surface, so a
     # sub-threshold (or confidence-unknown) technique is dropped to null rather
     # than shown. NOT a silent drop: emit a structured code + WARNING so the

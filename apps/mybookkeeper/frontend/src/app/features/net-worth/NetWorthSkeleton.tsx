@@ -1,6 +1,6 @@
 import { LoadingRegion, Skeleton } from "@platform/ui";
 import { NET_WORTH_CHART_HEIGHT_CLASS } from "@/shared/lib/net-worth-chart";
-import { NET_WORTH_MESSAGES as MSG } from "@/shared/lib/net-worth-messages";
+import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
 
 const HEADLINE_TILES = 3;
 const SKELETON_GROUPS = [2, 1, 1] as const;

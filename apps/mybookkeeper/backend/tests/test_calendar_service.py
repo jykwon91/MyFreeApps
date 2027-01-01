@@ -75,7 +75,7 @@ _NOW = datetime(2026, 8, 9, 12, 0, tzinfo=timezone.utc)
 
 
 def _blackout_row(listing_title: str, starts_on: date, ends_on: date):
-    prop = SimpleNamespace(id=uuid.uuid4(), name="6734 Peerless")
+    prop = SimpleNamespace(id=uuid.uuid4(), name="102 Example")
     listing = SimpleNamespace(id=uuid.uuid4(), title=listing_title)
     blackout = SimpleNamespace(
         id=uuid.uuid4(),
@@ -91,7 +91,7 @@ def _blackout_row(listing_title: str, starts_on: date, ends_on: date):
 
 
 def _lease_row(listing_title: str, starts_on: date, ends_on: date, name: str):
-    prop = SimpleNamespace(id=uuid.uuid4(), name="6734 Peerless")
+    prop = SimpleNamespace(id=uuid.uuid4(), name="102 Example")
     listing = SimpleNamespace(id=uuid.uuid4(), title=listing_title)
     lease = SimpleNamespace(
         id=uuid.uuid4(), starts_on=starts_on, ends_on=ends_on, updated_at=_NOW,
@@ -147,7 +147,7 @@ class TestListEventsUnion:
     async def test_returns_both_sources_in_one_ordered_list(self) -> None:
         events, _, _ = await _list_events(
             blackouts=[_blackout_row("B room", date(2026, 8, 20), date(2026, 8, 25))],
-            leases=[_lease_row("A room", date(2026, 8, 1), date(2026, 8, 9), "Sonu King")],
+            leases=[_lease_row("A room", date(2026, 8, 1), date(2026, 8, 9), "Alex Sample")],
         )
         assert [e.source for e in events] == [LEASE_SOURCE, "airbnb"]
         assert [e.listing_name for e in events] == ["A room", "B room"]
@@ -156,16 +156,16 @@ class TestListEventsUnion:
     async def test_lease_end_is_exclusive_in_the_response(self) -> None:
         events, _, _ = await _list_events(
             blackouts=[],
-            leases=[_lease_row("A room", date(2026, 8, 1), date(2026, 8, 9), "Sonu King")],
+            leases=[_lease_row("A room", date(2026, 8, 1), date(2026, 8, 9), "Alex Sample")],
         )
         assert events[0].ends_on == date(2026, 8, 10)
-        assert events[0].summary == "Sonu King"
+        assert events[0].summary == "Alex Sample"
 
     @pytest.mark.asyncio
     async def test_lease_only_filter_skips_the_blackout_query(self) -> None:
         events, query_events, query_leases = await _list_events(
             blackouts=[_blackout_row("B room", date(2026, 8, 20), date(2026, 8, 25))],
-            leases=[_lease_row("A room", date(2026, 8, 1), date(2026, 8, 9), "Sonu King")],
+            leases=[_lease_row("A room", date(2026, 8, 1), date(2026, 8, 9), "Alex Sample")],
             sources=[LEASE_SOURCE],
         )
         query_events.assert_not_awaited()
@@ -176,7 +176,7 @@ class TestListEventsUnion:
     async def test_channel_only_filter_skips_the_lease_query(self) -> None:
         events, query_events, query_leases = await _list_events(
             blackouts=[_blackout_row("B room", date(2026, 8, 20), date(2026, 8, 25))],
-            leases=[_lease_row("A room", date(2026, 8, 1), date(2026, 8, 9), "Sonu King")],
+            leases=[_lease_row("A room", date(2026, 8, 1), date(2026, 8, 9), "Alex Sample")],
             sources=["airbnb"],
         )
         query_events.assert_awaited_once()
@@ -202,12 +202,12 @@ class TestListEventsWithUnlinkedLeases:
             blackouts=[],
             leases=[
                 _unlinked_lease_row(
-                    date(2026, 8, 26), date(2026, 10, 3), "Mohammed Awamleh",
+                    date(2026, 8, 26), date(2026, 10, 3), "Morgan Specimen",
                 ),
             ],
         )
         assert len(events) == 1
-        assert events[0].summary == "Mohammed Awamleh"
+        assert events[0].summary == "Morgan Specimen"
         assert events[0].listing_id is None
         assert events[0].listing_name is None
         assert events[0].property_id is None
@@ -220,11 +220,11 @@ class TestListEventsWithUnlinkedLeases:
         events, _, _ = await _list_events(
             blackouts=[_blackout_row("Z room", date(2026, 8, 20), date(2026, 8, 25))],
             leases=[
-                _unlinked_lease_row(date(2026, 8, 1), date(2026, 8, 9), "Andrew Le"),
-                _lease_row("A room", date(2026, 8, 3), date(2026, 8, 9), "Sonu King"),
+                _unlinked_lease_row(date(2026, 8, 1), date(2026, 8, 9), "Blake Demo"),
+                _lease_row("A room", date(2026, 8, 3), date(2026, 8, 9), "Alex Sample"),
             ],
         )
-        assert [e.summary for e in events] == ["Sonu King", None, "Andrew Le"]
+        assert [e.summary for e in events] == ["Alex Sample", None, "Blake Demo"]
         assert events[-1].listing_name is None
 
     @pytest.mark.asyncio
@@ -233,16 +233,16 @@ class TestListEventsWithUnlinkedLeases:
         events, _, _ = await _list_events(
             blackouts=[],
             leases=[
-                _lease_row("A room", date(2026, 5, 3), date(2026, 11, 10), "Sonu King"),
-                _lease_row("A room", date(2026, 5, 30), date(2026, 8, 9), "Prince Kapoor"),
-                _unlinked_lease_row(date(2026, 8, 26), date(2026, 10, 3), "Mohammed Awamleh"),
-                _unlinked_lease_row(date(2026, 5, 30), date(2026, 8, 9), "Andrew Le"),
+                _lease_row("A room", date(2026, 5, 3), date(2026, 11, 10), "Alex Sample"),
+                _lease_row("A room", date(2026, 5, 30), date(2026, 8, 9), "Parker Example"),
+                _unlinked_lease_row(date(2026, 8, 26), date(2026, 10, 3), "Morgan Specimen"),
+                _unlinked_lease_row(date(2026, 5, 30), date(2026, 8, 9), "Blake Demo"),
             ],
         )
         assert len(events) == 4
         assert sorted(e.summary for e in events) == [
-            "Andrew Le",
-            "Mohammed Awamleh",
-            "Prince Kapoor",
-            "Sonu King",
+            "Alex Sample",
+            "Blake Demo",
+            "Morgan Specimen",
+            "Parker Example",
         ]

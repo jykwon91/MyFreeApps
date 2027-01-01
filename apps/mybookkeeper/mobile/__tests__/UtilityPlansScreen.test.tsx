@@ -24,7 +24,7 @@ const mockPush = jest.fn();
 const mockBack = jest.fn();
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: (path: string) => mockPush(path), back: () => mockBack(), canGoBack: () => true },
 }));
 
@@ -169,7 +169,7 @@ describe("UtilityPlansScreen", () => {
     await screen.findByText("Oak Street · Electricity");
     expect(screen.getByText("Reliant · Secure 12")).toBeTruthy();
     expect(screen.getByText("Fixed · 13.9¢/kWh at 1,000 kWh")).toBeTruthy();
-    expect(screen.queryByText(/4944/)).toBeNull();
+    expect(screen.queryByText(/9999/)).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Oak Street · Electricity, Reliant · Secure 12, Fixed · 13.9¢/kWh at 1,000 kWh" }));
     expect(mockPush).toHaveBeenCalledWith("/utility-plans/u1");
   });
@@ -335,14 +335,14 @@ describe("UtilityPlanDetailScreen", () => {
     startServer(aPage([]));
     await show(<UtilityPlanDetailScreen id="u1" />);
     await screen.findByText("Oak Street · Electricity");
-    for (const text of ["Jun 30, 2099", "1 year", "$150.00", "Autopay on", "•••• 4944"]) {
+    for (const text of ["Jun 30, 2099", "1 year", "$150.00", "Autopay on", "•••• 9999"]) {
       expect(screen.getByText(text)).toBeTruthy();
     }
-    expect(screen.queryByText("1234564944")).toBeNull();
+    expect(screen.queryByText("0000009999")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Show the full account number" }));
-    expect(screen.getByText("1234564944")).toBeTruthy();
+    expect(screen.getByText("0000009999")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Hide the full account number" }));
-    expect(screen.queryByText("1234564944")).toBeNull();
+    expect(screen.queryByText("0000009999")).toBeNull();
   });
 
   it("hides the account number again on leaving the app", async () => {
@@ -353,14 +353,14 @@ describe("UtilityPlanDetailScreen", () => {
     });
     startServer(aPage([]));
     await show(<UtilityPlanDetailScreen id="u1" />);
-    await screen.findByText("•••• 4944");
+    await screen.findByText("•••• 9999");
     await fireEvent.press(screen.getByRole("button", { name: "Show the full account number" }));
-    expect(screen.getByText("1234564944")).toBeTruthy();
+    expect(screen.getByText("0000009999")).toBeTruthy();
     await act(async () => {
       listeners.forEach((listener) => listener("inactive"));
     });
-    expect(screen.queryByText("1234564944")).toBeNull();
-    expect(screen.getByText("•••• 4944")).toBeTruthy();
+    expect(screen.queryByText("0000009999")).toBeNull();
+    expect(screen.getByText("•••• 9999")).toBeTruthy();
   });
 
   it("says a regulated plan has no fixed term instead of calling it expired", async () => {

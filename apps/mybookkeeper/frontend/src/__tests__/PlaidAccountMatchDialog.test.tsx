@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { showError, showSuccess } from "@platform/ui";
+import { PLAID_CONNECT_FAILURE_MESSAGES } from "@mybookkeeper/api-client/constants/plaidConnectFailure";
 import type { PlaidPendingConnection } from "@mybookkeeper/api-client/types/plaid/plaid-pending-connection";
 import PlaidAccountMatchDialog from "@/app/features/financial-accounts/plaid/PlaidAccountMatchDialog";
 import { aFinancialAccount } from "@/test/financial-account-fixture";
@@ -14,8 +15,13 @@ const accounts = [
 vi.mock("@mybookkeeper/api-client/store/plaidApi", () => ({
   useConnectPlaidItemMutation: () => [connect, { isLoading: false }],
 }));
+const refetch = vi.fn();
+let accountsResult: { data?: { items: typeof accounts; totals: never[] }; isLoading: boolean; isError: boolean; isFetching: boolean };
+const loadedAccounts = (items: typeof accounts = accounts) => ({
+  data: { items, totals: [] }, isLoading: false, isError: false, isFetching: false,
+});
 vi.mock("@mybookkeeper/api-client/store/financialAccountsApi", () => ({
-  useListFinancialAccountsQuery: () => ({ data: { items: accounts, totals: [] }, isLoading: false }),
+  useListFinancialAccountsQuery: () => ({ ...accountsResult, refetch }),
 }));
 vi.mock("@platform/ui", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@platform/ui")>()),
@@ -34,6 +40,8 @@ const connection: PlaidPendingConnection = {
 };
 
 beforeEach(() => {
+  accountsResult = loadedAccounts();
+  refetch.mockReset();
   connect.mockReset();
   vi.mocked(showError).mockReset();
   vi.mocked(showSuccess).mockReset();
@@ -80,14 +88,69 @@ describe("PlaidAccountMatchDialog", () => {
     expect(showSuccess).toHaveBeenCalledWith(expect.stringContaining("Chase connected"));
   });
 
-  it("shows the server's reason when it refuses the connection", async () => {
+  it("closes with the server's reason when it refuses the connection, since Link's token is spent", async () => {
     connect.mockReturnValue({
       unwrap: () => Promise.reject({ status: 422, data: { detail: "This bank connection is already saved" } }),
     });
     const onClose = vi.fn();
     render(<PlaidAccountMatchDialog connection={connection} onClose={onClose} />);
     await userEvent.click(screen.getByTestId("plaid-match-save"));
-    await waitFor(() => expect(showError).toHaveBeenCalledWith("This bank connection is already saved"));
-    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(showError).toHaveBeenCalledWith(
+      "The bank wasn't saved: This bank connection is already saved. Connect it again to choose differently.",
+    ));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(showSuccess).not.toHaveBeenCalled();
+  });
+
+  it("says it couldn't tell whether the bank saved when no answer came back", async () => {
+    connect.mockReturnValue({ unwrap: () => Promise.reject({ status: "FETCH_ERROR", error: "Network Error" }) });
+    const onClose = vi.fn();
+    render(<PlaidAccountMatchDialog connection={connection} onClose={onClose} />);
+    await userEvent.click(screen.getByTestId("plaid-match-save"));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith(PLAID_CONNECT_FAILURE_MESSAGES.unknownOutcome));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe("before the accounts have loaded", () => {
+    it("shows a skeleton and offers no way to save while loading", () => {
+      accountsResult = { isLoading: true, isError: false, isFetching: true };
+      render(<PlaidAccountMatchDialog connection={connection} onClose={vi.fn()} />);
+      expect(screen.getByTestId("plaid-match-skeleton")).toBeInTheDocument();
+      expect(screen.queryByTestId("plaid-match-account")).not.toBeInTheDocument();
+      expect(screen.getByTestId("plaid-match-save")).toBeDisabled();
+    });
+
+    it("shows an error with Retry, no add-as-new choice and Save disabled when the accounts failed to load", async () => {
+      accountsResult = { isLoading: false, isError: true, isFetching: false };
+      render(<PlaidAccountMatchDialog connection={connection} onClose={vi.fn()} />);
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load your accounts");
+      expect(screen.queryByTestId("plaid-match-account")).not.toBeInTheDocument();
+      expect(screen.getByTestId("plaid-match-save")).toBeDisabled();
+
+      await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(refetch).toHaveBeenCalledTimes(1);
+      expect(connect).not.toHaveBeenCalled();
+    });
+
+    it("offers the last-digits suggestion and Save once a retry loads the accounts", () => {
+      accountsResult = { isLoading: false, isError: true, isFetching: false };
+      const { rerender } = render(<PlaidAccountMatchDialog connection={connection} onClose={vi.fn()} />);
+      expect(screen.getByTestId("plaid-match-save")).toBeDisabled();
+
+      accountsResult = loadedAccounts();
+      rerender(<PlaidAccountMatchDialog connection={connection} onClose={vi.fn()} />);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      const checking = screen.getByTestId("plaid-match-row-p-checking");
+      expect(within(checking).getByTestId("plaid-match-account")).toHaveValue("acct-1");
+      expect(screen.getByTestId("plaid-match-save")).toBeEnabled();
+    });
+
+    it("allows adding as new when the list loaded but is empty", () => {
+      accountsResult = loadedAccounts([]);
+      render(<PlaidAccountMatchDialog connection={connection} onClose={vi.fn()} />);
+      const checking = screen.getByTestId("plaid-match-row-p-checking");
+      expect(within(checking).getByTestId("plaid-match-account")).toHaveValue("");
+      expect(screen.getByTestId("plaid-match-save")).toBeEnabled();
+    });
   });
 });

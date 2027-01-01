@@ -33,6 +33,7 @@ from app.services.leases.exceptions import (
     ReceiptMissingIntegrationError,
     ReceiptMissingLeaseError,
     ReceiptMissingSendScopeError,
+    ReceiptRefiledError,
     ReceiptSendInProgressError,
     ReceiptSendUnconfirmedError,
     ReceiptSentFromOtherGmailError,
@@ -44,6 +45,7 @@ from app.services.leases.receipt_send_error_details import (
     RECEIPT_ALREADY_SENT,
     RECEIPT_DISMISSED,
     RECEIPT_GMAIL_REAUTH_REQUIRED,
+    RECEIPT_REFILED,
     RECEIPT_SEND_IN_PROGRESS,
     RECEIPT_SEND_UNCONFIRMED,
     RECEIPT_SENT_FROM_OTHER_GMAIL,
@@ -147,6 +149,8 @@ async def send_receipt(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ReceiptAlreadySentError as exc:
         raise HTTPException(status_code=409, detail=RECEIPT_ALREADY_SENT) from exc
+    except ReceiptRefiledError as exc:
+        raise HTTPException(status_code=409, detail=RECEIPT_REFILED) from exc
     except ReceiptSendInProgressError as exc:
         raise HTTPException(status_code=409, detail=RECEIPT_SEND_IN_PROGRESS) from exc
     except ReceiptSentFromOtherGmailError as exc:

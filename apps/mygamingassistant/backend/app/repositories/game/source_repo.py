@@ -13,6 +13,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.game.source import Source
+from app.core.sync_counts import SyncCounts
+from app.repositories.game.savepoint_commit import committed_savepoint
 
 
 async def create_source(
@@ -35,6 +37,7 @@ async def upsert_source(
     source_id: uuid.UUID,
     kind: str,
     config_json: dict,
+    deleted_at: Optional[datetime] = None,
 ) -> Source:
     """Insert a source with an EXPLICIT id, or update an existing one. Flush-only.
 
@@ -44,22 +47,23 @@ async def upsert_source(
     not collide and are safe to import by id). Idempotent: re-running updates
     ``kind`` / ``config_json`` in place. Uses ``db.get`` (not ``get_source``)
     so a soft-deleted row is still located and refreshed rather than
-    duplicated. The caller owns the transaction (no commit here).
+    duplicated. A ``deleted_at`` from the pack deletes the row (keeping an
+    earlier deletion's time); its absence never clears one, so an import can't
+    bring back a source deleted here. The caller owns the transaction (no
+    commit here).
     """
     existing = await db.get(Source, source_id)
     if existing is not None:
         existing.kind = kind
         existing.config_json = config_json
+        if existing.deleted_at is None:
+            existing.deleted_at = deleted_at
         await db.flush()
         return existing
-    source = Source(id=source_id, kind=kind, config_json=config_json)
+    source = Source(id=source_id, kind=kind, config_json=config_json, deleted_at=deleted_at)
     db.add(source)
     await db.flush()
     return source
-
-
-def _is_deleted(source: Source) -> bool:
-    return bool((source.config_json or {}).get("deleted"))
 
 
 async def get_source(
@@ -70,49 +74,64 @@ async def get_source(
 ) -> Source | None:
     """Return a single source by id, or None.
 
-    Soft-deleted sources (config_json.deleted=True) are hidden by default so
-    they can't be fetched, synced, or shown in detail. soft_delete_source
-    passes include_deleted=True so it can still locate the row to mark.
+    Soft-deleted sources (deleted_at set) are hidden by default so they can't
+    be fetched, synced, or shown in detail. soft_delete_source passes
+    include_deleted=True so it can still locate the row to mark.
     """
-    result = await db.execute(select(Source).where(Source.id == source_id))
-    source = result.scalar_one_or_none()
-    if source is None:
-        return None
-    if not include_deleted and _is_deleted(source):
-        return None
-    return source
+    stmt = select(Source).where(Source.id == source_id)
+    if not include_deleted:
+        stmt = stmt.where(Source.deleted_at.is_(None))
+    result = await db.execute(stmt)
+    return result.scalar_one_or_none()
+
+
+async def get_active_id_by_url(db: AsyncSession, url: str) -> uuid.UUID | None:
+    """Return the id of the live (not soft-deleted) source whose config_json url is *url*.
+
+    The operator scripts that seed lineups find-or-create their video's source
+    through this, so a deleted source is never reused (or refreshed) and a new
+    one is created instead.
+    """
+    result = await db.execute(
+        select(Source.id)
+        .where(Source.config_json["url"].as_string() == url, Source.deleted_at.is_(None))
+        .order_by(Source.created_at.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
 
 
 async def list_sources(db: AsyncSession) -> list[Source]:
     """Return all non-deleted sources, newest first.
 
-    config_json is JSON (not JSONB) and sources are few, so the deleted
-    filter is applied in Python rather than via a JSON-path WHERE clause.
+    The listing and the scheduler's sync-all both read this, so a deleted
+    source is never shown or synced.
     """
-    result = await db.execute(select(Source).order_by(Source.created_at.desc()))
-    return [s for s in result.scalars().all() if not _is_deleted(s)]
+    result = await db.execute(
+        select(Source)
+        .where(Source.deleted_at.is_(None))
+        .order_by(Source.created_at.desc())
+    )
+    return list(result.scalars().all())
 
 
 async def soft_delete_source(
     db: AsyncSession,
     source_id: uuid.UUID,
 ) -> Source | None:
-    """Mark a source as deleted (sets config_json.deleted=True).
+    """Mark a source as deleted (sets deleted_at). Flush-only.
 
     We never hard-delete sources because their orphaned lineups still
     reference source_id via SET NULL FK. This prevents FK errors on lineups
-    that were already accepted before the source was removed.
+    that were already accepted before the source was removed. Re-deleting
+    keeps the first deletion time.
     """
     source = await get_source(db, source_id, include_deleted=True)
     if source is None:
         return None
-    # Store deleted flag in config_json (Source has no deleted_at column).
-    # This is a deliberate design choice: sources are rare; a full soft-delete
-    # column is not worth a migration for now.
-    config = dict(source.config_json)
-    config["deleted"] = True
-    source.config_json = config
-    await db.flush()
+    if source.deleted_at is None:
+        source.deleted_at = datetime.now(timezone.utc)
+        await db.flush()
     return source
 
 
@@ -127,8 +146,8 @@ async def replace_source_hints(
     REPLACE semantics: the two scope keys are dropped and re-set from *hints*
     (``{}`` clears the scope; ``{"game_hint": ...}`` or ``{"map_hint": ...,
     "game_hint": ...}`` set it). Other config_json keys (url, last_sync_stats,
-    deleted, …) are preserved. Reassigns a NEW dict so SQLAlchemy detects the
-    change on the JSON column, mirroring update_sync_stats / soft_delete_source.
+    …) are preserved. Reassigns a NEW dict so SQLAlchemy detects the change on
+    the JSON column, mirroring update_sync_stats.
     The caller (source_service.update_hints) owns the commit via unit_of_work.
     """
     config = dict(source.config_json or {})
@@ -144,25 +163,23 @@ async def update_sync_stats(
     db: AsyncSession,
     source: Source,
     *,
-    synced_at: Optional[datetime] = None,
-    video_count: int = 0,
-    chapter_count: int = 0,
-    error_count: int = 0,
+    counts: SyncCounts,
+    succeeded: bool,
+    now: Optional[datetime] = None,
     errors: Optional[list[str]] = None,
 ) -> Source:
     """Record sync results on the source row.
 
-    ``errors`` (the failure reasons) is stored only when non-empty, so a clean
-    sync keeps the stats shape it always had.
+    ``last_synced_at`` moves only for a sync that succeeded, so a failed run
+    never reads as a recent sync; ``last_sync_stats`` (with its ``synced_at``,
+    the run's time) holds the latest run either way. ``errors`` (the failure
+    reasons) is stored only when non-empty.
     """
-    source.last_synced_at = synced_at or datetime.now(timezone.utc)
+    ran_at = now or datetime.now(timezone.utc)
+    if succeeded:
+        source.last_synced_at = ran_at
     config = dict(source.config_json)
-    config["last_sync_stats"] = {
-        "video_count": video_count,
-        "chapter_count": chapter_count,
-        "error_count": error_count,
-        "synced_at": source.last_synced_at.isoformat(),
-    }
+    config["last_sync_stats"] = {**counts.as_dict(), "synced_at": ran_at.isoformat()}
     if errors:
         config["last_sync_stats"]["errors"] = errors
     source.config_json = config
@@ -174,10 +191,9 @@ async def record_sync_stats(
     db: AsyncSession,
     source: Source,
     *,
-    synced_at: Optional[datetime] = None,
-    video_count: int = 0,
-    chapter_count: int = 0,
-    error_count: int = 0,
+    counts: SyncCounts,
+    succeeded: bool,
+    now: Optional[datetime] = None,
     errors: Optional[list[str]] = None,
 ) -> Source:
     """Write sync stats onto the source row and commit atomically.
@@ -190,18 +206,6 @@ async def record_sync_stats(
     transaction is rolled back and the error re-raised so the caller's
     structured-logging seam can record it (with exc_info).
     """
-    try:
-        await update_sync_stats(
-            db,
-            source,
-            synced_at=synced_at,
-            video_count=video_count,
-            chapter_count=chapter_count,
-            error_count=error_count,
-            errors=errors,
-        )
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
+    async with committed_savepoint(db, source):
+        await update_sync_stats(db, source, counts=counts, succeeded=succeeded, now=now, errors=errors)
     return source

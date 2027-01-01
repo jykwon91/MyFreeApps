@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { showError, showSuccess } from "@platform/ui";
 import type { PlaidItem } from "@mybookkeeper/api-client/types/plaid/plaid-item";
 import ConnectedBanksSection from "@/app/features/financial-accounts/plaid/ConnectedBanksSection";
-import { PLAID_MESSAGES as MSG } from "@/shared/lib/plaid-messages";
+import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
 
 const listQuery = vi.fn();
 const syncItem = vi.fn();
@@ -73,6 +74,15 @@ describe("ConnectedBanksSection", () => {
     render(<ConnectedBanksSection onReconnect={vi.fn()} onAddInvestments={vi.fn()} reconnectingItemId={undefined} />);
     await userEvent.click(screen.getByTestId("connected-bank-sync"));
     await waitFor(() => expect(showError).toHaveBeenCalledWith(MSG.needsSignIn));
+  });
+
+  it("a sync refused for too many attempts says to wait, not to try again", async () => {
+    loaded([anItem()]);
+    syncItem.mockReturnValue({ unwrap: () => Promise.reject({ status: 429, data: { detail: "Too many attempts" } }) });
+    render(<ConnectedBanksSection onReconnect={vi.fn()} onAddInvestments={vi.fn()} reconnectingItemId={undefined} />);
+    await userEvent.click(screen.getByTestId("connected-bank-sync"));
+    await waitFor(() => expect(showError).toHaveBeenCalledWith(MSG.tooManyAttempts));
+    expect(showError).not.toHaveBeenCalledWith(MSG.syncFailed);
   });
 
   it("a connection needing a sign-in offers Reconnect instead of Sync now", async () => {

@@ -4,7 +4,7 @@ import { useListFinancialAccountsQuery } from "@mybookkeeper/api-client/store/fi
 import type { CashFlowQuery } from "@mybookkeeper/api-client/types/cash-flow/cash-flow-query";
 import SegmentedControl from "@/shared/components/ui/SegmentedControl";
 import Select from "@/shared/components/ui/Select";
-import { CASH_FLOW_MESSAGES as MSG } from "@/shared/lib/cash-flow-messages";
+import { CASH_FLOW_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/cashFlowMessages";
 
 export interface CashFlowControlsProps {
   value: CashFlowQuery;

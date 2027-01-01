@@ -92,3 +92,8 @@ export function formatLoanDate(value: string | null): string {
   if (value === null || value === "") return "—";
   return format(new Date(`${value}T00:00:00`), "MMM d, yyyy");
 }
+
+/** An ISO date → ``"Aug 2026"``, for a figure that is only good to the month. */
+export function formatLoanMonth(value: string): string {
+  return format(new Date(`${value}T00:00:00`), "MMM yyyy");
+}

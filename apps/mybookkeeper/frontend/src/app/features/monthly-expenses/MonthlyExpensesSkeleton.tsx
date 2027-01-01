@@ -2,7 +2,7 @@ import { LoadingRegion, Skeleton } from "@platform/ui";
 import { MONTHLY_EXPENSE_RANGES } from "@mybookkeeper/api-client/constants/monthlyExpenses";
 import type { MonthlyExpenseRange } from "@mybookkeeper/api-client/types/monthly-expenses/monthly-expense-range";
 import CashBasisNoteSkeleton from "@/app/features/cash-flow/CashBasisNoteSkeleton";
-import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@/shared/lib/monthly-expenses-messages";
+import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/monthlyExpensesMessages";
 import { MONTHLY_EXPENSE_SKELETON_CATEGORIES } from "@/shared/lib/monthly-expenses-pages";
 
 const TOTAL_TILES = 2;

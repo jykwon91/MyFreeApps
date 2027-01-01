@@ -21,6 +21,7 @@ async def classify(
     address: str | None = None,
     email_sender: str | None = None,
     filename: str | None = None,
+    count_use: bool = True,
 ) -> tuple[str, uuid.UUID | None, uuid.UUID | None] | None:
     """Evaluate all classification rules against the given signals.
 
@@ -33,15 +34,18 @@ async def classify(
     3. sender
     4. filename
     5. keyword (not implemented yet -- placeholder for future)
+
+    A matching rule counts as applied, and is logged, unless ``count_use`` is False.
     """
     if current_category not in OVERRIDABLE_CATEGORIES:
         return None
 
     rule = await find_vendor_rule(db, organization_id, vendor, address=address)
     if rule:
-        await classification_rule_repo.increment_applied(db, rule)
-        kind = "vendor+address" if rule.match_context else "vendor"
-        logger.info("Classification rule matched: rule_id=%s kind=%s -> %s", rule.id, kind, rule.category)
+        if count_use:
+            await classification_rule_repo.increment_applied(db, rule)
+            kind = "vendor+address" if rule.match_context else "vendor"
+            logger.info("Classification rule matched: rule_id=%s kind=%s -> %s", rule.id, kind, rule.category)
         return rule.category, rule.property_id, rule.activity_id
 
     if email_sender:
@@ -49,11 +53,12 @@ async def classify(
             db, organization_id, "sender", email_sender,
         )
         if rule:
-            await classification_rule_repo.increment_applied(db, rule)
-            logger.info(
-                "Classification rule matched: rule_id=%s kind=sender -> %s",
-                rule.id, rule.category,
-            )
+            if count_use:
+                await classification_rule_repo.increment_applied(db, rule)
+                logger.info(
+                    "Classification rule matched: rule_id=%s kind=sender -> %s",
+                    rule.id, rule.category,
+                )
             return rule.category, rule.property_id, rule.activity_id
 
     if filename:
@@ -61,11 +66,12 @@ async def classify(
             db, organization_id, "filename", filename,
         )
         if rule:
-            await classification_rule_repo.increment_applied(db, rule)
-            logger.info(
-                "Classification rule matched: rule_id=%s kind=filename -> %s",
-                rule.id, rule.category,
-            )
+            if count_use:
+                await classification_rule_repo.increment_applied(db, rule)
+                logger.info(
+                    "Classification rule matched: rule_id=%s kind=filename -> %s",
+                    rule.id, rule.category,
+                )
             return rule.category, rule.property_id, rule.activity_id
 
     return None

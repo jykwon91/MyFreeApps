@@ -65,7 +65,7 @@ def _lineup_stub(
         suggested_game_id=None, suggested_map_id=None,
         suggested_target_zone_id=None, suggested_stand_zone_id=None,
         suggested_side=None, suggested_utility_type_id=None,
-        classification_confidence=None, classification_reasoning=None,
+        classification_confidence=None, classification_reasoning=None, classification_error_codes=[],
         target_zone=None, stand_zone=None, utility_type=None,
     )
 

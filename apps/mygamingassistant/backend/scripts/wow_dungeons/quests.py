@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from scripts.wow_dungeons.quest_cache import (
     OBJECTIVE_GAME_OBJECT,
@@ -29,7 +29,7 @@ from scripts.wow_dungeons.quest_cache import (
     QuestCache,
 )
 from scripts.wow_item_pages.loot_chances import Row, as_int
-from scripts.wow_world_map.quests import quest_classes, quest_side
+from scripts.wow_world_map.quests import quest_classes
 
 QUEST_COLUMNS = ["id", "title", "level", "minLevel", "side", "classes", "skill", "givers", "chain", "objectives", "rewards", "choices",
                  "enders", "shareable", "after"]

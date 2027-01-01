@@ -6,7 +6,7 @@ import CashBasisNote from "@/app/features/cash-flow/CashBasisNote";
 import FinancialAccountTotalTile from "@/app/features/financial-accounts/FinancialAccountTotalTile";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
-import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@/shared/lib/monthly-expenses-messages";
+import { MONTHLY_EXPENSES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/monthlyExpensesMessages";
 import MonthlyExpenseCategoryRow from "./MonthlyExpenseCategoryRow";
 import MonthlyExpensesSkeleton from "./MonthlyExpensesSkeleton";
 

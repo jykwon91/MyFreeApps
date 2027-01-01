@@ -125,18 +125,18 @@ malformed one (HTTP 422) is logged with where and what each error was
 A result is one per slot, focus and candidate: an item by its id, an enchant by its
 recipe's spell, since two recipes can put on the same enchant. CI checks the posts for
 every preset, in a made-up guild that knows every recipe, against the API's own schema
-(`tests/contract/`), so a limit or rule the runner breaks fails there and not at night.
+(`tests/contract/`), so a limit or rule the runner breaks fails there and not in the weekly run.
 
-### The nightly run
+### The weekly run
 
 `.github/workflows/sim-mygamingassistant.yml` runs the command above against
-production every night and on demand (`gh workflow run sim-mygamingassistant.yml`),
+production every Tuesday (07:17 UTC) and on demand (`gh workflow run sim-mygamingassistant.yml`),
 split over 8 jobs with `--shard <index>/<count>`, which deals the members out in
 slug order. It does nothing until the `SIM_EXPORT_TOKEN` repository secret holds
 the same value as the server's `backend/.env.docker`.
 
 A run that redoes everything (first run, or after a change to the engine, the
-item data or `src/`) takes hours; other nights only what changed is simulated.
+item data or `src/`) takes hours; otherwise only what changed is simulated.
 Each member is posted as they finish, so a job that stops part way keeps the
 members it posted. To follow a gear change or a new level 60 sooner, run it by hand.
 
@@ -154,7 +154,7 @@ knowing every recipe has 169 resistance candidates for a DPS against 957 for the
 usual ranking. Measured at a tenth of the iterations, a full redo adds about 18
 thread-minutes per DPS and about 55 per tank (survival is noisy, so more of a
 tank's jobs are carried on to 10000); healers' healing fights are shared with
-the usual ranking's. On a night with nothing changed it adds nothing.
+the usual ranking's. In a run with nothing changed it adds nothing.
 
 ## Items
 

@@ -8,7 +8,6 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timedelta, timezone
 
-import pytest
 
 from app.repositories.wow.wow_raid_notification_repo import _build_schedule_rows
 

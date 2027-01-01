@@ -110,8 +110,17 @@ npm run typecheck:e2e                                # Playwright doesn't typech
 **No register route.** `fastapi_users.get_register_router()` is never mounted.
 
 **Seed user.** `_on_startup()` calls `seed_operator_user()` which checks for
-`SEED_USER_EMAIL` + `SEED_USER_PASSWORD_HASH` in production and creates the user if
-missing. If either env var is absent in production, the app refuses to start.
+`SEED_USER_EMAIL` + `SEED_USER_PASSWORD_HASH` in production and creates the user only while
+the deployment has never been seeded (no row in `operator_seed`; the shared
+`platform_shared.services.operator_seed_service`). If either env var is absent in production,
+the app refuses to start. An owner who deletes the account in the app (`DELETE /users/me`)
+stays deleted across restarts: the marker row has no foreign key to the user, so the deletion
+leaves it. To bring the account back on purpose, run on the server (the account starts empty;
+refuses if that email already has an account):
+
+```bash
+docker compose exec api python -m app.cli seed-operator
+```
 
 **Layered:**
 - Routes -> Services -> Repositories; never import ORM/DB in route handlers

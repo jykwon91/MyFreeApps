@@ -55,7 +55,7 @@ from app.repositories.game.lineup_repo import (
     set_clip_url_trim,
     set_landing_clip_url_trim,
 )
-from app.schemas.game.lineup_schemas import LineupRead
+from app.schemas.game.lineup_read import LineupRead
 from app.schemas.game.pane_trim_schemas import (
     TRIMMABLE_PANES,
     PaneTrimRequest,

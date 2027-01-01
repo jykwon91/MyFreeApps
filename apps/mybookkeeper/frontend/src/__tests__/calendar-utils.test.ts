@@ -43,7 +43,7 @@ function unlinkedLease(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
     property_id: null,
     property_name: null,
     source_event_id: null,
-    summary: "Mohammed Awamleh",
+    summary: "Morgan Specimen",
     ...overrides,
   });
 }
@@ -143,15 +143,15 @@ describe("groupByListing", () => {
 
   it("collects every listing-less lease into one row", () => {
     const events: CalendarEvent[] = [
-      unlinkedLease({ id: "1", summary: "Mohammed Awamleh" }),
-      unlinkedLease({ id: "2", summary: "Andrew Le" }),
+      unlinkedLease({ id: "1", summary: "Morgan Specimen" }),
+      unlinkedLease({ id: "2", summary: "Blake Demo" }),
     ];
     const rows = groupByListing(events);
     expect(rows).toHaveLength(1);
     expect(rows[0].listing_id).toBeNull();
     expect(rows[0].events.map((e) => e.summary)).toEqual([
-      "Mohammed Awamleh",
-      "Andrew Le",
+      "Morgan Specimen",
+      "Blake Demo",
     ]);
   });
 

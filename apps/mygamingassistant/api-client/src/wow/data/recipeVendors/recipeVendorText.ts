@@ -23,6 +23,23 @@ export const RECIPE_VENDOR_TEXT = {
   cookingLoadError: "Couldn't load the Cooking recipe vendors.",
   neutral: "Neutral, both factions",
   otherContinent: "Another continent — boat or zeppelin",
+  yourVendorsLabel: "Recipe vendors you can buy from",
+  buyRecipeLabel: "Where to buy the recipe",
+  buy: "Buy",
+  from: "from",
+  nearest: "Nearest",
+  onRoute: "On your route",
+  otherVendorsNote: "you can't buy from these",
+  showAll: (count: number) => `Show all ${count} vendors`,
+  showOther: (count: number, faction: string) => `Show ${count} ${faction} ${count === 1 ? "vendor" : "vendors"}`,
+  otherVendorsHeading: (faction: string) => `${faction} vendors`,
+  otherVendorsLabel: (faction: string) => `${faction} recipe vendors`,
+  otherFactionOnly: (faction: string, names: readonly string[]) => `${faction} vendor only: ${names.join(", ")}.`,
+  onlyOtherSells: (faction: string) => `Only ${faction} vendors sell`,
+  showingAll: (count: number) => `Showing all ${count} vendors`,
+  showingOther: (count: number, faction: string) => `Showing ${count} ${faction} ${count === 1 ? "vendor" : "vendors"}`,
+  learnAt: (skill: number) => `learn at ${skill}`,
+  limited: (stock: string) => `Limited: ${stock}`,
 } as const;
 
 /** Vendor groups shown before "Show all". */

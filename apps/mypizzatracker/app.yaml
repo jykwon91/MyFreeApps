@@ -19,16 +19,18 @@ backup: false
 # GHCR (needs GHCR_PULL_TOKEN secret + MYPIZZATRACKER_VITE_TURNSTILE_SITE_KEY var).
 # See apps/mybookkeeper/app.yaml — mbk is the first app on the registry path.
 registry_images: true
+rendered_ci: true
 # Fully auth-gated app — no serve-only public-library mode. Keeps the
 # VITE_SERVE_ONLY build-arg chain OUT of the rendered docker files (MGA-only).
 serve_only_build_arg: false
 env_seed_command: seed with 'cd /srv/myfreeapps && PYTHONPATH=packages/shared-backend
   python3 -m platform_shared.infra.seed_env --app mypizzatracker'
 # script-src hash = the inline theme-bootstrap <script> in frontend/index.html
-# (LF bytes, as CI builds it; byte-identical in every app but MGA). Editing that
-# script means regenerating the hash — rules/inline-script-csp-hashes.md;
+# (LF bytes, as CI builds it), byte-identical in every app: its single source is
+# infra/templates/theme-bootstrap.js, which `render --all` splices in. Editing that
+# means regenerating the hash — rules/inline-script-csp-hashes.md;
 # test_inline_script_csp_hashes.py checks it.
-csp: 'default-src ''self''; script-src ''self'' ''sha256-pRmp+e9Kbp/gMfqkTunUSwQiXg5fOIUXX1ZIdhOiwW8='' https://challenges.cloudflare.com;
+csp: 'default-src ''self''; script-src ''self'' ''sha256-16oRSKa2PZf2hklndnQHOmv3/PV2BxZt9w+3TbVK8pI='' https://challenges.cloudflare.com;
   style-src ''self'' ''unsafe-inline''; img-src ''self'' data: blob:; font-src ''self'';
   connect-src ''self'' https://challenges.cloudflare.com; frame-src ''self'' https://challenges.cloudflare.com https://www.youtube-nocookie.com;
   frame-ancestors ''none''; base-uri ''self''; form-action ''self''; object-src ''none'';

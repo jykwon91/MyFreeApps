@@ -26,12 +26,12 @@ function makeLinkedLease(overrides: Partial<CalendarEvent> = {}): CalendarEvent 
     listing_id: "listing-1",
     listing_name: "Private suite",
     property_id: "prop-1",
-    property_name: "6734 Peerless St",
+    property_name: "102 Example St",
     starts_on: "2026-08-03",
     ends_on: "2026-08-20",
     source: "lease",
     source_event_id: null,
-    summary: "Sonu King",
+    summary: "Alex Sample",
     host_notes: null,
     attachment_count: 0,
     updated_at: "2026-08-01T12:00:00Z",
@@ -46,7 +46,7 @@ function makeUnlinkedLease(overrides: Partial<CalendarEvent> = {}): CalendarEven
     listing_name: null,
     property_id: null,
     property_name: null,
-    summary: "Mohammed Awamleh",
+    summary: "Morgan Specimen",
     ...overrides,
   });
 }
@@ -99,7 +99,7 @@ describe("timeline grid", () => {
 
     const headers = screen.getAllByTestId("calendar-property-header");
     expect(headers.map((h) => h.textContent)).toEqual([
-      "6734 Peerless St",
+      "102 Example St",
       CALENDAR_UNASSIGNED_PROPERTY_LABEL,
     ]);
   });
@@ -115,7 +115,7 @@ describe("timeline grid", () => {
 
     const bars = screen.getAllByTestId("calendar-event-bar");
     expect(bars).toHaveLength(1);
-    expect(bars[0]).toHaveTextContent("Mohammed Awamleh");
+    expect(bars[0]).toHaveTextContent("Morgan Specimen");
   });
 });
 
@@ -124,7 +124,7 @@ describe("mobile agenda", () => {
     renderWithProviders(<CalendarAgendaList events={[makeUnlinkedLease()]} />);
 
     const row = screen.getByTestId("calendar-agenda-event");
-    expect(row).toHaveTextContent("Mohammed Awamleh");
+    expect(row).toHaveTextContent("Morgan Specimen");
     expect(row).toHaveTextContent(CALENDAR_UNASSIGNED_LISTING_LABEL);
   });
 
@@ -139,7 +139,7 @@ describe("mobile agenda", () => {
 
     const row = screen.getByTestId("calendar-agenda-event");
     expect(row).toHaveTextContent("Private suite");
-    expect(row).toHaveTextContent("6734 Peerless St");
+    expect(row).toHaveTextContent("102 Example St");
     expect(row).toHaveTextContent("Airbnb");
   });
 });
@@ -151,7 +151,7 @@ describe("detail dialog", () => {
     );
 
     expect(screen.getByText(CALENDAR_UNASSIGNED_LISTING_LABEL)).toBeInTheDocument();
-    expect(screen.getByText("Mohammed Awamleh")).toBeInTheDocument();
+    expect(screen.getByText("Morgan Specimen")).toBeInTheDocument();
   });
 
   it("keeps listing · property for a linked lease", () => {
@@ -159,6 +159,6 @@ describe("detail dialog", () => {
       <CalendarEventDetail event={makeLinkedLease()} onClose={() => {}} />,
     );
 
-    expect(screen.getByText("Private suite · 6734 Peerless St")).toBeInTheDocument();
+    expect(screen.getByText("Private suite · 102 Example St")).toBeInTheDocument();
   });
 });

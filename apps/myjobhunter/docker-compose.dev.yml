@@ -3,19 +3,29 @@ services:
     ports:
       - "5434:5432"
 
+  migrate:
+    environment: &dev-environment
+      # docker-compose.yml says production unless this says otherwise.
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+
   api:
+    environment: *dev-environment
     build:
       context: ../..
       dockerfile: apps/myjobhunter/docker/backend.Dockerfile
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8002", "--reload", "--reload-dir", "app"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8002", "--reload", "--reload-dir", "app", "--no-access-log"]
     ports:
       - "8002:8002"
     volumes:
       - ./backend:/app
 
+  resume-parser:
+    environment: *dev-environment
+
   # Same local build + source mount as api, so dev runs local scheduler code.
   # Restart it after editing backend code — it has no reload.
   scheduler:
+    environment: *dev-environment
     build:
       context: ../..
       dockerfile: apps/myjobhunter/docker/backend.Dockerfile

@@ -1,3 +1,4 @@
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, LoadingButton, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { CALENDAR_NOTES_MAX_LENGTH } from "@mybookkeeper/api-client/constants/calendarNotes";
@@ -21,6 +22,7 @@ export default function CalendarEventNotes({ notes, canWrite }: CalendarEventNot
           <FormField
             editable={!notes.isSaving}
             label={EVENT_MESSAGES.notesLabel}
+            counter={characterCount(notes.draft, CALENDAR_NOTES_MAX_LENGTH)}
             maxLength={CALENDAR_NOTES_MAX_LENGTH}
             multiline
             onChangeText={notes.setDraft}

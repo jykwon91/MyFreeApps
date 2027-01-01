@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import current_active_user
 from app.db.session import get_db
 from app.repositories.game.lineup_repo import get_lineup as get_lineup_orm
-from app.schemas.game.lineup_schemas import LineupRead
+from app.schemas.game.lineup_read import LineupRead
 from app.schemas.game.pane_shift_window_schemas import PaneShiftWindowRequest
 from app.schemas.game.pane_trim_schemas import PaneTrimRequest
 from app.schemas.game.pane_upload_schemas import (

@@ -39,7 +39,6 @@ class CalendarEmailReviewQueue(Base):
         UUID(as_uuid=True),
         ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     # Gmail message ID — uniqueness enforced at (user_id, email_message_id)
     # by the migration index so re-scanning the same email is idempotent.

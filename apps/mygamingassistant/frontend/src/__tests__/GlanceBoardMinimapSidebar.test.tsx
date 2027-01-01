@@ -160,3 +160,31 @@ describe("GlanceBoardMinimapSidebar (svg polygon mode)", () => {
     expect(screen.getByLabelText(/A Site.*click to scroll/)).toBeInTheDocument();
   });
 });
+
+describe("GlanceBoardMinimapSidebar (hover tooltip)", () => {
+  function renderSidebar(density: ZoneDensity = DENSITY): void {
+    render(<GlanceBoardMinimapSidebar minimapUrl="/mock/minimap.png" zones={ZONES} density={density} />);
+  }
+
+  it("shows the hovered zone's name and plural lineup count, and hides on leave", () => {
+    renderSidebar();
+    const poly = screen.getByLabelText(/A Site/);
+    fireEvent.mouseEnter(poly);
+    expect(screen.getByText("A Site", { selector: "span.font-semibold" })).toBeInTheDocument();
+    expect(screen.getByText("5 lineups")).toBeInTheDocument();
+    fireEvent.mouseLeave(poly);
+    expect(screen.queryByText("5 lineups")).not.toBeInTheDocument();
+  });
+
+  it("uses the singular for exactly one lineup", () => {
+    renderSidebar({ z1: { count: 1, by_utility: { smoke: 1 } } });
+    fireEvent.mouseEnter(screen.getByLabelText(/A Site/));
+    expect(screen.getByText("1 lineup")).toBeInTheDocument();
+  });
+
+  it("counts zero for a zone with no density entry", () => {
+    renderSidebar({});
+    fireEvent.mouseEnter(screen.getByLabelText(/B Site/));
+    expect(screen.getByText("0 lineups")).toBeInTheDocument();
+  });
+});

@@ -45,7 +45,7 @@ const mockSuggestion: TaxAdvisorSuggestionRead = {
   estimated_savings: 2500,
   irs_reference: "IRS Publication 946",
   affected_form: "Schedule E",
-  affected_properties: ["6738 Peerless"],
+  affected_properties: ["106 Example"],
 };
 
 function renderCard(suggestion: TaxAdvisorSuggestionRead = mockSuggestion) {
@@ -99,7 +99,7 @@ describe("SuggestionCard", () => {
 
   it("renders affected properties", () => {
     renderCard();
-    expect(screen.getByText("6738 Peerless")).toBeInTheDocument();
+    expect(screen.getByText("106 Example")).toBeInTheDocument();
   });
 
   it("renders without estimated savings", () => {

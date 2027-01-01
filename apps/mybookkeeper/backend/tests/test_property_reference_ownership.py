@@ -75,7 +75,7 @@ def _uow_patched(session: AsyncSession, *modules: str) -> ExitStack:
 
 
 async def _property(
-    db: AsyncSession, org_id: uuid.UUID, name: str = "6734 Peerless St",
+    db: AsyncSession, org_id: uuid.UUID, name: str = "102 Example St",
     classification: PropertyClassification = PropertyClassification.INVESTMENT,
 ) -> Property:
     prop = Property(
@@ -92,7 +92,7 @@ async def _activity(
     db: AsyncSession, org_id: uuid.UUID, property_id: uuid.UUID | None = None,
 ) -> Activity:
     return await activity_repo.create(
-        db, organization_id=org_id, label="Peerless rental",
+        db, organization_id=org_id, label="Example rental",
         activity_type="rental_property", tax_form="schedule_e",
         property_id=property_id,
     )
@@ -295,12 +295,12 @@ class TestRentScheduleCreate:
 class TestScopedLookups:
     async def test_property_labels_ignore_other_orgs(self, db: AsyncSession) -> None:
         org_id = uuid.uuid4()
-        ours = await _property(db, org_id, "6734 Peerless St")
+        ours = await _property(db, org_id, "102 Example St")
         theirs = await _property(db, uuid.uuid4(), "1 Someone Else Ln")
 
         labels = await property_repo.get_labels_by_ids(db, org_id, [ours.id, theirs.id])
 
-        assert labels == {ours.id: "6734 Peerless St"}
+        assert labels == {ours.id: "102 Example St"}
 
     async def test_property_classifications_ignore_other_orgs(
         self, db: AsyncSession,
@@ -345,7 +345,7 @@ class TestScopedLookups:
     async def test_renewal_sweep_names_each_plan_from_its_own_org(
         self, db: AsyncSession,
     ) -> None:
-        for name in ("6734 Peerless St", "6738 Peerless St"):
+        for name in ("102 Example St", "106 Example St"):
             org_id = uuid.uuid4()
             prop = await _property(db, org_id, name)
             await utility_plan_repo.create(
@@ -360,7 +360,7 @@ class TestScopedLookups:
             flagged = await utility_plan_service.sweep_plans_needing_renewal(today=_TODAY)
 
         assert sorted(s.property_name for s in flagged) == [
-            "6734 Peerless St", "6738 Peerless St",
+            "102 Example St", "106 Example St",
         ]
 
 

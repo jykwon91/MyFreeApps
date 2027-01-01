@@ -1,4 +1,4 @@
-import { MAX_SEND_DAYS_BEFORE } from "@mybookkeeper/api-client/constants/rentReminderDefaults";
+import { MAX_SEND_DAYS_BEFORE, PAYMENT_INSTRUCTIONS_MAX_LENGTH } from "@mybookkeeper/api-client/constants/rentReminderDefaults";
 import { WEEKDAY_NAMES } from "@mybookkeeper/api-client/constants/rentReminderLabels";
 import { useCreateRentReminderPlanMutation, useUpdateRentReminderPlanMutation } from "@mybookkeeper/api-client/store/rentRemindersApi";
 import type { RentReminderFormValues } from "@mybookkeeper/api-client/types/rent/rent-reminder-form-values";
@@ -16,6 +16,7 @@ import {
 } from "@mybookkeeper/api-client/utils/rentReminderForm";
 import { isTextSwitchLocked, showsTextSwitch } from "@mybookkeeper/api-client/utils/rentReminderTextSwitch";
 import { sendTimeLabel } from "@mybookkeeper/api-client/utils/rentReminderZone";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { deviceDecimalSeparator, FIELD_PRESETS, FieldError, FormField, FormSheet, FormSheetCancelButton, LoadingButton, OptionRow, SegmentedControl, SwitchRow, useFieldChain, useTheme, useToast } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -45,7 +46,7 @@ export default function RentReminderSheet({ applicantId, overview, onClose }: Re
   const [updatePlan] = useUpdateRentReminderPlanMutation();
   const { isBusy, failure, submit } = useFormSubmit();
   const [decimalSeparator] = useState(deviceDecimalSeparator);
-  const initial = reminderFormValues(plan, sms.available);
+  const initial = reminderFormValues(plan, sms.available, decimalSeparator);
   const [values, setValues] = useState<RentReminderFormValues>(initial);
   const fields = useFieldChain(["daysBefore", "howToPay", "fixedAmount"]);
 
@@ -135,7 +136,8 @@ export default function RentReminderSheet({ applicantId, overview, onClose }: Re
         hint={REMINDER_SETUP_MESSAGES.howToPayHint}
         inputStyle={{ minHeight: 72 }}
         label={REMINDER_SETUP_MESSAGES.howToPay}
-        maxLength={500}
+        counter={characterCount(values.paymentInstructions, PAYMENT_INSTRUCTIONS_MAX_LENGTH)}
+        maxLength={PAYMENT_INSTRUCTIONS_MAX_LENGTH}
         multiline
         onChangeText={(text) => change("paymentInstructions", text)}
         placeholder={REMINDER_SETUP_MESSAGES.howToPayPlaceholder}

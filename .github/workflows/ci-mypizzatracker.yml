@@ -1,25 +1,20 @@
+# GENERATED FROM infra/templates/.github/workflows/ci.yml.j2 — DO NOT EDIT.
+# Edit the template + apps/<app>/app.yaml; re-render via:
+#   python -m platform_shared.infra.render --app mypizzatracker
+
 name: MyPizzaTracker CI
 
 on:
   # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
   # whether this area is affected and only then calls this workflow.
   workflow_call:
-  push:
-    branches: [main]
-    paths:
-      - 'apps/mypizzatracker/**'
-      - 'packages/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/ci-mypizzatracker.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
-  # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-mypizzatracker-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # nightly.yml calls this too: each of its runs gets a group of its own.
+  group: ci-mypizzatracker-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -57,7 +52,6 @@ jobs:
 
     services:
       postgres:
-        # Stock postgres:16 — MPT does NOT use pgvector.
         # Mirrors apps/mypizzatracker/docker-compose.yml.
         image: postgres:16
         env:
@@ -78,7 +72,7 @@ jobs:
       SECRET_KEY: "ci-placeholder-secret-key-not-real-32chars" # gitleaks:allow
       ENCRYPTION_KEY: "ci-placeholder-encryption-key-not-real-32" # gitleaks:allow
       # Environment kept at default ("development") so production boot
-      # guards (seed user, Sentry, SMS) stay off in CI.
+      # guards stay off in CI.
 
     steps:
       - name: Checkout
@@ -158,9 +152,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Mocked specs in e2e/mocked/ answer every API call via page.route(); no
-    # backend is started. They exercise real user flows (sign-in, drops, menu,
-    # service, financials, customers, the public order flow, settings) against
-    # stubbed responses. MyPizzaTracker has no full-stack e2e suite.
+    # backend is started. They exercise real user flows against stubbed responses.
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

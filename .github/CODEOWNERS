@@ -7,7 +7,7 @@
 #
 # `main` enforces require_code_owner_reviews. CODEOWNERS accepts users and
 # teams but never GitHub App identities, so the `github-actions[bot]` approval
-# that .github/workflows/dependabot-auto-merge.yml casts can satisfy the
+# that .github/workflows/dependabot-approve.yml casts can satisfy the
 # 1-approving-review rule yet never satisfy the code-owner rule. The result was
 # every Dependabot PR sitting with auto-merge enabled and permanently blocked on
 # REVIEW_REQUIRED — 30 of them had queued up by 2026-08-11.

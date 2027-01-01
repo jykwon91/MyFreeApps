@@ -47,7 +47,7 @@ export default function FormFieldsTable({ fields, instanceLabel, sourceType, doc
 
   const startEdit = useCallback((field: TaxFormField) => {
     setEditingFieldId(field.id);
-    setEditValue(taxFieldEditText(field));
+    setEditValue(taxFieldEditText(field, NUMBER_INPUT_DECIMAL_SEPARATOR));
     setEditReason("");
     setProblems({});
   }, []);

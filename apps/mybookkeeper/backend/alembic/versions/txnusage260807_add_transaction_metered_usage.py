@@ -3,7 +3,7 @@
 A utility bill's dollar amount cannot be compared across months, or against a
 contracted c/kWh rate, without the quantity it was charged on. Recording the
 metered consumption is what turns a headline EFL rate into a verifiable blended
-one — the 13.9 c/kWh headline on the Peerless St plans is a real 15.93 c/kWh
+one — the 13.9 c/kWh headline on the Example St plans is a real 15.93 c/kWh
 once actual usage is divided into actual spend.
 
 The service period is stored separately from transaction_date because utility

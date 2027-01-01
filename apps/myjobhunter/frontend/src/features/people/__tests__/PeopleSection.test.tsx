@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { personChangedRefusal } from "@myjobhunter/api-client/__tests__/support/personChangedRefusal";
 import { PERSON_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/personMessages";
 import type { Person } from "@myjobhunter/api-client/types/person/person";
 
@@ -194,7 +195,27 @@ describe("PeopleSection", () => {
     await user.click(dialog.getByRole("button", { name: MESSAGES.save }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(updateImpl).toHaveBeenCalledWith({ id: "p1", patch: { title: null, notes: "Same university and club" } });
+    expect(updateImpl).toHaveBeenCalledWith({ id: "p1", expectedUpdatedAt: "2026-11-01T00:00:00Z", patch: { title: null, notes: "Same university and club" } });
+  });
+
+  it("shows the person as they are now when an edit is refused because they changed elsewhere, and saves again on that version", async () => {
+    const current = { ...SAM, title: "Head of Talent", updated_at: "2026-12-02T00:00:00.000001Z" };
+    updateImpl.mockRejectedValueOnce(personChangedRefusal(current));
+    const user = userEvent.setup();
+    render(<PeopleSection companyId="c1" companyName="Acme" />);
+    await user.click(screen.getByRole("button", { name: "Edit Sam Lee" }));
+    const dialog = within(screen.getByRole("dialog", { name: MESSAGES.editTitle }));
+    await user.clear(dialog.getByLabelText(MESSAGES.titleLabel));
+    await user.type(dialog.getByLabelText(MESSAGES.titleLabel), "Recruiter II");
+    await user.click(dialog.getByRole("button", { name: MESSAGES.save }));
+
+    await waitFor(() => expect(showError).toHaveBeenCalledWith(MESSAGES.changedElsewhere));
+    expect(dialog.getByLabelText(MESSAGES.titleLabel)).toHaveValue("Head of Talent");
+
+    await user.type(dialog.getByLabelText(MESSAGES.notesLabel), "!");
+    await user.click(dialog.getByRole("button", { name: MESSAGES.save }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(updateImpl).toHaveBeenLastCalledWith({ id: "p1", expectedUpdatedAt: current.updated_at, patch: { notes: `${SAM.notes}!` } });
   });
 
   it("keeps the form and says why when the save fails", async () => {

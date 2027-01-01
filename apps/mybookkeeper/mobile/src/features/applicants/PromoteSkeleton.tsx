@@ -1,4 +1,4 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { ScrollView } from "react-native";
 
 export default function PromoteSkeleton() {
@@ -6,10 +6,10 @@ export default function PromoteSkeleton() {
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg }} contentInsetAdjustmentBehavior="automatic" scrollEnabled={false}>
       <LoadingRegion label="Loading this inquiry" style={{ gap: spacing.lg }}>
-        <Skeleton height={48} />
-        <Skeleton height={48} />
-        <Skeleton height={48} />
-        <Skeleton height={48} />
+        <Skeleton height={MIN_TOUCH_TARGET} />
+        <Skeleton height={MIN_TOUCH_TARGET} />
+        <Skeleton height={MIN_TOUCH_TARGET} />
+        <Skeleton height={MIN_TOUCH_TARGET} />
       </LoadingRegion>
     </ScrollView>
   );

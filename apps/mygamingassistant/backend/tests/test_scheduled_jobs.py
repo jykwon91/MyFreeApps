@@ -2,7 +2,9 @@
 
 - every body logs its own failure and never raises (a raise would only be
   logged by APScheduler, but the job must keep its schedule either way)
-- sync_all_sources skips deleted sources and keeps going past a failure
+- sync_all_sources syncs every listed source as a sync job, skips one already
+  syncing and keeps going past a failure
+  (deleted sources are left out by source_repo: test_source_soft_delete.py)
 - cleanup_ingestion_downloads enforces the download-dir cap, oldest first
 """
 from __future__ import annotations
@@ -28,6 +30,7 @@ from app.services.scheduling import scheduled_jobs
         ("run_price_refresh_requests", scheduled_jobs.price_refresh_now_service, "run_requested"),
         ("run_record_server_status", scheduled_jobs.server_status_history_service, "record_all"),
         ("run_purge_server_status_history", scheduled_jobs.server_status_history_service, "purge_old"),
+        ("run_purge_source_sync_jobs", scheduled_jobs.source_sync_job_service, "purge_old"),
         ("run_purge_character_metrics", scheduled_jobs.character_store_service, "purge_old_metrics"),
         ("run_refresh_guild_rosters", scheduled_jobs.guild_roster_service, "refresh_due"),
         ("run_purge_feature_submissions", scheduled_jobs.feature_retention_service, "purge_feature_request_data"),
@@ -48,14 +51,17 @@ async def test_a_failing_job_is_logged_not_raised(
 class _Source:
     id: uuid.UUID
     kind: str
-    config_json: dict[str, bool] | None
 
 
 @dataclass
-class _Stats:
-    video_count: int = 1
-    chapter_count: int = 2
-    error_count: int = 0
+class _Job:
+    id: uuid.UUID
+
+
+@dataclass
+class _Start:
+    job: _Job
+    created: bool
 
 
 class _NoSession:
@@ -67,28 +73,29 @@ class _NoSession:
 
 
 @pytest.mark.asyncio
-async def test_sync_all_sources_skips_deleted_and_survives_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
-    active, deleted, broken, unconfigured = (uuid.uuid4() for _ in range(4))
-    sources = [
-        _Source(active, "youtube_channel", {"deleted": False}),
-        _Source(deleted, "youtube_channel", {"deleted": True}),
-        _Source(broken, "youtube_channel", {}),
-        _Source(unconfigured, "youtube_channel", None),
-    ]
-    synced: list[uuid.UUID] = []
+async def test_sync_all_sources_runs_each_as_a_job_and_keeps_going(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each source is queued and run as a sync job; a source already syncing, or one
+    whose job can't be queued, is skipped and the rest still run."""
+    ok, busy, broken, failing, after = (uuid.uuid4() for _ in range(5))
+    sources = [_Source(sid, "youtube_channel") for sid in (ok, busy, broken, failing, after)]
+    ran: list[uuid.UUID] = []
 
-    async def _sync(source_id: uuid.UUID, db: None) -> _Stats:
-        synced.append(source_id)
+    async def _start(source_id: uuid.UUID) -> _Start:
         if source_id == broken:
-            raise RuntimeError("yt-dlp failed")
-        return _Stats()
+            raise RuntimeError("db down")
+        return _Start(job=_Job(uuid.uuid4()), created=source_id != busy)
+
+    async def _run(job_id: uuid.UUID, source_id: uuid.UUID) -> str:
+        ran.append(source_id)
+        return "failed" if source_id == failing else "succeeded"
 
     monkeypatch.setattr(scheduled_jobs, "AsyncSessionLocal", _NoSession)
     monkeypatch.setattr(scheduled_jobs, "list_sources", AsyncMock(return_value=sources))
-    monkeypatch.setattr(scheduled_jobs.ingestion_orchestrator, "sync_source", _sync)
+    monkeypatch.setattr(scheduled_jobs.source_sync_job_service, "start", _start)
+    monkeypatch.setattr(scheduled_jobs.source_sync_job_service, "run", _run)
 
     await scheduled_jobs.run_sync_all_sources()
-    assert synced == [active, broken, unconfigured]
+    assert ran == [ok, failing, after]
 
 
 # ---------------------------------------------------------------------------
@@ -140,3 +147,22 @@ async def test_cleanup_with_a_zero_cap_deletes_everything(tmp_path: Path, monkey
     monkeypatch.setattr(settings, "ingestion_download_dir_max_gb", 0)
     await scheduled_jobs.run_cleanup_downloads()
     assert not any(f.exists() for f in files)
+
+
+@pytest.mark.asyncio
+async def test_cleanup_reaches_into_each_runs_directory_and_removes_it_once_empty(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = tmp_path / uuid.uuid4().hex
+    run_dir.mkdir()
+    old = _aged_file(run_dir / "v.mp4", 7200)
+    other_dir = tmp_path / uuid.uuid4().hex
+    other_dir.mkdir()
+    new = _aged_file(other_dir / "w.mp4", 60)
+    monkeypatch.setattr(settings, "ingestion_download_dir", str(tmp_path))
+    monkeypatch.setattr(settings, "ingestion_download_dir_max_gb", 150 / 1024**3)
+
+    await scheduled_jobs.run_cleanup_downloads()
+
+    assert not old.exists() and not run_dir.exists()
+    assert new.exists()

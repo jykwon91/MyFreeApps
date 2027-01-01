@@ -8,7 +8,7 @@ detector when a false positive surfaces.
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,4 +35,5 @@ class EmailFilterLog(Base):
 
     __table_args__ = (
         UniqueConstraint("user_id", "message_id", name="uq_email_filter_log_user_message"),
+        Index("ix_email_filter_logs_org_filtered_at", "organization_id", filtered_at.desc()),
     )

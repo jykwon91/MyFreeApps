@@ -5,9 +5,6 @@ from typing import Optional
 
 from app.core.config import settings
 from app.db.session import get_db, unit_of_work
-from app.models.organization.organization import Organization
-from app.models.organization.organization_member import OrganizationMember
-from app.models.organization.tax_profile import TaxProfile
 from app.models.user.refresh_session import RefreshSession
 from app.models.user.user import User
 from app.services.system.password_reset_email import send_password_reset_email
@@ -65,24 +62,18 @@ class UserManager(PlatformBaseUserManager[User]):
         return settings.hibp_enabled
 
     async def on_after_register(self, user: User, request=None) -> None:
-        """Auto-create a personal organization for every new user, then send verification email."""
-        org = Organization(name=f"{user.email}'s Workspace", created_by=user.id)
-        self.user_db.session.add(org)
-        await self.user_db.session.flush()
-        member = OrganizationMember(
-            organization_id=org.id, user_id=user.id, org_role="owner",
-        )
-        self.user_db.session.add(member)
-        await self.user_db.session.flush()
-        tax_profile = TaxProfile(organization_id=org.id)
-        self.user_db.session.add(tax_profile)
-        await self.user_db.session.flush()
-        await log_auth_event(
-            self.user_db.session,
-            event_type=AuthEventType.REGISTER_SUCCESS,
-            user_id=user.id,
-            succeeded=True,
-        )
+        """Record the sign-up, then send the verification email.
+
+        No workspace is made here: the user names their own, or accepts an invite, once
+        signed in. The event is committed first, so a failed send doesn't lose it.
+        """
+        async with self.unit_of_work() as db:
+            await log_auth_event(
+                db,
+                event_type=AuthEventType.REGISTER_SUCCESS,
+                user_id=user.id,
+                succeeded=True,
+            )
         await self.request_verify(user, request)
 
     async def on_after_request_verify(
@@ -99,12 +90,13 @@ class UserManager(PlatformBaseUserManager[User]):
         """
         await send_verification_email(user.email, token)
         logger.info("Verification email sent to user_id=%s", user.id)
-        await log_auth_event(
-            self.user_db.session,
-            event_type=AuthEventType.EMAIL_VERIFY_RESEND,
-            user_id=user.id,
-            succeeded=True,
-        )
+        async with self.unit_of_work() as db:
+            await log_auth_event(
+                db,
+                event_type=AuthEventType.EMAIL_VERIFY_RESEND,
+                user_id=user.id,
+                succeeded=True,
+            )
 
     async def send_password_reset_email(self, email: str, token: str) -> None:
         await send_password_reset_email(email, token)
@@ -144,35 +136,28 @@ class UserManager(PlatformBaseUserManager[User]):
     async def on_after_reset_password(
         self, user: User, request: Optional[Request] = None,
     ) -> None:
-        if getattr(user, "totp_enabled", False):
-            user.totp_enabled = False
-            user.totp_secret = None
-            user.totp_recovery_codes = None
-            await self.user_db.update(user, {"totp_enabled": False, "totp_secret": None, "totp_recovery_codes": None})
-            logger.warning(
-                "TOTP disabled for user %s after password reset — re-enrollment required",
-                user.id,
-            )
         logger.info("Password reset completed for user %s", user.id)
-        await log_auth_event(
-            self.user_db.session,
-            event_type=AuthEventType.PASSWORD_RESET_SUCCESS,
-            user_id=user.id,
-            request=request,
-            succeeded=True,
-        )
+        async with self.unit_of_work() as db:
+            await log_auth_event(
+                db,
+                event_type=AuthEventType.PASSWORD_RESET_SUCCESS,
+                user_id=user.id,
+                request=request,
+                succeeded=True,
+            )
 
     async def on_after_verify(
         self, user: User, request=None,
     ) -> None:
         """Called after a user successfully verifies their email."""
         logger.info("User verified: user_id=%s", user.id)
-        await log_auth_event(
-            self.user_db.session,
-            event_type=AuthEventType.EMAIL_VERIFY_SUCCESS,
-            user_id=user.id,
-            succeeded=True,
-        )
+        async with self.unit_of_work() as db:
+            await log_auth_event(
+                db,
+                event_type=AuthEventType.EMAIL_VERIFY_SUCCESS,
+                user_id=user.id,
+                succeeded=True,
+            )
 
 
 async def get_user_manager(user_db: SQLAlchemyUserDatabase = Depends(get_user_db)):

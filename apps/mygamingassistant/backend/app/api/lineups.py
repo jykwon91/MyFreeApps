@@ -43,18 +43,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import current_active_user
 from app.db.session import get_db
 from app.models.user.user import User
-from app.schemas.game.lineup_schemas import (
-    BulkAcceptBody,
-    BulkAcceptResult,
-    BulkAcceptSkip,
-    ClassifyResponse,
-    LineupAcceptBody,
-    LineupCreate,
-    LineupPatch,
-    LineupRead,
-    PendingLineupsResponse,
-    UploadUrlResponse,
-)
+from app.schemas.game.bulk_accept_body import BulkAcceptBody
+from app.schemas.game.bulk_accept_result import BulkAcceptResult
+from app.schemas.game.bulk_accept_skip import BulkAcceptSkip
+from app.schemas.game.classify_response import ClassifyResponse
+from app.schemas.game.lineup_accept_body import LineupAcceptBody
+from app.schemas.game.lineup_create import LineupCreate
+from app.schemas.game.lineup_patch import LineupPatch
+from app.schemas.game.lineup_read import LineupRead
+from app.schemas.game.pending_lineups_response import PendingLineupsResponse
+from app.schemas.game.upload_url_response import UploadUrlResponse
 from app.services.game import (
     lineup_query_service,
     lineup_service,
@@ -85,7 +83,7 @@ async def list_lineups(
     game_slug: Optional[str] = Query(None),
     map_slug: Optional[str] = Query(None),
     target_zone_slug: Optional[str] = Query(None),
-    side: Optional[str] = Query(None, description="side_a, side_b, or any"),
+    side: Optional[str] = Query(None, description="side_a, side_b or any; empty or omitted means no side filter"),
     utility_type_slugs: Optional[str] = Query(
         None, description="Comma-separated utility type slugs"
     ),
@@ -146,7 +144,7 @@ async def get_lineup(
 async def get_zone_density(
     game_slug: str,
     map_slug: str,
-    side: Optional[str] = Query(None, description="side_a or side_b; omit for both"),
+    side: Optional[str] = Query(None, description="side_a, side_b or any; empty or omitted means both sides"),
     util: Optional[str] = Query(None, description="Comma-separated utility type slugs"),
     db: AsyncSession = Depends(get_db),
 ) -> dict:

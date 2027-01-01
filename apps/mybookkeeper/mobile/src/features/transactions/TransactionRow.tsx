@@ -9,6 +9,7 @@ import { categoryLabel, displayAmount, isMoneyIn, rowAccessibilityLabel, shortDa
 function TransactionRow({
   transaction,
   propertyName,
+  accountName = null,
   onPress,
   onLongPress,
   isSelected,
@@ -16,6 +17,8 @@ function TransactionRow({
 }: {
   transaction: Transaction;
   propertyName: string | null;
+  /** The account the money moved in, or null while accounts load or when the row has none. */
+  accountName?: string | null;
   /** Handed the transaction so one handler serves every row and the row can stay memoized. */
   onPress: (transaction: Transaction) => void;
   /** Starts picking several, from this one. Not offered to someone who can't change anything. */
@@ -27,13 +30,13 @@ function TransactionRow({
 }) {
   const isPicking = isSelected !== undefined;
   const { colors, spacing, fontSize } = useTheme();
-  const details = [shortDate(transaction.transaction_date), categoryLabel(transaction.category), propertyName]
+  const details = [shortDate(transaction.transaction_date), categoryLabel(transaction.category), propertyName, accountName]
     .filter(Boolean)
     .join(" · ");
 
   return (
     <Pressable
-      accessibilityLabel={rowAccessibilityLabel(transaction, propertyName)}
+      accessibilityLabel={rowAccessibilityLabel(transaction, propertyName, accountName)}
       accessibilityHint={onLongPress && !isPicking ? "Press and hold to select several" : undefined}
       accessibilityRole={isPicking ? "checkbox" : "button"}
       accessibilityState={isPicking ? { checked: isSelected } : undefined}

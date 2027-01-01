@@ -8,9 +8,10 @@ import uuid
 
 from sqlalchemy.exc import IntegrityError
 
+from platform_shared.db.violated_constraint import violated_constraint_name
+
 from app.core.linkedin_profile import parse_linkedin_profile
 from app.db.session import unit_of_work
-from app.db.violated_constraint import violated_constraint_name
 from app.models.people.person import PERSON_LINKEDIN_UNIQUE_NAME, Person
 from app.repositories.application import application_repository
 from app.repositories.people import person_repository

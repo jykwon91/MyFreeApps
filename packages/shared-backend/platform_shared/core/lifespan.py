@@ -32,16 +32,18 @@ Boot order (rationale documented inline below):
   6. prune_client_errors()        — optional: delete the error reports
                                     past retention, in bounded batches, so a
                                     table nothing pruned for a while catches up
-  7. seed_admin()                 — optional platform-admin seed for
+  7. prune_daily_usage()          — optional: delete daily_usage_counters rows
+                                    past retention (apps with a daily quota)
+  8. seed_admin()                 — optional platform-admin seed for
                                     multi-user apps (see
                                     platform_shared.services.seed_admin_service);
                                     runs after register_audit_listeners
                                     so the seed's DB writes are audited
-  8. extra_startup()              — app-specific (e.g. MBK spawns the
+  9. extra_startup()              — app-specific (e.g. MBK spawns the
                                     upload worker; MJH has nothing yet)
-  9. yield                        — app handles requests
- 10. drain tracked background tasks (bounded)
- 11. extra_shutdown()             — app-specific cleanup (e.g. cancel
+ 10. yield                        — app handles requests
+ 11. drain tracked background tasks (bounded)
+ 12. extra_shutdown()             — app-specific cleanup (e.g. cancel
                                     the upload worker task)
 
 Usage:
@@ -98,6 +100,7 @@ from platform_shared.core.boot_guards import (
     check_transparency_configured,
     check_turnstile_configured,
 )
+from platform_shared.core.secret_path_registry import register_secret_path_routes
 from platform_shared.core.tracked_task import drain_tracked_at_shutdown
 from platform_shared.services.email_backend import EmailBackend
 
@@ -154,6 +157,7 @@ def create_app_lifespan(
     sms_optional: bool = False,
     anthropic_required: bool = False,
     prune_client_errors: LifecycleHook | None = None,
+    prune_daily_usage: LifecycleHook | None = None,
     seed_admin: LifecycleHook | None = None,
     on_startup: LifecycleHook | None = None,
     on_shutdown: LifecycleHook | None = None,
@@ -168,7 +172,7 @@ def create_app_lifespan(
             boot guards.
         audit_config: The app's ``AUDIT_CONFIG`` from ``app/core/audit.py``
             — what the audit listener masks and skips. Every app passes it
-            (tests/test_app_conformance.py enforces this). None is the
+            (tests/test_conformance_boot_guards.py enforces this). None is the
             legacy path for MGA only: the configuration is read from the
             import-time registry (``registered_audit_config``), which
             refuses to boot when nothing was registered. Either way boot
@@ -181,7 +185,7 @@ def create_app_lifespan(
             don't need error monitoring (e.g. single-user casual apps)
             omit it and the Sentry init is skipped entirely. Mirrors the
             bucket_init opt-out shape; the SENTRY_EXEMPT allowlist in
-            tests/test_app_conformance.py records which apps opt out.
+            tests/test_conformance_boot_guards.py records which apps opt out.
         bucket_init: Optional callable that verifies MinIO bucket
             existence at startup. Defaults to a no-op for apps that
             don't use object storage. Most apps pass their
@@ -196,9 +200,10 @@ def create_app_lifespan(
             ``check_email_configured()`` so the app fails loud in
             production if the SMTP host or creds are missing, the creds
             aren't ASCII, or console mode is set. Set
-            False for an app/mode that sends no transactional email (e.g.
-            MGA's serve_only deployment has no auth → no verify / reset /
-            login email). MBK / MJH leave this True.
+            False for an app/mode that has no verify or reset email (MGA's
+            serve_only deployment; its one email, the two-step-turned-off
+            notice, logs an ERROR if it can't be sent). MBK / MJH leave this
+            True.
         sms_required: When True, the lifespan also runs
             ``check_sms_configured()`` so the app fails loud in
             production if Twilio credentials are missing or console mode
@@ -216,11 +221,15 @@ def create_app_lifespan(
             (MBK, MJH, MyLanguageTutor); MGA passes ``settings.enable_classifier``.
             An app where Claude is an optional add-on that degrades to a 503
             (MyRecipes) or that never calls Claude (MyPizzaTracker) passes
-            False. tests/test_app_conformance.py makes every app state which.
+            False. tests/test_conformance_boot_guards.py makes every app state which.
         prune_client_errors: Optional. The hook from
             ``client_error_report_service.build_client_error_prune_hook`` for an
             app that mounts ``POST /errors`` (its ``app/api/client_errors.py``
             exports it as ``prune_on_startup``). Runs after the bucket check.
+        prune_daily_usage: Optional. The hook from
+            ``daily_usage_prune_service.build_daily_usage_prune_hook`` for an
+            app that keeps ``daily_usage_counters`` (every ``daily_quota_repo``
+            user). Runs right after ``prune_client_errors``.
         seed_admin: Optional async or sync callable that seeds the
             platform-admin account for multi-user apps — build it with
             ``platform_shared.services.seed_admin_service.build_seed_admin_hook``.
@@ -246,8 +255,11 @@ def create_app_lifespan(
         #    failure below is captured as a Sentry event with the full
         #    traceback. Apps that don't need error monitoring (e.g.
         #    single-user casual apps) pass no init_sentry; skipped here.
+        #    The routes with a secret in their path are registered right
+        #    after, so Sentry's hooks can scrub them (see sentry_path_scrubbing).
         if init_sentry is not None:
             init_sentry()
+            register_secret_path_routes(app)
 
         # 2. Boot guards — fail loud in non-dev environments. Each
         #    raises a subclass of RuntimeError that crashes the
@@ -298,6 +310,8 @@ def create_app_lifespan(
         bucket_init()
         if prune_client_errors is not None:
             await _run_hook(prune_client_errors)
+        if prune_daily_usage is not None:
+            await _run_hook(prune_daily_usage)
 
         # 4. Platform-admin seed (multi-user apps) — after the audit
         #    listeners so the seed's own DB writes are audited, before

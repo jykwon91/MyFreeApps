@@ -8,8 +8,16 @@ export interface FakeRecognizer {
   onDevice: boolean;
   /** The languages the on-device recognizer has installed, as the phone writes them. */
   installedLocales: string[];
-  /** How the learner answers the permission prompt, or how it was answered before. */
-  permission: "granted" | "denied";
+  /**
+   * Where the permission stands: not asked yet (the prompt grants it), granted, or refused (once, so
+   * the prompt can come again, or for good: Android's USER_FIXED, which only Settings can undo).
+   */
+  permission: "undetermined" | "granted" | "denied" | "blocked";
+  /**
+   * What the phone does while its permission dialog is up: Android's is an activity of its own, so the
+   * app goes to the background and comes back. Null for iOS, whose prompt only makes the app inactive.
+   */
+  duringPermissionDialog: (() => Promise<void>) | null;
   /**
    * The phone takes a while to start recording, until `beginRecording`, as iOS can: a stop or abort
    * sent meanwhile ends at once, overtaking the start, and recording still begins afterwards.

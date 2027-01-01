@@ -32,7 +32,7 @@ from platform_shared.core.url_safety import UnsafeURLError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.ai_failure_http import ai_failure_http_exception
-from app.api.ai_quota_guard import enforce_ai_quota, gate_url_fallback
+from app.api.ai_quota_guard import enforce_ai_quota, gate_url_fallback, require_ai_features
 from app.core.ai_quota_constants import AiCallKind
 from app.core.auth import current_active_user, released_active_user
 from app.core.rate_limit import RateLimiter, check_user_rate_limit
@@ -148,9 +148,9 @@ async def parse_job_description(
     written inside ``claude_service._record_log`` via its own session.
     """
     check_user_rate_limit(user.id, _JD_PARSE_LIMITER)
-    await enforce_ai_quota(user, AiCallKind.PARSE_JD)
+    charge = await enforce_ai_quota(user, AiCallKind.PARSE_JD)
     try:
-        result = await parse_jd(payload.jd_text, user.id)
+        result = await parse_jd(payload.jd_text, user.id, budget=charge)
     except JdParseError as exc:
         raise ai_failure_http_exception(exc.kind) from exc
     return JdParseResponse(**result.to_dict())
@@ -186,8 +186,9 @@ async def extract_from_url_endpoint(
       description text instead.
     - 429 when the per-user rate limit is exceeded, or when the Claude
       fallback is needed and the daily AI quota is used up.
-    - 403 ``ai_not_enabled`` when the Claude fallback is needed and AI is not
-      enabled for the caller (a page Tier 1 can read still succeeds).
+    - 403 ``ai_not_enabled`` when AI is not enabled for the caller
+      (``AI_FEATURES_MODE``). Checked before the page is fetched, so a refused
+      caller learns nothing about the URL and costs no outbound request.
     - 502 when the upstream returned non-2xx, the body could not be
       parsed, or the Claude fallback failed.
     - 504 when the upstream fetch timed out.
@@ -196,12 +197,13 @@ async def extract_from_url_endpoint(
     written inside ``claude_service._record_log`` on the Tier-2 path
     via its own session.
     """
+    require_ai_features(user)
     check_user_rate_limit(user.id, _JD_URL_EXTRACT_LIMITER)
 
     url_str = str(payload.url)
     try:
-        # Tier 1 (schema.org) makes no Claude call, so access and the charge come
-        # only when the Claude fallback is about to run.
+        # Access is checked above, before any fetch. Tier 1 (schema.org) makes no Claude
+        # call, so only the charge waits until the Claude fallback is about to run.
         result = await extract_from_url(
             url_str,
             user_id=user.id,

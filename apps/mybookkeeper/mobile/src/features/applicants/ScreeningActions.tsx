@@ -1,5 +1,5 @@
 import { useGetScreeningEligibilityQuery } from "@mybookkeeper/api-client/store/screeningApi";
-import { Banner, LoadingButton, LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { Banner, LoadingButton, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { Text } from "react-native";
 import { SCREENING_MESSAGES } from "../../constants/applicantScreening";
 import CollapsibleSection from "../inquiries/CollapsibleSection";
@@ -38,7 +38,7 @@ export default function ScreeningActions({
   if (isLoading) {
     return (
       <LoadingRegion label={SCREENING_MESSAGES.checkingReady}>
-        <Skeleton height={48} />
+        <Skeleton height={MIN_TOUCH_TARGET} />
       </LoadingRegion>
     );
   }

@@ -27,7 +27,7 @@ const PAYEE = "Zelle payment to Jason Law";
 const STORED_PATTERN = "zelle payment to jason law";
 const OPTION = "Always file payments to this payee like this";
 
-const HOUSES = ["6732 Peerless", "6734 Peerless", "6738 Peerless"].map((name, index) => ({
+const HOUSES = ["100 Example", "102 Example", "106 Example"].map((name, index) => ({
   id: `00000000-0000-0000-0000-00000000020${index + 1}`,
   name,
   address: null,
@@ -176,7 +176,7 @@ test.describe("Payee rules", () => {
 
     const row = rules.locator("tbody tr").first();
     await expect(row).toContainText("Rental");
-    await expect(row).toContainText("Split evenly: 6732 Peerless, 6734 Peerless, 6738 Peerless");
+    await expect(row).toContainText("Split evenly: 100 Example, 102 Example, 106 Example");
 
     await row.getByRole("button", { name: `Apply the rule for ${STORED_PATTERN} to past payments` }).click();
     const question = page.getByRole("dialog").filter({ hasText: "File past payments too?" });

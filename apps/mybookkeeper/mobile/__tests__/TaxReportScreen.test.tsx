@@ -18,7 +18,7 @@ import { fakeDownloads, fakeFiles, resetFakeFiles } from "@platform/mobile/test-
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: (path: string) => mockPush(path) },
 }));
 jest.mock("expo-sharing", () => ({ shareAsync: jest.fn() }));

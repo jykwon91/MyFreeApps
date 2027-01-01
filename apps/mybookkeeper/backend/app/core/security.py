@@ -1,5 +1,4 @@
 import base64
-import hmac
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -130,15 +129,6 @@ def sms_signup_link_token_hash(token: str) -> str:
             settings.encryption_key, salt=HKDF_SALT, info=_MBK_SMS_SIGNUP_LINK_INFO,
         )
     return blind_index(_sms_signup_link_key, token)
-
-
-def admin_api_key_matches(provided: str, configured: str) -> bool:
-    """Constant-time comparison of the static admin API key.
-
-    Both sides are encoded to bytes so ``hmac.compare_digest`` accepts
-    non-ASCII header values instead of raising ``TypeError``.
-    """
-    return hmac.compare_digest(provided.encode(), configured.encode())
 
 
 def guide_unlock_network_digest(network_key: str) -> str:

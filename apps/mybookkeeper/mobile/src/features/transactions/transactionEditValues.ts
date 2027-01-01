@@ -5,6 +5,7 @@ import type { TransactionType } from "@mybookkeeper/api-client/types/transaction
 import { propertyFor, spendingCategoryFor } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { categoriesForType } from "@mybookkeeper/api-client/utils/categoriesForType";
 import { isAllowedTaxYear } from "@mybookkeeper/api-client/utils/transactionTaxYear";
+import { decimalTextForKeypad } from "@mybookkeeper/api-client/utils/decimalTextForKeypad";
 import { moneyInputError } from "@mybookkeeper/api-client/utils/moneyInputError";
 import { normalizeMoneyText } from "@mybookkeeper/api-client/utils/normalizeMoneyText";
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
@@ -12,16 +13,19 @@ import type { TransactionEditValues } from "../../types/TransactionEditValues";
 
 const YEAR_PATTERN = /^\d{4}$/;
 
-export function toEditValues(transaction: Transaction): TransactionEditValues {
+/** The amount opens in the keypad's own decimal mark ("84,20" on a comma keypad): a "." amount there would read "84.205" as 84,205 once a digit is typed. */
+export function toEditValues(transaction: Transaction, decimalSeparator: DecimalSeparator): TransactionEditValues {
   return {
     date: transaction.transaction_date,
     taxYear: String(transaction.tax_year),
     vendor: transaction.vendor ?? "",
     vendorId: transaction.vendor_id,
-    amount: transaction.amount,
+    amount: decimalTextForKeypad(transaction.amount, decimalSeparator),
     type: transaction.transaction_type,
     category: transaction.category,
     propertyId: transaction.property_id,
+    accountId: transaction.account_id,
+    transferToAccountId: transaction.transfer_to_account_id,
     description: transaction.description ?? "",
     channel: transaction.channel ?? "",
     paymentMethod: transaction.payment_method ?? "",
@@ -42,9 +46,9 @@ export function categoryFitsType(type: TransactionType, category: string): boole
   return categoriesForType(type).includes(category);
 }
 
-/** The stored amount left as it was, or retyped as the same number ("84.2" for "84.20"). A stored refund is negative, which can't be typed, so it's matched as text. */
+/** The stored amount left as it opened (in the keypad's own mark), or retyped as the same number ("84.2" for "84.20"). A stored refund is negative, which can't be typed, so it's matched as text. */
 function isSameAmount(text: string, original: Transaction, decimalSeparator: DecimalSeparator): boolean {
-  if (text.trim() === original.amount) return true;
+  if (text.trim() === decimalTextForKeypad(original.amount, decimalSeparator)) return true;
   const amount = normalizeMoneyText(text, decimalSeparator);
   return amount !== undefined && amount !== "" && Number(amount) === Number(original.amount);
 }
@@ -79,6 +83,10 @@ export function changedFields(values: TransactionEditValues, original: Transacti
   // A personal row has no property, so one picked before the scope changed is never sent.
   const propertyId = propertyFor(values.scope, values.propertyId);
   if (propertyId !== original.property_id) changes.property_id = propertyId;
+  if (values.accountId !== original.account_id) changes.account_id = values.accountId;
+  // Only a transfer arrives somewhere, so a row moved out of transfer sends its destination cleared.
+  const transferToAccountId = values.type === "transfer" ? values.transferToAccountId : null;
+  if (transferToAccountId !== original.transfer_to_account_id) changes.transfer_to_account_id = transferToAccountId;
   // Empty goes as null, the way the website sends a cleared choice.
   if (values.channel !== (original.channel ?? "")) changes.channel = values.channel || null;
   if (values.paymentMethod !== (original.payment_method ?? "")) changes.payment_method = values.paymentMethod || null;

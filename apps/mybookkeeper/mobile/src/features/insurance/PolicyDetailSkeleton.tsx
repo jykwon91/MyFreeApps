@@ -1,15 +1,18 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { View } from "react-native";
+import { FactSkeleton, LoadingRegion, Skeleton, TextLineSkeleton, useTheme } from "@platform/mobile";
 import { INSURANCE_MESSAGES } from "../../constants/insurance";
 
 export default function PolicyDetailSkeleton() {
-  const { spacing } = useTheme();
+  const { spacing, fontSize } = useTheme();
   return (
     <LoadingRegion label={INSURANCE_MESSAGES.loadingOne} style={{ gap: spacing.md, padding: spacing.lg }} testID="policy-detail-skeleton">
-      <Skeleton height={28} width="70%" />
-      <Skeleton height={20} width="50%" />
-      <Skeleton height={44} />
-      <Skeleton height={44} />
-      <Skeleton height={44} />
+      <View style={{ gap: spacing.xs }}>
+        <TextLineSkeleton fontSize={fontSize.xl} fontWeight="600" width="70%" />
+        <TextLineSkeleton fontSize={fontSize.md} width="50%" />
+      </View>
+      <FactSkeleton />
+      <FactSkeleton />
+      <FactSkeleton />
       <Skeleton height={80} />
     </LoadingRegion>
   );

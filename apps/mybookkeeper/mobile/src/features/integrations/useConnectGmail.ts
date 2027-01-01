@@ -10,6 +10,7 @@ import type { AppDispatch } from "../../lib/store";
 import { useWrite } from "../../lib/useWrite";
 import { actionFailureCopy } from "../../lib/writeFailureCopy";
 import type { IntegrationAction } from "../../types/IntegrationAction";
+import { requireAiPermission } from "../aiPermission/requireAiPermission";
 import { gmailConnectOutcome } from "./gmailConnectOutcome";
 import { WRITE_RESULT } from "../../constants/writeResults";
 
@@ -63,6 +64,7 @@ export function useConnectGmail(): IntegrationAction {
     isBusy: start.isBusy || isInBrowser,
     run: async () => {
       if (isSigningIn.current) return false;
+      if (!requireAiPermission()) return false;
       let authUrl = "";
       const result = await start.run(async () => {
         authUrl = (await connectGmail("mobile").unwrap()).auth_url;

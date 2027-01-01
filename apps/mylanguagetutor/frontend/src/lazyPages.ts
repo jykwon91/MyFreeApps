@@ -13,3 +13,5 @@ export const Register = lazy(() => import("@/pages/Register"));
 export const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 export const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 export const VerifyEmail = lazy(() => import("@/pages/VerifyEmail"));
+export const History = lazy(() => import("@/pages/History"));
+export const HistorySession = lazy(() => import("@/pages/HistorySession"));

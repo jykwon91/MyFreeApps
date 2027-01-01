@@ -24,6 +24,7 @@ _NEVER = datetime.min
 
 
 def is_placed(txn: Transaction) -> bool:
+    """True when the row is filed under any house or split, by whoever filed it (rule, document or person)."""
     return txn.property_id is not None or bool(txn.property_splits)
 
 

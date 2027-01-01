@@ -12,7 +12,7 @@ Routes (all under /api/wow/feature-requests/triage):
 Router-level dependencies: ``current_superuser`` (401 signed out, 403 for a
 signed-in non-superuser) and ``Cache-Control: no-store`` on every answer the
 handlers return. The audit actor is the signed-in operator (the
-``set_audit_user`` middleware). No delete endpoint.
+``RequestAuditMiddleware``). No delete endpoint.
 """
 import logging
 import uuid

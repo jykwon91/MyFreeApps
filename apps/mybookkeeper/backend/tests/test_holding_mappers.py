@@ -145,3 +145,31 @@ def test_an_empty_list_has_no_percentages() -> None:
     )
     assert (listing.holdings, listing.allocation, listing.totals.value_cents) == ([], [], 0)
     assert listing.totals.gain_loss_percent is None
+
+
+def _totals_for(*values: int | None):
+    sec = _security()
+    holdings = [_holding(sec, institution_value_cents=v) for v in values]
+    return holding_mapper.to_list_response(
+        holdings, securities={sec.id: sec}, accounts={_ACCOUNT.id: _ACCOUNT}, financial_account_id=None, today=_TODAY,
+    ).totals
+
+
+@pytest.mark.parametrize(
+    ("values", "value_cents", "known_value_cents", "unpriced_count"),
+    [
+        ((100, 250), 350, 350, 0),
+        ((100, None), 100, 100, 1),
+        ((None, None), 0, None, 2),
+        ((), 0, 0, 0),
+        ((0,), 0, 0, 0),
+        ((0, None), 0, 0, 1),
+    ],
+)
+def test_totals_say_how_many_holdings_have_no_value_and_a_null_total_when_none_do(
+    values: tuple[int | None, ...], value_cents: int, known_value_cents: int | None, unpriced_count: int,
+) -> None:
+    totals = _totals_for(*values)
+    assert (totals.value_cents, totals.known_value_cents, totals.unpriced_count) == (
+        value_cents, known_value_cents, unpriced_count,
+    )

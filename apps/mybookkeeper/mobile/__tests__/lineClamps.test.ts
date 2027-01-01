@@ -7,6 +7,10 @@ const ROOT = join(__dirname, "..");
 const REVIEWED: Record<string, string> = {
   // The person opens the whole message with "Show more", at any text size.
   "src/features/inquiries/InquiryMessageCard.tsx": "long message the person expands themselves",
+  // A side label sits on its gridline and keeps one line there; it grows with the text size only up to a cap.
+  "src/features/netWorth/NetWorthAxisLabel.tsx": "chart side label centred on its gridline",
+  // An amount shrinks until it fits, down to a floor sized for the longest supported amount; a longer one wraps after a comma over a few lines, which hold far more than any stored amount even at the floor size.
+  "src/features/money/FitMoney.tsx": "amount that shrinks until it fits on one line",
   // The caption sits over a square photo tile of a fixed size that can't grow; the tile's label reads it out whole.
   "src/features/listings/ListingPhotoTile.tsx": "caption overlaid on a fixed-size photo tile",
 };

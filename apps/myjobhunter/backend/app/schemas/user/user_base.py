@@ -4,6 +4,7 @@ import uuid
 from fastapi_users import schemas
 from pydantic import computed_field
 from platform_shared.schemas.display_name import DisplayName
+from platform_shared.schemas.registration_email import RegistrationEmail
 from platform_shared.schemas.self_service_user_update import SelfServiceUserUpdate
 
 from app.core.ai_features import ai_features_enabled_for
@@ -31,6 +32,8 @@ class UserRead(schemas.BaseUser[uuid.UUID]):
 
 
 class UserCreate(schemas.BaseUserCreate):
+    # A throwaway inbox is refused: each account gets a daily AI budget, so they'd multiply it.
+    email: RegistrationEmail
     display_name: DisplayName = ""
 
 

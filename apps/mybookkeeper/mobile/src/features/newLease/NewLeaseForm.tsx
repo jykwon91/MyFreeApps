@@ -1,24 +1,31 @@
 import { useLazyGetSignedLeaseByIdQuery, useCreateSignedLeaseMutation } from "@mybookkeeper/api-client/store/signedLeasesApi";
 import type { MergedPlaceholder } from "@mybookkeeper/api-client/types/lease/merged-placeholder";
-import { Banner, confirmDiscard, deviceDecimalSeparator, LoadingButton, PinnedBar, ScrollWithPinnedBar, useConfirmLeave, useFieldChain, useTheme, useToast, type KeyboardAwareScrollRef, useMotion } from "@platform/mobile";
+import { Banner, confirmDiscard, deviceDecimalSeparator, LoadingButton, PinnedBar, ScrollWithPinnedBar, useConfirmLeave, useFieldChain, useTheme, useToast, type KeyboardAwareScrollRef, useMotion, askChoice } from "@platform/mobile";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Keyboard, Text, View } from "react-native";
+import { Keyboard, Text, View } from "react-native";
 import { PLACEHOLDER_PROBLEM_MESSAGES } from "../../constants/placeholderProblems";
 import { draftMade, leaseFor, NEW_LEASE_MESSAGES as MESSAGES, PROVENANCE_CAPTIONS, usedIn } from "../../constants/newLease";
+import { LEASE_HOUSE_MESSAGES } from "../../constants/leaseHouse";
 import type { NewLeaseFlow } from "../../types/NewLeaseFlow";
+import LeaseHouseField from "../leases/LeaseHouseField";
 import { leaseConflictCode } from "../leases/leaseConflictCode";
+import { useLeaseHouseChoice } from "../leases/useLeaseHouseChoice";
 import { isOutOfDateForm, newLeaseFailure } from "./newLeaseFailure";
 import PlaceholderField from "./PlaceholderField";
 import type { PlaceholderEdits } from "@mybookkeeper/api-client/types/lease/placeholder-edits";
-import { hasChanges, leaseValues, missingRequired, placeholderProvenance, placeholderValue, unreadableNumbers } from "@mybookkeeper/api-client/utils/leaseFormValues";
+import { hasChanges, leaseValues, missingRequired, placeholderDisplayValue, placeholderProvenance, unreadableNumbers } from "@mybookkeeper/api-client/utils/leaseFormValues";
 import { useLeaveNewLeaseFlow } from "./useLeaveNewLeaseFlow";
+import { unreadableLeaseDateMessage } from "@mybookkeeper/api-client/utils/unreadableLeaseDateMessage";
+import { unreadableLeaseDateKeys } from "@mybookkeeper/api-client/utils/unreadableLeaseDateKeys";
 import { isCancelledRequest } from "@platform/core/utils/isCancelledRequest";
 
 interface NewLeaseFormProps {
   flow: NewLeaseFlow;
   applicantId: string;
   applicantName: string;
+  /** The inquiry the applicant came from, whose listing is the house to start on. */
+  inquiryId: string | null;
   fields: readonly MergedPlaceholder[];
   /** Worked out when the files are made, so not asked for. */
   computed: readonly MergedPlaceholder[];
@@ -27,29 +34,34 @@ interface NewLeaseFormProps {
   onOutOfDate: () => void;
 }
 
-export default function NewLeaseForm({ flow, applicantId, applicantName, fields, computed, templateNames, onOutOfDate }: NewLeaseFormProps) {
+export default function NewLeaseForm({ flow, applicantId, applicantName, inquiryId, fields, computed, templateNames, onOutOfDate }: NewLeaseFormProps) {
   const { colors, spacing, fontSize } = useTheme();
   const { isAnimated } = useMotion();
   const { showToast } = useToast();
   const leaveFlow = useLeaveNewLeaseFlow();
   const [createLease, { isLoading }] = useCreateSignedLeaseMutation();
   const [getParentLease] = useLazyGetSignedLeaseByIdQuery();
+  const house = useLeaseHouseChoice(inquiryId);
+  const [showHouseProblem, setShowHouseProblem] = useState(false);
   const [edits, setEdits] = useState<PlaceholderEdits>({});
   const [showMissing, setShowMissing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // Keys of the date fields the server couldn't read, until each is edited.
+  const [unreadableDates, setUnreadableDates] = useState<string[]>([]);
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const [isFindingNewer, setIsFindingNewer] = useState(false);
   const [decimalSeparator] = useState(deviceDecimalSeparator);
   const isSubmitting = useRef(false);
   const scroller = useRef<KeyboardAwareScrollRef>(null);
   const fieldTops = useRef<Record<string, number>>({});
-  const isDirty = hasChanges(fields, edits);
+  const isDirty = hasChanges(fields, edits) || house.hasPicked;
   const missing = missingRequired(fields, edits);
   const unreadable = unreadableNumbers(fields, edits, decimalSeparator);
   const inputs = useFieldChain(fields.filter((field) => field.placeholder.input_type !== "date").map((field) => field.placeholder.key));
   const problems = fields.filter((field) => missing.includes(field) || unreadable.includes(field));
 
   const isBusy = isLoading || isFindingNewer;
+  const needsHouse = !house.isResolving && house.propertyId === "";
   useConfirmLeave((isDirty || isBusy) && !leaveTo, (leave) => {
     if (isSubmitting.current) return;
     confirmDiscard(leave, MESSAGES);
@@ -62,7 +74,7 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, fields,
   }, [leaveTo]);
 
   function confirmReset(): void {
-    Alert.alert(MESSAGES.resetTitle, MESSAGES.resetBody, [
+    askChoice(MESSAGES.resetTitle, MESSAGES.resetBody, [
       { text: MESSAGES.keepEdits, style: "cancel" },
       { text: MESSAGES.resetConfirm, style: "destructive", onPress: () => setEdits({}) },
     ]);
@@ -85,10 +97,12 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, fields,
     // Once it's made, a tap before the screen goes would make another.
     if (isSubmitting.current || leaveTo) return;
     Keyboard.dismiss();
-    if (problems.length > 0) {
-      setShowMissing(true);
-      setFailure(MESSAGES.needMoreAnswers);
-      scroller.current?.scrollTo({ y: fieldTops.current[problems[0].placeholder.key] ?? 0, animated: isAnimated });
+    // Every problem is shown at once, so fixing them doesn't take a round each.
+    if (needsHouse || problems.length > 0) {
+      setShowHouseProblem(needsHouse);
+      setShowMissing(problems.length > 0);
+      setFailure(problems.length > 0 ? MESSAGES.needMoreAnswers : null);
+      scroller.current?.scrollTo({ y: needsHouse ? 0 : (fieldTops.current[problems[0].placeholder.key] ?? 0), animated: isAnimated });
       return;
     }
     isSubmitting.current = true;
@@ -97,6 +111,7 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, fields,
       const created = await createLease({
         template_ids: flow.templateIds,
         applicant_id: applicantId,
+        property_id: house.propertyId,
         values: leaseValues(fields, edits),
         ...(flow.parentLeaseId ? { parent_lease_id: flow.parentLeaseId } : {}),
       }).unwrap();
@@ -104,8 +119,13 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, fields,
       setLeaveTo(created.id);
     } catch (error) {
       if (isCancelledRequest(error)) return;
+      const unreadableDateMessage = unreadableLeaseDateMessage(error, fields.map((field) => field.placeholder));
       if (flow.parentLeaseId && leaseConflictCode(error) === "SUCCESSOR_ALREADY_EXISTS") {
         await openNewerLease(flow.parentLeaseId);
+      } else if (unreadableDateMessage) {
+        setUnreadableDates(unreadableLeaseDateKeys(error) ?? []);
+        setShowMissing(true);
+        setFailure(unreadableDateMessage);
       } else if (isOutOfDateForm(error)) {
         setShowMissing(true);
         setFailure(MESSAGES.changedSince);
@@ -122,6 +142,7 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, fields,
 
   function fieldProblem(field: MergedPlaceholder): string | undefined {
     if (missing.includes(field)) return PLACEHOLDER_PROBLEM_MESSAGES.required;
+    if (unreadableDates.includes(field.placeholder.key)) return PLACEHOLDER_PROBLEM_MESSAGES.unreadable_date;
     return unreadable.includes(field) ? PLACEHOLDER_PROBLEM_MESSAGES.not_a_number(decimalSeparator) : undefined;
   }
 
@@ -145,7 +166,7 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, fields,
             backgroundColor: colors.background,
           }}
         >
-          <LoadingButton isLoading={isBusy} loadingText={MESSAGES.creatingDraft} onPress={() => void submit()}>
+          <LoadingButton disabled={house.isResolving} isLoading={isBusy} loadingText={MESSAGES.creatingDraft} onPress={() => void submit()}>
             {MESSAGES.createDraft}
           </LoadingButton>
         </PinnedBar>
@@ -166,6 +187,17 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, fields,
         <Banner actions={[{ label: MESSAGES.seeEarlier, onPress: () => router.push(`/leases/${flow.parentLeaseId}`) }]} message={MESSAGES.followsEarlier} tone="success" />
       ) : null}
       {failure ? <Banner message={failure} /> : null}
+      <LeaseHouseField
+        disabled={isBusy}
+        error={showHouseProblem && needsHouse ? LEASE_HOUSE_MESSAGES.required : undefined}
+        isLoading={house.isResolving}
+        isPrefilled={house.isPrefilled}
+        onChange={(propertyId) => {
+          setFailure(null);
+          house.pick(propertyId);
+        }}
+        value={house.propertyId}
+      />
       {fields.length === 0 ? <Text style={{ fontSize: fontSize.md, color: colors.foreground }}>{MESSAGES.nothingToFill}</Text> : null}
       {fields.map((field) => {
         const { key } = field.placeholder;
@@ -181,11 +213,15 @@ export default function NewLeaseForm({ flow, applicantId, applicantName, fields,
               chain={inputs.field(key)}
               error={showMissing ? fieldProblem(field) : undefined}
               isDisabled={isBusy}
-              onChange={(value) => setEdits((current) => ({ ...current, [key]: value }))}
+              onChange={(value) => {
+                setFailure(null);
+                setUnreadableDates((current) => current.filter((unreadable) => unreadable !== key));
+                setEdits((current) => ({ ...current, [key]: value }));
+              }}
               inputType={field.placeholder.input_type}
               label={field.placeholder.display_label}
               required={field.placeholder.required}
-              value={placeholderValue(field, edits)}
+              value={placeholderDisplayValue(field, edits, decimalSeparator)}
             />
           </View>
         );

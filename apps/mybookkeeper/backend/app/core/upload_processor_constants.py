@@ -1,9 +1,9 @@
 """Tunables for the upload processor worker (``app/workers/upload_processor_worker.py``).
 
-Imports no settings: ``app/workers/upload_processor_healthcheck.py`` reads
-these and must not be able to fail for reasons unrelated to the worker.
+``HEARTBEAT_PATH`` and ``HEARTBEAT_MAX_AGE_SECONDS`` are repeated in the worker's
+``healthcheck`` in ``app.yaml`` (the container runs a shell age check on the
+file); ``tests/test_worker_healthcheck_wiring.py`` keeps the two equal.
 """
-import tempfile
 from pathlib import Path
 from typing import Final
 
@@ -38,7 +38,7 @@ UPLOAD_SAVE_FAILED_MESSAGE: Final = (
 # The poll loop touches this after every successful look for work and after
 # every document it finishes, so it only goes stale when the loop stops
 # making progress.
-HEARTBEAT_PATH: Final = Path(tempfile.gettempdir()) / "mbk-upload-processor-heartbeat"
+HEARTBEAT_PATH: Final = Path("/tmp/mbk-upload-processor-heartbeat")
 
 # Headroom over one extraction (EXTRACTION_TIMEOUT_SECONDS) for the claim and
 # status-update DB round trips around it.

@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { AxiosRequestConfig, InternalAxiosRequestConfig } from "axios";
+import { AxiosError, AxiosHeaders, type AxiosRequestConfig, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "../constants/requestTimeouts";
@@ -37,6 +37,28 @@ afterEach(() => {
 });
 
 describe("axiosBaseQuery", () => {
+  it("keeps a refusal's Retry-After, so a caller can wait as long as the server asks", async () => {
+    configure(async (config) => {
+      const response = { data: { detail: "Too many" }, status: 429, statusText: "", headers: new AxiosHeaders({ "Retry-After": "30" }), config };
+      throw new AxiosError("Request failed with status code 429", AxiosError.ERR_BAD_REQUEST, config, null, response);
+    });
+
+    const result = await axiosBaseQuery({ url: "/things", method: "POST" }, { signal: new AbortController().signal } as never, {});
+
+    expect(result.error).toEqual({ status: 429, data: { detail: "Too many" }, retryAfter: "30" });
+  });
+
+  it("leaves Retry-After out of a refusal that didn't send one", async () => {
+    configure(async (config) => {
+      const response = { data: { detail: "Bad" }, status: 422, statusText: "", headers: new AxiosHeaders(), config };
+      throw new AxiosError("Request failed with status code 422", AxiosError.ERR_BAD_REQUEST, config, null, response);
+    });
+
+    const result = await axiosBaseQuery({ url: "/things", method: "POST" }, { signal: new AbortController().signal } as never, {});
+
+    expect(result.error).toEqual({ status: 422, data: { detail: "Bad" } });
+  });
+
   it("passes RTK Query's abort signal to the request", async () => {
     const seen: InternalAxiosRequestConfig[] = [];
     configure(async (config) => {

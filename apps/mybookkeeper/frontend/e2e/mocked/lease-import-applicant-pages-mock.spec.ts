@@ -64,10 +64,14 @@ test("a lease is imported for an applicant past the first page", async ({ page }
   // An applicant with no inquiry starts with no house, and the dialog won't import without one.
   await expect(page.getByTestId("import-submit")).toBeDisabled();
   await page.getByTestId("import-property-select").selectOption({ label: MAIN_HOUSE.name });
+  // The house is chosen but the lease's start is not.
+  await expect(page.getByTestId("import-submit")).toBeDisabled();
+  await page.getByTestId("import-starts-on").fill("2026-06-01");
   await page.getByTestId("import-submit").click();
 
   await expect.poll(() => imports.length).toBe(1);
   expect(imports[0]).toContain(LATE_ID);
   expect(imports[0]).toContain(MAIN_HOUSE.id);
+  expect(imports[0]).toContain("2026-06-01");
   await expect(page).toHaveURL(new RegExp(`/leases/${LEASE_ID}$`));
 });

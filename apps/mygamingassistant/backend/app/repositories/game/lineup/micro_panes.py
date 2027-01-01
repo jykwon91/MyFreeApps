@@ -27,6 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.game.lineup import Lineup
+from app.repositories.game.lineup.column_write import commit_lineup_columns
 
 
 async def list_accepted_lineups_needing_micro_clips(
@@ -105,16 +106,10 @@ async def set_stand_clip_url(
     db.commit(). ``stand_clip_url`` stores a BARE object key; presigning
     happens at read time in ``lineup_service._build_read``.
     """
-    lineup.stand_clip_url = stand_clip_key
+    columns: dict[str, object] = {"stand_clip_url": stand_clip_key}
     if offset_s is not None:
-        lineup.stand_clip_offset_s = offset_s
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+        columns["stand_clip_offset_s"] = offset_s
+    return await commit_lineup_columns(db, lineup, **columns)
 
 
 async def set_aim_clip_url(
@@ -132,16 +127,10 @@ async def set_aim_clip_url(
     is what keeps the existing ``aim_anchor_x/y`` overlay pixel-accurate on
     the clip's first frame (the first frame IS the aim still).
     """
-    lineup.aim_clip_url = aim_clip_key
+    columns: dict[str, object] = {"aim_clip_url": aim_clip_key}
     if offset_s is not None:
-        lineup.aim_clip_offset_s = offset_s
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+        columns["aim_clip_offset_s"] = offset_s
+    return await commit_lineup_columns(db, lineup, **columns)
 
 
 async def set_stand_screenshot_url(
@@ -162,14 +151,11 @@ async def set_stand_screenshot_url(
     stores a BARE object key (same convention as every other URL column);
     presigning happens at read time in ``lineup_service._build_read``.
     """
-    lineup.stand_screenshot_url = stand_screenshot_key
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+    return await commit_lineup_columns(
+        db,
+        lineup,
+        stand_screenshot_url=stand_screenshot_key,
+    )
 
 
 async def set_stand_localization(
@@ -196,15 +182,12 @@ async def set_stand_localization(
     db.commit(). A failure rolls back both columns and propagates so the
     caller can surface a structured error.
     """
-    lineup.stand_ts = stand_ts
-    lineup.stand_localized_at = stand_localized_at
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+    return await commit_lineup_columns(
+        db,
+        lineup,
+        stand_ts=stand_ts,
+        stand_localized_at=stand_localized_at,
+    )
 
 
 async def set_aim_localization(
@@ -238,15 +221,12 @@ async def set_aim_localization(
     A failure rolls back both columns and propagates so the caller can
     surface a structured error.
     """
-    lineup.aim_ts = aim_ts
-    lineup.aim_localized_at = aim_localized_at
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+    return await commit_lineup_columns(
+        db,
+        lineup,
+        aim_ts=aim_ts,
+        aim_localized_at=aim_localized_at,
+    )
 
 
 async def set_aim_screenshot_url(
@@ -263,11 +243,8 @@ async def set_aim_screenshot_url(
     image now occupies the slot. The operator can re-classify or hand-edit
     the anchor coords separately via the existing PATCH route.
     """
-    lineup.aim_screenshot_url = aim_screenshot_key
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+    return await commit_lineup_columns(
+        db,
+        lineup,
+        aim_screenshot_url=aim_screenshot_key,
+    )

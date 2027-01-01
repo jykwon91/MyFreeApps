@@ -11,6 +11,8 @@ class ReceiptSendContext:
     tenant_name: str | None
     tenant_email: str
     property_address: str
+    property_id: uuid.UUID | None
+    applicant_id: uuid.UUID
     lease_id: uuid.UUID
     integration: Integration
     landlord_name: str

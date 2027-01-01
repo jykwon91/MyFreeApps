@@ -60,7 +60,7 @@ def _outlook(**overrides) -> MortgageRefiOutlook:
     base = {
         "mortgage_id": MORTGAGE_ID,
         "property_id": PROPERTY_ID,
-        "property_name": "6734 Peerless",
+        "property_name": "102 Example",
         "lender": "TDECU",
         "rate_type": RATE_TYPE_FIXED,
         "current_rate_pct": Decimal("7.125"),

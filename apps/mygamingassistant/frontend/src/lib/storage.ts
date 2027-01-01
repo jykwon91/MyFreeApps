@@ -38,7 +38,9 @@ export function uploadFileToPresignedUrl(
       reject(new Error("Upload aborted"));
     });
 
-    xhr.open("PUT", presignedUrl);
+    // Explicit async: a two-argument open() runs synchronously once the Discord Embedded
+    // App SDK has patched XMLHttpRequest.open, freezing the Activity for the whole upload.
+    xhr.open("PUT", presignedUrl, true);
     xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
     xhr.send(file);
   });

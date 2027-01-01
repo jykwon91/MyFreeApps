@@ -7,6 +7,7 @@ import { PROFESSION_ICON_SIZE } from "../../../constants/wowProfessions";
 import ItemNameLink from "../items/ItemNameLink";
 import GameIcon from "./GameIcon";
 import MapLink from "./MapLink";
+import NpcDirectionsLink from "./NpcDirectionsLink";
 import { useWowIconFileContext } from "./wowIconFileContext";
 
 interface RankErrandProps {
@@ -38,7 +39,10 @@ export default function RankErrand({ text, npc, detail, trip, book }: RankErrand
         {text} <Text style={{ fontWeight: "600" }}>{npc.name}</Text> ({npc.where}).{detail ? ` ${detail}` : ""}
       </Text>
       <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{trip}</Text>
-      <MapLink name={npc.name} href={npcMapHref(npc.npcId)} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.md }}>
+        <MapLink name={npc.name} href={npcMapHref(npc.npcId)} />
+        <NpcDirectionsLink npc={npc} />
+      </View>
     </View>
   );
 }

@@ -25,8 +25,8 @@ class TestLooksLikeP2PPayment:
     def test_zelle_payment_with_payer_and_amount(self) -> None:
         data = {
             "vendor": "Zelle",
-            "payer_name": "Sonu King",
-            "amount": "701.20",
+            "payer_name": "Alex Sample",
+            "amount": "555.50",
             "document_type": "invoice",
         }
         assert _looks_like_p2p_payment(data) is True
@@ -59,8 +59,8 @@ class TestLooksLikeP2PPayment:
         # Claude may return "Zelle (Chase)" — substring match should still hit
         data = {
             "vendor": "Zelle (Chase)",
-            "payer_name": "Sonu King",
-            "amount": "701.20",
+            "payer_name": "Alex Sample",
+            "amount": "555.50",
         }
         assert _looks_like_p2p_payment(data) is True
 
@@ -70,7 +70,7 @@ class TestLooksLikeP2PPayment:
         assert _looks_like_p2p_payment(data) is False
 
     def test_zero_amount_disqualifies(self) -> None:
-        data = {"vendor": "Zelle", "payer_name": "Sonu King", "amount": "0"}
+        data = {"vendor": "Zelle", "payer_name": "Alex Sample", "amount": "0"}
         assert _looks_like_p2p_payment(data) is False
 
     def test_negative_amount_disqualifies(self) -> None:
@@ -79,11 +79,11 @@ class TestLooksLikeP2PPayment:
         assert _looks_like_p2p_payment(data) is False
 
     def test_unrecognized_vendor_disqualifies(self) -> None:
-        data = {"vendor": "Comcast", "payer_name": "Sonu King", "amount": "75.00"}
+        data = {"vendor": "Comcast", "payer_name": "Alex Sample", "amount": "75.00"}
         assert _looks_like_p2p_payment(data) is False
 
     def test_non_numeric_amount_disqualifies(self) -> None:
-        data = {"vendor": "Zelle", "payer_name": "Sonu King", "amount": "foo"}
+        data = {"vendor": "Zelle", "payer_name": "Alex Sample", "amount": "foo"}
         assert _looks_like_p2p_payment(data) is False
 
     def test_empty_payer_name_string_disqualifies(self) -> None:
@@ -104,9 +104,9 @@ class TestIsPaymentConfirmationP2PCarveout:
         # a payer + amount, so it must still come through.
         documents = [{
             "vendor": "Zelle",
-            "payer_name": "Sonu King",
-            "amount": "701.20",
-            "description": "Payment received from Sonu King",
+            "payer_name": "Alex Sample",
+            "amount": "555.50",
+            "description": "Payment received from Alex Sample",
         }]
         assert _is_payment_confirmation(documents) is False
 
@@ -139,8 +139,8 @@ class TestIsPaymentConfirmationP2PCarveout:
         documents = [
             {
                 "vendor": "Zelle",
-                "payer_name": "Sonu King",
-                "amount": "701.20",
+                "payer_name": "Alex Sample",
+                "amount": "555.50",
             },
             {
                 "vendor": "Constellation",

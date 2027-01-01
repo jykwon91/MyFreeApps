@@ -56,9 +56,9 @@ function outlook(
 ): InsurancePolicyRateOutlook {
   return {
     policy_id: "policy-1",
-    policy_name: "Dwelling Fire DP-3, 6738 Peerless St",
+    policy_name: "Dwelling Fire DP-3, 106 Example St",
     policy_label: "Dwelling Fire DP-3",
-    property_name: "6738 Peerless St",
+    property_name: "106 Example St",
     carrier: "SafePoint",
     is_checkable: true,
     expiration_date: "2026-09-24",
@@ -110,7 +110,7 @@ describe("RateWatchSection", () => {
     render(<RateWatchSection />);
 
     const verdict = screen.getByTestId("rate-watch-verdict");
-    expect(verdict).toHaveTextContent("6738 Peerless St");
+    expect(verdict).toHaveTextContent("106 Example St");
     expect(verdict).toHaveTextContent("+$268/yr");
     expect(screen.getByTestId("rate-watch-verdict-detail")).toHaveTextContent(
       "SafePoint filed a +11.1% average rate increase with the state",
@@ -143,8 +143,8 @@ describe("RateWatchSection", () => {
     render(<RateWatchSection />);
 
     const card = screen.getByTestId("rate-watch-outlook-card");
-    expect(card).toHaveTextContent("6738 Peerless St · Dwelling Fire DP-3");
-    expect(card.textContent?.match(/6738 Peerless St/g)).toHaveLength(1);
+    expect(card).toHaveTextContent("106 Example St · Dwelling Fire DP-3");
+    expect(card.textContent?.match(/106 Example St/g)).toHaveLength(1);
   });
 
   it("names both the property and the policy on every card", () => {
@@ -160,8 +160,8 @@ describe("RateWatchSection", () => {
     render(<RateWatchSection />);
 
     const cards = screen.getAllByTestId("rate-watch-outlook-card");
-    expect(cards[0]).toHaveTextContent("6738 Peerless St · Dwelling Fire DP-3");
-    expect(cards[1]).toHaveTextContent("6738 Peerless St · Wind and hail");
+    expect(cards[0]).toHaveTextContent("106 Example St · Dwelling Fire DP-3");
+    expect(cards[1]).toHaveTextContent("106 Example St · Wind and hail");
   });
 
   it("shows a skeleton, not text, while checking", () => {
@@ -224,7 +224,7 @@ describe("RateWatchSection", () => {
         outlook({
           policy_id: "policy-ho3",
           policy_label: "Homeowners Policy (HO-3)",
-          property_name: "6734 Peerless St",
+          property_name: "102 Example St",
           is_checkable: false,
           filings: [],
           projected_change_pct: null,
@@ -237,7 +237,7 @@ describe("RateWatchSection", () => {
 
     const cards = screen.getAllByTestId("rate-watch-outlook-card");
     expect(cards).toHaveLength(2);
-    expect(cards[1]).toHaveTextContent("6734 Peerless St");
+    expect(cards[1]).toHaveTextContent("102 Example St");
     expect(cards[1]).toHaveTextContent(
       "Texas publishes rate filings for landlord policies only.",
     );

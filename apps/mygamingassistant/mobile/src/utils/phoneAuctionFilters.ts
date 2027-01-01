@@ -1,30 +1,29 @@
 import { NO_AUCTION_FILTERS } from "@mygamingassistant/api-client/wow/data/auctionHouse/noAuctionFilters";
-import { DEFAULT_PLAYER_SETTINGS } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
-import { describeActiveFilters, removalPatch } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionActiveFilters";
+import { removalPatch } from "@mygamingassistant/api-client/wow/lib/auctionHouse/auctionActiveFilters";
+import type { ActiveAuctionFilter } from "@mygamingassistant/api-client/wow/types/auctionHouse/activeAuctionFilter";
 import type { AuctionFilterContext } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilterContext";
+import type { AuctionGearData } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionGearData";
 import type { AuctionFilters } from "@mygamingassistant/api-client/wow/types/auctionHouse/auctionFilters";
 import type { ItemQuality } from "@mygamingassistant/api-client/wow/data/itemSlots";
 import type { AuctionFilterChip } from "../types/AuctionFilterChip";
 
 /**
- * The filters the phone's Auction house has: the search, order, quality, price, units on sale and auctions. The rest (categories,
- * gear, top picks, the column sort) wait on data the phone doesn't carry, so a link that names them (`?slot=head`) must not show,
- * count or word them: this is the one rule the list, the chips, the button's count and the empty message all read through.
+ * The filters the phone's Auction house has: everything the website's panel has except the column sort and the upgrade sort
+ * (which need a saved character's gear). A link's `?csort=` must not sort, show or count: this is the one rule the list, the
+ * chips, the button's count and the empty message all read through.
  */
 export function phoneAuctionFilters(filters: AuctionFilters): AuctionFilters {
-  const { query, sort, qualities, minGold, maxGold, minQuantity, minListings } = filters;
-  return { ...NO_AUCTION_FILTERS, query, sort, qualities, minGold, maxGold, minQuantity, minListings };
+  return { ...filters, colSort: NO_AUCTION_FILTERS.colSort, colDir: NO_AUCTION_FILTERS.colDir };
 }
 
-/** What the filters look things up in: only the item's quality, from the icon map. Gear, category and top-pick data never apply on the phone. */
-export function phoneAuctionContext(qualityOf: (itemId: number) => ItemQuality | null): AuctionFilterContext {
-  // The class only says who "usable" means: that filter is never on here.
-  return { qualityOf, gear: null, categories: null, bisPicks: null, classId: DEFAULT_PLAYER_SETTINGS.classId };
+/** What the filters look things up in: the item's quality from the icon map, and the gear, category and top-pick data once each has loaded. */
+export function phoneAuctionContext(qualityOf: (itemId: number) => ItemQuality | null, data: Pick<AuctionGearData, "gearById" | "categoriesIndex" | "bisPicks" | "gearClass">): AuctionFilterContext {
+  return { qualityOf, gear: data.gearById, categories: data.categoriesIndex, bisPicks: data.bisPicks, classId: data.gearClass };
 }
 
 /** The filters that are on, one chip each, in the order the sheet shows them. */
-export function auctionFilterChips(filters: AuctionFilters): AuctionFilterChip[] {
-  return describeActiveFilters(phoneAuctionFilters(filters), "", null, { level: 0, label: "" }).map(({ group, label }) => ({ kind: group, value: group, label }));
+export function auctionFilterChips(active: readonly ActiveAuctionFilter[]): AuctionFilterChip[] {
+  return active.map(({ group, label }) => ({ kind: group, value: group, label }));
 }
 
 /** What turns a chip's filter off. */

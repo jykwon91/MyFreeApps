@@ -1,6 +1,6 @@
 """Render the reminder a tenant receives. Pure — no DB, no clock.
 
-    Hi Sonu, reminder: rent of $375 is due tomorrow (Sunday). Pay via Zelle jason@example.com. - Jason, your landlord
+    Hi Alex, reminder: rent of $375 is due tomorrow (Sunday). Pay via Zelle jason@example.com. - Jason, your landlord
 
 The due-date phrase is relative to the day the reminder is *sent* ("today",
 "tomorrow", otherwise "on Sunday, Nov 1"), so a reminder that goes out late

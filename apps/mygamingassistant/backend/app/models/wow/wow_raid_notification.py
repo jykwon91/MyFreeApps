@@ -96,6 +96,7 @@ class WowRaidNotification(Base):
             "due_at",
             postgresql_where=text("sent_at IS NULL"),
         ),
+        Index("ix_wowraidnotif_event_id", "event_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -108,7 +109,6 @@ class WowRaidNotification(Base):
         UUID(as_uuid=True),
         ForeignKey("wow_raid_event.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     kind: Mapped[str] = mapped_column(String(40), nullable=False)
     # null = channel post; non-null = DM to this Discord user ID.

@@ -1,6 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import ProvenanceBadge from "@/games/wow-forever/components/shared/ProvenanceBadge";
 import CraftSpecChoiceItem from "@/games/wow-forever/components/crafting/CraftSpecChoiceItem";
+import { SPEC_ROW_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/specRowText";
 import { specChain } from "@mygamingassistant/api-client/wow/crafting/craftSpecs";
 import type { SourceLookup } from "@mygamingassistant/api-client/wow/data/sourceDecode";
 import type { CraftSpecRecord } from "@mygamingassistant/api-client/wow/types/crafting";
@@ -23,8 +24,8 @@ export default function CraftSpecRow({ specs, records, sources, faction, chosen 
   return (
     <li className="p-3 bg-muted/40 space-y-2" data-testid="spec-decision">
       <p className="font-semibold">
-        At {specs.forkAt}: choose a specialization{" "}
-        <span className="font-normal text-muted-foreground">(Classic: needs level {specs.level})</span>{" "}
+        {SPEC_ROW_TEXT.heading(specs.forkAt)}{" "}
+        <span className="font-normal text-muted-foreground">{SPEC_ROW_TEXT.needsLevel(specs.level)}</span>{" "}
         {specs.confidence === "unconfirmed" ? <ProvenanceBadge provenance={PROVENANCE.unconfirmed} /> : null}
       </p>
       <p className="text-sm">{specs.intro}</p>

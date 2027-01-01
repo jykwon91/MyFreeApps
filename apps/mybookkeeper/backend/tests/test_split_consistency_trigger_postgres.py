@@ -238,7 +238,7 @@ async def test_deleting_a_split_row_takes_its_shares_without_tripping_the_check(
 async def _a_third_house(ws: Workspace) -> uuid.UUID:
     house_id = uuid.uuid4()
     async with ws.sessions() as db, db.begin():
-        db.add(Property(id=house_id, organization_id=ws.org_id, user_id=ws.user_id, name="6736 Peerless"))
+        db.add(Property(id=house_id, organization_id=ws.org_id, user_id=ws.user_id, name="104 Example"))
     return house_id
 
 

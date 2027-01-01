@@ -180,7 +180,7 @@ async def test_attribute_manually_promotes_unverified_to_approved(db: AsyncSessi
         organization_id=org_id,
         user_id=user_id,
         stage="lease_signed",
-        legal_name="Andrew Le",
+        legal_name="Blake Demo",
     )
     db.add(applicant)
 

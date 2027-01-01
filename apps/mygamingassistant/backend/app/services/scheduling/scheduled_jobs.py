@@ -6,13 +6,16 @@ it; the next run retries. They run only in the scheduler process
 """
 from __future__ import annotations
 
+import contextlib
 import logging
+from collections import Counter
 from pathlib import Path
 
 from app.core.config import settings
+from app.core.source_sync_job_constants import STATUS_FAILED, STATUS_SUCCEEDED
 from app.db.session import AsyncSessionLocal
 from app.repositories.game.source_repo import list_sources
-from app.services.ingestion import ingestion_orchestrator
+from app.services.game import source_sync_job_service
 from app.services.wow import raid_notification_worker
 from app.services.wow.character import character_store_service
 from app.services.wow.guild import guild_roster_service
@@ -24,54 +27,45 @@ logger = logging.getLogger(__name__)
 
 
 async def run_sync_all_sources() -> None:
-    """Sync every active source, one at a time.
+    """Sync every active source, one at a time, each as a source sync job.
 
     Sequential (not parallel) to avoid saturating the download dir or
-    hitting YouTube rate limits simultaneously. Sources marked deleted via
-    config_json["deleted"] == true are skipped; a source with no
-    config_json is treated as active.
+    hitting YouTube rate limits simultaneously. ``list_sources`` leaves
+    deleted sources out, and ``sync_source`` re-checks, so one deleted after
+    the list is read is not synced either. A source already syncing (the
+    operator pressed Sync) is skipped: its job is left to finish.
     """
     logger.info("scheduler_service: sync_all_sources: starting")
     async with AsyncSessionLocal() as db:
         sources = await list_sources(db)
 
-    synced = 0
-    skipped = 0
-    errors = 0
+    outcomes: Counter[str] = Counter()
 
     for source in sources:
-        config = source.config_json or {}
-        if config.get("deleted") is True:
-            logger.debug(
-                "scheduler_service: sync_all_sources: skipping deleted source=%s",
+        try:
+            started = await source_sync_job_service.start(source.id)
+        except Exception:
+            outcomes[STATUS_FAILED] += 1
+            logger.exception(
+                "scheduler_service: sync_all_sources: source=%s could not queue a sync", source.id,
+            )
+            continue
+        if started is None or not started.created:
+            outcomes["skipped"] += 1
+            logger.info(
+                "scheduler_service: sync_all_sources: source=%s skipped (deleted or already syncing)",
                 source.id,
             )
-            skipped += 1
             continue
-
         logger.info(
-            "scheduler_service: sync_all_sources: syncing source=%s kind=%s",
-            source.id, source.kind,
+            "scheduler_service: sync_all_sources: syncing source=%s kind=%s job=%s",
+            source.id, source.kind, started.job.id,
         )
-        try:
-            async with AsyncSessionLocal() as db:
-                stats = await ingestion_orchestrator.sync_source(source.id, db)
-            synced += 1
-            logger.info(
-                "scheduler_service: sync_all_sources: source=%s done "
-                "videos=%d chapters=%d errors=%d",
-                source.id, stats.video_count, stats.chapter_count, stats.error_count,
-            )
-        except Exception:
-            errors += 1
-            logger.exception(
-                "scheduler_service: sync_all_sources: source=%s FAILED", source.id,
-            )
+        outcomes[await source_sync_job_service.run(started.job.id, source.id)] += 1
 
     logger.info(
-        "scheduler_service: sync_all_sources: complete "
-        "synced=%d skipped=%d errors=%d",
-        synced, skipped, errors,
+        "scheduler_service: sync_all_sources: complete succeeded=%d failed=%d skipped=%d",
+        outcomes[STATUS_SUCCEEDED], outcomes[STATUS_FAILED], outcomes["skipped"],
     )
 
 
@@ -130,6 +124,15 @@ async def run_purge_server_status_history() -> None:
         logger.exception("scheduler_service: purge_wow_server_status_history: run failed")
 
 
+async def run_purge_source_sync_jobs() -> None:
+    """Source sync job retention."""
+    try:
+        await source_sync_job_service.purge_old()
+    except Exception:
+        # Retried on the next run; logged so a persistent failure is visible.
+        logger.exception("scheduler_service: purge_source_sync_jobs: run failed")
+
+
 async def run_purge_character_metrics() -> None:
     """WoW Forever character daily-history retention."""
     try:
@@ -180,7 +183,7 @@ async def run_cleanup_downloads() -> None:
     files: list[tuple[float, int, Path]] = []  # (mtime, size_bytes, path)
     total_bytes = 0
     try:
-        for entry in download_dir.iterdir():
+        for entry in download_dir.rglob("*"):  # each sync downloads into a directory of its own
             if entry.is_file():
                 stat = entry.stat()
                 files.append((stat.st_mtime, stat.st_size, entry))
@@ -210,6 +213,9 @@ async def run_cleanup_downloads() -> None:
             break
         try:
             path.unlink(missing_ok=True)
+            if path.parent != download_dir:
+                with contextlib.suppress(OSError):  # a run's directory goes with its last file; a busy one is left
+                    path.parent.rmdir()
             total_bytes -= size
             freed_bytes += size
             deleted_count += 1

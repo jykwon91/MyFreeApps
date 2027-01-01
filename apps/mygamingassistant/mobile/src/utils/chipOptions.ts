@@ -2,7 +2,9 @@ import type { ChipOption } from "@mygamingassistant/api-client/types/chipOption"
 import type { Lineup, MapDetail } from "@mygamingassistant/api-client/types/game";
 import { filterByAgent, presentAgents, utilityOptions } from "@mygamingassistant/api-client/utils/lineupFilters";
 import { utilityLabel } from "@mygamingassistant/api-client/utils/lineupLabels";
+import { groupAgentsByRole } from "@mygamingassistant/api-client/utils/groupAgentsByRole";
 import { groupByZone } from "@mygamingassistant/api-client/utils/groupByZone";
+import { LOADOUT_MESSAGES } from "../constants/boardPins";
 import type { ActiveFilterChip } from "../types/ActiveFilterChip";
 import type { BoardChipOptions } from "../types/BoardChipOptions";
 import type { MapBoardFilters } from "../types/MapBoardFilters";
@@ -23,21 +25,27 @@ export function boardChipOptions(
   lineups: readonly Lineup[] | undefined,
   filters: MapBoardFilters,
   isValorant: boolean,
+  loadout: readonly string[],
 ): BoardChipOptions {
   const loaded = lineups ?? [];
   const agentScoped = filterByAgent(loaded, filters.agent, isValorant);
   const catalogAgents = isValorant ? detail.agents : [];
-  const agents = presentAgents(catalogAgents, loaded).map((agent) => ({ value: agent.slug, label: agent.name }));
+  const presented = presentAgents(catalogAgents, loaded);
+  const selectedMissing = catalogAgents.filter((agent) => agent.slug === filters.agent && !presented.some((each) => each.slug === agent.slug));
+  const agents = presented.map((agent) => ({ value: agent.slug, label: agent.name }));
   const utilities = utilityOptions(detail, isValorant, filters.agent);
+  const utilityName = (slug: string) => {
+    const known = detail.utility_types.find((utility) => utility.slug === slug);
+    return known ? utilityLabel(known) : slug;
+  };
   const zones = groupByZone(agentScoped).flatMap((group) =>
     group.lineups[0]?.target_zone ? [{ value: group.zoneSlug, label: `${group.zoneName} (${group.lineups.length})` }] : [],
   );
   return {
+    agentGroups: groupAgentsByRole([...presented, ...selectedMissing]),
     agents: withSelected(agents, filters.agent ? [filters.agent] : [], (slug) => catalogAgents.find((agent) => agent.slug === slug)?.name ?? slug),
-    utilities: withSelected(utilities, filters.utilities, (slug) => {
-      const known = detail.utility_types.find((utility) => utility.slug === slug);
-      return known ? utilityLabel(known) : slug;
-    }),
+    utilities: withSelected(utilities, filters.utilities, utilityName),
+    loadout: withSelected(utilities, loadout, utilityName),
     zones: withSelected(zones, filters.zone ? [filters.zone] : [], (slug) => `${zoneNameOf(detail, slug)} (0)`),
   };
 }
@@ -51,11 +59,12 @@ function labelOf(options: readonly ChipOption[], value: string): string {
   return options.find((option) => option.value === value)?.label ?? value;
 }
 
-/** The filters that are on, as chips: the agent, then each utility, then the area. */
-export function activeFilterChips(filters: MapBoardFilters, options: BoardChipOptions, zoneName: string | null): ActiveFilterChip[] {
+/** The filters that are on, as chips: the agent, then each utility, then the area, then each utility in the loadout. */
+export function activeFilterChips(filters: MapBoardFilters, options: BoardChipOptions, zoneName: string | null, loadout: readonly string[]): ActiveFilterChip[] {
   return [
     ...(filters.agent ? [{ kind: "agent" as const, value: filters.agent, label: labelOf(options.agents, filters.agent) }] : []),
     ...filters.utilities.map((value) => ({ kind: "utility" as const, value, label: labelOf(options.utilities, value) })),
     ...(filters.zone ? [{ kind: "zone" as const, value: filters.zone, label: zoneName ?? filters.zone }] : []),
+    ...loadout.map((value) => ({ kind: "loadout" as const, value, label: LOADOUT_MESSAGES.chip(labelOf(options.loadout, value)) })),
   ];
 }

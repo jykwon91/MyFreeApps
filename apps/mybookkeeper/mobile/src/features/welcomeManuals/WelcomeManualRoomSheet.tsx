@@ -3,6 +3,7 @@ import { useCreateRoomMutation, useDeleteRoomMutation, useUpdateRoomMutation } f
 import type { WelcomeManualRoomFormValues } from "@mybookkeeper/api-client/types/welcome-manual/welcome-manual-room-form-values";
 import type { WelcomeManualRoomResponse } from "@mybookkeeper/api-client/types/welcome-manual/welcome-manual-room-response";
 import { roomProblems } from "@mybookkeeper/api-client/utils/welcomeManualProblems";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, useFieldChain } from "@platform/mobile";
 import { WELCOME_MANUAL_ROOM_MESSAGES as MESSAGES, deleteRoomTitle } from "../../constants/welcomeManualForms";
 import { useSnapshotForm } from "../../lib/useSnapshotForm";
@@ -52,7 +53,7 @@ export default function WelcomeManualRoomSheet({ manualId, room, onClose }: Welc
       onSave={save}
       title={room ? MESSAGES.edit : MESSAGES.add}
     >
-      <FormField {...fields.field("name")} editable={!writes.isBusy} error={form.errorFor("name")} label={MESSAGES.nameLabel} maxLength={WELCOME_MANUAL_ROOM_NAME_MAX_LENGTH} onChangeText={(text) => form.edit("name", text)} required value={form.values.name} />
+      <FormField {...fields.field("name")} editable={!writes.isBusy} error={form.errorFor("name")} label={MESSAGES.nameLabel} counter={characterCount(form.values.name, WELCOME_MANUAL_ROOM_NAME_MAX_LENGTH)} maxLength={WELCOME_MANUAL_ROOM_NAME_MAX_LENGTH} onChangeText={(text) => form.edit("name", text)} required value={form.values.name} />
     </WelcomeManualEditSheet>
   );
 }

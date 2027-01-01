@@ -8,4 +8,6 @@ export interface GroupedBarChartGroup {
   /** What a screen reader says for the group, with every value spelled out. */
   accessibilityLabel: string;
   onPress?: () => void;
+  /** For a group that can be picked: whether it is the picked one, announced with it. */
+  isSelected?: boolean;
 }

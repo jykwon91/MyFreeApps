@@ -1,3 +1,4 @@
+import "./test-support/pinTestEnvironment.cjs";
 import { defineConfig } from "vitest/config";
 
 // Node, not jsdom: with no `window` to fall back on, a browser API reaching this

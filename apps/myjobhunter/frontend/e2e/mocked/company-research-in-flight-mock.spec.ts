@@ -82,6 +82,8 @@ test("a run refused because it's already running says so, with Retry", async ({ 
 async function reopenCompany(page: Page): Promise<void> {
   await page.getByRole("link", { name: "Companies" }).first().click();
   await expect(page).toHaveURL(/\/companies$/);
+  // The URL changes before the lazy Companies page replaces the company page, so wait for the list itself.
+  await expect(page.getByRole("heading", { name: "Companies" })).toBeVisible();
   await page.getByText(COMPANY.name, { exact: true }).first().click();
   await expect(page).toHaveURL(new RegExp(`/companies/${COMPANY.id}$`));
   await expect(page.getByRole("heading", { name: "AI Research" })).toBeVisible();

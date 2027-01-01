@@ -128,7 +128,9 @@ async def commit_plan_save(db: AsyncSession) -> None:
     Transaction ownership for ``PUT /wow/raids/{web_id}/plan`` lives here in
     the repo layer — the route and service must NOT commit.  It lands before
     the response, so the post's background re-render reads the saved groups.
-    On failure the transaction is rolled back and the error re-raised.
+    On failure the transaction is rolled back and the error re-raised: the
+    places and groups state are one request-scoped unit that only a
+    whole-transaction rollback undoes.
     """
     try:
         await db.commit()

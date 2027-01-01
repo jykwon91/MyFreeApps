@@ -1,8 +1,8 @@
 import { useDeleteInsurancePolicyAttachmentMutation, useLazyGetInsurancePolicyByIdQuery } from "@mybookkeeper/api-client/store/insurancePoliciesApi";
 import type { InsurancePolicyAttachment } from "@mybookkeeper/api-client/types/insurance/insurance-policy-attachment";
-import { LoadingButton, useTheme, useToast } from "@platform/mobile";
+import { LoadingButton, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useRef, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { INSURANCE_MESSAGES } from "../../constants/insurance";
 import { POLICY_ATTACHMENT_MESSAGES } from "../../constants/insuranceForm";
 import { useOpenFreshAttachment } from "../documents/useOpenFreshAttachment";
@@ -48,7 +48,7 @@ export default function PolicyAttachmentsSection({ policyId, attachments }: Poli
   }
 
   function confirmRemove(file: InsurancePolicyAttachment): void {
-    Alert.alert(POLICY_ATTACHMENT_MESSAGES.removeTitle, `${file.filename}. ${POLICY_ATTACHMENT_MESSAGES.removeBody}`, [
+    askChoice(POLICY_ATTACHMENT_MESSAGES.removeTitle, `${file.filename}. ${POLICY_ATTACHMENT_MESSAGES.removeBody}`, [
       { text: POLICY_ATTACHMENT_MESSAGES.cancel, style: "cancel" },
       { text: POLICY_ATTACHMENT_MESSAGES.remove, style: "destructive", onPress: () => void remove(file) },
     ]);

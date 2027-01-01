@@ -1,5 +1,5 @@
 import { RECIPE_SERVINGS_MAX_LENGTH } from "@myrecipes/api-client/constants/recipeForm";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FIELD_PRESETS, FormField, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { NEW_RECIPE_MESSAGES as MESSAGES } from "../../constants/newRecipe";
@@ -14,7 +14,7 @@ export default function RecipeTimingFields({ values, problems, disabled, onEdit,
       <FormField
         {...fields.field("servings")}
         editable={!disabled}
-        counter={characterCounter(values.servings.trim(), RECIPE_SERVINGS_MAX_LENGTH)}
+        counter={characterCount(values.servings.trim(), RECIPE_SERVINGS_MAX_LENGTH)}
         error={problems.servings}
         label={MESSAGES.servingsLabel}
         onChangeText={(text) => onEdit("servings", text)}

@@ -81,7 +81,22 @@ Domain: `mygamingassistant.myfreeapps.org`
 - `utility_type` — per-game utility types (smoke, flash, molotov, recon, etc.)
 
 ### Lineup domain
-- `source` — a throwing position on a map for a utility
+- `source` — a YouTube playlist or channel that lineups are ingested from (soft-deleted via `deleted_at`)
+- `source_sync_job` — one sync of a source: queued → running → succeeded / failed, with counts and a
+  failure `error_code` (what the UI routes on: Retry, Edit scope, or none) plus a short reason. A sync
+  fails only when it stops early or every new video failed to fetch; private/deleted/members-only
+  entries are skipped (`skipped_count`), not errors; chapters whose last attempt this sync used are
+  `abandoned_count` (retried only after `python -m app.cli reset-ingestion-chapter`). The `pending/` objects abandoned
+  chapters left in storage are swept by `docker compose -f apps/mygamingassistant/docker-compose.yml exec api python -m app.cli sweep-abandoned-frames [--delete]`
+  (the `MINIO_*` settings of the environment it runs in name the bucket). Without `--delete` it prints `  would delete <key>` lines and
+  `Dry run, nothing deleted: N object(s) of M abandoned chapter(s) would be deleted.`; with it, `  deleting <key>` for every key before any
+  is removed, `  FAILED <key>` for each one storage refused (exit 1; re-run retries), then `Deleted N object(s) of M abandoned chapter(s); K could not be deleted.`
+  Only chapters idle a day, none a lineup names; their rows stay locked while it runs, so a reset or sync waits. At most one queued/running job per source (partial unique index), so pressing
+  Sync again returns the running job. The API button and the scheduler both go through
+  `source_sync_job_service`; an active job with no progress for `STALE_AFTER` is marked failed when
+  next read or started (`app/core/source_sync_job_constants.py`).
+  The daily scheduler job `purge_source_sync_jobs` deletes finished jobs older than 90 days (`JOB_RETENTION`),
+  never a source's newest (the source list shows it) and never an active one.
 - `lineup` — A → B trajectory (source + destination zone/site, side, description)
 - `lineup_package` — named collection of lineups
 - `lineup_package_lineup` — M2M join
@@ -400,8 +415,8 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   (`combinedShopping`). Every stop links Route there (`routeThereHref`, from = previous stop). Not modelled:
   disenchanting for Enchanting mats, known Cooking recipes. The food data the plan reads loads through
   `loadGoalFoodData` (an `import()`, so phone route files never reach it). The phone screen
-  (`mobile/src/features/wow/goalPlanner/`) reads the same hooks and plan; the phone map has no directions, so
-  its stops say "Show on map" (`mapThereHref`) in place of Route there. Text for the plan's rows and notes lives
+  (`mobile/src/features/wow/goalPlanner/`) reads the same hooks and plan; its stops say Route there (`routeThereHref`,
+  the same link as the website's), which opens the phone's Directions. Text for the plan's rows and notes lives
   in `lib/goalPlanner/planRowText.ts`, `planNoteIsWarning.ts` and `planSummary.ts`, shared by web and phone.
   Tests: `wowGoalPlanner.test.ts`, `e2e/mocked/wow-forever-goal-planner.spec.ts`, mobile `wowGoalPlanner.test.tsx`.
 - Node gathering routes (Mining, Herbalism) render as one card per skill band (`GatheringBandRoute`): the
@@ -582,7 +597,10 @@ a registry entry, and a `src/games/<slug>/` folder (data, components, pages, rou
   most Classic gear aren't in it), so `wow_items/forever_items.py` layers the
   client file, wago.tools' hotfix export (`useHotfixes=1`) and the operator's
   own client cache `DBCache.bin` (`hotfix_cache.py` + `dbd.py`, decoded with
-  WoWDBDefs; the cache wins, being the server's newest answer). Items and gear
+  WoWDBDefs; the cache wins, being the server's newest answer. Inside the cache a real hotfix push outranks any
+  on-demand reply (their ids, 0x1000000 + record id, say nothing about age), a removal push beats a reply, and a
+  push beats a reply even one fetched later; entries numbered -1 rank like replies. Known limit: a server correction
+  fetched after a hotfix isn't seen until the next real push or a refreshed cache). Items and gear
   builds take `--hotfix-cache` / `WOW_FOREVER_HOTFIX_CACHE` and stop when it's
   missing. Items no client has seen yet stay out; never fill them from the
   Classic Era client (Forever re-itemized). Stats = `RandPropPoints[ilvl].<Quality>F_<slot>
@@ -2906,7 +2924,7 @@ enchants, missing recipes, skills and reputation. On the web and on the phone (`
   `utils/worldMapScreen.ts`; pan and pinch run on the UI thread, so `panBy`, `zoomAbout`, `clampView` and the shared `clampViewport` are worklets): the art from `${WEB_BASE_URL}/wow-maps/<id>.webp` (a skeleton while it loads, the 10% grid if it fails), react-native-svg pins clustered
   44 pt apart (`clusterMarkers`' scale argument), a tap picks the nearest pin within 22 pt (a cluster opens the map its pins share, `clusterFit`, as on the website), else opens the zone under it, else lets go (`utils/mapTapResult.ts`); layer pins show on continents too, as on the website; a long
   press offers "I'm here" (asking first off your own zone). The map is one accessible element with actions; the List tab is its alternative.
-  Links: `?m=`, `?poi=`, `?npc=` (with `?m=`, the NPC's spawn on that zone: a quest giver's line links its own zone), `?to=` (shown once; `dir=1` ignored, a `pt:` spot drawn as its own pin), `?faction=`, all replaced in place.
+  Links: `?m=`, `?poi=`, `?npc=` (with `?m=`, the NPC's spawn on that zone: a quest giver's line links its own zone), `?to=` (shown once, a `pt:` spot drawn as its own pin; with `dir=1` it opens Directions instead, from `?from=` or Your location (with no saved spot, From is empty and it says "Enter a starting point"), and the link then neither picks its NPC nor opens its map; once any Directions has opened (a card's too) a link's map is never opened, so a place chosen inside Directions does not move the map, and a trip with no route to draw (no start, or nothing connects the ends) looks at its destination's map on Directions' Map tab; `__tests__/wowMapRouteLinks.test.tsx`), `?faction=`, all replaced in place.
   An `?npc=` NPC only the NPC index has shows "Finding…" until it loads (Retry if it fails; picking or opening a map
   yourself drops it). A pick is looked at once its card is measured, and the view is kept to what's above the card
   (`clampView`, `focusView`), so a place near the bottom isn't hidden under it. "Show all" and a pick put the keyboard away; the
@@ -3324,6 +3342,7 @@ npm run lint
 npm test
 npm run typecheck:e2e
 npx playwright test -c playwright.layout.config.ts               # e2e/mocked/, no backend (CI runs it)
+npx playwright test -c playwright.layout.pr.config.ts            # the short list for PRs that don't touch the website
 npx playwright test -c playwright.layout.serve-only.config.ts    # e2e/mocked-serve-only/, VITE_SERVE_ONLY=true
 npm run test:e2e                                                 # the rest of e2e/, needs the backend on :8004
 ```
@@ -3354,9 +3373,11 @@ npm run lint
 npm test
 EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK=1 npm run doctor
 ```
+A running Metro does not serve edits made after it started (observed from a worktree whose `node_modules` is linked, including plain app-source edits): stop it by its exact PID and start it again (`npx expo start --clear --port <port>`) after each edit, then reopen the app, before judging a screenshot. Check the bundle by fetching it and grepping for a new identifier.
+Card titles (a game's name, a map's name) pass `maxFontSizeMultiplier={CARD_TITLE_MAX_FONT_SCALE}` (2): past that a one-word name such as VALORANT is wider than its card and breaks mid-word on iOS at Accessibility XXXL. The map grid is one card to a row at a large text size (`useMapColumns`); the Games tab and the map grid are the only users, so a new card title does the same.
 The phone app is the public library with **no sign-in** (`mobile_sign_in: false` in `app.yaml`), like the
 production website (`SERVE_ONLY=true`): no `/auth/mobile` routes, no `app/sign-in.tsx`, no session, and
-`test_app_conformance.py` fails if any of them comes back. It still reports crashes to `POST /errors`. The operator's
+`test_conformance_client_errors.py` fails if any of them comes back. It still reports crashes to `POST /errors`. The operator's
 pages (`/login`, `/sources`, `/review`, `/settings`, `/security`, the lineup and zone editors, the CS2 setup pages)
 stay on the website, and `/live/cs2` on the desktop app: `mobile/screen-map.yaml` says so for each.
 Tabs follow the website's public nav (`frontend/src/constants/nav.ts` `PUBLIC_NAV_PATHS`): Games, Packages and More.
@@ -3372,8 +3393,8 @@ Hunter pets shows one list at a time (`?view=families|abilities|beasts`, replace
 replaces it. The beasts' family and sort are behind the shared Filters button.
 Ask (`/wow-forever/ask`) runs the website's chat: the hooks and tool code are `api-client`'s, so the phone only draws them. Its human check
 (`shared/HumanCheck`, also Suggest's) passes `action="wow-chat"` to `@platform/mobile`'s `TurnstileChallenge`, because the relay rejects a token
-minted for another action. The walk graphs are not bundled (walked routes fall back to straight-line estimates), the card's "Route there" is the
-map's "Show on map", and the hub's ask box and its `?q=` hand-off are not on the phone. Test its answers with the relay mocked (`wowAsk.test.tsx`
+minted for another action. The walk graphs are not bundled (walked routes fall back to straight-line estimates), the cards' "Route there" opens the
+phone's Directions (`dir=1`), and the hub's ask box and its `?q=` hand-off are not on the phone. Test its answers with the relay mocked (`wowAsk.test.tsx`
 with `test-support/wowAskRelay.ts`); never send a question to production from a simulator.
 
 ## Architecture Rules
@@ -3381,8 +3402,17 @@ with `test-support/wowAskRelay.ts`); never send a question to production from a 
 **No register route.** `fastapi_users.get_register_router()` is never mounted.
 
 **Seed user.** `_on_startup()` calls `seed_operator_user()` which checks for
-`SEED_USER_EMAIL` + `SEED_USER_PASSWORD_HASH` in production and creates the user if
-missing. If either env var is absent in production, the app refuses to start.
+`SEED_USER_EMAIL` + `SEED_USER_PASSWORD_HASH` in production and creates the user only while
+the deployment has never been seeded (no row in `operator_seed`; the shared
+`platform_shared.services.operator_seed_service`). If either env var is absent in production,
+the app refuses to start. An owner who deletes the account in the app (`DELETE /users/me`)
+stays deleted across restarts: the marker row has no foreign key to the user, so the deletion
+leaves it. To bring the account back on purpose, run on the server (the account starts empty;
+refuses if that email already has an account):
+
+```bash
+docker compose exec api python -m app.cli seed-operator
+```
 
 **Layered:**
 - Routes → Services → Repositories; never import ORM/DB in route handlers
@@ -3544,6 +3574,9 @@ public, or empty pages where they expected to see content.
 | `WOW_FEATURE_REQUEST_DAILY_CAP` | Optional | Global feature-request Claude calls per UTC day. Default 100; `0` switches submitting off (board + votes still work) |
 | `CLAUDE_FEATURE_REFINER_MODEL` | Optional | Defaults to `claude-haiku-5-5` |
 | `WOW_FEATURE_SUBMIT_RATE_LIMIT_PER_HOUR` / `_PER_DAY`, `WOW_FEATURE_VOTE_RATE_LIMIT_PER_HOUR` | Optional | Per-IP limits (each at least 1). Defaults 5 / 20 / 60 |
+| `PUBLIC_READ_RATE_LIMIT_THRESHOLD` / `_WINDOW_SECONDS`, `PUBLIC_ASSET_RATE_LIMIT_THRESHOLD` / `_WINDOW_SECONDS` | Optional | Limits on the signed-out reads (games, lineups, packages, map captures, prices, server status, feature board) and assets (icons, satellite tiles, Discord raid art); each at least 1, one budget per IPv6 /48 or IPv4 address (no per-/64 share). Defaults 6000 / 300 s and 30000 / 300 s, sized for the whole Discord Activity, whose users can share one Discord proxy address; a refusal logs a throttled WARNING naming the route. Forgot-password 5 / h, reset-password its own 20 / h, request-verify-token/verify 10 / h (`platform_shared.core.account_flow_limit_constants`) |
+| `DISCORD_INTERACTIONS_RATE_LIMIT_PER_MINUTE` | Optional | Per-network limit on `POST /discord/interactions` requests that fail the signature check (signed ones never count: they all come from Discord's servers); a refusal logs a throttled WARNING. At least 1. Default 600 |
+| `DISCORD_INTERACTIONS_PER_USER_PER_MINUTE` | Optional | Signed interactions per Discord user a minute; past it the user gets a private "slow down" reply (autocomplete: no suggestions) and a throttled WARNING is logged. At least 1. Default 120 |
 | `CLAUDE_WOW_CHAT_MODEL` | Optional | "Ask" chat model. Defaults to `claude-haiku-5-5` |
 | `WOW_CHAT_MAX_TOKENS` | Optional | Output cap per chat reply. Default 800 |
 | `WOW_CHAT_DAILY_TOKEN_CAP` / `WOW_CHAT_IP_DAILY_TOKEN_CAP` | Optional | Weighted tokens per UTC day, global / per network (DB-backed). Defaults 2,500,000 / 250,000; `0` switches the chat off |
@@ -3559,7 +3592,7 @@ next run to `scheduler_job` every 15 s (`GET /api/scheduler/status` reads it; a 
 older than 45 s means "not running") and starts runs the API asked for
 (`POST /api/scheduler/trigger/{job_id}` sets `run_requested_at`). A restart resumes each
 job's cadence from that table, so frequent deploys never postpone the daily purges.
-Healthcheck: `python -m app.workers.scheduler_healthcheck` (heartbeat file age); the
+Healthcheck: a shell age test on the heartbeat file (`app.yaml` `healthcheck`, equal to `app/core/scheduler_constants.py`); the
 deploy waits for it. Three failed ticks in a row exit the process and Docker restarts it.
 
 **After first deploy:**

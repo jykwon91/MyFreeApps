@@ -81,8 +81,24 @@ def test_replace_brings_back_the_dumps_data_and_keeps_the_old_database(migrated:
     assert "docker stop cid-api cid-scheduler\n" in calls
     assert "docker start cid-api cid-scheduler\n" in calls
     # Migrated beside the live database, before anything can write to it.
-    migration = calls.index(f"alembic upgrade head against postgresql+asyncpg://app:pw@postgres/{migrated.app}_restore_")
+    migration = calls.index(f"alembic upgrade head against postgresql+asyncpg://owner:pw@postgres/{migrated.app}_restore_")
     assert migration < calls.index("docker stop")
+
+
+def test_replace_migrates_only_the_copy_through_the_migrate_service(migrated: BackupServer) -> None:
+    _backup(migrated)
+
+    done = migrated.run("restore.sh", "replace", migrated.dumps()[0].as_posix(), answer=f"{migrated.app}\n")
+
+    assert done.returncode == 0, done.stderr
+    calls = migrated.log.read_text().splitlines()
+    [compose] = [line for line in calls if line.startswith("docker compose ")]
+    assert f"apps/{migrated.app}/docker-compose.yml run --rm --no-deps --pull never " in compose
+    # The image the api is running, so the copy gets that code's migrations.
+    assert "compose with IMAGE_TAG=abc1234" in calls
+    # One migration, of the copy: the image's entrypoint never ran against the live database.
+    [migration] = [line for line in calls if line.startswith("alembic ")]
+    assert f"owner:pw@postgres/{migrated.app}_restore_" in migration
 
 
 def test_replace_needs_the_app_name_typed(migrated: BackupServer) -> None:

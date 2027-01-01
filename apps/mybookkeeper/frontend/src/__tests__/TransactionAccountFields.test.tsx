@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import TransactionAccountFields from "@/app/features/transactions/TransactionAccountFields";
 import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
 import type { TransactionFormValues } from "@/shared/types/transaction/transaction-form-values";
-import { TRANSACTION_ACCOUNT_MESSAGES as MSG } from "@/shared/lib/transaction-account-messages";
+import { TRANSACTION_ACCOUNT_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
 import { aFinancialAccount } from "@/test/financial-account-fixture";
 
 const CHECKING = aFinancialAccount();

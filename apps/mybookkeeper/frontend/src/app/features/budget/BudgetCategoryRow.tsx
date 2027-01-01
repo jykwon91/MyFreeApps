@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { BudgetLine } from "@mybookkeeper/api-client/types/budget/budget-line";
 import Badge from "@/shared/components/ui/Badge";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 import BudgetAmountEditor from "./BudgetAmountEditor";
 import BudgetProgressBar from "./BudgetProgressBar";
 import { budgetLineNote } from "./budget-line-note";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 export interface BudgetCategoryRowProps {
   line: BudgetLine;
@@ -15,6 +16,7 @@ export interface BudgetCategoryRowProps {
 
 /** One category: spent against its budget, and the budget edited in place. */
 export default function BudgetCategoryRow({ line, currency, month }: BudgetCategoryRowProps) {
+  const canWrite = useCanWrite();
   const [editing, setEditing] = useState(false);
   const note = budgetLineNote(line, currency);
   const hasBudget = line.budget_cents !== null;
@@ -39,7 +41,7 @@ export default function BudgetCategoryRow({ line, currency, month }: BudgetCateg
           {note.status}
           {note.refunded ? <span className="text-muted-foreground"> · {note.refunded}</span> : null}
         </p>
-        {!line.is_archived && !editing ? (
+        {canWrite && !line.is_archived && !editing ? (
           <button
             type="button"
             onClick={() => setEditing(true)}

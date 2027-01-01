@@ -1,4 +1,6 @@
-"""Disposable / throwaway email domain blocklist for the public inquiry form.
+"""Disposable / throwaway email domain blocklist for public forms: inquiries and sign-up.
+
+The lookup (parent domains included) is ``platform_shared.core.disposable_email.is_disposable_email``.
 
 # Source
 Curated subset of `disposable-email-domains/disposable-email-domains` on GitHub
@@ -11,14 +13,6 @@ small (O(1) lookup, ~10KB resident).
 Reasonable refresh cadence: quarterly. To regenerate, fetch the upstream conf
 file and replace the literal below — keep the alphabetical order so diffs stay
 reviewable.
-
-# Usage
-```python
-from app.core.disposable_email_domains import is_disposable_email
-if is_disposable_email("user@10minutemail.com"):
-    ...
-```
-The lookup is case-insensitive and tolerant of extra whitespace.
 """
 from __future__ import annotations
 
@@ -513,26 +507,3 @@ DISPOSABLE_EMAIL_DOMAINS: frozenset[str] = frozenset({
     "zoemail.org",
     "zomg.info",
 })
-
-
-def _extract_domain(email: str) -> str | None:
-    """Lowercase the bit after ``@``. Returns None if the input isn't an email.
-
-    Pure helper — no validation beyond ``@``-presence. The
-    ``email-validator`` step earlier in the pipeline owns format checking.
-    """
-    if not email or "@" not in email:
-        return None
-    domain = email.rsplit("@", 1)[-1].strip().lower()
-    return domain or None
-
-
-def is_disposable_email(email: str) -> bool:
-    """True iff the email's domain is in the blocklist (case-insensitive)."""
-    domain = _extract_domain(email)
-    if domain is None:
-        return False
-    return domain in DISPOSABLE_EMAIL_DOMAINS
-
-
-__all__ = ["DISPOSABLE_EMAIL_DOMAINS", "is_disposable_email"]

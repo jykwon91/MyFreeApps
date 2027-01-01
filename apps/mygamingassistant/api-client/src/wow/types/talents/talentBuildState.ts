@@ -22,6 +22,9 @@ export interface TalentBuildState {
   remove: (tree: number, talent: number) => TalentChangeResult;
   setLevel: (level: number) => void;
   reset: () => void;
-  /** Writes a build, level and order taken earlier (Reset's Undo). */
-  restore: (snapshot: TalentBuildSnapshot) => void;
+  /**
+   * Writes a build, level and order taken before a Reset (its Undo), only while the calculator is still in the state Reset left;
+   * says whether it did. Points spent or a level changed since are kept.
+   */
+  restore: (snapshot: TalentBuildSnapshot) => boolean;
 }

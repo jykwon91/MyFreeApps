@@ -20,7 +20,12 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import HTTPException, Request
 
+from platform_shared.core.limit_refusal_log_constants import LIMIT_REFUSAL_LOG_INTERVAL_SECONDS
+from platform_shared.core.log_throttle import LogThrottle
+
 logger = logging.getLogger(__name__)
+
+_rejection_log = LogThrottle(LIMIT_REFUSAL_LOG_INTERVAL_SECONDS)
 
 TIMESTAMP_TOLERANCE_S: int = 300  # seconds; Discord's own recommendation
 
@@ -129,7 +134,8 @@ async def verify_discord_request(
             clock=clock,
         )
     except DiscordSignatureError as exc:
-        logger.warning("Discord signature rejected: %s", exc)
+        # Anyone can send these, so the WARNING is throttled (one per interval, with the count held back).
+        _rejection_log.warning(logger, "signature", "Discord signature rejected: %s", exc)
         raise HTTPException(status_code=401, detail="Invalid request signature") from exc
 
     return await request.json()

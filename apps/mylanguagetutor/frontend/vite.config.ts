@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { vendorChunkGroups } from "../../../packages/shared-frontend/src/vite/vendorChunkGroups";
 
 const sharedFrontend = path.resolve(
   __dirname,
@@ -30,18 +31,7 @@ export default defineConfig({
   },
   build: {
     rolldownOptions: {
-      output: {
-        // Framework code changes far less often than app code, so split it out:
-        // a deploy that only touches the app leaves these chunks cached, and no
-        // single chunk crosses Vite's 500 kB warning.
-        codeSplitting: {
-          groups: [
-            { name: "react-vendor", test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/, priority: 30 },
-            { name: "router-vendor", test: /node_modules[\\/](?:react-router|react-router-dom|@remix-run)[\\/]/, priority: 20 },
-            { name: "state-vendor", test: /node_modules[\\/](?:@reduxjs|redux|react-redux|reselect|immer|axios)[\\/]/, priority: 10 },
-          ],
-        },
-      },
+      output: { codeSplitting: { groups: vendorChunkGroups } },
     },
   },
   server: {

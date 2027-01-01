@@ -195,6 +195,19 @@ class TestConfirmAttributionReview:
         assert confirm_mock.await_args.kwargs["property_id"] == property_id
         assert confirm_mock.await_args.kwargs["applicant_id"] is None
 
+    def test_confirming_a_non_tenant_is_a_422(self, client, override_ctx):
+        with patch(
+            "app.services.transactions.attribution_service.confirm_review",
+            new_callable=AsyncMock,
+            side_effect=ValueError("Applicant is not a tenant"),
+        ):
+            resp = client.post(
+                f"/transactions/attribution-review-queue/{uuid.uuid4()}/confirm",
+                json={"applicant_id": str(uuid.uuid4())},
+            )
+        assert resp.status_code == 422
+        assert resp.json()["detail"] == "Applicant is not a tenant"
+
     def test_confirm_rejects_unknown_field(self, client, override_ctx):
         """ConfirmReviewRequest is extra=forbid — unknown keys are rejected."""
         review_id = uuid.uuid4()
@@ -303,6 +316,20 @@ class TestAttributeManually:
             )
         assert resp.status_code == 200
         assert resp.json()["ok"] is True
+
+    def test_attributing_to_a_non_tenant_is_a_422(self, client, override_ctx):
+        txn_id = uuid.uuid4()
+        with patch(
+            "app.services.transactions.attribution_service.attribute_manually",
+            new_callable=AsyncMock,
+            side_effect=ValueError("Applicant is not a tenant"),
+        ):
+            resp = client.post(
+                f"/transactions/{txn_id}/attribute",
+                json={"applicant_id": str(uuid.uuid4())},
+            )
+        assert resp.status_code == 422
+        assert resp.json()["detail"] == "Applicant is not a tenant"
 
     def test_attribute_missing_applicant_id_rejected(self, client, override_ctx):
         txn_id = uuid.uuid4()

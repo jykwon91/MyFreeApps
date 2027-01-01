@@ -20,7 +20,11 @@ async function seedId(api: APIRequestContext, path: string, data: Record<string,
   return ((await res.json()) as { id: string }).id;
 }
 
-async function seedLease(api: APIRequestContext, applicantId: string, attachments: Array<{ filename: string; kind: string }>) {
+async function seedLease(
+  api: APIRequestContext,
+  applicantId: string,
+  attachments: Array<{ filename: string; kind: string; stored?: boolean }>,
+) {
   return seedId(api, "/test/seed-signed-lease", { applicant_id: applicantId, kind: "imported", status: "signed", attachments });
 }
 
@@ -75,9 +79,9 @@ test.describe("Lease — email attachment picker", () => {
         legal_name: `E2E Picker UI ${runId}`, stage: "lead", contact_email: `picker-ui-${runId}@example.com`,
       });
       leaseId = await seedLease(api, applicantId, [
-        { filename: "old-lease.pdf", kind: "signed_lease" },
-        { filename: "new-addendum.pdf", kind: "rendered_original" },
-        { filename: "inspection.pdf", kind: "move_in_inspection" },
+        { filename: "old-lease.pdf", kind: "signed_lease", stored: true },
+        { filename: "new-addendum.pdf", kind: "rendered_original", stored: true },
+        { filename: "inspection.pdf", kind: "move_in_inspection", stored: true },
       ]);
       const oldId = await attachmentIdByKind(api, leaseId, "signed_lease");
       const addendumId = await attachmentIdByKind(api, leaseId, "rendered_original");

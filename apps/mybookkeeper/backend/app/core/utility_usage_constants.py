@@ -2,7 +2,7 @@
 
 A utility bill prices a *quantity*. Storing only the dollar amount makes the
 bill incomparable — across months, across properties, and against the rate the
-contract claims. The Peerless St plans advertise 13.9 c/kWh; the real blended
+contract claims. The Example St plans advertise 13.9 c/kWh; the real blended
 rate across 39 bills is 15.93 c/kWh, and nothing in the schema could show that
 because no row recorded how many kWh the money bought.
 
@@ -16,6 +16,8 @@ Units are stored exactly as the bill states them rather than normalized on the
 way in, so a stored row always matches its source document. ``USAGE_UNIT_FAMILY``
 is what makes them comparable after the fact.
 """
+
+from platform_shared.core.sql_in_list import sql_in_list
 
 USAGE_UNIT_KWH = "kwh"
 USAGE_UNIT_THERM = "therm"
@@ -36,6 +38,8 @@ USAGE_UNITS: frozenset[str] = frozenset({
     USAGE_UNIT_GALLON,
     USAGE_UNIT_KGAL,
 })
+
+USAGE_UNITS_SQL = sql_in_list(tuple(sorted(USAGE_UNITS)))
 
 # Units that may be aggregated together. Summing a quantity across families
 # produces a confident, meaningless number — 900 kWh plus 40 therms is not 940

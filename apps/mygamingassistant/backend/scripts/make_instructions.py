@@ -23,7 +23,6 @@ Two kinds of rewrite:
 import difflib
 import re
 import sys
-import tempfile
 from pathlib import Path
 
 # The docs are UTF-8 (arrows, em dashes); this console is cp1252 and would die printing the diff.

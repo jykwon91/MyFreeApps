@@ -53,7 +53,7 @@ describe("rent schedule form helpers", () => {
 
 describe("rent reminder form helpers", () => {
   it("starts a first-time setup weekly on Sunday, by email, a day ahead at 6pm", () => {
-    expect(reminderFormValues(null, true)).toEqual({
+    expect(reminderFormValues(null, true, ".")).toEqual({
       frequency: "weekly",
       dueWeekday: 6,
       sendDaysBefore: "1",
@@ -68,12 +68,12 @@ describe("rent reminder form helpers", () => {
   });
 
   it("starts an edit from the saved plan, and drops text when the server can't send it", () => {
-    expect(reminderFormValues(PLAN, true)).toMatchObject({ frequency: "monthly", sendDaysBefore: "3", sendTime: "18:30", smsEnabled: true, amountOverride: "900.00", isActive: false });
-    expect(reminderFormValues(PLAN, false).smsEnabled).toBe(false);
+    expect(reminderFormValues(PLAN, true, ".")).toMatchObject({ frequency: "monthly", sendDaysBefore: "3", sendTime: "18:30", smsEnabled: true, amountOverride: "900.00", isActive: false });
+    expect(reminderFormValues(PLAN, false, ".").smsEnabled).toBe(false);
   });
 
   it("resets days before to the new frequency's default", () => {
-    const weekly = reminderFormValues(null, true);
+    const weekly = reminderFormValues(null, true, ".");
     expect(withFrequency(weekly, "monthly")).toMatchObject({ frequency: "monthly", sendDaysBefore: "3" });
     expect(withFrequency({ ...weekly, frequency: "monthly", sendDaysBefore: "9" }, "weekly").sendDaysBefore).toBe("1");
   });
@@ -127,7 +127,7 @@ describe("rent reminder form helpers", () => {
   });
 
   it("needs a channel, a good lead time, a good hour and a good amount to save", () => {
-    const good: RentReminderFormValues = reminderFormValues(null, true);
+    const good: RentReminderFormValues = reminderFormValues(null, true, ".");
     expect(canSaveReminder(good, ".")).toBe(true);
     expect(canSaveReminder({ ...good, emailEnabled: false }, ".")).toBe(false);
     expect(canSaveReminder({ ...good, smsEnabled: true, emailEnabled: false }, ".")).toBe(true);
@@ -139,17 +139,17 @@ describe("rent reminder form helpers", () => {
   it("defaults a new plan to the device's time zone, not Central", () => {
     const spy = vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions");
     spy.mockReturnValue({ timeZone: "America/Los_Angeles" } as Intl.ResolvedDateTimeFormatOptions);
-    const values = reminderFormValues(null, true);
+    const values = reminderFormValues(null, true, ".");
     expect(values.timezone).toBe("America/Los_Angeles");
     expect(reminderPlanRequest(values, ".").timezone).toBe("America/Los_Angeles");
-    expect(reminderFormValues(PLAN, true).timezone).toBe("America/Denver");
+    expect(reminderFormValues(PLAN, true, ".").timezone).toBe("America/Denver");
     spy.mockRestore();
   });
 
   it("builds the whole plan for the server", () => {
     const spy = vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions");
     spy.mockReturnValue({ timeZone: "America/Chicago" } as Intl.ResolvedDateTimeFormatOptions);
-    const values = reminderFormValues(null, true);
+    const values = reminderFormValues(null, true, ".");
     spy.mockRestore();
     expect(reminderPlanRequest({ ...values, paymentInstructions: "  Zelle  " }, ".")).toEqual({
       frequency: "weekly",
@@ -166,14 +166,21 @@ describe("rent reminder form helpers", () => {
   });
 
   it("sends the amount that was checked, not the typed text", () => {
-    const values = { ...reminderFormValues(null, true), amountOverride: "1250,50" };
+    const values = { ...reminderFormValues(null, true, "."), amountOverride: "1250,50" };
     expect(reminderPlanRequest(values, ",").amount_override).toBe("1250.50");
     expect(reminderPlanRequest({ ...values, amountOverride: "$1,250" }, ".").amount_override).toBe("1250");
     expect(reminderPlanRequest({ ...values, amountOverride: "  " }, ",").amount_override).toBeNull();
   });
 
+  it("opens a saved fixed amount with the keypad's comma and saves it untouched as the same amount", () => {
+    const opened = reminderFormValues(PLAN, true, ",");
+    expect(opened.amountOverride).toBe("900,00");
+    expect(reminderPlanRequest(opened, ",").amount_override).toBe("900.00");
+    expect(reminderFormValues({ ...PLAN, amount_override: null }, true, ",").amountOverride).toBe("");
+  });
+
   it("drops the weekday for a monthly plan and keeps a saved plan's time zone", () => {
-    const request = reminderPlanRequest(reminderFormValues(PLAN, true), ".");
+    const request = reminderPlanRequest(reminderFormValues(PLAN, true, "."), ".");
     expect(request).toMatchObject({ frequency: "monthly", due_weekday: null, timezone: "America/Denver", amount_override: "900.00", is_active: false });
   });
 });

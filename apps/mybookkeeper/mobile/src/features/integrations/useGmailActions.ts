@@ -10,6 +10,7 @@ import { INTEGRATIONS_MESSAGES as MESSAGES } from "../../constants/integrations"
 import { useWrite } from "../../lib/useWrite";
 import { actionFailureCopy } from "../../lib/writeFailureCopy";
 import type { IntegrationActions } from "../../types/IntegrationActions";
+import { gatedByAiPermission } from "../aiPermission/requireAiPermission";
 import { runWrite } from "../../lib/runWrite";
 
 const SYNC_COPY = actionFailureCopy("start the sync", { checkFirst: "Pull down to see whether a sync started" }, {
@@ -38,7 +39,7 @@ export function useGmailActions(): IntegrationActions {
   return {
     sync: {
       isBusy: sync.isBusy,
-      run: () => runWrite(sync, showToast, SYNC_COPY, () => syncGmail().unwrap(), { success: () => MESSAGES.syncStarted }),
+      run: gatedByAiPermission(() => runWrite(sync, showToast, SYNC_COPY, () => syncGmail().unwrap(), { success: () => MESSAGES.syncStarted })),
     },
     cancel: {
       isBusy: cancel.isBusy,
@@ -51,7 +52,7 @@ export function useGmailActions(): IntegrationActions {
     },
     extractAll: {
       isBusy: extract.isBusy,
-      run: () => {
+      run: gatedByAiPermission(() => {
         let count = 0;
         return runWrite(
           extract,
@@ -62,11 +63,11 @@ export function useGmailActions(): IntegrationActions {
           },
           { success: () => MESSAGES.extracting(count) },
         );
-      },
+      }),
     },
     retryAll: {
       isBusy: retryAll.isBusy,
-      run: () => runWrite(retryAll, showToast, RETRY_ALL_COPY, () => retryAllFailed().unwrap(), { success: () => MESSAGES.retriedAll }),
+      run: gatedByAiPermission(() => runWrite(retryAll, showToast, RETRY_ALL_COPY, () => retryAllFailed().unwrap(), { success: () => MESSAGES.retriedAll })),
     },
   };
 }

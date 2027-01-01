@@ -26,7 +26,7 @@ export default function PropertySplitEditor({ amount, properties, splits, isSavi
   const statusId = useId();
   const totalCents = amountToCents(amount);
   const [rows, setRows] = useState<PropertySplitDraftRow[]>(() =>
-    draftFromSplits(properties.map((property) => property.id), splits),
+    draftFromSplits(properties.map((property) => property.id), splits, NUMBER_INPUT_DECIMAL_SEPARATOR),
   );
   const check = checkDraft(rows, totalCents, NUMBER_INPUT_DECIMAL_SEPARATOR);
   const names = new Map(properties.map((property) => [property.id, property.name]));
@@ -90,7 +90,7 @@ export default function PropertySplitEditor({ amount, properties, splits, isSavi
           size="sm"
           className="min-h-[44px]"
           disabled={isSaving || tooFew}
-          onClick={() => setRows(evenDraft(rows, totalCents))}
+          onClick={() => setRows(evenDraft(rows, totalCents, NUMBER_INPUT_DECIMAL_SEPARATOR))}
         >
           {L.splitEvenly}
         </Button>

@@ -15,7 +15,6 @@ generator has not been run first (``python -m scripts.wow_consumables.build``).
 from __future__ import annotations
 
 import json
-from functools import lru_cache
 from pathlib import Path
 
 import pytest

@@ -13,6 +13,8 @@ import type { Company } from "@myjobhunter/api-client/types/company";
 import type { JdUrlExtractResponse } from "@myjobhunter/api-client/types/application/jd-url-extract-response";
 import AddApplicationDialog from "../AddApplicationDialog";
 
+vi.mock("@/hooks/useAiEnabled", () => ({ useAiEnabled: () => true }));
+
 function company(id: string, name: string, primary_domain: string | null): Company {
   return {
     id,

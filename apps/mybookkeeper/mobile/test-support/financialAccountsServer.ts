@@ -43,6 +43,7 @@ export function startFinancialAccountsServer(list: FinancialAccountListResponse)
       return Promise.reject(Object.assign(new Error(String(status)), { config, response, isAxiosError: true }));
     };
     if (config.url === "/organizations") return respond([{ id: "w1", name: "Mine", org_role: "owner", is_demo: false }]);
+    if (config.url === "/plaid/items") return respond([]);
     if (server.failReadsWith) return respond({ detail: "nope" }, server.failReadsWith);
     return respond(server.list);
   }) as AxiosAdapter;

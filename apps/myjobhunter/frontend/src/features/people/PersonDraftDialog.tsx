@@ -33,7 +33,7 @@ function tabClassName(selected: boolean): string {
 export default function PersonDraftDialog({ person, onClose }: PersonDraftDialogProps) {
   const [kind, setKind] = useState<OutreachDraftKind>(() => defaultOutreachDraftKind(person.status));
   const [copied, setCopied] = useState<OutreachDraftKind | null>(null);
-  const { texts, setText, isTooLong, save, write, writing, isSaving } = useOutreachDrafts(person);
+  const { texts, setText, isTooLong, save, markSent, write, writing, isSaving } = useOutreachDrafts(person);
   const aiEnabled = useAiEnabled();
   const idPrefix = useId();
   const profileUrl = person.linkedin_url ? personProfileUrl(person.linkedin_url) : null;
@@ -106,7 +106,7 @@ export default function PersonDraftDialog({ person, onClose }: PersonDraftDialog
               onCopy={copy}
             />
           </TabPanel>
-          {sentStatus ? <OutreachSentPrompt personId={person.id} status={sentStatus} onMarked={close} /> : null}
+          {sentStatus ? <OutreachSentPrompt status={sentStatus} onMark={markSent} onMarked={close} /> : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

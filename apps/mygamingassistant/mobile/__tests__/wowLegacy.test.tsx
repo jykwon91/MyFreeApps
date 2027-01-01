@@ -7,6 +7,7 @@ import { loadLegacy } from "@mygamingassistant/api-client/wow/lib/legacy/loadLeg
 import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/wowPlatform";
 import type { LegacyData } from "@mygamingassistant/api-client/wow/types/legacy/legacyData";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { AccessibilityInfo, Share } from "react-native";
 import { WEB_BASE_URL } from "../src/constants/api";
 import { TICK_ANNOUNCE_DELAY_MS } from "../src/constants/wowChecklists";
@@ -174,6 +175,42 @@ describe("the Legacy planner", () => {
     expect(screen.getByTestId(LEGACY_TEST_IDS.spent)).toHaveTextContent(LEGACY_COPY.summary.spent(0, data.cap));
     await fireEvent.press(await screen.findByRole("button", { name: "Undo" }));
     expect(screen.getByTestId(LEGACY_TEST_IDS.spent)).toHaveTextContent(LEGACY_COPY.summary.spent(1, data.cap));
+  });
+
+  it("leaves the points spent after a Reset alone when its Undo is pressed, and says nothing was restored", async () => {
+    await open();
+    const [first, second] = data.trees[0].nodes;
+    await fireEvent.press(cell(first.name));
+    await fireEvent.press(await screen.findByRole("button", { name: LEGACY_MESSAGES.resetPlan }));
+    await fireEvent.press(cell(second.name));
+    announce.mockClear();
+    await fireEvent.press(await screen.findByRole("button", { name: "Undo" }));
+    await settle();
+    expect(screen.getByTestId(LEGACY_TEST_IDS.spent)).toHaveTextContent(LEGACY_COPY.summary.spent(1, data.cap));
+    expect(cell(first.name).props.accessibilityValue.text).toBe(`rank 0 of ${first.maxRanks}`);
+    expect(said()).not.toContain(LEGACY_MESSAGES.planRestored);
+  });
+
+  it("says the plan is back, once, after an Undo that restored it", async () => {
+    await open();
+    await fireEvent.press(cell(data.trees[0].nodes[0].name));
+    await fireEvent.press(await screen.findByRole("button", { name: LEGACY_MESSAGES.resetPlan }));
+    announce.mockClear();
+    await fireEvent.press(await screen.findByRole("button", { name: "Undo" }));
+    await settle();
+    expect(said()).toEqual([LEGACY_MESSAGES.planRestored]);
+  });
+
+  it("closes its Undo toast when the player goes on to another screen, so no dead button is left", async () => {
+    await renderApp("/wow-forever");
+    await fireEvent.press(await screen.findByRole("button", { name: /^Legacy planner, / }));
+    await screen.findByRole("header", { name: /tree, \d+ points?$/ });
+    await fireEvent.press(cell(data.trees[0].nodes[0].name));
+    await fireEvent.press(await screen.findByRole("button", { name: LEGACY_MESSAGES.resetPlan }));
+    expect(await screen.findByText(LEGACY_COPY.resetDone)).toBeTruthy();
+    await act(async () => router.back());
+    expect(screen.queryByText(LEGACY_COPY.resetDone)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
   it("opens a link's plan, and says so when the link's plan is no character's", async () => {

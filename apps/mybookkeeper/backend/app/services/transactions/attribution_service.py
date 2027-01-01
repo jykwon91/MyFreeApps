@@ -20,24 +20,32 @@ from app.core.tax_total_inputs import tax_total_inputs
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.applicants.applicant import Applicant
 from app.models.transactions.transaction import Transaction
-from app.repositories import attribution_repo
-from app.repositories import payer_alias_repo
+from app.repositories import attribution_repo, payer_alias_repo
+from app.repositories import transaction_repo as txn_repo
 from app.repositories.applicants import applicant_repo
 from app.repositories.properties import property_repo
 from app.repositories.tax import tax_return_repo
-from app.repositories import transaction_repo as txn_repo
+from app.schemas.transactions.attribution import AttributionReviewItemRead
 from app.services.leases import receipt_service
-from app.services.transactions.airbnb_payout_attribution import attribute_airbnb_payout
-from app.services.transactions.attribution_helpers import (
-    get_tenant_roster,
-    _get_property_id_for_applicant,
-)
 from app.services.transactions import personal_transfer_service, tenancy_window
-from app.services.transactions.attribution_matcher import find_best_match, find_tied_matches, resolve_alias
+from app.services.transactions.airbnb_payout_attribution import attribute_airbnb_payout
+from app.services.transactions.attribution_confirm import confirm_applicant_review
+from app.services.transactions.attribution_helpers import (
+    _get_property_id_for_applicant,
+    get_tenant_roster,
+    queue_if_houses_conflict,
+    require_tenant,
+)
+from app.services.transactions.attribution_matcher import (
+    find_best_match,
+    find_tied_matches,
+    resolve_alias,
+)
+from app.services.transactions.attribution_review_items import to_review_items
 from app.services.transactions.personal_transfer_status import is_personal_transfer
 from app.services.transactions.placement_precedence import is_placed
-from app.services.transactions.row_invariants import enforce_row_invariants
 from app.services.transactions.rent_payment_rules import file_as_rent
+from app.services.transactions.row_invariants import enforce_row_invariants
 
 logger = logging.getLogger(__name__)
 
@@ -142,6 +150,9 @@ async def _attribute_payment(
         if a.applicant_id in tenant_ids
     ]
     alias_applicant_id, alias_outcome = resolve_alias(aliases, payer_handle)
+    alias_tenant = next((t for t in tenants if t.id == alias_applicant_id), None)
+    # A tenant whose lease ran out long ago and was never ended is proposed, never auto-attributed.
+    alias_lapsed = alias_tenant is not None and tenancy_window.is_lapsed_on(alias_tenant, txn.transaction_date)
 
     if alias_outcome == "ambiguous":
         # The payer name maps to more than one tenant and the handle (if any)
@@ -162,9 +173,13 @@ async def _attribute_payment(
         )
         return
 
-    if alias_outcome == "alias" and alias_applicant_id is not None:
-        applicant = next(t for t in tenants if t.id == alias_applicant_id)
-        property_id = await _get_property_id_for_applicant(db, applicant, organization_id)
+    if alias_outcome == "alias" and alias_tenant is not None and not alias_lapsed:
+        applicant = alias_tenant
+        if await queue_if_houses_conflict(db, txn, applicant, organization_id, user_id):
+            return
+        property_id = await _get_property_id_for_applicant(
+            db, applicant, organization_id, txn.transaction_date,
+        )
         txn.applicant_id = applicant.id
         txn.attribution_source = "auto_alias"
         file_as_rent(txn)
@@ -188,7 +203,10 @@ async def _attribute_payment(
         )
         return
 
-    best, confidence = find_best_match(payer_name, tenants)
+    if alias_outcome == "alias" and alias_lapsed:
+        best, confidence = alias_tenant, "fuzzy"
+    else:
+        best, confidence = find_best_match(payer_name, tenants)
     if confidence == "ambiguous":
         # Same-named (or equally close) tenants whose windows overlap: if exactly
         # one of the TIED candidates holds a lease covering the payment date,
@@ -212,8 +230,15 @@ async def _attribute_payment(
             txn.id,
         )
 
+    if confidence == "auto_exact" and best is not None and tenancy_window.is_lapsed_on(best, txn.transaction_date):
+        confidence = "fuzzy"
+
     if confidence == "auto_exact" and best is not None:
-        property_id = await _get_property_id_for_applicant(db, best, organization_id)
+        if await queue_if_houses_conflict(db, txn, best, organization_id, user_id):
+            return
+        property_id = await _get_property_id_for_applicant(
+            db, best, organization_id, txn.transaction_date,
+        )
         txn.applicant_id = best.id
         txn.attribution_source = "auto_exact"
         file_as_rent(txn)
@@ -261,11 +286,10 @@ async def list_review_queue(
     organization_id: uuid.UUID,
     limit: int = 100,
     offset: int = 0,
-) -> list:
+) -> list[AttributionReviewItemRead]:
     async with AsyncSessionLocal() as db:
-        return list(await attribution_repo.list_pending(
-            db, organization_id, limit=limit, offset=offset,
-        ))
+        rows = await attribution_repo.list_pending(db, organization_id, limit=limit, offset=offset)
+        return await to_review_items(db, rows, organization_id)
 
 
 async def count_pending_reviews(organization_id: uuid.UUID) -> int:
@@ -291,6 +315,11 @@ async def confirm_review(
         only; no receipt (an Airbnb payout has no tenant to receipt).
         ``property_id`` overrides ``proposed_property_id``.
 
+    A tenant with leases at two houses on the payment date is queued for the
+    host, who picks the house: ``applicant_id`` with ``property_id`` files the
+    payment under that house (it must hold a lease on the date, grace included;
+    the pick wins over a house already set, but not once the receipt is sent).
+
     What the person picked outranks a guess: an explicit ``applicant_id``, then
     an explicit ``property_id``, then ``proposed_applicant_id``, then
     ``proposed_property_id``.
@@ -311,56 +340,11 @@ async def confirm_review(
 
         chosen_applicant_id = applicant_id or (None if property_id else row.proposed_applicant_id)
         if chosen_applicant_id:
-            # Fetch the applicant to verify it belongs to this org
-            applicant = await applicant_repo.get(
-                db,
-                applicant_id=chosen_applicant_id,
-                organization_id=organization_id,
-                user_id=user_id,
+            await confirm_applicant_review(
+                db, row=row, txn=txn, applicant_id=chosen_applicant_id,
+                picked_house_id=property_id if applicant_id else None,
+                organization_id=organization_id, user_id=user_id, old_tax_inputs=old_tax_inputs,
             )
-            if not applicant:
-                raise ValueError("Applicant not found")
-
-            txn.applicant_id = applicant.id
-            txn.attribution_source = "auto_fuzzy_confirmed"
-            file_as_rent(txn)
-            # Confirming an attribution verifies the payment — promote it out of
-            # the pending / unverified review state so it counts in the dashboard.
-            txn.status = "approved"
-
-            # Resolve property from applicant's active lease if not already set
-            if not is_placed(txn):
-                resolved_property_id = await _get_property_id_for_applicant(
-                    db, applicant, organization_id
-                )
-                if resolved_property_id:
-                    txn.property_id = resolved_property_id
-                    enforce_row_invariants(txn)
-
-            await attribution_repo.resolve(db, row, "confirmed")
-            await receipt_service.create_pending_receipt_in_session(
-                db,
-                transaction_id=txn.id,
-                applicant_id=applicant.id,
-                user_id=user_id,
-                organization_id=organization_id,
-            )
-            # Remember this payer -> tenant so future payments from the same
-            # payer auto-attribute (Pass 0 in maybe_attribute_payment). The
-            # handle (when the original notification carried one) disambiguates
-            # this tenant from a different person who shares the payer's name.
-            if txn.payer_name:
-                await payer_alias_repo.upsert(
-                    db,
-                    user_id=user_id,
-                    organization_id=organization_id,
-                    payer_name=txn.payer_name,
-                    applicant_id=applicant.id,
-                    source="confirm",
-                    payer_handle=txn.payer_handle,
-                )
-                await personal_transfer_service.forget_sender_of(db, txn, organization_id)
-            await tax_return_repo.flag_unfiled_if_totals_moved(db, txn, old_tax_inputs)
             return {"ok": True, "transaction_id": str(txn.id)}
 
         # Property path — Airbnb payout, no tenant. Fail closed: a bad or
@@ -433,6 +417,7 @@ async def attribute_manually(
         )
         if not applicant:
             raise ValueError("Applicant not found")
+        require_tenant(applicant)
 
         txn.applicant_id = applicant.id
         txn.attribution_source = "manual"
@@ -442,7 +427,9 @@ async def attribute_manually(
         txn.status = "approved"
 
         if not is_placed(txn):
-            property_id = await _get_property_id_for_applicant(db, applicant, organization_id)
+            property_id = await _get_property_id_for_applicant(
+                db, applicant, organization_id, txn.transaction_date,
+            )
             if property_id:
                 txn.property_id = property_id
                 enforce_row_invariants(txn)

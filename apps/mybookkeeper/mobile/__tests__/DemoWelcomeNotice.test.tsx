@@ -11,6 +11,7 @@ import { File, fakeFiles, resetFakeFiles } from "@platform/mobile/test-support/f
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 jest.mock("expo-router", () => ({
   router: { navigate: jest.fn(), push: jest.fn() },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);

@@ -5,7 +5,7 @@ import {
 } from "@/app/features/calendar/calendar-utils";
 import { timeSince } from "@platform/core/utils/timeSince";
 import { CALENDAR_UNASSIGNED_LISTING_LABEL, getSourceLabel, isReadOnlySource } from "@mybookkeeper/api-client/constants/calendarSources";
-import { getSourceColor } from "@/shared/lib/calendar-constants";
+import CalendarSourceSwatch from "./CalendarSourceSwatch";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
 import AttachmentsSection from "@/app/features/calendar/CalendarEventAttachmentsSection";
 import NotesSection from "@/app/features/calendar/CalendarEventNotesSection";
@@ -17,7 +17,6 @@ export interface CalendarEventDetailBodyProps {
 
 export default function CalendarEventDetailBody({ event }: CalendarEventDetailBodyProps) {
   const sourceLabel = getSourceLabel(event.source);
-  const sourceColor = getSourceColor(event.source);
   const nights = Math.max(1, daysBetween(event.starts_on, event.ends_on));
   const range = formatWindowLabel(event.starts_on, event.ends_on);
   const synced = timeSince(event.updated_at);
@@ -45,11 +44,7 @@ export default function CalendarEventDetailBody({ event }: CalendarEventDetailBo
     <div className="space-y-5">
       {/* Header */}
       <div className="flex items-start gap-3 pr-10">
-        <span
-          className="inline-block h-3 w-3 rounded-full mt-1.5 shrink-0"
-          style={{ backgroundColor: sourceColor }}
-          aria-hidden="true"
-        />
+        <CalendarSourceSwatch source={event.source} shape="round" className="mt-1.5" />
         <div className="flex-1 min-w-0">
           <Dialog.Title className="text-lg font-semibold leading-tight">
             {event.summary ?? `${sourceLabel} booking`}

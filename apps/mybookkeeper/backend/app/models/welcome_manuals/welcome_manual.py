@@ -15,7 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
 from app.db.base import Base
 
 
@@ -68,7 +68,7 @@ class WelcomeManual(Base):
     # ``welcome_manuals_share_token_key`` and ``alembic --autogenerate`` reports
     # spurious constraint churn on every future run.
     share_token: Mapped[str | None] = mapped_column(String(48), nullable=True)
-    share_pin: Mapped[str | None] = mapped_column(EncryptedString(10), nullable=True)
+    share_pin: Mapped[str | None] = mapped_column(EncryptedText(10), nullable=True)
     key_version: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=1, server_default="1",
     )

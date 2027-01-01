@@ -7,7 +7,7 @@ The real logic lives in the focused sub-modules:
                                    skip_target, navigate
 - ``session_helpers``           — private helpers (_with_turns, _load_active,
                                    _build_prior_context, _current_target,
-                                   _apply_rewrite, _generate_next_proposal,
+                                   _generate_next_proposal,
                                    _prefetch_all_proposals)
 
 Callers that do ``from app.services.resume_refinement import session_service``
@@ -43,7 +43,6 @@ from app.services.resume_refinement.session_turn_service import (
 # Private helpers — re-exported so test patches against session_service.<name> work
 from app.services.resume_refinement.session_helpers import (
     _PREFETCH_CONCURRENCY,
-    _apply_rewrite,
     _build_prior_context,
     _current_target,
     _generate_next_proposal,
@@ -92,7 +91,6 @@ __all__ = [
     "create_target_from_line",
     # Private helpers (tests import these directly)
     "_PREFETCH_CONCURRENCY",
-    "_apply_rewrite",
     "_build_prior_context",
     "_build_renderer_input",
     "_current_target",

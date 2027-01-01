@@ -8,25 +8,13 @@ on:
   # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
   # whether this area is affected and only then calls this workflow.
   workflow_call:
-  push:
-    branches: [main]
-    paths:
-      - 'apps/mylanguagetutor/mobile/**'
-      - 'apps/mylanguagetutor/api-client/**'
-      - 'packages/shared-core/**'
-      - 'packages/shared-mobile/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/_mobile-checks.yml'
-      - '.github/workflows/ci-mobile-mylanguagetutor.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
-  # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-mobile-mylanguagetutor-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # nightly.yml calls this too: each of its runs gets a group of its own.
+  group: ci-mobile-mylanguagetutor-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

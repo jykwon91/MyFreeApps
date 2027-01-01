@@ -47,7 +47,6 @@ and the LandingPane renders its text fallback. Nothing silent-fails.
 """
 from __future__ import annotations
 
-import asyncio
 import logging
 from pathlib import Path
 from typing import Optional
@@ -60,29 +59,28 @@ from app.core.config import settings
 from app.core.storage import get_storage
 from app.models.game.lineup import Lineup
 from app.repositories.game import lineup_repo
-from app.services.ingestion.frame_extractor import (
-    ClipCutError,
-    FrameExtractionError,
-    cut_clip,
+from app.services.ingestion.clip_pipeline import (
+    acquire_source_video,
+    cut_clip_or_failure,
+    cut_wide_source_with_offsets,
+    discard_refetched_video,
+    localize_throw_or_failure,
+    throw_gate_skip,
+    upload_clip_or_failure,
 )
+from app.services.ingestion.frame_extractor import cut_clip
 from app.services.ingestion.landing_clip_generation_result import LandingClipGenerationResult
 from app.services.ingestion.throw_localizer import (
     localize_throw_with_refinement,
 )
-from app.services.ingestion.wide_source import (
-    cut_and_upload_wide_source,
-    tight_offsets_within_source,
-)
-from app.services.ingestion.youtube_fetcher import (
-    VideoDownloadError,
-    download_video,
-)
+from app.services.ingestion.wide_source import cut_and_upload_wide_source
+from app.services.ingestion.youtube_fetcher import download_video
 
 logger = logging.getLogger(__name__)
 
-# Frozen design-contract constants. The 0.55 gate matches PR2's throw clip —
-# if PR2 cleared its gate, the landing pass shares that judgment.
-_CLIP_CONFIDENCE_GATE = 0.55
+# Frozen design-contract constants. The 0.55 confidence gate matches PR2's
+# throw clip (``clip_pipeline.CLIP_CONFIDENCE_GATE``) — if PR2 cleared its
+# gate, the landing pass shares that judgment.
 # result_ts is the throw-timing prompt's "first VISIBLE wisp" of the result.
 # Open the landing clip AT result_ts: the pane shows the deploy from its
 # visible onset. A forward pad opened ~1.5s late, past the informative moment
@@ -219,92 +217,46 @@ async def generate_landing_clip_for_lineup(
         owns_video = video_path is None
         local_video: Optional[Path] = video_path
         try:
-            if local_video is None:
-                if download_dir is None:
-                    logger.warning(
-                        "landing_clip_generator: lineup %s — no video_path "
-                        "and no download_dir; cannot re-fetch source",
-                        lineup.id,
-                    )
-                    return LandingClipGenerationResult(
-                        status="failed",
-                        error_codes=["no_download_dir"],
-                        reasoning="Re-fetch requested but no download_dir provided",
-                    )
-                try:
-                    local_video = await download_video(video_id, download_dir)
-                except VideoDownloadError as exc:
-                    logger.warning(
-                        "landing_clip_generator: source re-fetch failed: "
-                        "lineup=%s video_id=%s error_type=%s message=%s",
-                        lineup.id, video_id, exc.error_type, str(exc),
-                    )
-                    return LandingClipGenerationResult(
-                        status="failed",
-                        error_codes=[f"download:{exc.error_type}"],
-                        reasoning=f"Video re-fetch failed: {exc}",
-                    )
+            source = await acquire_source_video(
+                download_video, lineup, video_id, video_path, download_dir,
+                log=logger,
+                no_download_dir_reasoning="Re-fetch requested but no download_dir provided",
+                refetch_failed_reasoning="Video re-fetch failed",
+            )
+            local_video = source.path
+            if source.failure is not None:
+                return LandingClipGenerationResult(
+                    status="failed",
+                    error_codes=source.failure.error_codes,
+                    reasoning=source.failure.reasoning,
+                )
 
             # Two-stage throw localisation (see clip_generator + the
             # throw_localizer docstring). Backfill path needs frame-accurate
             # release just as much as the ingest path — a coarse-only landing
             # anchor inherits the same 3s cadence cost.
-            try:
-                refined = await localize_throw_with_refinement(
-                    local_video,
-                    chapter_start=chapter_start,
-                    chapter_end=chapter_end,
-                    chapter_title=lineup.chapter_title,
-                    utility_hint=utility_hint,
-                )
-            except FrameExtractionError as exc:
-                logger.warning(
-                    "landing_clip_generator: downscaled frame extraction "
-                    "failed: lineup=%s video_id=%s returncode=%s stderr=%s",
-                    lineup.id, video_id, exc.returncode, exc.stderr[:300],
-                )
+            refined, failure = await localize_throw_or_failure(
+                localize_throw_with_refinement, lineup, video_id, local_video,
+                chapter_start=chapter_start,
+                chapter_end=chapter_end,
+                utility_hint=utility_hint,
+                log=logger,
+            )
+            if failure is not None:
                 return LandingClipGenerationResult(
                     status="failed",
-                    error_codes=[f"frame_extract:rc={exc.returncode}"],
-                    reasoning=f"Downscaled frame extraction failed: {exc}",
+                    error_codes=failure.error_codes,
+                    reasoning=failure.reasoning,
                 )
 
             timing = refined.timing
             timestamps = refined.frame_timestamps
-            if not timing.success:
-                logger.warning(
-                    "landing_clip_generator: throw-timing call failed: "
-                    "lineup=%s video_id=%s stage=%s error_codes=%s reasoning=%s",
-                    lineup.id, video_id, refined.stage,
-                    timing.error_codes, timing.reasoning,
-                )
-                return LandingClipGenerationResult(
-                    status="failed",
-                    error_codes=list(timing.error_codes),
-                    reasoning=timing.reasoning,
-                )
 
             # Apply PR2's gates (same order, same constants — the two pipelines
             # share judgment).
-            if not timing.is_lineup_throw:
-                return LandingClipGenerationResult(
-                    status="skipped",
-                    skip_reason="not_a_throw",
-                    is_lineup_throw=False,
-                    confidence=timing.confidence,
-                    reasoning=timing.reasoning,
-                )
-            if (
-                timing.confidence is None
-                or timing.confidence < _CLIP_CONFIDENCE_GATE
-            ):
-                return LandingClipGenerationResult(
-                    status="skipped",
-                    skip_reason=f"low_confidence:{timing.confidence}",
-                    is_lineup_throw=True,
-                    confidence=timing.confidence,
-                    reasoning=timing.reasoning,
-                )
+            gate_skip = throw_gate_skip(timing)
+            if gate_skip is not None:
+                return LandingClipGenerationResult(status="skipped", **gate_skip)
             if timing.result_index is None:
                 return LandingClipGenerationResult(
                     status="skipped",
@@ -326,14 +278,7 @@ async def generate_landing_clip_for_lineup(
             )
         finally:
             if owns_video and local_video is not None:
-                try:
-                    local_video.unlink(missing_ok=True)
-                except OSError as exc:
-                    logger.warning(
-                        "landing_clip_generator: failed to delete re-fetched "
-                        "video: path=%s error=%s",
-                        local_video, str(exc),
-                    )
+                discard_refetched_video(local_video, logger)
     else:
         # ---- Ingest path: precomputed result_ts -----------------------
         # The caller (orchestrator) only passes precomputed_result_ts after
@@ -395,19 +340,15 @@ async def _cut_upload_persist(
     clip_start, clip_duration = bounds
 
     # ---- Cut + encode the muted clip --------------------------------
-    try:
-        clip_bytes = await cut_clip(local_video, clip_start, clip_duration)
-    except ClipCutError as exc:
-        logger.warning(
-            "landing_clip_generator: clip cut failed: lineup=%s video_id=%s "
-            "start=%.2f dur=%.2f returncode=%s stderr=%s",
-            lineup.id, video_id, clip_start, clip_duration,
-            exc.returncode, exc.stderr[:300],
-        )
+    clip_bytes, failure = await cut_clip_or_failure(
+        cut_clip, lineup, video_id, local_video, clip_start, clip_duration,
+        log=logger, reasoning_prefix="ffmpeg landing-clip cut failed",
+    )
+    if failure is not None:
         return LandingClipGenerationResult(
             status="failed",
-            error_codes=[f"clip_cut:rc={exc.returncode}"],
-            reasoning=f"ffmpeg landing-clip cut failed: {exc}",
+            error_codes=failure.error_codes,
+            reasoning=failure.reasoning,
             result_ts=result_ts,
             clip_start=clip_start,
             clip_duration=clip_duration,
@@ -415,22 +356,15 @@ async def _cut_upload_persist(
 
     # ---- Upload + persist the bare key ------------------------------
     clip_key = pending_landing_clip_key(video_id, chapter_start)
-    try:
-        storage = get_storage()
-        loop = asyncio.get_running_loop()
-        await loop.run_in_executor(
-            None, storage.upload_file, clip_key, clip_bytes, "video/mp4"
-        )
-    except Exception as exc:
-        logger.warning(
-            "landing_clip_generator: clip upload failed: lineup=%s key=%s "
-            "error=%s",
-            lineup.id, clip_key, str(exc),
-        )
+    failure = await upload_clip_or_failure(
+        get_storage, lineup, clip_key, clip_bytes,
+        log=logger, reasoning_prefix="MinIO landing-clip upload failed",
+    )
+    if failure is not None:
         return LandingClipGenerationResult(
             status="failed",
-            error_codes=["clip_upload_failed"],
-            reasoning=f"MinIO landing-clip upload failed: {storable_exception_text(exc)}",
+            error_codes=failure.error_codes,
+            reasoning=failure.reasoning,
             result_ts=result_ts,
             clip_start=clip_start,
             clip_duration=clip_duration,
@@ -440,35 +374,27 @@ async def _cut_upload_persist(
     # Mirrors clip_generator's posture: failure here keeps the row in the
     # legacy posture (landing_clip_url_original = landing_clip_url, NULL
     # offsets); the widen-source backfill retries later.
-    wide = await cut_and_upload_wide_source(
+    wide = await cut_wide_source_with_offsets(
+        cut_and_upload_wide_source,
         local_video=local_video,
         video_id=video_id,
         chapter_start=float(chapter_start),
         chapter_end=float(chapter_end),
         source_key=pending_landing_clip_source_key(video_id, chapter_start),
-        log_prefix="landing_clip_generator",
+        log=logger,
         lineup_id=lineup.id,
+        clip_start=clip_start,
+        clip_duration=clip_duration,
     )
-    if wide.succeeded:
-        assert wide.source_start_s is not None  # narrow for type checker
-        trim_start_s, trim_end_s = tight_offsets_within_source(
-            tight_start=clip_start,
-            tight_duration=clip_duration,
-            source_start=wide.source_start_s,
-        )
-        source_key: str | None = wide.source_key
-    else:
-        trim_start_s = trim_end_s = None
-        source_key = None
 
     try:
         await lineup_repo.set_landing_clip_url(
             db,
             lineup,
             clip_key,
-            source_key=source_key,
-            trim_start_s=trim_start_s,
-            trim_end_s=trim_end_s,
+            source_key=wide.source_key,
+            trim_start_s=wide.trim_start_s,
+            trim_end_s=wide.trim_end_s,
         )
     except Exception as exc:
         # The objects are uploaded but the column did not commit. Both the

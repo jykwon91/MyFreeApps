@@ -3,7 +3,7 @@ import SkillColorLegend from "@/games/wow-forever/components/professions/SkillCo
 import CraftOptionsRow from "@/games/wow-forever/components/crafting/CraftOptionsRow";
 import CraftRankRow from "@/games/wow-forever/components/crafting/CraftRankRow";
 import CraftRouteRow from "@/games/wow-forever/components/crafting/CraftRouteRow";
-import type { CraftPlace } from "@/games/wow-forever/components/crafting/CraftLearnLine";
+import type { CraftPlace } from "@mygamingassistant/api-client/wow/types/craftPlace";
 import { CRAFT_ROW_GRID } from "@/games/wow-forever/components/crafting/craftRowStyles";
 import { routeItems } from "@mygamingassistant/api-client/wow/crafting/routeItems";
 import type { PriceBook } from "@mygamingassistant/api-client/wow/crafting/matPrices";

@@ -18,6 +18,8 @@ export interface MapMarker {
 /** A numbered direction step drawn on the map, reached by `kind` (walk / fly / boat / zeppelin). */
 export interface MapStop {
   world: WorldPoint;
+  /** The zone the step ends in. */
+  zoneId: number;
   number: number;
   label: string;
   kind: StepKind;
@@ -28,6 +30,8 @@ export interface MapStop {
 /** A named spot drawn on every map level: the trip's start (A) and destination (B). */
 export interface MapDestination {
   world: WorldPoint;
+  /** The zone it is in. */
+  zoneId: number;
   label: string;
 }
 
@@ -82,7 +86,7 @@ export function directionStops(directions: Directions | null, data: WorldMapData
     const zone = data.zoneById.get(step.place.zoneId);
     if (!zone) return [];
     return [
-      { number: i + 1, label: step.place.label, kind: step.kind, world: zoneToWorld(zone, step.place.x, step.place.y), path: step.path },
+      { number: i + 1, label: step.place.label, kind: step.kind, zoneId: zone.id, world: zoneToWorld(zone, step.place.x, step.place.y), path: step.path },
     ];
   });
 }

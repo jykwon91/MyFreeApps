@@ -11,6 +11,7 @@ jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
   return {
     useRouter: () => ({ push: mockPush }),
+    useIsFocused: () => true,
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
 });

@@ -22,12 +22,16 @@ cd /srv/myfreeapps
 #    out of MBK's compose env — MUST reuse the same MINIO_ROOT_USER /
 #    PASSWORD / KMS_SECRET_KEY so the existing data + signing keys
 #    decode correctly under the new container.
+#    `set -C` refuses to replace a file that exists: once MBK's env no longer
+#    holds the KMS key, this would blank the only copy on the server.
+set -C
 cat > infra/.env <<EOF
 MINIO_ROOT_USER=$(grep '^MINIO_ROOT_USER=' apps/mybookkeeper/.env | cut -d= -f2-)
 MINIO_ROOT_PASSWORD=$(grep '^MINIO_ROOT_PASSWORD=' apps/mybookkeeper/.env | cut -d= -f2-)
 MINIO_KMS_SECRET_KEY=$(grep '^MINIO_KMS_SECRET_KEY=' apps/mybookkeeper/.env | cut -d= -f2-)
 MINIO_BROWSER_URL=http://localhost:9001
 EOF
+set +C
 chmod 600 infra/.env
 
 # 2. Stop MBK so its MinIO container releases the volume.
@@ -91,5 +95,5 @@ Adding a new app to the monorepo means: declare a bucket name (e.g.
 environment variables to point at the shared service, join the
 `myfreeapps` external network in the app's compose. The lifespan
 bucket-initializer (each app already has one) creates the bucket
-idempotently on boot. No new container, no new volume, no key
-rotation — the shared service handles all of that.
+idempotently on boot. No new container and no new volume. The app needs its
+own key, limited to its bucket: `sudo bash infra/bootstrap-app-minio.sh <slug>`.

@@ -29,11 +29,14 @@ from app.repositories.leases import (
 )
 from app.schemas.leases.signed_lease_list_response import SignedLeaseListResponse
 from app.schemas.leases.signed_lease_response import SignedLeaseResponse
+from app.services.leases.lease_start_fill_in import check_start_fill_in
 from app.services.leases._lease_helpers import (
+    InvalidLeaseStartError,
     CannotEditValuesError,
     MissingRequiredValuesError,
     SignedLeaseNotFoundError,
     _build_summary,
+    _check_dates_readable,
     _denormalise_dates,
     _resolve_latest_extension,
     _resolve_successor_lease_id,
@@ -120,6 +123,7 @@ async def create_lease(
                 f"Missing required values: {', '.join(missing)}"
             )
 
+        _check_dates_readable(values)
         starts, ends = _denormalise_dates(values)
 
         references = await resolve_lease_references(
@@ -284,9 +288,14 @@ async def update_lease(
     values: dict[str, Any] | None,
     auto_email_tenant: bool | None = None,
     property_id: uuid.UUID | None = None,
+    starts_on: _dt.date | None = None,
 ) -> SignedLeaseResponse:
     """Apply the host's edits. The house can change at any status — it is how
     an existing lease gets filed under the right property."""
+    if starts_on is not None and (values is not None or status is not None):
+        raise InvalidLeaseStartError(
+            "A start date can't be set in the same edit as the lease's values or status. Set it on its own.",
+        )
     async with unit_of_work() as db:
         lease = await signed_lease_repo.get(
             db,
@@ -313,6 +322,10 @@ async def update_lease(
             if status in ("ended", "terminated") and lease.ended_at is None:
                 fields["ended_at"] = now
 
+        if starts_on is not None:
+            check_start_fill_in(lease, starts_on)
+            fields["starts_on"] = starts_on
+
         if auto_email_tenant is not None:
             fields["auto_email_tenant"] = auto_email_tenant
 
@@ -326,6 +339,7 @@ async def update_lease(
                 raise CannotEditValuesError(
                     "Values can only be edited while the lease is a draft whose documents are not locked",
                 )
+            _check_dates_readable(values)
             fields["values"] = values
             starts, ends = _denormalise_dates(values)
             fields["starts_on"] = starts

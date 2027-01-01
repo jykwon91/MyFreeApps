@@ -2,7 +2,7 @@ import type { TooltipContentProps } from "recharts";
 import type { PersonalFinancesChartRow } from "@mybookkeeper/api-client/types/personal-finances/personal-finances-chart-row";
 import { formatMonthLong } from "@mybookkeeper/api-client/utils/monthText";
 import { formatCurrency } from "@/shared/utils/currency";
-import { PERSONAL_FINANCES_MESSAGES as MSG } from "@/shared/lib/personal-finances-messages";
+import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 
 /** The hovered month: income, expenses split into spending and mortgages & loans, and what was left. */
 export default function PersonalFinancesChartTooltip({ active, payload }: Partial<TooltipContentProps>) {

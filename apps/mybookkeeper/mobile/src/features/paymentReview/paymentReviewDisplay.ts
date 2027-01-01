@@ -1,4 +1,4 @@
-import { attributionPayoutLabel } from "@mybookkeeper/api-client/constants/attributionLabels";
+import { attributionPayoutLabel, lapsedTenancyLine } from "@mybookkeeper/api-client/constants/attributionLabels";
 import { PERSONAL_TRANSFER_LABELS } from "@mybookkeeper/api-client/constants/personalTransferLabels";
 import type { AttributionReviewItem } from "@mybookkeeper/api-client/types/attribution/attribution-review-item";
 import { PAYMENT_REVIEW_MESSAGES as MESSAGES } from "../../constants/paymentReview";
@@ -25,14 +25,34 @@ export function proposedTarget(item: AttributionReviewItem): { id: string; name:
     : null;
 }
 
+/** The tenant has leases at two or more houses on the payment's date, so the host says which one. */
+export function houseChoices(item: AttributionReviewItem): { id: string; name: string }[] {
+  const target = proposedTarget(item);
+  return !isPayout(item) && target && item.house_choices.length >= 2 ? item.house_choices : [];
+}
+
 export function suggestionLine(item: AttributionReviewItem): string {
   const target = proposedTarget(item);
+  const houses = houseChoices(item);
+  if (houses.length > 0 && target) return `${target.name} has leases at ${houses.length} houses on this date.`;
   if (isPayout(item)) return target ? `Looks like a payout for ${target.name}.` : MESSAGES.noPropertyGuess;
   return target ? `Looks like ${target.name}.` : MESSAGES.noTenantGuess;
 }
 
+/** Why a tenant whose lease ran out still asks, or null. */
+export function lapsedLine(item: AttributionReviewItem): string | null {
+  const target = proposedTarget(item);
+  return !isPayout(item) && target && item.lapsed_tenancy_ended_on
+    ? lapsedTenancyLine(target.name, spokenDate(item.lapsed_tenancy_ended_on))
+    : null;
+}
+
 export function confirmLabel(item: AttributionReviewItem, target: { name: string }): string {
   return isPayout(item) ? `Assign to ${target.name}` : `Yes, it's ${target.name}`;
+}
+
+export function confirmHouseActionLabel(item: AttributionReviewItem): string {
+  return `${MESSAGES.confirmHouse}, for ${paymentPhrase(item)}`;
 }
 
 export function queueCountLine(count: number): string {
@@ -80,7 +100,10 @@ export function rowLabel(item: AttributionReviewItem): string {
     transaction ? spokenDate(transaction.transaction_date) : null,
     transaction?.description ? `memo ${transaction.description}` : null,
   ].filter(Boolean);
-  return `${facts.join(", ")}. ${suggestionLine(item)}`;
+  const houses = houseChoices(item).map((house) => house.name);
+  const choose = houses.length > 0 ? ` Choose between ${houses.join(" and ")}.` : "";
+  const lapsed = lapsedLine(item);
+  return `${facts.join(", ")}. ${suggestionLine(item)}${choose}${lapsed ? ` ${lapsed}` : ""}`;
 }
 
 export function linkQuestion(tenantName: string): string {
@@ -99,4 +122,8 @@ export function tenantLinkedMessage(item: AttributionReviewItem, tenantName: str
 
 export function propertyBookedMessage(propertyName: string): string {
   return `Booked to ${propertyName}.`;
+}
+
+export function houseConfirmedMessage(tenantName: string, houseName: string): string {
+  return `Linked to ${tenantName} at ${houseName}.`;
 }

@@ -1,5 +1,7 @@
 import { DEMO_EXTEND_REFUSED } from "@mybookkeeper/api-client/constants/demoRefusal";
-import { isDemoRefusal } from "@mybookkeeper/api-client/utils/isDemoRefusal";
+import { leaseExtendEmailTooMany } from "@mybookkeeper/api-client/constants/leaseEmailLimits";
+import { forbiddenMessage } from "@mybookkeeper/api-client/utils/forbiddenMessage";
+import { leaseEmailRateLimit } from "@mybookkeeper/api-client/utils/leaseEmailRateLimit";
 import { LEASE_MESSAGES } from "../../constants/leases";
 import { UPLOAD_MESSAGES } from "../../constants/uploads";
 import { httpStatus } from "@mybookkeeper/api-client/utils/httpStatus";
@@ -11,9 +13,11 @@ export function isMissingTenantEmail(error: unknown): boolean {
 
 /** Null when the answer doesn't say whether the extension went through, or names a date to check. */
 export function extendLeaseFailure(error: unknown): string | null {
+  const limit = leaseEmailRateLimit(error);
+  if (limit) return leaseExtendEmailTooMany(limit.retryAfterSeconds);
   switch (httpStatus(error)) {
     case 403:
-      return isDemoRefusal(error) ? DEMO_EXTEND_REFUSED : UPLOAD_MESSAGES.notAllowed;
+      return forbiddenMessage(error, { demo: DEMO_EXTEND_REFUSED, viewOnly: UPLOAD_MESSAGES.notAllowed });
     case 404:
       return LEASE_MESSAGES.goneWhileChanging;
     case 409:

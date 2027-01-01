@@ -1,6 +1,8 @@
 import { formatCount } from "@/shared/utils/count";
 import { getSourceLabel, isReadOnlySource } from "@mybookkeeper/api-client/constants/calendarSources";
-import { getSourceColor } from "@/shared/lib/calendar-constants";
+import { hatchBackgroundImage } from "./calendar-hatch";
+import CalendarSourceChip from "./CalendarSourceChip";
+import { useCalendarSourceColors } from "@/shared/hooks/useCalendarSourceColors";
 import { CALENDAR_DAY_CELL_PX } from "@/shared/lib/calendar-constants";
 import type { CalendarEvent } from "@mybookkeeper/api-client/types/calendar/calendar-event";
 
@@ -24,8 +26,8 @@ export interface CalendarEventBarProps {
  * (📝) or file attachments (📎). Clicking still opens the detail dialog.
  */
 export default function CalendarEventBar({ event, startCol, span, onClick }: CalendarEventBarProps) {
-  const isManual = event.source === "manual";
-  const color = getSourceColor(event.source);
+  const { colorOf, label: labelColor } = useCalendarSourceColors();
+  const color = colorOf(event.source);
   const label = getSourceLabel(event.source);
   // A channel bar can only say which channel it came from — iCal sends no
   // guest name. A tenancy knows exactly who lives there, and that name is
@@ -51,14 +53,13 @@ export default function CalendarEventBar({ event, startCol, span, onClick }: Cal
     <button
       type="button"
       onClick={() => onClick(event)}
-      className="absolute top-1.5 bottom-1.5 rounded text-xs text-white px-2 flex items-center overflow-hidden cursor-pointer shadow-sm hover:shadow-md hover:brightness-110 transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary"
+      className="@container absolute top-1.5 bottom-1.5 rounded text-xs px-2 flex items-center overflow-hidden cursor-pointer shadow-sm hover:shadow-md hover:brightness-110 transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary"
       style={{
         left: startCol * CALENDAR_DAY_CELL_PX + 2,
         width: Math.max(0, span * CALENDAR_DAY_CELL_PX - 4),
         backgroundColor: color,
-        backgroundImage: isManual
-          ? "repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.18) 4px, rgba(255,255,255,0.18) 8px)"
-          : undefined,
+        backgroundImage: hatchBackgroundImage(event.source, labelColor),
+        color: labelColor,
       }}
       title={tooltip}
       aria-label={`${barLabel} ${kindWord} from ${event.starts_on} to ${event.ends_on}. Click for details.`}
@@ -66,7 +67,7 @@ export default function CalendarEventBar({ event, startCol, span, onClick }: Cal
       data-source={event.source}
       data-event-id={event.id}
     >
-      <span className="truncate flex-1">{barLabel}</span>
+      <CalendarSourceChip source={event.source} text={barLabel} className="px-1" />
 
       {/* Notes / attachment indicators — top-right of the bar */}
       {(hasNotes || hasAttachments) ? (

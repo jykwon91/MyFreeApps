@@ -515,7 +515,7 @@ class TestModifiedSplitRow:
         await _sync(db, item, _batch(added=[_txn("t-1", amount="100.00")]))
         houses = [
             Property(id=uuid.uuid4(), organization_id=test_org.id, user_id=test_user.id, name=name, address=name)
-            for name in ("6732 Peerless", "6734 Peerless")
+            for name in ("100 Example", "102 Example")
         ]
         db.add_all(houses)
         await db.flush()
@@ -542,7 +542,7 @@ class TestModifiedSplitRow:
         await _sync(db, item, _batch(added=[_txn("t-1", amount="100.00")]))
         houses = [
             Property(id=uuid.uuid4(), organization_id=test_org.id, user_id=test_user.id, name=name, address=name)
-            for name in ("6732 Peerless", "6734 Peerless")
+            for name in ("100 Example", "102 Example")
         ]
         db.add_all(houses)
         await db.flush()
@@ -568,7 +568,7 @@ class TestModifiedSplitRow:
         await _sync(db, item, _batch(added=[_txn("t-1", amount="100.00"), _txn("t-2", amount="20.00")]))
         houses = [
             Property(id=uuid.uuid4(), organization_id=test_org.id, user_id=test_user.id, name=name, address=name)
-            for name in ("6732 Peerless", "6734 Peerless")
+            for name in ("100 Example", "102 Example")
         ]
         db.add_all(houses)
         await db.flush()

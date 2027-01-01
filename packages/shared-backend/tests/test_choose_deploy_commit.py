@@ -99,7 +99,7 @@ class Gate:
     sleeps: list[float]
     respond: Callable[[list[dict[str, object]]], None]
 
-    def call(self, head: str, event: str = "workflow_run") -> int:
+    def call(self, head: str, event: str = "workflow_run", flags: tuple[str, ...] = ()) -> int:
         """Run the gate for a CI run of `head` (a name from `shas`, or a raw sha); return its exit code."""
         env = {
             "GITHUB_EVENT_NAME": event,
@@ -108,16 +108,18 @@ class Gate:
             "GITHUB_OUTPUT": str(self.output),
             "HEAD_SHA": self.shas.get(head, head),
         }
-        return _gate.main(["choose_deploy_commit.py", _CI], env)
+        return _gate.main(["choose_deploy_commit.py", _CI, *flags], env)
 
     def chosen(self) -> str:
         written = [line for line in self.output.read_text(encoding="utf-8").splitlines() if line.startswith("sha=")]
         return written[-1].removeprefix("sha=") if written else ""
 
-    def run(self, head: str, listed: list[str], event: str = "workflow_run") -> tuple[int, str]:
+    def run(
+        self, head: str, listed: list[str], event: str = "workflow_run", flags: tuple[str, ...] = ()
+    ) -> tuple[int, str]:
         """`call` when GitHub lists a passed run for each of `listed`."""
         self.respond([{"stdout": "\n".join(self.shas.get(name, name) for name in listed) + "\n"}])
-        return self.call(head, event), self.chosen()
+        return self.call(head, event, flags), self.chosen()
 
     def gh_calls(self) -> list[str]:
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
@@ -258,6 +260,44 @@ class TestNeverAsksGitHubToComputeADiff:
         assert code == 0
         assert chosen == gate.shas["c4"]
         assert gate.gh_calls() == []
+
+
+class TestManualRunTakesTheNewestPassedCommit:
+    """--manual-newest-passed (the phone update and release workflows): a manual run never ships
+    main's head untested; it takes the newest commit on main that passed the CI."""
+
+    _FLAG = ("--manual-newest-passed",)
+
+    def test_an_untested_head_is_not_chosen(self, gate: Gate) -> None:
+        code, chosen = gate.run("c4", ["c2", "c1"], event="workflow_dispatch", flags=self._FLAG)
+        assert code == 0
+        assert chosen == gate.shas["c2"]
+
+    def test_the_newest_passed_wins_whatever_the_order(self, gate: Gate) -> None:
+        code, chosen = gate.run("c4", ["c1", "c3", "c2"], event="workflow_dispatch", flags=self._FLAG)
+        assert code == 0
+        assert chosen == gate.shas["c3"]
+
+    def test_a_passed_commit_off_main_is_never_chosen(self, gate: Gate) -> None:
+        subprocess.run(["git", "fetch", "origin", "side"], check=True, capture_output=True)
+        code, chosen = gate.run("c4", [gate.side, "c1"], event="workflow_dispatch", flags=self._FLAG)
+        assert code == 0
+        assert chosen == gate.shas["c1"]
+
+    @pytest.mark.parametrize("listed", [[], ["side"]])
+    def test_no_passed_commit_on_main_refuses(self, gate: Gate, listed: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+        subprocess.run(["git", "fetch", "origin", "side"], check=True, capture_output=True)
+        code, chosen = gate.run("c4", [gate.side if n == "side" else n for n in listed], event="workflow_dispatch", flags=self._FLAG)
+        assert code == 1
+        assert chosen == ""
+        assert "::error::" in capsys.readouterr().out
+
+    def test_without_the_flag_a_manual_run_keeps_its_commit(self, gate: Gate) -> None:
+        code, chosen = gate.run("c2", ["c2"], event="workflow_dispatch")
+        assert (code, chosen) == (0, gate.shas["c4"])
+
+    def test_an_unknown_flag_is_a_usage_error(self) -> None:
+        assert _gate.main(["choose_deploy_commit.py", _CI, "--newest"], {}) == 2
 
 
 class TestRetriesTransientGitHubFailures:

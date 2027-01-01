@@ -5,4 +5,10 @@ export const GEAR_FOR_COPY = {
   you: "(you)",
   level: "Level",
   levelHint: "A level from 1 to 60",
+  loadingPicks: "Loading top picks",
 } as const;
+
+/** Under the level box: what a level is, and what an empty box means. */
+export function bisLevelHint(playerLevel: number): string {
+  return `${GEAR_FOR_COPY.levelHint}. Empty: your level, ${playerLevel}.`;
+}

@@ -13,14 +13,14 @@ from unittest.mock import AsyncMock
 import anthropic
 import httpx2
 
-from app.api.wow_chat import continuation_limiter, turn_daily_limiter, turn_hourly_limiter
+from app.api.wow_chat import continuation_limiter, request_limiter, turn_daily_limiter, turn_hourly_limiter
 
 BUILD_CLIENT = "app.services.wow.chat.chat_client._build_client"
 VERIFY_TURNSTILE = "app.core.rate_limit.verify_turnstile_token"
 URL = "/api/wow/chat/turn"
 QUESTION = "where's the closest warlock trainer if i'm in desolace"
 
-ALL_LIMITERS = (turn_hourly_limiter, turn_daily_limiter, continuation_limiter)
+ALL_LIMITERS = (turn_hourly_limiter, turn_daily_limiter, continuation_limiter, request_limiter)
 
 
 def reset_limiters() -> None:

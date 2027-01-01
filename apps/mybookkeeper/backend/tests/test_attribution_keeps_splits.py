@@ -59,7 +59,7 @@ async def _split_in_two(db: AsyncSession, txn: Transaction, houses: list[Propert
 
 async def _applicant(db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID) -> Applicant:
     applicant = Applicant(
-        id=uuid.uuid4(), organization_id=org_id, user_id=user_id, stage="lease_signed", legal_name="Prince Kapoor",
+        id=uuid.uuid4(), organization_id=org_id, user_id=user_id, stage="lease_signed", legal_name="Parker Example",
     )
     db.add(applicant)
     await db.flush()
@@ -112,14 +112,14 @@ async def test_exact_name_match_keeps_the_split(db: AsyncSession) -> None:
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
     houses = await _houses(db, org_id, user_id)
     applicant = await _applicant(db, org_id, user_id)
-    txn = await _income(db, org_id, user_id, payer_name="Prince Kapoor")
+    txn = await _income(db, org_id, user_id, payer_name="Parker Example")
     await _split_in_two(db, txn, houses)
 
     with patch(_RECEIPT_PATCH, new_callable=AsyncMock), patch(
         _LEASE_PROPERTY_PATCH, new_callable=AsyncMock, return_value=houses[0].id,
     ):
         await maybe_attribute_payment(
-            db, txn=txn, payer_name="Prince Kapoor", organization_id=org_id, user_id=user_id,
+            db, txn=txn, payer_name="Parker Example", organization_id=org_id, user_id=user_id,
         )
     await db.flush()
 
@@ -136,16 +136,16 @@ async def test_learned_alias_match_keeps_the_split(db: AsyncSession) -> None:
     applicant = await _applicant(db, org_id, user_id)
     await payer_alias_repo.upsert(
         db, user_id=user_id, organization_id=org_id,
-        payer_name="Tushar Kapoor", applicant_id=applicant.id, source="manual_link",
+        payer_name="Devon Example", applicant_id=applicant.id, source="manual_link",
     )
-    txn = await _income(db, org_id, user_id, payer_name="Tushar Kapoor")
+    txn = await _income(db, org_id, user_id, payer_name="Devon Example")
     await _split_in_two(db, txn, houses)
 
     with patch(_RECEIPT_PATCH, new_callable=AsyncMock), patch(
         _LEASE_PROPERTY_PATCH, new_callable=AsyncMock, return_value=houses[0].id,
     ):
         await maybe_attribute_payment(
-            db, txn=txn, payer_name="Tushar Kapoor", organization_id=org_id, user_id=user_id,
+            db, txn=txn, payer_name="Devon Example", organization_id=org_id, user_id=user_id,
         )
     await db.flush()
 
@@ -159,13 +159,13 @@ async def test_exact_name_match_still_places_an_unplaced_row(db: AsyncSession) -
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
     houses = await _houses(db, org_id, user_id)
     await _applicant(db, org_id, user_id)
-    txn = await _income(db, org_id, user_id, payer_name="Prince Kapoor")
+    txn = await _income(db, org_id, user_id, payer_name="Parker Example")
 
     with patch(_RECEIPT_PATCH, new_callable=AsyncMock), patch(
         _LEASE_PROPERTY_PATCH, new_callable=AsyncMock, return_value=houses[0].id,
     ):
         await maybe_attribute_payment(
-            db, txn=txn, payer_name="Prince Kapoor", organization_id=org_id, user_id=user_id,
+            db, txn=txn, payer_name="Parker Example", organization_id=org_id, user_id=user_id,
         )
 
     assert (txn.property_id, txn.property_splits) == (houses[0].id, [])

@@ -34,10 +34,9 @@ import argparse
 import json
 import shutil
 from collections import defaultdict
-from pathlib import Path
 from typing import Any
 
-from scripts.wow_dungeons.build import forever_quest_sides, givers_by_quest, quest_sources
+from scripts.wow_dungeons.build import forever_quest_sides, quest_sources
 from scripts.wow_dungeons.quest_cache import quest_cache_path, read_quest_cache
 from scripts.wow_dungeons.quests import (
     GIVER_COLUMNS,
@@ -57,7 +56,7 @@ from scripts.wow_food.build import CLASSIC_LICENSE
 from scripts.wow_gear.build import write_json
 from scripts.wow_item_pages.loot_chances import as_int
 from scripts.wow_paths import WOW_DATA_DIR
-from scripts.wow_world_map.quests import GIVER_COLUMNS as WORLD_GIVER_COLUMNS, quest_side
+from scripts.wow_world_map.quests import GIVER_COLUMNS as WORLD_GIVER_COLUMNS
 from scripts.wow_world_map.sources import (
     CMANGOS_COMMIT,
     WAGO_BRANCH,

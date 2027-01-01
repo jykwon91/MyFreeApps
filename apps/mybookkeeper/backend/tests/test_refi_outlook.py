@@ -80,7 +80,7 @@ def _loan(**overrides) -> Mortgage:
 
 class TestRemainingTermMonths:
     def test_prefers_the_stated_payoff_date(self) -> None:
-        """6738 Peerless states 02/2051 and implies 282 — the date wins.
+        """106 Example states 02/2051 and implies 282 — the date wins.
 
         The gap is the borrower paying over the scheduled amount. Trusting the
         implied figure would price the replacement loan a year short and
@@ -115,7 +115,7 @@ class TestRemainingTermMonths:
 def _outlook(loan: Mortgage, classification: str = "investment"):
     return build_refi_outlook(
         loan,
-        property_name="6734 Peerless",
+        property_name="102 Example",
         classification=classification,
         survey=SURVEY,
         today=TODAY,
@@ -124,7 +124,7 @@ def _outlook(loan: Mortgage, classification: str = "investment"):
 
 class TestUncheckableLoansStillAnswer:
     def test_arm_says_why_rather_than_disappearing(self) -> None:
-        """6732 Peerless: 'Interest Rate Until February, 2035'."""
+        """100 Example: 'Interest Rate Until February, 2035'."""
         outlook = _outlook(
             _loan(rate_type=RATE_TYPE_ARM, fixed_until=_dt.date(2035, 2, 1)),
         )
@@ -156,7 +156,7 @@ class TestUncheckableLoansStillAnswer:
         outlook = _outlook(_loan(rate_type=RATE_TYPE_ARM))
         assert outlook.current_rate_pct == Decimal("7.125")
         assert outlook.current_balance_cents == 33613735
-        assert outlook.property_name == "6734 Peerless"
+        assert outlook.property_name == "102 Example"
 
 
 class TestOccupancyAdjustment:
@@ -183,7 +183,7 @@ class TestOccupancyAdjustment:
 
 
 class TestVerdicts:
-    def test_6734_peerless_as_a_rental_has_nothing_to_do(self) -> None:
+    def test_102_example_as_a_rental_has_nothing_to_do(self) -> None:
         """7.125% against a comparable 7.07–7.52% is inside the noise."""
         outlook = _outlook(_loan(), classification="investment")
         assert outlook.verdict == VERDICT_NO_ACTION
@@ -226,7 +226,7 @@ class TestVerdicts:
         assert outlook.breakeven_high_months <= 36
 
     def test_2_99_percent_is_never_beatable(self) -> None:
-        """6738 Peerless. Nothing in this market touches it."""
+        """106 Example. Nothing in this market touches it."""
         outlook = _outlook(
             _loan(
                 interest_rate=Decimal("2.990"),

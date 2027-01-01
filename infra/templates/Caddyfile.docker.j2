@@ -1,3 +1,27 @@
+{#- Header lines shared by every response. Indented by `pad` (the caller's block depth). -#}
+{%- macro baseline_headers(pad) -%}
+{{ pad }}Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+{{ pad }}X-Content-Type-Options "nosniff"
+{{ pad }}Referrer-Policy "strict-origin-when-cross-origin"
+{{ pad }}Permissions-Policy "{{ permissions_policy }}"
+{{ pad }}-Server
+{%- endmacro -%}
+{#- The pair that stops a response being framed or scripted into. -#}
+{%- macro framing_headers(pad) -%}
+{{ pad }}X-Frame-Options "DENY"
+{{ pad }}Content-Security-Policy "{{ csp }}"
+{%- endmacro -%}
+{#- Refuses a path carrying /api twice. Listed before `handle /api/*`. -#}
+{%- macro double_api_prefix_refusal(pad) -%}
+{{ pad }}# A second `/api` (`/api/api/docs`) never reaches the API. Caddy strips one,
+{{ pad }}# then the app's `root_path="/api"` makes Starlette strip the next, so the
+{{ pad }}# API would answer `/docs` while every rule here keyed on the public path
+{{ pad }}# (the docs block, the error-report body cap) missed it.
+{{ pad }}@double_api_prefix path /api/api /api/api/*
+{{ pad }}handle @double_api_prefix {
+{{ pad }}    respond 404
+{{ pad }}}
+{%- endmacro -%}
 # GENERATED FROM infra/templates/Caddyfile.docker.j2 — DO NOT EDIT.
 # Edit the template + apps/<app>/app.yaml; re-render via:
 #   python -m platform_shared.infra.render --app {{ app_slug }}
@@ -70,18 +94,20 @@
         # see the per-handler header blocks below for why.
         header {
             defer
-            Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
-            X-Content-Type-Options "nosniff"
-            Referrer-Policy "strict-origin-when-cross-origin"
-            Permissions-Policy "{{ permissions_policy }}"
-            -Server
+{{ baseline_headers("            ") }}
         }
 
 {%- if block_api_docs %}
-        # Block API docs in production
+        # Block API docs in production. Must be a `handle` listed before
+        # `handle /api/*`: a bare `respond` runs after every `handle`, so the
+        # API proxy would answer these paths first.
         @docs path /api/docs* /api/openapi.json /api/redoc*
-        respond @docs 404
+        handle @docs {
+            respond 404
+        }
 {%- endif %}
+
+{{ double_api_prefix_refusal("        ") }}
 
         # API proxy (strip /api prefix). API responses MUST NOT carry
         # `X-Frame-Options: DENY` or CSP `frame-ancestors 'none'`. The frontend
@@ -110,8 +136,7 @@
         handle {
             header {
                 defer
-                X-Frame-Options "DENY"
-                Content-Security-Policy "{{ csp }}"
+{{ framing_headers("                ") }}
             }
 
             # Cache strategy:
@@ -128,8 +153,17 @@
 
             root * /srv/frontend
 
+            # A phone app's universal links (apps/<app>/frontend/public/.well-known/):
+            # Apple reads this file as JSON, served as is, with no redirect. The
+            # `file` condition leaves an app without one on the SPA fallback.
+            @apple_app_site_association {
+                path /.well-known/apple-app-site-association
+                file
+            }
+            header @apple_app_site_association Content-Type "application/json"
+
             # Build assets. Vite emits every bundle under /assets/ with a content
-            # hash in the filename (`WowProfessionsPage-BY91k5ug.js`), so an asset
+            # hash in the filename (`SettingsPage-BY91k5ug.js`), so an asset
             # that exists is safe to cache forever. An asset that does NOT exist
             # must be a real 404 and never fall back to index.html: a deploy
             # removes the previous build's chunks, and a tab opened before the
@@ -148,12 +182,12 @@
 
             # Everything else is a client-side route: serve the file if it exists
             # (favicon, robots.txt, ...), then a pre-rendered page for the route
-            # (`/wow-forever` -> `/wow-forever/index.html`, written at build time
+            # (`/guides` -> `/guides/index.html`, written at build time
             # by @platform/ui's linkPreviewPlugin so link unfurlers that don't run
             # JS see the page's title and preview image), otherwise the SPA entry
             # point. `{path}` without a slash only matches a FILE, so a route's
             # directory never triggers file_server's add-a-slash redirect. A deep
-            # link (`/wow-forever/professions`) is answered with index.html, so
+            # link (`/guides/setup`) is answered with index.html, so
             # it gets the same no-store policy as `/` — without it the response
             # carries only Last-Modified/ETag and browsers may heuristically
             # cache an entry point that references a previous build's chunks.
@@ -163,6 +197,19 @@
                 try_files {path} {path}/index.html /index.html
                 file_server
             }
+        }
+    }
+
+    # Caddy's own error responses (a missing build asset's 404, a 502 while the
+    # API is down) never pass through the `defer`red header blocks above: the
+    # handler that failed is replaced by this one. So they carry the same
+    # headers here, minus the storage subdomain's, which keeps MinIO's CSP-free
+    # responses as they are. The body stays empty.
+    handle_errors {
+        @app_error not host storage.{$DOMAIN}
+        header @app_error {
+{{ baseline_headers("            ") }}
+{{ framing_headers("            ") }}
         }
     }
 {%- else %}
@@ -178,18 +225,13 @@
 {%- endif %}
     header {
         defer
-        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+{{ baseline_headers("        ") }}
 {%- if not discord_activity %}
-        X-Frame-Options "DENY"
+{{ framing_headers("        ") }}
 {%- endif %}
-        X-Content-Type-Options "nosniff"
-        Referrer-Policy "strict-origin-when-cross-origin"
-        Permissions-Policy "{{ permissions_policy }}"
-{%- if not discord_activity %}
-        Content-Security-Policy "{{ csp }}"
-{%- endif %}
-        -Server
     }
+
+{{ double_api_prefix_refusal("    ") }}
 
     # API proxy (strip /api prefix)
     handle /api/* {
@@ -197,8 +239,7 @@
         # JSON is never a framed document — the strict pair stays.
         header {
             defer
-            X-Frame-Options "DENY"
-            Content-Security-Policy "{{ csp }}"
+{{ framing_headers("            ") }}
         }
 {% endif %}
         uri strip_prefix /api
@@ -243,8 +284,17 @@
 
         root * /srv/frontend
 
+        # A phone app's universal links (apps/<app>/frontend/public/.well-known/):
+        # Apple reads this file as JSON, served as is, with no redirect. The
+        # `file` condition leaves an app without one on the SPA fallback.
+        @apple_app_site_association {
+            path /.well-known/apple-app-site-association
+            file
+        }
+        header @apple_app_site_association Content-Type "application/json"
+
         # Build assets. Vite emits every bundle under /assets/ with a content
-        # hash in the filename (`WowProfessionsPage-BY91k5ug.js`), so an asset
+        # hash in the filename (`SettingsPage-BY91k5ug.js`), so an asset
         # that exists is safe to cache forever. An asset that does NOT exist
         # must be a real 404 and never fall back to index.html: a deploy
         # removes the previous build's chunks, and a tab opened before the
@@ -263,12 +313,12 @@
 
         # Everything else is a client-side route: serve the file if it exists
         # (favicon, robots.txt, ...), then a pre-rendered page for the route
-        # (`/wow-forever` -> `/wow-forever/index.html`, written at build time
+        # (`/guides` -> `/guides/index.html`, written at build time
         # by @platform/ui's linkPreviewPlugin so link unfurlers that don't run
         # JS see the page's title and preview image), otherwise the SPA entry
         # point. `{path}` without a slash only matches a FILE, so a route's
         # directory never triggers file_server's add-a-slash redirect. A deep
-        # link (`/wow-forever/professions`) is answered with index.html, so
+        # link (`/guides/setup`) is answered with index.html, so
         # it gets the same no-store policy as `/` — without it the response
         # carries only Last-Modified/ETag and browsers may heuristically
         # cache an entry point that references a previous build's chunks.
@@ -277,6 +327,18 @@
             header @spa_route Cache-Control "no-cache, no-store, must-revalidate"
             try_files {path} {path}/index.html /index.html
             file_server
+        }
+    }
+
+    # Caddy's own error responses (a missing build asset's 404, a 502 while the
+    # API is down) never pass through the `defer`red header block above: the
+    # handler that failed is replaced by this one. So they carry the same
+    # headers here, with the strict framing pair even in a Discord Activity
+    # (an error page is never the document Discord frames). The body stays empty.
+    handle_errors {
+        header {
+{{ baseline_headers("            ") }}
+{{ framing_headers("            ") }}
         }
     }
 {%- endif %}

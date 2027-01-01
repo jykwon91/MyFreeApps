@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger, Boolean, CheckConstraint, Date, DateTime, Enum as SAEnum, ForeignKey,
-    Integer, Numeric, String, UniqueConstraint,
+    Index, Integer, Numeric, String, UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
@@ -75,6 +75,7 @@ class Property(Base):
 
     __table_args__ = (
         UniqueConstraint("external_id", "external_source", name="uq_property_external"),
+        Index("ix_prop_org_classification", "organization_id", "classification"),
         CheckConstraint(
             "property_class IS NULL OR property_class IN ('residential_27_5', 'commercial_39')",
             name="chk_prop_class",

@@ -22,7 +22,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories.game import game_repo
 from app.repositories.game.lineup_repo import LineupFilters
-from app.schemas.game.lineup_schemas import LineupRead, PendingLineupsResponse
+from app.schemas.game.lineup_read import LineupRead
+from app.schemas.game.pending_lineups_response import PendingLineupsResponse
 from app.services.game import lineup_service
 from app.services.game.lineup_scope_not_found_error import LineupScopeNotFoundError
 from app.services.game.query_params import parse_side_filter, parse_slug_csv

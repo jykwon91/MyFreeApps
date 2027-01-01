@@ -53,7 +53,7 @@ export default function GoalPlannerBody() {
       <RecipeGoalsSection book={book} chosen={goals.recipes} edits={edits} />
       {summary ? <GoalPlanStrip onPress={() => routeRef.current && scrollBack(routeRef.current)} summary={summary} /> : null}
       {hasGoals && kept.state.status === LOAD_STATUS.loading ? <GoalPlanStripSkeleton /> : null}
-      <GoalRouteSection containerRef={routeRef} hasGoals={hasGoals} isUpdating={kept.isUpdating} state={kept.state} />
+      <GoalRouteSection containerRef={routeRef} faction={faction} hasGoals={hasGoals} isUpdating={kept.isUpdating} state={kept.state} />
     </>
   );
 }

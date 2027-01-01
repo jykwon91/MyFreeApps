@@ -1,5 +1,5 @@
-import { formatCost } from "@mygamingassistant/api-client/wow/crafting/matPrices";
-import { itemsWithNoPrice } from "@mygamingassistant/api-client/wow/prices/missingText";
+import { shoppingTotalText } from "@mygamingassistant/api-client/wow/crafting/shoppingView";
+import { SHOPPING_TEXT } from "@mygamingassistant/api-client/wow/data/professions/crafting/shoppingText";
 import type { ShoppingLine } from "@mygamingassistant/api-client/wow/types/crafting";
 
 interface CraftShoppingTotalProps {
@@ -10,19 +10,11 @@ interface CraftShoppingTotalProps {
 
 /** "All of it at auction prices: ~31g 20s, not counting 2 items with no auction price." */
 export default function CraftShoppingTotal({ lines, costOf }: CraftShoppingTotalProps) {
-  let total = 0;
-  let unpriced = 0;
-  for (const line of lines) {
-    const cost = costOf(line);
-    if (cost === undefined) unpriced += 1;
-    else total += cost;
-  }
-  if (unpriced === lines.length) return null;
-  const rest = unpriced ? `, not counting ${itemsWithNoPrice(unpriced)}` : "";
+  const text = shoppingTotalText(lines, costOf);
+  if (!text) return null;
   return (
     <p className="text-sm font-medium" data-testid="shopping-total">
-      All of it at auction prices: {formatCost(total)}
-      {rest}.
+      {SHOPPING_TEXT.total(text.cost, text.rest)}
     </p>
   );
 }

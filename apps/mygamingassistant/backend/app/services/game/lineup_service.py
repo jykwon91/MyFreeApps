@@ -17,7 +17,6 @@ back on session close).
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
 from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,19 +35,17 @@ from app.repositories.game.lineup_repo import (
     update_lineup,
     zone_density,
 )
+from app.services.game.upload_url_signing import presigned_put_url
 from app.services.game.lineup_url_signing import (
     _object_key_from_value,  # noqa: F401 — re-exported for tests / call-site parity
     _sign_screenshot_url,
 )
-from app.schemas.game.lineup_schemas import (
-    LineupAcceptBody,
-    LineupCreate,
-    LineupIngestCreate,
-    LineupPatch,
-    LineupRead,
-    PendingLineupsResponse,
-    UploadUrlResponse,
-)
+from app.schemas.game.lineup_accept_body import LineupAcceptBody
+from app.schemas.game.lineup_create import LineupCreate
+from app.schemas.game.lineup_patch import LineupPatch
+from app.schemas.game.lineup_read import LineupRead
+from app.schemas.game.pending_lineups_response import PendingLineupsResponse
+from app.schemas.game.upload_url_response import UploadUrlResponse
 
 # reclassify / reclassify_source_pending were extracted to reclassify_service to
 # keep this module under the file-size budget. Re-exported here so the existing
@@ -59,10 +56,6 @@ from app.services.game.reclassify_service import (  # noqa: F401
     reclassify,
     reclassify_source_pending,
 )
-
-# Presigned PUT URLs are valid for 15 minutes — enough time for the browser
-# to complete the upload, short enough to reduce exposure on leaked URLs.
-_UPLOAD_URL_TTL = timedelta(minutes=15)
 
 
 def _screenshot_key(user_id: uuid.UUID, lineup_id: uuid.UUID, slot: str) -> str:
@@ -91,21 +84,9 @@ def generate_upload_urls(user_id: uuid.UUID) -> UploadUrlResponse:
     stand_key = _screenshot_key(user_id, lineup_id, "stand")
     aim_key = _screenshot_key(user_id, lineup_id, "aim")
 
-    # minio-py presigned_put_object uses the internal client (same bucket,
-    # same credentials). The URL host will be the MINIO_ENDPOINT value, which
-    # is reachable by the browser in local dev (localhost:9000) and by the
-    # container network in production.
-    #
-    # In production the browser needs the *public* endpoint. We sign against
-    # the same client used for reads since presigned GET already handles the
-    # dual-endpoint case via generate_presigned_url on _public_client.
-    # For PUT we call the underlying minio client directly.
-    #
-    # _DualEndpointStorageClient wraps internal + public Minio instances.
-    # We expose a generate_presigned_put_url helper that uses the public
-    # client for signing so the browser URL resolves correctly.
-    stand_url = _presigned_put(storage, stand_key)
-    aim_url = _presigned_put(storage, aim_key)
+    # Signed with the browser-reachable client; see upload_url_signing.
+    stand_url = presigned_put_url(storage, stand_key)
+    aim_url = presigned_put_url(storage, aim_key)
 
     return UploadUrlResponse(
         lineup_id=lineup_id,
@@ -116,27 +97,15 @@ def generate_upload_urls(user_id: uuid.UUID) -> UploadUrlResponse:
     )
 
 
-def _presigned_put(storage, key: str) -> str:
-    """Sign a PUT URL using the public MinIO client when available."""
-    from platform_shared.core.storage import _DualEndpointStorageClient
-
-    if isinstance(storage, _DualEndpointStorageClient):
-        # Use the public-facing client so the browser can resolve the URL.
-        return storage._public_client.presigned_put_object(
-            storage.bucket, key, expires=_UPLOAD_URL_TTL
-        )
-    return storage._client.presigned_put_object(
-        storage.bucket, key, expires=_UPLOAD_URL_TTL
-    )
-
-
 def _build_read(lineup: Lineup) -> LineupRead:
     """Serialize an ORM ``Lineup`` to ``LineupRead`` with signed screenshot URLs.
 
     PUBLIC shape — the ``*_url_original`` keys and ``*_trim_*`` offset pair
     are deliberately stripped (left as the schema's default None) so the
     pre-trim source — which may contain frames the operator deliberately
-    trimmed to keep private — never leaks to anonymous viewers. Operator-only
+    trimmed to keep private — never leaks to anonymous viewers. The classifier's
+    ``classification_reasoning`` / ``classification_error_codes`` are blanked the
+    same way (review-queue internals). Operator-only
     paths use :func:`_build_admin_read` to opt in to those fields.
 
     CRITICAL: this never mutates the ORM instance. The previous implementation
@@ -172,6 +141,10 @@ def _build_read(lineup: Lineup) -> LineupRead:
             # the public shape.
             "stand_clip_offset_s": None,
             "aim_clip_offset_s": None,
+            # The classifier's reasoning text and flag codes are review-queue
+            # internals; only the operator's shape carries them.
+            "classification_reasoning": None,
+            "classification_error_codes": [],
         }
     )
 
@@ -244,6 +217,8 @@ def _build_admin_read(lineup: Lineup) -> LineupRead:
             # frontend resolves them against the same URL.
             "stand_clip_offset_s": lineup.stand_clip_offset_s,
             "aim_clip_offset_s": lineup.aim_clip_offset_s,
+            "classification_reasoning": lineup.classification_reasoning,
+            "classification_error_codes": list(lineup.classification_error_codes),
         }
     )
 
@@ -289,38 +264,6 @@ async def create(
 
     lineup = await create_lineup(db, data)
     return _build_admin_read(lineup)
-
-
-async def create_from_ingestion(
-    db: AsyncSession,
-    payload: LineupIngestCreate,
-) -> Lineup:
-    """Create a lineup from the ingestion pipeline.
-
-    Classification fields are nullable — the Claude classifier (PR 5) fills
-    them in after this row is created. Status is always 'pending_review'.
-    """
-    data: dict = {
-        "source_id": payload.source_id,
-        "title": payload.title,
-        "youtube_video_id": payload.youtube_video_id,
-        "chapter_start_seconds": payload.chapter_start_seconds,
-        "chapter_title": payload.chapter_title,
-        "stand_screenshot_url": payload.stand_screenshot_url,
-        "aim_screenshot_url": payload.aim_screenshot_url,
-        "attribution_url": payload.attribution_url,
-        "attribution_author": payload.attribution_author,
-        "game_id": payload.game_id,
-        "map_id": payload.map_id,
-        # Classification fields left null (PR 5 fills these)
-        "target_zone_id": None,
-        "stand_zone_id": None,
-        "utility_type_id": None,
-        "side": None,
-        "status": "pending_review",
-    }
-    lineup = await create_lineup(db, data)
-    return lineup
 
 
 async def get(

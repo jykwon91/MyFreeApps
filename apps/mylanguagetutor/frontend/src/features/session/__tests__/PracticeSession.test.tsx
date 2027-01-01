@@ -60,6 +60,7 @@ const TUTOR_TURN: TranscriptEntry = {
   retryPrompt: null,
   status: "complete",
   correctionsMissing: false,
+  turnId: null,
 };
 
 function renderScreen() {
@@ -322,6 +323,7 @@ describe("CorrectionCard", () => {
     render(
       <ul>
         <CorrectionCard
+          index={0}
           languageName="Spanish"
           correction={{
             error_span: "yo quiero un cafe caliente",
@@ -355,6 +357,7 @@ describe("CorrectionCard", () => {
           retryPrompt: null,
           status: "complete",
           correctionsMissing: true,
+          turnId: null,
         },
       ],
     };

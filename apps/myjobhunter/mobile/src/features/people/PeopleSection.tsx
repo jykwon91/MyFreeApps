@@ -5,9 +5,11 @@ import { LoadingButton, SectionError, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { View } from "react-native";
 import type { PeopleSectionProps } from "../../types/PeopleSectionProps";
+import CompanyConnections from "../connections/CompanyConnections";
 import SectionHeading from "../applicationDetail/SectionHeading";
 import SectionSkeletonCards from "../applicationDetail/SectionSkeletonCards";
 import PeopleList from "./PeopleList";
+import PersonOutreachHost from "./PersonOutreachHost";
 import PersonSheet from "./PersonSheet";
 
 /** The people saved at a company: add, edit and remove, split on an application, as on the website. */
@@ -35,13 +37,16 @@ export default function PeopleSection({ companyId, companyName, applicationId, p
   }
 
   return (
-    <View style={{ gap: spacing.md }} testID="people-section">
-      <SectionHeading title={MESSAGES.heading} />
-      <LoadingButton onPress={() => setSheet({ person: null })} variant="secondary">
-        {MESSAGES.add}
-      </LoadingButton>
-      {body()}
-      {sheet ? <PersonSheet applicationId={applicationId} companyId={companyId} onClose={() => setSheet(null)} person={sheet.person} /> : null}
-    </View>
+    <PersonOutreachHost companyId={companyId}>
+      <View style={{ gap: spacing.md }} testID="people-section">
+        <SectionHeading title={MESSAGES.heading} />
+        <LoadingButton onPress={() => setSheet({ person: null })} variant="secondary">
+          {MESSAGES.add}
+        </LoadingButton>
+        {body()}
+        <CompanyConnections applicationId={applicationId} companyId={companyId} companyName={companyName} />
+        {sheet ? <PersonSheet applicationId={applicationId} companyId={companyId} onClose={() => setSheet(null)} person={sheet.person} /> : null}
+      </View>
+    </PersonOutreachHost>
   );
 }

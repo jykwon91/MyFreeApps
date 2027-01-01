@@ -12,7 +12,7 @@ import { useCanWrite } from "../src/features/workspace/useCanWrite";
 import { store } from "../src/lib/store";
 
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { back: jest.fn(), canGoBack: () => true, push: jest.fn() },
   usePreventRemove: () => undefined,
 }));

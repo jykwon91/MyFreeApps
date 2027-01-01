@@ -14,6 +14,13 @@ CLAUDE.md tech-debt policy). ``lineup_callout_tables`` aggregates every map's ta
 # inventing. Where that derivation was an n-gram artifact (e.g. "mid cubby" appearing to target
 # a-site because it came from a "A Site from Mid Cubby" title) the standard callout wins instead.
 ASCENT_CALLOUTS = [
+    # Names the Cypher/Killjoy pack builder's old hand-written table accepted, now resolved here so the
+    # builder has ONE zone table. Boat House is Riot's own spelling (callout_zones.py, b-site d=0.080);
+    # "garden" bare is the form VALORANT's location readout prints for A Garden (Riot: a-site d=0.097,
+    # the only Garden on the map). "a doors" is the plural of the row below.
+    ("a doors", "a-main"),
+    ("b boat house", "b-site"), ("b boathouse", "b-site"), ("boat house", "b-site"), ("boathouse", "b-site"),
+    ("garden", "a-site"),
     # Riot's own strings first — read_cards.py pulls the location readout verbatim, and VALORANT
     # writes "Defender Side Spawn", which "defender spawn" does not match on a word boundary.
     ("attacker side spawn", "t-spawn"), ("defender side spawn", "ct-spawn"),

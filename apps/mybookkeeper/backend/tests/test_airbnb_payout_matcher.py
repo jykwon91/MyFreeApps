@@ -154,14 +154,14 @@ class TestDecideAirbnbAttribution:
     def test_title_match_via_address(self):
         pid_a, pid_b = uuid.uuid4(), uuid.uuid4()
         listings = [
-            _make_listing("Peerless Retreat", pid_a),
+            _make_listing("Example Retreat", pid_a),
             _make_listing("Other Place", pid_b),
         ]
         match = decide_airbnb_attribution(
             res_code_property_id=None,
             airbnb_listings=listings,
             txn_description=None,
-            txn_address="Peerless Retreat, 6738 Peerless St",
+            txn_address="Example Retreat, 106 Example St",
         )
         assert match == (pid_a, "propose")
 

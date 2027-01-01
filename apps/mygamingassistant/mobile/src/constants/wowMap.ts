@@ -2,6 +2,7 @@ import { WORLD_MAP_PAGE_PATH } from "@mygamingassistant/api-client/wow/data/worl
 import { MAP_ZOOM_STEP } from "@mygamingassistant/api-client/wow/data/worldMap/mapViewer";
 import { WORLD_MAP_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/worldMapCopy";
 import type { GameIconSize } from "@mygamingassistant/api-client/wow/types/icons/gameIconSize";
+import { MIN_TOUCH_TARGET } from "@platform/mobile";
 import type { MapTab } from "../types/MapTab";
 import { RETRY_MESSAGES } from "./retry";
 
@@ -33,8 +34,13 @@ export const MAP_TEST_IDS = {
   cluster: "wow-map-cluster",
   you: "wow-map-you",
   destination: "wow-map-destination",
+  routeLeg: "wow-map-route-leg",
+  routeStop: "wow-map-route-stop",
+  routeStart: "wow-map-route-start",
+  routeEnd: "wow-map-route-end",
   zoomButtons: "wow-map-zoom-buttons",
   chrome: "wow-map-chrome",
+  tabs: "wow-map-tabs",
   mapTab: "wow-map-tab",
   mapHeader: "wow-map-header",
   mapHeaderRow: "wow-map-header-row",
@@ -61,9 +67,9 @@ export const MAP_GESTURE_IDS = {
 /** The canvas, in points on the screen. */
 export const MAP_CANVAS = {
   /** A pin or cluster this close to a tap is what was tapped. */
-  hitRadius: 22,
-  /** Clusters are drawn at least this far apart, so each is its own 44-point target. */
-  clusterSpacing: 44,
+  hitRadius: MIN_TOUCH_TARGET / 2,
+  /** Clusters are drawn at least this far apart, so each is its own touch target. */
+  clusterSpacing: MIN_TOUCH_TARGET,
   /** The left edge the map leaves to the system's swipe back. */
   backSwipeEdge: 24,
   /** How far inside the visible part a zoomed picture's top or bottom edge may come: room for a pin's ring and name. */
@@ -124,7 +130,7 @@ export const MAP_SCROLL_THROTTLE_MS = 100;
 /** A change to the search results is read out once the typing stops for this long. */
 export const MAP_ANNOUNCE_DELAY_MS = 600;
 
-const MAP_MESSAGES_SHOW_ON_MAP_AFTER = "show on map";
+const MAP_MESSAGES_DIRECTIONS_AFTER = "directions";
 
 /** The phone's own words for the screen; those the website says too are in the shared copy. */
 export const MAP_MESSAGES = {
@@ -169,11 +175,13 @@ export const MAP_MESSAGES = {
   coordinatesLabel: (x: string, y: string) => `Coordinates ${x}, ${y}`,
   backToList: "Back to list",
   clearSelection: (name: string) => `Clear selection: ${name}`,
+  /** What a link to a spot says: the website's "Directions", which opens the map with the way there. */
+  directions: "Directions",
   /** Starts with what the button or link says, so voice control can name it. */
   showOnMapLabel: (name: string, label: string = WORLD_MAP_COPY.showOnMap) => `${label}: ${name}`,
-  /** What a link whose text is the place itself does, said after it: "Westfall (42.1, 65.9), show on map". */
-  showOnMapAfter: MAP_MESSAGES_SHOW_ON_MAP_AFTER,
-  placeOnMapLabel: (place: string) => `${place}, ${MAP_MESSAGES_SHOW_ON_MAP_AFTER}`,
+  /** What a link whose text is the place itself does, said after it: "Westfall (42.1, 65.9), directions". */
+  directionsAfter: MAP_MESSAGES_DIRECTIONS_AFTER,
+  placeDirectionsLabel: (place: string) => `${place}, ${MAP_MESSAGES_DIRECTIONS_AFTER}`,
   mapLabel: (name: string, count: number) => `Map: ${name}, ${count === 1 ? "1 place" : `${count} places`}`,
   mapTitle: (name: string) => `Map: ${name}`,
   mapHint: "Pinch or double-tap to zoom, drag to move, tap a pin to pick it, hold to say you're there",

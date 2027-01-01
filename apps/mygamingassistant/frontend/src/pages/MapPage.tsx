@@ -29,13 +29,14 @@
  *  - Compact mode (?compact=1): borderless — app shell hides itself
  */
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, X } from "lucide-react";
 import { isReadOnly } from "@/lib/readOnly";
 import { useGetGamesQuery, useGetMapDetailQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import { useGetLineupsQuery, useGetZoneDensityQuery } from "@mygamingassistant/api-client/store/lineupsApi";
 import { countUnplaceableLineups } from "@/components/lineup/MapLineupPins";
 import KeyboardShortcutsHelp from "@/components/lineup/KeyboardShortcutsHelp";
+import AddFirstLineupCta from "@/components/map/AddFirstLineupCta";
 import MapBoardBody from "@/components/lineup/MapBoardBody";
 import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import MapSpatialSidebar from "@/components/lineup/MapSpatialSidebar";
@@ -48,8 +49,12 @@ import MinimapUploadDialog from "@/components/game/MinimapUploadDialog";
 import RoundMode from "@/pages/RoundMode";
 import StorageUnavailableBanner from "@/components/map/StorageUnavailableBanner";
 import { usePins } from "@/hooks/usePins";
-import { useLoadout, computeEffectiveUtilFilter } from "@/hooks/useLoadout";
+import { useLoadout, computeEffectiveUtilFilter, isLoadoutExcludingAll } from "@/hooks/useLoadout";
+import { NO_LINEUPS } from "@/constants/noLineups";
+import LoadoutNoneMatch from "@/components/lineup/LoadoutNoneMatch";
+import { pinnedLineupsInOrder } from "@mygamingassistant/api-client/utils/pinnedLineupsInOrder";
 import { useAgentFilter } from "@/hooks/useAgentFilter";
+import { useActiveCardIndex } from "@/hooks/useActiveCardIndex";
 import { useMapKeyboardShortcuts } from "@/hooks/useMapKeyboardShortcuts";
 import { useIsSuperuser } from "@/hooks/useIsSuperuser";
 import { filterByZone, utilityOptions } from "@mygamingassistant/api-client/utils/lineupFilters";
@@ -80,8 +85,6 @@ export default function MapPage() {
   const [showMinimapUpload,   setShowMinimapUpload]    = useState(false);
   // Lineup hovered in the list → highlight its pin(s) on the minimap.
   const [hoveredLineupId,     setHoveredLineupId]      = useState<string | null>(null);
-  // Card cycling — used by round mode + keyboard shortcuts
-  const [activeCardIndex,     setActiveCardIndex]      = useState(0);
 
   const { data: games } = useGetGamesQuery();
   const {
@@ -119,6 +122,8 @@ export default function MapPage() {
   const { loadout, toggleLoadout, clearLoadout } = useLoadout(gameSlug ?? "", side);
 
   const effectiveUtils = computeEffectiveUtilFilter(loadout, selectedUtils);
+  // The chips and the loadout share nothing: the board is empty, not unfiltered.
+  const loadoutExcludesAll = isLoadoutExcludingAll(loadout, selectedUtils);
 
   // ---------------------------------------------------------------------------
   // Data fetching
@@ -130,12 +135,12 @@ export default function MapPage() {
       side:      side !== "any" ? side : undefined,
       util:      effectiveUtils.length > 0 ? effectiveUtils.join(",") : undefined,
     },
-    { skip: !gameSlug || !mapSlug },
+    { skip: !gameSlug || !mapSlug || loadoutExcludesAll },
   );
 
   // Glance board always fetches all map lineups (no zone filter).
   const {
-    data: allMapLineups = [],
+    data: allMapLineups = NO_LINEUPS,
     isFetching: allMapFetching,
   } = useGetLineupsQuery(
     {
@@ -144,7 +149,7 @@ export default function MapPage() {
       side:                 side !== "any" ? side : undefined,
       utility_type_slugs:   effectiveUtils.length > 0 ? effectiveUtils.join(",") : undefined,
     },
-    { skip: !gameSlug || !mapSlug },
+    { skip: !gameSlug || !mapSlug || loadoutExcludesAll },
   );
 
   // ---------------------------------------------------------------------------
@@ -164,6 +169,11 @@ export default function MapPage() {
     lineups:      allMapLineups,
   });
 
+  // Any filter (util/loadout, side, zone, agent) narrowing the set: decides between
+  // the "no matches, clear filters" board state and the truly-empty-map CTA.
+  const hasActiveFilter =
+    effectiveUtils.length > 0 || side !== "any" || !!zoneFilter || !!selectedAgent;
+
   // Utility-chip options — see utilityOptions (Valorant agent-scoped chips /
   // CS2 present-utilities-only, both display-ordered).
   const utilOptions = useMemo(
@@ -175,7 +185,7 @@ export default function MapPage() {
   // Pin system (used by round mode)
   // ---------------------------------------------------------------------------
   const pins          = usePins(gameSlug ?? "", mapSlug ?? "", side);
-  const pinnedLineups = allMapLineups.filter((l) => pins.isPinned(l.id));
+  const pinnedLineups = pinnedLineupsInOrder(allMapLineups, pins.pinnedIds);
 
   // Unplaceable count — for operator ⚙ menu notice
   const unplaceableCount =
@@ -183,13 +193,11 @@ export default function MapPage() {
       ? countUnplaceableLineups(allMapLineups, pinMode ?? "both")
       : 0;
 
-  // Reset active card index when round mode is entered or pin count changes.
-  useEffect(() => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => setActiveCardIndex(0);
-    channel.port2.postMessage(null);
-    return () => channel.port1.close();
-  }, [isRoundMode, pins.pinnedIds.length]);
+  // Card cycling (round mode + keyboard shortcuts); back to the first card when
+  // round mode is entered or the pin count changes.
+  const [activeCardIndex, setActiveCardIndex] = useActiveCardIndex(
+    `${isRoundMode}:${pins.pinnedIds.length}`,
+  );
 
   // Listen for storage-unavailable event from usePins
   useEffect(() => {
@@ -260,6 +268,20 @@ export default function MapPage() {
 
   const planModeHref = exitRoundHref;
 
+  // Pins exist but the chips/loadout hide them all: say so instead of "No pins yet".
+  const hiddenPins =
+    pins.pinnedIds.length > 0 && (effectiveUtils.length > 0 || loadoutExcludesAll)
+      ? {
+          pinCount: pins.pinnedIds.length,
+          loadout,
+          onClearLoadout: () => clearLoadout(),
+          onClearFilters: () => {
+            updateParam("util", null);
+            clearLoadout();
+          },
+        }
+      : null;
+
   // ---------------------------------------------------------------------------
   // Loading / error states
   // ---------------------------------------------------------------------------
@@ -304,6 +326,7 @@ export default function MapPage() {
           exitHref={exitRoundHref}
           pins={pins}
           planModeHref={planModeHref}
+          hiddenPins={hiddenPins}
         />
       </>
     );
@@ -420,45 +443,38 @@ export default function MapPage() {
               </div>
             )}
 
-            <MapBoardBody
-              lineups={visibleLineups}
-              isFetching={allMapFetching}
-              mapName={mapDetail.name}
-              filteredUtils={effectiveUtils}
-              side={side}
-              sideA={sideA}
-              sideB={sideB}
-              activeZoneName={activeZone?.name ?? null}
-              hasActiveFilter={
-                effectiveUtils.length > 0 || side !== "any" || !!zoneFilter || !!selectedAgent
-              }
-              viewMode={viewMode}
-              game={game}
-              knobs={knobs}
-              showOperatorOverlays={isSuperuser}
-              onLineupHover={setHoveredLineupId}
-              editingLineupId={isSuperuser ? editingLineupId : null}
-              onClearFilters={() => {
-                handleSideChange("any");
-                updateParam("util", null);
-                clearLoadout("any");
-                updateParam("zone", null);
-                onAgentChange("");
-              }}
-            />
+            {loadoutExcludesAll && <LoadoutNoneMatch onClearLoadout={() => clearLoadout()} />}
+            {!loadoutExcludesAll && (
+              <MapBoardBody
+                lineups={visibleLineups}
+                isFetching={allMapFetching}
+                mapName={mapDetail.name}
+                filteredUtils={effectiveUtils}
+                side={side}
+                sideA={sideA}
+                sideB={sideB}
+                activeZoneName={activeZone?.name ?? null}
+                hasActiveFilter={hasActiveFilter}
+                viewMode={viewMode}
+                game={game}
+                knobs={knobs}
+                showOperatorOverlays={isSuperuser}
+                onLineupHover={setHoveredLineupId}
+                editingLineupId={isSuperuser ? editingLineupId : null}
+                onClearFilters={() => {
+                  handleSideChange("any");
+                  updateParam("util", null);
+                  clearLoadout("any");
+                  updateParam("zone", null);
+                  onAgentChange("");
+                }}
+              />
+            )}
 
-            {/* Add lineup CTA at bottom if completely empty (no lineups AND
-                no filters applied) — the truly-empty-map state. Not in the
-                read-only sessions (serve-only build, Discord Activity), where /lineups/new bounces home. */}
-            {!readOnly && allMapLineups.length === 0 && !allMapFetching && effectiveUtils.length === 0 && side === "any" && !zoneFilter && (
-              <div className="mt-6 text-center">
-                <Link
-                  to={`/lineups/new?game=${gameSlug}&map=${mapSlug}`}
-                  className="text-sm text-primary hover:underline"
-                >
-                  Add the first lineup for {mapDetail.name}
-                </Link>
-              </div>
+            {/* Truly-empty map (no lineups, nothing filtering). Not in the read-only
+                sessions (serve-only build, Discord Activity), where /lineups/new bounces home. */}
+            {!readOnly && allMapLineups.length === 0 && !allMapFetching && !loadoutExcludesAll && !hasActiveFilter && (
+              <AddFirstLineupCta gameSlug={gameSlug!} mapSlug={mapSlug!} mapName={mapDetail.name} />
             )}
           </div>
         </div>

@@ -20,6 +20,7 @@ import { aTransaction, startTransactionServer } from "../test-support/transactio
 jest.mock("@mybookkeeper/api-client/constants/transactionBulk", () => ({ MAX_BULK_TRANSACTION_IDS: 2 }));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
+  useIsFocused: () => true,
   useFocusEffect: (callback: () => void) => {
     const { useEffect } = jest.requireActual("react");
     useEffect(callback, [callback]);

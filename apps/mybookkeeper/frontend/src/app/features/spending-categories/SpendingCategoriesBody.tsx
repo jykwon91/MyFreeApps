@@ -5,6 +5,7 @@ import AddSpendingCategoryForm from "./AddSpendingCategoryForm";
 import ArchivedSpendingCategoryRow from "./ArchivedSpendingCategoryRow";
 import SpendingCategoriesSkeleton from "./SpendingCategoriesSkeleton";
 import SpendingCategoryRow from "./SpendingCategoryRow";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 interface SpendingCategoriesBodyProps {
   data: SpendingCategoryListResponse | undefined;
@@ -15,6 +16,7 @@ interface SpendingCategoriesBodyProps {
 }
 
 export default function SpendingCategoriesBody({ data, isLoading, isError, isFetching, onRetry }: SpendingCategoriesBodyProps) {
+  const canWrite = useCanWrite();
   if (isLoading) return <SpendingCategoriesSkeleton />;
   if (isError || !data) return <LoadErrorAlert message="Could not load categories" isRetrying={isFetching} onRetry={onRetry} />;
 
@@ -23,7 +25,7 @@ export default function SpendingCategoriesBody({ data, isLoading, isError, isFet
 
   return (
     <div className="space-y-6">
-      <AddSpendingCategoryForm />
+      {canWrite ? <AddSpendingCategoryForm /> : null}
 
       {live.length === 0 && archived.length === 0 ? (
         <p className="text-sm text-muted-foreground py-4">{MSG.empty}</p>

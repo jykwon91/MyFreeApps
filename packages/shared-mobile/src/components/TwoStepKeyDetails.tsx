@@ -15,12 +15,8 @@ export default function TwoStepKeyDetails({ setup }: TwoStepKeyDetailsProps) {
   usePreventScreenCapture();
 
   async function copyKey(): Promise<void> {
-    try {
-      await copySecret(setup.secret);
-      showToast(MESSAGES.keyCopied, "success");
-    } catch {
-      showToast(MESSAGES.copyFailed, "error");
-    }
+    if (await copySecret(setup.secret)) showToast(MESSAGES.keyCopied, "success");
+    else showToast(MESSAGES.copyFailed, "error");
   }
 
   return (

@@ -16,7 +16,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.services.ingestion.micro_clip_backfill import (
-    MicroClipBackfillStats,
     backfill_micro_clips,
 )
 from app.services.ingestion.micro_clip_generator import (

@@ -26,7 +26,7 @@ import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/properties
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import { useListFinancialAccountsQuery } from "@mybookkeeper/api-client/store/financialAccountsApi";
 import type { FinancialAccount } from "@mybookkeeper/api-client/types/financial-account/financial-account";
-import { financialAccountLabel } from "@mybookkeeper/api-client/utils/financialAccountLabel";
+import { financialAccountLabelMap } from "@mybookkeeper/api-client/utils/financialAccountLabelMap";
 import { useToast } from "@/shared/hooks/useToast";
 import { EMPTY_FILTERS, INITIAL_TRANSACTION_PAGINATION } from "@/shared/lib/transaction-config";
 import { DEFAULT_TRANSACTION_SORTING } from "@/shared/lib/transaction-sort-columns";
@@ -265,10 +265,7 @@ export function useTransactionPageState(): TransactionPageState {
     [properties],
   );
   const accounts = useMemo(() => accountList?.items ?? [], [accountList]);
-  const accountMap = useMemo(
-    () => new Map(accounts.map((account) => [account.id, financialAccountLabel(account)])),
-    [accounts],
-  );
+  const accountMap = useMemo(() => financialAccountLabelMap(accounts), [accounts]);
 
   const handleApprove = useCallback(
     async (id: string) => {

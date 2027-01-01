@@ -31,7 +31,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
 from app.core.insurance_enums import PREMIUM_FREQUENCIES_SQL
 from app.db.base import Base
 
@@ -82,7 +82,7 @@ class InsurancePolicy(Base):
 
     # PII-adjacent — policy numbers can identify individuals with insurers.
     policy_number: Mapped[str | None] = mapped_column(
-        EncryptedString(255), nullable=True,
+        EncryptedText(255), nullable=True,
     )
     key_version: Mapped[int] = mapped_column(
         BigInteger, nullable=False, default=1, server_default="1",
@@ -120,7 +120,7 @@ class InsurancePolicy(Base):
     # move independently: the premium is what the coverage costs and is what a
     # comparison needs, while these are what the transaction actually is and are
     # what reconciles against the bank. A Texas dwelling policy written through
-    # the surplus lines market carries both, and on the 2026 Peerless renewal
+    # the surplus lines market carries both, and on the 2026 Example renewal
     # they are $2,591.00 and $394.17 — a 15% gap that silently ruins either
     # number if the two are stored as one.
     #

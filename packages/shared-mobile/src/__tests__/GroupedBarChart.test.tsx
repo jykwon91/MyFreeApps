@@ -4,6 +4,7 @@ import { setFontScale } from "../../test-support/fontScale";
 import GroupedBarChart from "../components/GroupedBarChart";
 import { MIN_TOUCH_TARGET } from "../theme/touchTarget";
 import { lightColors } from "../theme/colors";
+import { planLabels, yAxisWidth } from "../utils/chartTextFit";
 import type { GroupedBarChartGroup } from "../types/GroupedBarChartGroup";
 
 const SERIES = [
@@ -47,6 +48,17 @@ describe("GroupedBarChart", () => {
     expect(screen.getByText("Apr")).toBeTruthy();
   });
 
+  it("announces which group is the picked one, and says nothing of it when no group can be picked", async () => {
+    await renderChart([aGroup({ onPress: jest.fn(), isSelected: true }), aGroup({ key: "2026-04", label: "Apr", accessibilityLabel: "April", onPress: jest.fn(), isSelected: false })]);
+    expect(screen.getByRole("button", { name: /March/ }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByRole("button", { name: "April" }).props.accessibilityState).toMatchObject({ selected: false });
+  });
+
+  it("leaves the state off a group that does not take part in picking", async () => {
+    await renderChart([aGroup({ onPress: jest.fn() })]);
+    expect(screen.getByRole("button", { name: /March/ }).props.accessibilityState.selected).toBeUndefined();
+  });
+
   it("makes each group big enough to tap", async () => {
     await renderChart([aGroup({ onPress: jest.fn() })]);
     const style = StyleSheet.flatten(screen.getByRole("button", { name: /March/ }).props.style);
@@ -83,9 +95,9 @@ describe("GroupedBarChart", () => {
     const axisWidthOf = () => StyleSheet.flatten(screen.getByTestId("chart-labels").props.style).left;
 
     it("keeps the normal axis and every month label at the normal size", async () => {
-      await renderChart(twelveMonths(), money);
+      await renderChart(twelveMonths().slice(0, 6), money);
       expect(axisWidthOf()).toBe(44);
-      expect(screen.getAllByText(/^[A-Z][a-z]{2}$/)).toHaveLength(12);
+      expect(screen.getAllByText(/^[A-Z][a-z]{2}$/)).toHaveLength(6);
     });
 
     it("widens the side axis so its labels fit", async () => {
@@ -100,7 +112,26 @@ describe("GroupedBarChart", () => {
       const shown = screen.getAllByText(/^[A-Z][a-z]{2}$/);
       expect(shown.length).toBeGreaterThan(0);
       expect(shown.length).toBeLessThan(12);
-      expect(screen.getByText("Jan")).toBeTruthy();
+      expect(screen.getByText("Dec")).toBeTruthy();
+    });
+
+    it("draws a label that fits its slot exactly as it always was: natural width, centred in the slot", async () => {
+      await renderChart(twelveMonths().slice(0, 6), money);
+      expect(StyleSheet.flatten(screen.getByText("Jan").props.style)).toEqual({ fontSize: 12, color: lightColors.mutedForeground });
+    });
+
+    it("gives a thinned label the slots it stands for, ending at its own slot, and the newest group keeps one", async () => {
+      setFontScale(2);
+      await renderChart(twelveMonths(), money);
+      const last = StyleSheet.flatten(screen.getByText("Dec").props.style);
+      expect(last).toMatchObject({ alignSelf: "flex-end", textAlign: "right" });
+      const axisLabels = screen.getAllByText(/^\$/).map((node) => String(node.props.children));
+      const widestAxis = axisLabels.reduce((widest, label) => (label.length > widest.length ? label : widest), "");
+      const slotWidth = (320 - yAxisWidth(widestAxis, 12, 2)) / 12;
+      const step = Math.round(last.width / slotWidth);
+      expect(last.width).toBeCloseTo(slotWidth * step);
+      expect(step).toBe(planLabels(twelveMonths().map((group) => group.label), slotWidth, 12, 2).slots.get(11));
+      expect(screen.queryByText("Jan")).toBeNull();
     });
 
     it("keeps every group readable to a screen reader when labels are thinned", async () => {

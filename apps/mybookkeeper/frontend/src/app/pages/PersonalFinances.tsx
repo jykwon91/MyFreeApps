@@ -8,7 +8,7 @@ import {
   personalFinancesSearchParams,
 } from "@/app/features/personal-finances/personal-finances-search-params";
 import type { PersonalFinancesQuery } from "@mybookkeeper/api-client/types/personal-finances/personal-finances-query";
-import { PERSONAL_FINANCES_MESSAGES as MSG } from "@/shared/lib/personal-finances-messages";
+import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 
 /**
  * Money in and out through your accounts over a year, all time, or the months

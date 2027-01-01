@@ -3,13 +3,13 @@
 Templates live in `infra/templates/`. Per-app config in `apps/<slug>/app.yaml`.
 Rendered output is checked in alongside the template — the templates are the
 source of truth; the conformance test in
-`tests/test_app_conformance.py::TestInfraTemplateDrift` diffs rendered output
+`tests/test_conformance_edge.py::TestInfraTemplateDrift` diffs rendered output
 vs checked-in to surface drift.
 
 CLI:
     python -m platform_shared.infra.render --app <slug>           # render + write
     python -m platform_shared.infra.render --app <slug> --check   # diff vs disk
-    python -m platform_shared.infra.render --all                  # render every app
+    python -m platform_shared.infra.render --all                  # render every app + the scaffold's index.html
     python -m platform_shared.infra.render --all --check          # check every app
 
 The renderer never runs inside a request handler — only from CI, tests, or the
@@ -34,8 +34,10 @@ Boolean flags (optional, all default false/disabled when absent):
   joins_minio_network     bool   True when docker-compose joins the shared minio network.
   block_api_docs          bool   True to serve 404 for /api/docs* in the Caddyfile.
   include_bundle_tripwire bool   True to enable the post-deploy bundle freshness check.
-  automated_deploy        bool   True (default) to deploy automatically once the app's
-                                 CI passes on main (workflow_run trigger).
+  automated_deploy        bool   True (default) to deploy automatically once a merged
+                                 pull request that passed CI is on main (workflow_run
+                                 trigger). False also leaves the push trigger out of
+                                 the app's rendered CI: nothing follows that run.
   registry_images         bool   Must be true: images are built in CI and pushed to GHCR,
                                  and the VPS only pulls them. An on-VPS build would
                                  read its build context from the shared /srv/myfreeapps
@@ -50,6 +52,15 @@ Boolean flags (optional, all default false/disabled when absent):
                                  ``DISCORD_ACTIVITY_FRAME_ANCESTORS`` (and no
                                  X-Frame-Options); the API handler keeps XFO DENY + the
                                  app's ``csp``. Apps without the flag render unchanged.
+  rendered_ci             bool   True when the app's pull-request CI workflow
+                                 (ci-<slug>.yml: backend deps and tests, frontend build,
+                                 lint and tests, mocked layout E2E, caddy image) is
+                                 rendered from ci.yml.j2. New apps get it. The apps
+                                 whose CI has jobs of its own (MyBookkeeper, MyJobHunter,
+                                 MyGamingAssistant, MyLanguageTutor) leave it off and keep
+                                 a hand-written workflow. The API-client check follows the
+                                 app's api-client/ directory, and the mobile carve-out from
+                                 ``mobile``.
   mobile                  bool   True when apps/<slug>/mobile exists. Renders the app's
                                  mobile CI workflow and turns on the screen map check
                                  (see platform_shared.infra.screen_map). Set by
@@ -57,7 +68,22 @@ Boolean flags (optional, all default false/disabled when absent):
   mobile_sign_in          bool   False for a phone app with no sign-in (MGA: a public
                                  read-only library). Default true. Only with ``mobile:
                                  true``. Without sign-in the backend needs no
-                                 /auth/mobile routes (test_app_conformance.py).
+                                 /auth/mobile routes (test_conformance_client_errors.py).
+  mobile_release          bool   True to ship the phone app to installed store copies:
+                                 renders mobile-update-<slug>.yml (EAS Update over the
+                                 air, once the merged PR's mobile CI passed, refused when the
+                                 native fingerprint differs from the store build) and
+                                 mobile-release-<slug>.yml (manual store build + submit).
+                                 Only with ``mobile: true``. The app then needs
+                                 expo-updates, ``runtimeVersion`` policy fingerprint,
+                                 ``updates.url`` and the eas.json channels
+                                 (test_conformance_mobile_release.py::TestMobileReleaseConfigured).
+  automated_mobile_update bool   True (default) to publish an update on its own after each
+                                 main commit that passed the app's mobile CI (workflow_run
+                                 trigger). False renders mobile-update-<slug>.yml with only
+                                 the manual trigger: use it until the first store build
+                                 exists, since the fingerprint gate refuses every automatic
+                                 run before then. Only with ``mobile_release: true``.
 
 Permissions-Policy (optional):
   permissions_policy_self  list[str]   Features to allow for the app's own origin.
@@ -88,8 +114,10 @@ Computed keys (not set in app.yaml):
 
 Other keys:
   workers               list   Worker definitions, each with ``name`` and ``command``,
-                               and optionally ``healthcheck`` (mapping: ``test`` list +
-                               optional timings; validated by
+                               and optionally ``healthcheck`` (mapping: ``heartbeat_path`` +
+                               ``heartbeat_max_age_seconds``, optional timings; the
+                               rendered test is a shell age check on that file, never
+                               a Python launch; validated by
                                ``worker_healthcheck.normalize_worker_healthcheck``). A
                                worker with a healthcheck gets one in docker-compose.yml,
                                and the deploy workflow waits for it to report healthy
@@ -104,7 +132,7 @@ Other keys:
                                ``stop_grace_period`` derived from
                                ``platform_shared.core.tracked_task_constants`` so docker
                                does not SIGKILL it mid-drain. Absent/false = compose default.
-  post_deploy_commands  list   Shell commands run in-container after ``alembic upgrade head``.
+  post_deploy_commands  list   Shell commands run in-container after the deploy has migrated.
 """
 
 from __future__ import annotations
@@ -121,6 +149,13 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from platform_shared.core.client_error_constants import CLIENT_ERROR_BODY_MAX_SIZE
 from platform_shared.core.tracked_task_constants import API_STOP_GRACE_PERIOD_SECONDS
+from platform_shared.infra.app_flags import (
+    has_automated_mobile_update,
+    has_mobile_release,
+    has_phone_sign_in,
+    is_mobile_app,
+)
+from platform_shared.infra.theme_bootstrap import render_index_html
 from platform_shared.infra.worker_healthcheck import normalize_worker_healthcheck
 from platform_shared.infra.worker_stop_grace_period import validate_worker_stop_grace_period
 
@@ -245,10 +280,24 @@ TEMPLATE_MAP: list[tuple[str, str]] = [
     (".github/workflows/deploy.yml.j2", ".github/workflows/deploy-{app_slug}.yml"),
 ]
 
+# Same shape as TEMPLATE_MAP, rendered only for apps with `rendered_ci: true`.
+CI_TEMPLATE_MAP: list[tuple[str, str]] = [
+    (".github/workflows/ci.yml.j2", ".github/workflows/ci-{app_slug}.yml"),
+]
+
 # Same shape as TEMPLATE_MAP, rendered only for apps with `mobile: true`.
 MOBILE_TEMPLATE_MAP: list[tuple[str, str]] = [
     (".github/workflows/ci-mobile.yml.j2", ".github/workflows/ci-mobile-{app_slug}.yml"),
 ]
+
+# Same shape as TEMPLATE_MAP, rendered only for apps with `mobile_release: true`.
+MOBILE_RELEASE_TEMPLATE_MAP: list[tuple[str, str]] = [
+    (".github/workflows/mobile-update.yml.j2", ".github/workflows/mobile-update-{app_slug}.yml"),
+    (".github/workflows/mobile-release.yml.j2", ".github/workflows/mobile-release-{app_slug}.yml"),
+]
+
+
+SCAFFOLD_INDEX_HTML = "infra/templates/scaffold/frontend/index.html"
 
 
 def _repo_root() -> Path:
@@ -258,22 +307,12 @@ def _repo_root() -> Path:
     return here.parents[4]
 
 
-def is_mobile_app(config: dict[str, Any]) -> bool:
-    """Read the ``mobile`` flag. Absent means false; anything but a bool is a typo."""
-    enabled = config.get("mobile", False)
+def has_rendered_ci(config: dict[str, Any]) -> bool:
+    """Read the ``rendered_ci`` flag. Absent means false; anything but a bool is a typo."""
+    enabled = config.get("rendered_ci", False)
     if not isinstance(enabled, bool):
-        raise ValueError(f"mobile must be true/false, got {enabled!r}")
+        raise ValueError(f"rendered_ci must be true/false, got {enabled!r}")
     return enabled
-
-
-def has_phone_sign_in(config: dict[str, Any]) -> bool:
-    """Whether the app's phone app signs in: ``mobile`` and ``mobile_sign_in``, which defaults to true."""
-    enabled = config.get("mobile_sign_in", True)
-    if not isinstance(enabled, bool):
-        raise ValueError(f"mobile_sign_in must be true/false, got {enabled!r}")
-    if "mobile_sign_in" in config and not is_mobile_app(config):
-        raise ValueError("mobile_sign_in is only for an app with mobile: true")
-    return is_mobile_app(config) and enabled
 
 
 def _load_app_config(repo_root: Path, app_slug: str) -> dict[str, Any]:
@@ -344,6 +383,7 @@ def render_app(repo_root: Path, app_slug: str, *, write: bool) -> dict[str, tupl
     # Apps that mount the shared ``POST /errors`` get its own body cap at the edge.
     ctx["has_client_errors"] = (repo_root / "apps" / app_slug / "backend" / "app" / "api" / "client_errors.py").is_file()
     ctx["client_errors_body_max_size"] = CLIENT_ERROR_BODY_MAX_SIZE
+    ctx["automated_mobile_update"] = has_automated_mobile_update(ctx)
 
     env = Environment(
         loader=FileSystemLoader(str(repo_root / "infra" / "templates")),
@@ -354,7 +394,12 @@ def render_app(repo_root: Path, app_slug: str, *, write: bool) -> dict[str, tupl
 
     results: dict[str, tuple[str, str]] = {}
     has_phone_sign_in(ctx)  # Validates mobile_sign_in where it's documented.
-    template_map = TEMPLATE_MAP + (MOBILE_TEMPLATE_MAP if is_mobile_app(ctx) else [])
+    template_map = (
+        TEMPLATE_MAP
+        + (CI_TEMPLATE_MAP if has_rendered_ci(ctx) else [])
+        + (MOBILE_TEMPLATE_MAP if is_mobile_app(ctx) else [])
+        + (MOBILE_RELEASE_TEMPLATE_MAP if has_mobile_release(ctx) else [])
+    )
     for tmpl_rel, dest_pattern in template_map:
         dest_rel = dest_pattern.format(app_slug=app_slug)
         dest = repo_root / dest_rel
@@ -366,6 +411,9 @@ def render_app(repo_root: Path, app_slug: str, *, write: bool) -> dict[str, tupl
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(rendered, encoding="utf-8", newline="\n")
         results[dest_rel] = (rendered, current)
+    # The app's own index.html carries the theme-bootstrap script from its single source.
+    index_rel = f"apps/{app_slug}/frontend/index.html"
+    results[index_rel] = render_index_html(repo_root / index_rel, repo_root, write=write)
     return results
 
 
@@ -402,9 +450,16 @@ def _cli() -> int:
 
     repo_root = _repo_root()
     slugs = _list_apps(repo_root) if args.all else [args.app]
+    # The scaffold's index.html is the template new apps start from, so `--all` keeps it in step too.
+    scaffold_index = repo_root / SCAFFOLD_INDEX_HTML if args.all else None
 
     if args.check:
         any_drift = False
+        if scaffold_index is not None:
+            rendered, current = render_index_html(scaffold_index, repo_root, write=False)
+            if rendered != current:
+                any_drift = True
+                print(f"DRIFT in {SCAFFOLD_INDEX_HTML} -- run render --all.", file=sys.stderr)
         for slug in slugs:
             diffs = diff_app(repo_root, slug)
             if diffs:
@@ -415,6 +470,8 @@ def _cli() -> int:
                     print(file=sys.stderr)
         return 1 if any_drift else 0
 
+    if scaffold_index is not None:
+        render_index_html(scaffold_index, repo_root, write=True)
     for slug in slugs:
         render_app(repo_root, slug, write=True)
         print(f"Rendered: {slug}")

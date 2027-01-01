@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import { linkPreviewPlugin } from "../../../packages/shared-frontend/src/vite/linkPreview/linkPreviewPlugin";
+import { vendorChunkGroups } from "../../../packages/shared-frontend/src/vite/vendorChunkGroups";
 import { MGA_LINK_PREVIEW } from "./src/constants/linkPreview";
 
 const sharedFrontend = path.resolve(
@@ -29,6 +30,11 @@ export default defineConfig({
         replacement: path.resolve(__dirname, "./src"),
       },
     ],
+  },
+  build: {
+    rolldownOptions: {
+      output: { codeSplitting: { groups: vendorChunkGroups } },
+    },
   },
   server: {
     port: 5176,

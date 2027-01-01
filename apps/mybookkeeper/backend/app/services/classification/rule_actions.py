@@ -25,6 +25,7 @@ from app.models.classification.classification_rule import ClassificationRule
 from app.models.transactions.transaction import Transaction
 from app.repositories.tax import tax_return_repo
 from app.repositories.transactions import property_split_repo
+from app.services.leases.receipt_refresh import refresh_open_receipt
 from app.services.transactions.category_tax_fields import refile_tax_fields, tax_vote
 from app.services.transactions.property_split_math import even_shares
 from app.services.transactions.property_split_service import apply_split
@@ -109,11 +110,13 @@ async def file_by_rule(db: AsyncSession, txn: Transaction, rule: ClassificationR
     shares = _target_shares(rule, txn)
     if shares is not None:
         await apply_split(db, txn, shares)
+        await refresh_open_receipt(db, txn=txn, organization_id=txn.organization_id)
     else:
         target = _target_property(rule, txn)
         if target is not None:
             txn.property_id = target
             property_split_repo.clear_shares(txn)
+            await refresh_open_receipt(db, txn=txn, organization_id=txn.organization_id)
 
     await tax_return_repo.flag_unfiled_if_totals_moved(db, txn, old_tax_inputs)
     rule.times_applied = (rule.times_applied or 0) + 1

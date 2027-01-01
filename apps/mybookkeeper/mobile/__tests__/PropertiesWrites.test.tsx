@@ -24,7 +24,7 @@ const mockBack = jest.fn();
 const mockReplace = jest.fn();
 const mockPreventRemove = { active: false, callback: null as null | ((event: { repeat: () => void }) => void) };
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: (path: string) => mockPush(path), back: () => mockBack(), replace: (path: string) => mockReplace(path), canGoBack: () => true },
   usePreventRemove: (active: boolean, callback: (event: { repeat: () => void }) => void) => {
     mockPreventRemove.active = active;
@@ -256,10 +256,10 @@ describe("a property's own screen", () => {
 describe("adding a property", () => {
   async function fillIn(name = "Beach House") {
     await fireEvent.changeText(screen.getByLabelText("Property name, required"), name);
-    await fireEvent.changeText(screen.getByLabelText("Street address, required"), "6738 Peerless St");
+    await fireEvent.changeText(screen.getByLabelText("Street address, required"), "106 Example St");
     await fireEvent.changeText(screen.getByLabelText("City, required"), "Houston");
     await fireEvent.changeText(screen.getByLabelText("State, required"), "TX");
-    await fireEvent.changeText(screen.getByLabelText("ZIP, required"), "77023");
+    await fireEvent.changeText(screen.getByLabelText("ZIP, required"), "00001");
   }
 
   it("shows a viewer that they can only look", async () => {
@@ -288,7 +288,7 @@ describe("adding a property", () => {
     await fireEvent.press(button(FORM.add));
     await screen.findByText(FORM.added);
     expect(writesOf(server, "post")).toEqual([
-      { url: "/properties", body: { name: "Beach House", address: "6738 Peerless St, Houston, TX 77023", classification: "unclassified" } },
+      { url: "/properties", body: { name: "Beach House", address: "106 Example St, Houston, TX 00001", classification: "unclassified" } },
     ]);
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
   });

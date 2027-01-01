@@ -2,7 +2,7 @@
 
 ``premium_cents`` was carrying whichever number the operator (or the document
 reader) put in it, and on a surplus-lines policy those are two figures ~15%
-apart: the 2026 Peerless renewal states a premium of $2,591.00 and a total
+apart: the 2026 Example renewal states a premium of $2,591.00 and a total
 policy premium of $2,985.17, the difference being a policy fee, an inspection
 fee, an agent fee, Texas surplus lines tax at 4.85% and the stamping fee at
 0.04%.

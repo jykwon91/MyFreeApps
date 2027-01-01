@@ -123,7 +123,7 @@ READ_CAPPED_CASES: list[UploadCapCase] = [
         set_limit=_attachments,
         too_large_detail=lambda limit: f"File 'lease.pdf' exceeds {_mb(limit)}MB limit",
         received=lambda args, kwargs: kwargs["files"][0][0],
-        file_field="files", filename="lease.pdf", form={"applicant_id": str(_ID)},
+        file_field="files", filename="lease.pdf", form={"applicant_id": str(_ID), "starts_on": "2026-05-01"},
     ),
     UploadCapCase(
         id="bank-csv-import", method="POST", path="/imports/bank-csv",

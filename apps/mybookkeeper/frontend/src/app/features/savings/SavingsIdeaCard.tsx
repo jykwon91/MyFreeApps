@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { SavingsIdea } from "@mybookkeeper/api-client/types/savings/savings-idea";
 import { formatSavingsDate, formatSavingsRange } from "@mybookkeeper/api-client/utils/savingsFormat";
 import Badge from "@/shared/components/ui/Badge";
-import { SAVINGS_CATEGORY_LABELS, SAVINGS_EFFORT_LABELS, SAVINGS_MESSAGES as MSG } from "@/shared/lib/savings-messages";
+import { SAVINGS_CATEGORY_LABELS, SAVINGS_EFFORT_LABELS, SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
 import SavingsIdeaDetails from "./SavingsIdeaDetails";
 
 export interface SavingsIdeaCardProps {

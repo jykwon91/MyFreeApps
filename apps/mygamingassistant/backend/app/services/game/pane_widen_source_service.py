@@ -53,7 +53,7 @@ from app.repositories.game.lineup_repo import (
     set_clip_url_original,
     set_landing_clip_url_original,
 )
-from app.schemas.game.lineup_schemas import LineupRead
+from app.schemas.game.lineup_read import LineupRead
 from app.schemas.game.pane_trim_schemas import TRIMMABLE_PANES, TrimmablePane
 from app.services.game.lineup_service import _build_admin_read
 from app.services.ingestion.chapter_parser import Chapter, parse_chapters

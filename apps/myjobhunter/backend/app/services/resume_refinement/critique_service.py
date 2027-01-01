@@ -12,6 +12,7 @@ import logging
 import uuid
 
 from app.core.claude_retry_constants import WORKER_CLAUDE_RETRY
+from app.services.ai_usage.ai_budget import AiBudget
 from app.services.extraction.claude_service import call_claude_with_meta
 from app.services.extraction.prompts.resume_critique_prompt import (
     RESUME_CRITIQUE_PROMPT,
@@ -30,6 +31,7 @@ async def run_critique(
     resume_markdown: str,
     user_id: uuid.UUID,
     session_id: uuid.UUID,
+    budget: AiBudget,
 ) -> dict:
     """Run the critique pass and return ``targets`` plus token meta.
 
@@ -37,6 +39,7 @@ async def run_critique(
         resume_markdown: The current resume draft.
         user_id: Scopes the extraction_log row.
         session_id: Used as the ``context_id`` for the extraction_log.
+        budget: The preparation's allowance.
 
     Returns:
         ``{"targets": [...], "input_tokens": int, "output_tokens": int,
@@ -52,6 +55,7 @@ async def run_critique(
         context_type="resume_critique",
         user_id=user_id,
         retry_policy=WORKER_CLAUDE_RETRY,
+        budget=budget,
         context_id=session_id,
     )
 

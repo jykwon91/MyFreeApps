@@ -1,4 +1,4 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { TAX_RETURNS_MESSAGES as MESSAGES } from "../../constants/taxReturns";
 import type { TaxReturnSectionProps } from "../../types/TaxReturnSectionProps";
@@ -12,7 +12,7 @@ export default function TaxReturnSection({ title, loading, failed, emptyMessage,
     if (loading) {
       return (
         <LoadingRegion label={MESSAGES.loadingSection} style={inset}>
-          <Skeleton height={48} width="100%" />
+          <Skeleton height={MIN_TOUCH_TARGET} width="100%" />
         </LoadingRegion>
       );
     }

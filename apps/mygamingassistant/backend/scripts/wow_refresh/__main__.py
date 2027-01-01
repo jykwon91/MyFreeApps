@@ -31,7 +31,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from scripts.wow_dungeons.quest_cache import QUEST_CACHE_ENV, quest_cache_path
-from scripts.wow_items.forever_items import HOTFIX_CACHE_ENV, hotfix_cache_path
+from scripts.wow_items.forever_items import HOTFIX_CACHE_ENV, hotfix_cache_path, refuse_stale_hotfix_cache
 from scripts.wow_rares.creature_cache import CREATURE_CACHE_ENV, creature_cache_path
 from scripts.wow_refresh.report import DATA_REFRESH_FILE, render_report
 from scripts.wow_paths import WOW_DATA_DIR
@@ -230,9 +230,10 @@ def check(*, record: bool, accept_changed_tables: Collection[str] = ()) -> int:
 def apply(
     *, art: bool, hotfix_cache: str | None, quest_cache: str | None, creature_cache: str | None, accept_changed_tables: Collection[str] = (),
 ) -> int:
-    # Checked before anything is repinned, so a missing cache or Blizzard credential stops the run cleanly.
+    # Checked before anything is repinned, so a missing or stale cache or a missing Blizzard credential stops the run cleanly.
     blizzard_credentials()
     cache_path = hotfix_cache_path(hotfix_cache)
+    refuse_stale_hotfix_cache(cache_path)
     quest_path = quest_cache_path(quest_cache)
     creature_path = creature_cache_path(creature_cache)
     builds = fetch_builds()

@@ -39,6 +39,7 @@ MAX_MINUTES: Final = 10080
 # A scheduled raid this long past its start is marked completed (``raid_sweeps``).
 COMPLETE_AFTER: Final = timedelta(hours=6)
 STARTED_HINT: Final = "This raid has started."
+FINISHED_HINT: Final = "This raid has finished."
 CLOSED_HINT: Final = "Sign-ups are closed."
 
 DeadlineChange = Literal["closed", "reopened"]
@@ -162,7 +163,9 @@ def closes_at(event: WowRaidEvent) -> datetime | None:
 
 
 def status_lines(event: WowRaidEvent, emojis: EmojiSet) -> list[str]:
-    """The post's line about sign-ups, under the time: started, closed, or when they close."""
+    """The post's line about sign-ups, under the time: finished, started, closed, or when they close."""
+    if event.status == "completed":
+        return [icon_text(emojis, "info_lock", f"**{FINISHED_HINT}**")]
     if is_started(event):
         return [icon_text(emojis, "info_lock", f"**{STARTED_HINT}**")]
     if event.closed_at is not None:

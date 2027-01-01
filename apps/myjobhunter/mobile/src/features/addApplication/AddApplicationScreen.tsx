@@ -15,10 +15,12 @@ export default function AddApplicationScreen() {
   const [pickerOpenings, setPickerOpenings] = useState(0);
   const hasReview = flow.review !== null;
   // Back (header, swipe or Android's button) steps from the review to the source step first, and
-  // only leaves from there, asking before throwing away what was entered.
+  // only leaves from there. Each step asks before throwing away what was entered: the review only
+  // when it was changed by hand (a read that was never touched is read again from the source).
   useConfirmLeave(flow.isDirty && !flow.isLeaving, (leave) => {
     if (flow.isSaving) return;
-    if (hasReview) flow.backToSource();
+    if (hasReview && flow.hasReviewEdits) confirmDiscard(flow.backToSource);
+    else if (hasReview) flow.backToSource();
     else confirmDiscard(leave);
   });
 

@@ -34,10 +34,10 @@ const MORTGAGE: Mortgage = {
   user_id: "user-1",
   organization_id: "org-1",
   property_id: "property-1",
-  property_name: "6734 Peerless",
+  property_name: "102 Example",
   source_document_id: null,
   lender: "TDECU",
-  account_number: "240224944",
+  account_number: "000200001",
   current_balance_cents: 33613735,
   statement_date: "2026-08-01",
   original_principal_cents: null,
@@ -122,7 +122,7 @@ describe("EditMortgageDialog — removal", () => {
     const user = userEvent.setup();
     renderDialog();
     await user.click(screen.getByTestId("mortgage-delete-button"));
-    expect(screen.getByText("6734 Peerless")).toBeInTheDocument();
+    expect(screen.getByText("102 Example")).toBeInTheDocument();
   });
 
   it("removes the loan once confirmed", async () => {

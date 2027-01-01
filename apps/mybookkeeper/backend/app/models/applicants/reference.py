@@ -35,7 +35,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.applicant_enums import REFERENCE_RELATIONSHIPS_SQL
-from app.core.encrypted_string_type import EncryptedString
+from app.core.encrypted_text_type import EncryptedText
 from app.db.base import Base
 
 
@@ -55,11 +55,11 @@ class Reference(Base):
     relationship: Mapped[str] = mapped_column(String(40), nullable=False)
     # PII — encrypted at rest via EncryptedString TypeDecorator.
     reference_name: Mapped[str] = mapped_column(
-        EncryptedString(255), nullable=False,
+        EncryptedText(255), nullable=False,
     )
     # ``reference_contact`` is freeform — email or phone, sometimes both.
     reference_contact: Mapped[str] = mapped_column(
-        EncryptedString(255), nullable=False,
+        EncryptedText(255), nullable=False,
     )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 

@@ -22,6 +22,7 @@ RapidAPI calls happen. Verifies:
 """
 from __future__ import annotations
 
+import logging
 from unittest.mock import patch
 
 import httpx
@@ -74,6 +75,23 @@ async def test_search_happy_path() -> None:
     assert posting["posted_at"] is not None
     assert posting["posted_at"].year == 2026
     assert posting["raw_payload"]["job_id"] == "OPXeD-VFdi4f47z2AAAAAA=="
+
+
+@pytest.mark.asyncio
+async def test_search_does_not_log_the_query(caplog: pytest.LogCaptureFixture) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=ok_envelope([realistic_job()]))
+
+    with patch.object(httpx, "AsyncClient", lambda *a, **kw: client_with_handler(handler)), caplog.at_level(
+        logging.INFO, logger=jsearch.logger.name
+    ):
+        await search(query="oncology nurse jane doe", api_key="test-key")
+
+    # httpx's own logger records the request URL; only this adapter's lines are in scope.
+    ours = " ".join(r.getMessage() for r in caplog.records if r.name == jsearch.logger.name)
+    assert "JSearch search:" in ours
+    assert "oncology" not in ours
+    assert "jane doe" not in ours
 
 
 @pytest.mark.asyncio

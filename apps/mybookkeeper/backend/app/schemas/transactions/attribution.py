@@ -5,7 +5,6 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
-
 # ---------------------------------------------------------------------------
 # Attribution review queue
 # ---------------------------------------------------------------------------
@@ -55,6 +54,13 @@ class AttributionReviewItemRead(BaseModel):
     transaction: AttributionTransactionSummary | None = None
     proposed_applicant: AttributionApplicantSummary | None = None
     proposed_property: AttributionPropertySummary | None = None
+    # The houses to choose between when the proposed tenant has signed leases at
+    # two or more houses that hold the payment's date; empty otherwise. The host
+    # sends the pick as ``property_id`` with ``applicant_id`` on confirm.
+    house_choices: list[AttributionPropertySummary] = []
+    # Set when the proposed tenant's lease ran out more than the grace period before the payment and
+    # the host never ended the tenancy: the day that lease ended, so the card can say why it asks.
+    lapsed_tenancy_ended_on: date | None = None
 
     model_config = {"from_attributes": True}
 

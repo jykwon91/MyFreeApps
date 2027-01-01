@@ -12,7 +12,9 @@ from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import bcrypt
 import pytest
+from fastapi_users.password import PasswordHelper
 from sqlalchemy import Boolean, Enum as SAEnum, String, Uuid
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -174,9 +176,52 @@ class TestSeedAdminUser:
         db.add.assert_not_called()
 
     @pytest.mark.asyncio
+    async def test_the_admins_first_login_doesnt_make_the_next_boot_refuse(self, logged_events, caplog):
+        """The login stores the seeded bcrypt password under a newer algorithm. A new value
+        in the env file does nothing from then on, and only this line says so."""
+        caplog.set_level("INFO")
+        seeded = bcrypt.hashpw(b"operator-password", bcrypt.gensalt(rounds=4)).decode()
+        correct, upgraded = PasswordHelper().verify_and_update("operator-password", seeded)
+        assert correct and upgraded is not None and upgraded != seeded
+        existing = _FakeUser(
+            email="admin@example.com", hashed_password=upgraded,
+            role=Role.ADMIN, is_active=True, is_superuser=True, is_verified=True,
+        )
+
+        action = await seed_admin_user(
+            _db_returning(existing), user_model=_FakeUser,
+            email="admin@example.com", password_hash=seeded,
+        )
+
+        assert action == "unchanged"
+        assert logged_events == []
+        assert [record.levelname for record in caplog.records] == ["INFO"]
+        assert "was not applied" in caplog.text
+        assert seeded not in caplog.text and upgraded not in caplog.text
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "changed",
+        [{"role": Role.USER}, {"is_superuser": False}, {"is_verified": False}, {"is_active": False}],
+        ids=lambda changed: next(iter(changed)),
+    )
+    async def test_never_restores_a_changed_admin_whose_password_isnt_the_seeds(self, logged_events, changed):
+        fields = {"role": Role.ADMIN, "is_active": True, "is_superuser": True, "is_verified": True, **changed}
+        existing = _FakeUser(email="admin@example.com", hashed_password=OTHER_HASH, **fields)
+
+        action = await seed_admin_user(
+            _db_returning(existing), user_model=_FakeUser,
+            email="admin@example.com", password_hash=VALID_HASH,
+        )
+
+        assert action == "refused"
+        assert {name: getattr(existing, name) for name in fields} == fields
+        assert [e["event_type"] for e in logged_events] == [AuthEventType.SEED_ADMIN_REFUSED]
+
+    @pytest.mark.asyncio
     async def test_refuses_to_promote_hash_mismatch(self, logged_events, caplog):
         """A row with the seed email but a different hash is NOT seed-owned —
-        squatted address (or in-app password change). Must not be touched."""
+        squatted address. Must not be touched."""
         existing = _FakeUser(
             email="admin@example.com", hashed_password=OTHER_HASH,
             role=Role.USER, is_active=True, is_superuser=False, is_verified=False,
@@ -274,6 +319,27 @@ class TestBuildSeedAdminHook:
         )
         with pytest.raises(SeedAdminInvalidEmailError):
             await hook()
+
+    @pytest.mark.asyncio
+    async def test_invalid_email_raises_in_prod_without_echoing_value(self, caplog):
+        hook, _ = _hook(
+            email="owner.private@localhost", password_hash=VALID_HASH,
+            environment="production",
+        )
+        with caplog.at_level(logging.DEBUG), pytest.raises(SeedAdminInvalidEmailError) as exc_info:
+            await hook()
+        assert "SEED_ADMIN_EMAIL" in str(exc_info.value)
+        assert "owner.private" not in str(exc_info.value)
+        assert "owner.private" not in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_invalid_email_skips_in_dev_without_logging_value(self, caplog):
+        hook, db = _hook(email="owner.private@localhost", password_hash=VALID_HASH)
+        with caplog.at_level(logging.DEBUG):
+            await hook()
+        db.execute.assert_not_called()
+        assert "SEED_ADMIN_EMAIL is not a valid email address" in caplog.text
+        assert "owner.private" not in caplog.text
 
     @pytest.mark.asyncio
     async def test_invalid_hash_raises_in_prod_without_echoing_value(self):

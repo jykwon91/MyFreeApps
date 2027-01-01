@@ -35,7 +35,7 @@ export default function EditMortgageDialog({
   const [updateMortgage, { isLoading }] = useUpdateMortgageMutation();
   const [deleteMortgage, { isLoading: isDeleting }] = useDeleteMortgageMutation();
   const [values, setValues] = useState<MortgageFormValues>(
-    mortgageToFormValues(mortgage),
+    mortgageToFormValues(mortgage, NUMBER_INPUT_DECIMAL_SEPARATOR),
   );
   const { problems, passes } = useMortgageFormCheck(values);
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);

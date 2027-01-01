@@ -15,6 +15,11 @@ Optional flags::
 
     --skip-render   Don't render the mobile CI workflow (needs a complete app.yaml).
     --skip-npm      Don't touch the root lockfile.
+    --skip-wiring   Don't edit ci.yml, ci_changes.py, nightly.yml, dependabot.yml or the backend (see new_mobile_wiring).
+
+An app whose website has no /register route is single-user: its phone app gets no sign-up screen
+(see new_mobile_single_user). An app with phone sign-in gets the backend's mobile_auth.py, its test and the
+route mount, and every new phone app gets its ci.yml and nightly.yml jobs, ci_changes rule and Dependabot entry.
 """
 
 from __future__ import annotations
@@ -31,6 +36,8 @@ import yaml
 
 from platform_shared.infra import mobile_lock as _mobile_lock
 from platform_shared.infra import new_app as _new_app
+from platform_shared.infra import new_mobile_single_user as _single_user
+from platform_shared.infra import new_mobile_wiring as _wiring
 from platform_shared.infra import render as _render
 from platform_shared.infra import screen_map as _screen_map
 from platform_shared.infra.new_app import ScaffoldError
@@ -139,6 +146,7 @@ def scaffold_mobile(
     repo_root: Path | None = None,
     skip_render: bool = False,
     skip_npm: bool = False,
+    skip_wiring: bool = False,
 ) -> dict[str, object]:
     """Programmatic entry point. Raises :class:`ScaffoldError` on invalid input."""
     _new_app._validate_slug(slug)
@@ -175,11 +183,14 @@ def scaffold_mobile(
     staging = Path(tempfile.mkdtemp(prefix=".mobile-staging-", dir=app_dir))
     saved: dict[Path, str | None] = {app_yaml: app_yaml.read_text(encoding="utf-8")}
     rendered: list[str] = []
+    wired: list[str] = []
     try:
         file_count = _new_app._walk_and_copy(
             template_root, staging, replacements, tokens=_TOKENS, skip_dirs=_SKIPPED_DIRS  # gitleaks:allow
         )
         _set_package_name(staging, slug)
+        if _single_user.is_single_user(routes):
+            _single_user.apply(staging)
         (staging / _screen_map.SCREEN_MAP_FILENAME).write_text(
             _screen_map.render_seed(routes, _SEED_REASON, _TEMPLATE_SCREENS), encoding="utf-8", newline="\n"
         )
@@ -187,6 +198,14 @@ def scaffold_mobile(
         staging.rename(mobile_dir)
 
         _set_mobile_flag(app_yaml)
+        if not skip_wiring:
+            wired = _wiring.wire_repo(
+                root,
+                slug,
+                phone_sign_in=_render.has_phone_sign_in(_render._load_app_config(root, slug)),
+                single_user=_single_user.is_single_user(routes),
+                saved=saved,
+            )
         if not skip_render:
             # A dry run first: it finds what's missing from app.yaml before anything's written.
             rendered = list(_render.render_app(root, slug, write=False))
@@ -209,6 +228,8 @@ def scaffold_mobile(
         "mobile_dir": str(mobile_dir),
         "files_written": file_count + 1,
         "rendered": rendered,
+        "wired": wired,
+        "single_user": _single_user.is_single_user(routes),
         "lockfile_updated": lockfile_ok,
     }
 
@@ -223,6 +244,8 @@ def _cli() -> int:
                         help="Don't render the mobile CI workflow (needs a complete app.yaml).")
     parser.add_argument("--skip-npm", action="store_true",
                         help="Don't touch the root lockfile.")
+    parser.add_argument("--skip-wiring", action="store_true",
+                        help="Don't edit ci.yml, ci_changes.py, nightly.yml, dependabot.yml or the backend.")
     args = parser.parse_args()
 
     try:
@@ -230,6 +253,7 @@ def _cli() -> int:
             slug=args.slug,
             skip_render=args.skip_render,
             skip_npm=args.skip_npm,
+            skip_wiring=args.skip_wiring,
         )
     except ScaffoldError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -238,15 +262,20 @@ def _cli() -> int:
     print(f"Generated mobile app: {summary['mobile_dir']}")
     print(f"Files written:        {summary['files_written']}")
     print(f"Workflows rendered:   {len(summary['rendered'])}")
+    print(f"Wired into:           {', '.join(summary['wired']) or 'nothing (--skip-wiring)'}")
+    print(f"Next: fill in apps/{args.slug}/mobile/screen-map.yaml as screens get built.")
     print(
-        f"Next: add a Dependabot entry for /apps/{args.slug}/mobile (copy "
-        "/infra/templates/scaffold-mobile in .github/dependabot.yml), and fill in "
-        f"apps/{args.slug}/mobile/screen-map.yaml as screens get built."
+        "The phone app reports errors to POST /errors, so the backend needs the shared client-error wiring the "
+        "scaffold has; test_conformance_client_errors.py::TestClientErrorReportingIsShared checks each part: the "
+        "ClientErrorReport model (registered in app/models/__init__.py), its migration with the indexes, "
+        "app/api/client_errors.py mounted in main.py with prune_client_errors=client_errors.prune_on_startup, "
+        "tests/test_client_errors_auth.py, and the edge body cap in the Caddyfile."
     )
+    reasons = "password reset" if summary["single_user"] else "phone sign-up and password reset"
     print(
         f"Set TURNSTILE_SITE_KEY in apps/{args.slug}/mobile/src/constants/api.ts to the website's public "
-        "0x... site key (TURNSTILE_SITE_KEY in the backend's .env.docker): phone sign-up and password "
-        "reset need it, and test_app_conformance.py fails until it's set."
+        f"0x... site key (TURNSTILE_SITE_KEY in the backend's .env.docker): {reasons} need it, "
+        "and test_conformance_phone_apps.py fails until it's set."
     )
     print(
         "Before the first TestFlight build: add a 1024x1024 assets/icon.png with no "

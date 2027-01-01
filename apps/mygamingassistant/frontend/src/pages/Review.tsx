@@ -27,6 +27,7 @@ import {
 } from "@mygamingassistant/api-client/store/lineupsApi";
 import { useGetGamesQuery } from "@mygamingassistant/api-client/store/gamesApi";
 import type { BulkAcceptSkip } from "@mygamingassistant/api-client/types/game";
+import LoadErrorRetry from "@/components/game/LoadErrorRetry";
 import ReviewCard from "@/components/review/ReviewCard";
 import ReviewSkeletonCard from "@/components/review/ReviewSkeletonCard";
 
@@ -69,7 +70,7 @@ export default function Review() {
   const [gameSlugFilter, setGameSlugFilter] = useState<string>("");
 
   const { data: games } = useGetGamesQuery();
-  const { data, isLoading, isError, isFetching } = useGetPendingLineupsQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useGetPendingLineupsQuery({
     limit: PAGE_SIZE,
     offset: page * PAGE_SIZE,
     confidence_max: confidenceFilter,
@@ -211,9 +212,7 @@ export default function Review() {
 
       {/* Error state */}
       {isError && (
-        <p className="text-sm text-destructive">
-          Failed to load pending lineups. Please refresh.
-        </p>
+        <LoadErrorRetry message="Couldn't load pending lineups." retrying={isFetching} onRetry={refetch} />
       )}
 
       {/* Empty state */}

@@ -8,28 +8,13 @@ on:
   # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
   # whether this area is affected and only then calls this workflow.
   workflow_call:
-  push:
-    branches: [main]
-    paths:
-      - 'apps/mygamingassistant/sim/**'
-      - 'apps/mygamingassistant/api-client/src/wow/data/items/items.json'
-      - 'apps/mygamingassistant/api-client/src/wow/data/talents/**'
-      - 'apps/mygamingassistant/api-client/src/wow/data/professions/crafting/**'
-      - 'apps/mygamingassistant/api-client/src/wow/data/character/recipeSpells.json'
-      - 'apps/mygamingassistant/api-client/src/wow/data/gear/gearFacts.json'
-      # The runner's posts are checked against the API's schema for them.
-      - 'apps/mygamingassistant/backend/app/schemas/wow/sim_results/**'
-      - 'apps/mygamingassistant/backend/app/core/wow_sim_results.py'
-      - 'apps/mygamingassistant/backend/uv.lock'
-      - '.github/workflows/ci-mygamingassistant-sim.yml'
-      # tests/workflow.test.ts reads the scheduled run.
-      - '.github/workflows/sim-mygamingassistant.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-mygamingassistant-sim-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # nightly.yml calls this too: each of its runs gets a group of its own.
+  group: ci-mygamingassistant-sim-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -61,7 +46,7 @@ jobs:
         run: npm test
 
       # The posts the runner makes for every preset in a guild that knows every recipe, checked by
-      # the API's own schema: a limit or rule the runner breaks fails here, not in the nightly run.
+      # the API's own schema: a limit or rule the runner breaks fails here, not in the weekly run.
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:

@@ -17,6 +17,8 @@ import json
 import logging
 import time
 
+from platform_shared.core.constant_time import constant_time_equals
+
 from app.core.wow_chat_limits import (
     DETAIL_TICKET_EXPIRED,
     DETAIL_TICKET_INVALID,
@@ -99,18 +101,18 @@ def read_ticket(ticket: object, *, network_hash: str, now: float | None = None) 
         expected = _sign(payload_part)
     except UnicodeEncodeError as exc:
         raise _invalid("malformed") from exc
-    if not hmac.compare_digest(expected.encode("ascii"), signature.encode("utf-8")):
+    if not constant_time_equals(signature, expected):
         raise _invalid("bad_signature")
     claims = _claims_from(_decode_payload(payload_part))
     if claims.expires_at <= int(now if now is not None else time.time()):
         logger.info("wow chat: ticket rejected reason=expired")
         raise ChatTicketExpiredError(DETAIL_TICKET_EXPIRED, error_type="expired")
-    if not hmac.compare_digest(claims.network_hash.encode("utf-8"), network_hash.encode("utf-8")):
+    if not constant_time_equals(claims.network_hash, network_hash):
         logger.info("wow chat: ticket rejected reason=network_mismatch")
         raise ChatTicketExpiredError(DETAIL_TICKET_EXPIRED, error_type="network_mismatch")
     return claims
 
 
 def require_digest(claims: TicketClaims, digest: str) -> None:
-    if not hmac.compare_digest(claims.digest.encode("utf-8"), digest.encode("utf-8")):
+    if not constant_time_equals(claims.digest, digest):
         raise _invalid("digest_mismatch")

@@ -7,6 +7,7 @@ from platform_shared.testing.client_network_assertions import (
     assert_one_budget_per_ipv6_64,
 )
 
+from app.core import rate_limit
 from app.core.rate_limit import (
     check_register_rate_limit,
     login_limiter,
@@ -29,5 +30,11 @@ def test_the_sign_in_limits_also_cap_the_48() -> None:
             "login_limiter": login_limiter,
             "totp_limiter": totp_limiter,
             "register_limiter": register_limiter,
+            "password_reset_limiter": rate_limit.password_reset_limiter,
+            "password_reset_submit_limiter": rate_limit.password_reset_submit_limiter,
+            "health_limiter": rate_limit.health_limiter,
+            "email_verify_limiter": rate_limit.email_verify_limiter,
+            "public_read_limiter": rate_limit.public_read_limiter,
+            "image_proxy_limiter": rate_limit.image_proxy_limiter,
         },
     )

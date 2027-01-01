@@ -8,7 +8,11 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+import sentry_sdk
 from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sentry_sdk.integrations.fastapi import FastApiIntegration
+from sentry_sdk.integrations.starlette import StarletteIntegration
 
 from platform_shared.core.audit import (
     AuditConfigurationError,
@@ -27,8 +31,10 @@ from platform_shared.core.boot_guards import (
     TurnstileNotConfiguredError,
 )
 from platform_shared.core.lifespan import create_app_lifespan
+from platform_shared.core.secret_path_registry import register_secret_path_routes
 from platform_shared.core.tracked_task import drain_tracked, spawn_tracked
 from platform_shared.extraction.errors import ExtractionNotConfiguredError
+from tests.sentry_capture import captured_sentry, sent_bytes
 
 
 def _settings(
@@ -135,6 +141,30 @@ class TestBootSequenceOrder:
             pass
 
         assert order == ["sentry", "audit", "bucket", "prune_client_errors", "seed_admin", "startup"]
+
+    @pytest.mark.asyncio
+    async def test_daily_usage_prune_runs_after_the_client_error_prune(
+        self, app: FastAPI, monkeypatch,
+    ) -> None:
+        order: list[str] = []
+        monkeypatch.setattr(
+            "platform_shared.core.lifespan.register_audit_listeners",
+            lambda _config: order.append("audit"),
+        )
+        lifespan = create_app_lifespan(
+            audit_config=_AUDIT_CONFIG,
+            settings=_settings(),
+            init_sentry=lambda: order.append("sentry"),
+            bucket_init=lambda: order.append("bucket"),
+            prune_client_errors=lambda: order.append("prune_client_errors"),
+            prune_daily_usage=lambda: order.append("prune_daily_usage"),
+            on_startup=lambda: order.append("startup"),
+        )
+
+        async with lifespan(app):
+            pass
+
+        assert order == ["sentry", "audit", "bucket", "prune_client_errors", "prune_daily_usage", "startup"]
 
     @pytest.mark.asyncio
     async def test_seed_admin_runs_after_audit_before_startup(
@@ -329,7 +359,7 @@ class TestSentryFirst:
 
 class TestInitSentryOptional:
     """init_sentry defaults to None. Apps that opt out of Sentry (see
-    _SENTRY_EXEMPT in tests/test_app_conformance.py) omit it entirely;
+    _SENTRY_EXEMPT in tests/test_conformance_boot_guards.py) omit it entirely;
     the Sentry init is skipped without weakening the other boot guards.
     Mirrors the bucket_init default-noop opt-out shape."""
 
@@ -1029,3 +1059,36 @@ class TestAuditConfig:
         async with lifespan(app):
             pass
         assert received == [_AUDIT_CONFIG]
+
+
+class TestSecretPathRoutesRegistered:
+    """The lifespan registers the routes with a secret in their path once Sentry is up,
+    so a request's token stays out of what Sentry is sent (see sentry_path_scrubbing)."""
+
+    _TOKEN = "Zk3mQ9vTn2LpX7wRb4HsYa8D"
+
+    def _sent_for_request(self, monkeypatch, *, init_sentry: bool) -> bytes:
+        monkeypatch.setattr("platform_shared.core.lifespan.register_audit_listeners", MagicMock())
+        lifespan = create_app_lifespan(
+            audit_config=_AUDIT_CONFIG,
+            settings=_settings(),
+            init_sentry=(lambda: None) if init_sentry else None,
+        )
+        app = FastAPI(lifespan=lifespan)
+
+        @app.get("/invites/{token}/info")
+        def _info(token: str) -> None:
+            raise RuntimeError(f"invite {token} failed")
+
+        with captured_sentry(sentry_logs=False, extra_integrations=[StarletteIntegration(), FastApiIntegration()]) as transport:
+            with TestClient(app, raise_server_exceptions=False) as client:
+                client.get(f"/invites/{self._TOKEN}/info")
+            sentry_sdk.flush()
+        register_secret_path_routes(FastAPI())
+        return sent_bytes(transport)
+
+    def test_a_token_in_the_path_is_not_sent_once_the_lifespan_registered_the_routes(self, monkeypatch) -> None:
+        assert self._TOKEN.encode() not in self._sent_for_request(monkeypatch, init_sentry=True)
+
+    def test_an_app_that_opts_out_of_sentry_registers_nothing(self, monkeypatch) -> None:
+        assert self._TOKEN.encode() in self._sent_for_request(monkeypatch, init_sentry=False)

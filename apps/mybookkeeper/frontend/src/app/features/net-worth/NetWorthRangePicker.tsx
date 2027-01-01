@@ -1,7 +1,7 @@
 import { NET_WORTH_RANGES } from "@mybookkeeper/api-client/constants/netWorth";
 import type { NetWorthRange } from "@mybookkeeper/api-client/types/net-worth/net-worth-range";
 import SegmentedControl from "@/shared/components/ui/SegmentedControl";
-import { NET_WORTH_MESSAGES as MSG } from "@/shared/lib/net-worth-messages";
+import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
 
 export interface NetWorthRangePickerProps {
   value: NetWorthRange;

@@ -71,7 +71,7 @@ function makePlan(overrides: Partial<UtilityPlanSummary> = {}): UtilityPlanSumma
   return {
     id: "plan-a",
     property_id: "prop-1",
-    property_name: "6732 Peerless St",
+    property_name: "100 Example St",
     service_type: "electricity",
     provider_name: "Reliant",
     plan_name: "Truly Free Nights",
@@ -107,7 +107,7 @@ function makeBenchmark(): MarketRateBenchmark {
     service_type: "electricity",
     rate_cents_per_kwh: "11.1000",
     monthly_cents: null,
-    source: "Power to Choose, 77021",
+    source: "Power to Choose, 00000",
     observed_on: "2026-08-11",
     notes: null,
     is_stale: false,
@@ -355,7 +355,7 @@ describe("UtilityPlanComparisonCard — above-market rows", () => {
     renderCard();
 
     const row = screen.getByTestId("utility-plan-comparison-plan-a");
-    expect(row).toHaveTextContent("6732 Peerless St");
+    expect(row).toHaveTextContent("100 Example St");
     expect(row).toHaveTextContent("paying 15.06¢/kWh vs market 11.1¢/kWh");
     expect(screen.getByTestId("utility-plan-comparison-gap-plan-a")).toHaveTextContent(
       "35.7% above market",
@@ -367,7 +367,7 @@ describe("UtilityPlanComparisonCard — above-market rows", () => {
       material_gap_pct: 10,
       above_market: [
         makeRow(),
-        makeRow({ plan: makePlan({ id: "plan-b", property_name: "6734 Peerless St" }) }),
+        makeRow({ plan: makePlan({ id: "plan-b", property_name: "102 Example St" }) }),
       ],
       not_compared: [],
       total_above_market: 2,

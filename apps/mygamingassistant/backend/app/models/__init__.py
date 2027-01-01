@@ -16,7 +16,10 @@ from app.models.game.map import Map  # noqa: F401
 from app.models.game.map_zone import MapZone  # noqa: F401
 from app.models.game.site import Site  # noqa: F401
 from app.models.game.source import Source  # noqa: F401
+from app.models.game.source_sync_job import SourceSyncJob  # noqa: F401
 from app.models.game.lineup import Lineup  # noqa: F401
+from app.models.game.ingestion_video import IngestionVideo  # noqa: F401
+from app.models.game.ingestion_chapter import IngestionChapter  # noqa: F401
 from app.models.game.lineup_package import LineupPackage, LineupPackageLineup  # noqa: F401
 
 # WoW Forever World Map — locations captured in game by the companion addon
@@ -66,3 +69,5 @@ from platform_shared.db.models.audit_log import AuditLog  # noqa: F401
 from platform_shared.db.models.auth_event import AuthEvent  # noqa: F401
 # Durable global daily cap for the public WoW item reader (migration 0023).
 from platform_shared.db.models.daily_usage_counter import DailyUsageCounter  # noqa: F401
+# The once-per-deployment operator seed's marker (migration 0076).
+from platform_shared.db.models.operator_seed import OperatorSeed  # noqa: F401

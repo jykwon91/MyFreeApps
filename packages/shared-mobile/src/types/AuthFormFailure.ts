@@ -7,6 +7,7 @@ export type AuthFormFailure =
   | "captcha_expired"
   | "captcha_unavailable"
   | "invalid_email"
+  | "disposable_email"
   | "rate_limited"
   | "unreachable"
   | "unexpected";

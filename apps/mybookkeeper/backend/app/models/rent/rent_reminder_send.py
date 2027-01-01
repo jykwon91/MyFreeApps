@@ -167,6 +167,8 @@ class RentReminderSend(Base):
         # History for one tenant, newest first.
         Index("ix_rent_reminder_sends_applicant_created", "applicant_id", "created_at"),
         Index("ix_rent_reminder_sends_org", "organization_id"),
+        # Deleting a user cascades here by ``user_id``.
+        Index("ix_rent_reminder_sends_user_id", "user_id"),
         Index("ix_rent_reminder_sends_provider_message_id", "provider_message_id"),
         # Watchdog sweep — only rows still owed an outcome.
         Index(

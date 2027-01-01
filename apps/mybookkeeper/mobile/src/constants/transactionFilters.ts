@@ -30,6 +30,7 @@ export const NO_FILTERS: TransactionFilters = {
   endDate: null,
   type: null,
   propertyId: null,
+  accountId: null,
   category: null,
   vendor: "",
   status: null,

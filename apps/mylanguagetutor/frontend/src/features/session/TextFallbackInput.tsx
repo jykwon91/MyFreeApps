@@ -10,6 +10,8 @@ interface TextFallbackInputProps {
   /** False while the check that gates starting the conversation is not done: Send waits. */
   canSend: boolean;
   onSend: (text: string) => void;
+  /** Words of a turn that was refused before it had a bubble: put back in the field. */
+  restore?: string;
   inputRef?: RefObject<HTMLInputElement | null>;
 }
 
@@ -23,10 +25,20 @@ export default function TextFallbackInput({
   busy,
   canSend,
   onSend,
+  restore,
   inputRef,
 }: TextFallbackInputProps) {
   const [text, setText] = useState("");
   const trimmed = text.trim();
+  const [seenRestore, setSeenRestore] = useState<string>();
+
+  // Adjusted while rendering, as the words to put back only ever change with the props.
+  if (restore !== seenRestore) {
+    setSeenRestore(restore);
+    if (restore) setText((current) => current || restore);
+    // "Try again" sent them, so they're no longer waiting to be sent.
+    else if (busy && seenRestore) setText((current) => (current === seenRestore ? "" : current));
+  }
 
   const submit = (event: FormEvent) => {
     event.preventDefault();

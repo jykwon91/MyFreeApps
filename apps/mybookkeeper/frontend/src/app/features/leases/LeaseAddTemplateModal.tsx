@@ -14,6 +14,7 @@ import { prefillProblems } from "@mybookkeeper/api-client/utils/leasePrefill";
 import { LEASE_DOCUMENTS_LOCKED_MESSAGE, LEASE_VALUE_LOCKED_MESSAGE } from "@mybookkeeper/api-client/constants/leaseDocumentsLocked";
 import { isLeaseDocumentsLockedFailure } from "@mybookkeeper/api-client/utils/isLeaseDocumentsLockedFailure";
 import { isLeaseValueLockedFailure } from "@mybookkeeper/api-client/utils/isLeaseValueLockedFailure";
+import { unreadableLeaseDateMessage } from "@mybookkeeper/api-client/utils/unreadableLeaseDateMessage";
 import LeaseAddTemplatePickStep from "./LeaseAddTemplatePickStep";
 import LeaseAddTemplateValuesStep from "./LeaseAddTemplateValuesStep";
 
@@ -142,7 +143,10 @@ export default function LeaseAddTemplateModal({
       showSuccess(`${noun} ${verb}.`);
       onClose();
     } catch (err) {
-      if (isLeaseDocumentsLockedFailure(err)) {
+      const unreadableMessage = unreadableLeaseDateMessage(err, valuesState.items.map((item) => ({ key: item.key, display_label: item.display_label })));
+      if (unreadableMessage) {
+        showError(unreadableMessage);
+      } else if (isLeaseDocumentsLockedFailure(err)) {
         onLockedRefusal();
         showError(LEASE_DOCUMENTS_LOCKED_MESSAGE);
       } else if (isLeaseValueLockedFailure(err)) {

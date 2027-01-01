@@ -151,4 +151,6 @@ class RentReminderPlan(Base):
             "organization_id",
             postgresql_where=text("deleted_at IS NULL"),
         ),
+        # Deleting a user cascades here by ``user_id``.
+        Index("ix_rent_reminder_plans_user_id", "user_id"),
     )

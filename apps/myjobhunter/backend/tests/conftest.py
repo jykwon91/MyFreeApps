@@ -106,6 +106,12 @@ def _ai_features_open_to_everyone(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _no_superuser_ai_reserve(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Quota tests size the ceiling for the calls they make; ``test_ai_superuser_reserve.py`` sets the reserve."""
+    monkeypatch.setattr(settings, "ai_superuser_reserved_daily_spend_usd", 0.0)
+
+
+@pytest.fixture(autouse=True)
 def _disable_external_auth_gates(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "hibp_enabled", False)
     monkeypatch.setattr(settings, "turnstile_secret_key", "")
@@ -246,10 +252,21 @@ def _reset_login_limiter():
     across tests and a single test session exhausts the 10/5min budget,
     causing unrelated tests' login calls to receive 429.
     """
-    from app.core.rate_limit import login_limiter
-    login_limiter.reset()
+    from app.core.rate_limit import (
+        email_verify_limiter,
+        health_limiter,
+        login_limiter,
+        password_reset_limiter,
+        password_reset_submit_limiter,
+        register_limiter,
+    )
+
+    limiters = (login_limiter, register_limiter, password_reset_limiter, password_reset_submit_limiter, health_limiter, email_verify_limiter)
+    for limiter in limiters:
+        limiter.reset()
     yield
-    login_limiter.reset()
+    for limiter in limiters:
+        limiter.reset()
 
 
 # ---------------------------------------------------------------------------

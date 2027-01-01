@@ -36,15 +36,22 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 
 from bs4 import BeautifulSoup
 from platform_shared.core.loggable_url import loggable_url
 from platform_shared.extraction import ExtractionError
 
 from app.core.claude_retry_constants import REQUEST_PATH_CLAUDE_RETRY
+from app.services.ai_usage.ai_budget import AiBudget
 from app.services.extraction import claude_service
 from app.services.extraction.ai_failure import ai_failure_message
 from app.services.extraction.jd_ai_extraction_error import JDAiExtractionError
+from app.services.extraction.jd_schema_org_facts import (
+    parse_base_salary,
+    parse_date_posted,
+    parse_remote_type,
+)
 from app.services.extraction.prompts.jd_parsing_prompt import JD_PARSING_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -77,6 +84,14 @@ class ExtractedJD:
     requirements_text: str | None
     summary: str | None
     source_url: str
+    # Posted facts only the schema.org path can read (``baseSalary``,
+    # ``datePosted``, ``jobLocationType``); the Claude fallback leaves them None.
+    salary_min: float | None = None
+    salary_max: float | None = None
+    salary_currency: str | None = None
+    salary_period: str | None = None
+    posted_at: datetime | None = None
+    remote_type: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -150,6 +165,8 @@ def from_schema_org(payload: dict, *, source_url: str) -> ExtractedJD:
     # a list. Newline-join lists into a readable bullet block.
     requirements_text = _extract_schema_requirements(payload)
 
+    salary = parse_base_salary(payload.get("baseSalary"))
+
     return ExtractedJD(
         title=title,
         company=company,
@@ -161,6 +178,12 @@ def from_schema_org(payload: dict, *, source_url: str) -> ExtractedJD:
         # No summary — JobPosting payloads don't expose a short summary.
         summary=None,
         source_url=source_url,
+        salary_min=salary.minimum,
+        salary_max=salary.maximum,
+        salary_currency=salary.currency,
+        salary_period=salary.period,
+        posted_at=parse_date_posted(payload.get("datePosted")),
+        remote_type=parse_remote_type(payload.get("jobLocationType")),
     )
 
 
@@ -197,6 +220,7 @@ async def claude_fallback(
     *,
     source_url: str,
     user_id: uuid.UUID,
+    budget: AiBudget,
 ) -> ExtractedJD:
     """Send stripped visible text to Claude and translate the response.
 
@@ -209,6 +233,7 @@ async def claude_fallback(
         source_url: Original URL, written into the returned ``ExtractedJD``.
         user_id: Caller's user ID — propagated to ``claude_service`` for
             ``extraction_logs`` scoping.
+        budget: The EXTRACT_FROM_URL charge ``before_claude`` returned.
 
     Raises:
         JDAiExtractionError: Claude API error or unreadable reply.
@@ -220,6 +245,7 @@ async def claude_fallback(
             context_type="jd_url_parse",
             user_id=user_id,
             retry_policy=REQUEST_PATH_CLAUDE_RETRY,
+            budget=budget,
             context_id=None,
         )
     except ExtractionError as exc:

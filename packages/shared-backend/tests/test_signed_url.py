@@ -72,6 +72,11 @@ class TestRejections:
         with pytest.raises(SignatureError):
             verify_payload(URL, token, secret=SECRET)
 
+    def test_a_signature_that_isnt_ascii_is_rejected_not_an_error(self) -> None:
+        expiry = sign_payload(URL, secret=SECRET, ttl_seconds=300).split(".")[0]
+        with pytest.raises(SignatureError):
+            verify_payload(URL, f"{expiry}.sígnature", secret=SECRET)
+
     def test_empty_secret_refuses_to_sign(self) -> None:
         """Signing with '' would let any deployment forge tokens — fail loud."""
         with pytest.raises(ValueError):

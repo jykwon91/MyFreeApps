@@ -85,7 +85,7 @@ describe.each([
   });
 
   it(`TwoStepTurnOffSheet uses "${animation}"`, async () => {
-    await render(<TwoStepTurnOffSheet onClose={jest.fn()} onSettled={jest.fn()} />);
+    await render(<TwoStepTurnOffSheet offersRecoveryCode onClose={jest.fn()} onSettled={jest.fn()} />);
     await waitFor(() => expect(lastAnimation()).toBe(animation));
     expect(screen.toJSON()).not.toBeNull();
   });

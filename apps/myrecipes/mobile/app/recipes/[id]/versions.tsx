@@ -7,8 +7,8 @@ import ValidRoute from "../../../src/features/routing/ValidRoute";
 export default function VersionHistoryRoute() {
   return (
     <>
-      <Stack.Screen options={{ title: MESSAGES.screenTitle, headerBackTitle: RECIPE_BACK_TITLE }} />
-      <ValidRoute uuids={["id"]}>
+      <Stack.Screen options={{ headerBackTitle: RECIPE_BACK_TITLE }} />
+      <ValidRoute title={MESSAGES.screenTitle} uuids={["id"]}>
         <VersionHistoryScreen />
       </ValidRoute>
     </>

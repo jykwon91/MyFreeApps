@@ -7,14 +7,17 @@ import { EMPTY_PERSON_FORM_VALUES } from "@myjobhunter/api-client/constants/empt
 import { PERSON_MESSAGES as MESSAGES } from "@myjobhunter/api-client/constants/personMessages";
 import { PERSON_ROLE_OPTIONS } from "@myjobhunter/api-client/constants/personRoleOptions";
 import { useCreatePersonMutation, useLazyGetPersonQuery, useUpdatePersonMutation } from "@myjobhunter/api-client/store/peopleApi";
+import type { Person } from "@myjobhunter/api-client/types/person/person";
 import type { PersonFormField } from "@myjobhunter/api-client/types/person/person-form-field";
 import type { PersonFormValues } from "@myjobhunter/api-client/types/person/person-form-values";
 import { alreadySavedPersonId } from "@myjobhunter/api-client/utils/alreadySavedPersonId";
+import { personChangedCurrent } from "@myjobhunter/api-client/utils/personChangedCurrent";
 import { personCreateRequest } from "@myjobhunter/api-client/utils/personCreateRequest";
 import { personFormCounters } from "@myjobhunter/api-client/utils/personFormCounters";
 import { personFormValues } from "@myjobhunter/api-client/utils/personFormValues";
 import { personServerErrors } from "@myjobhunter/api-client/utils/personServerErrors";
 import { personUpdateRequest } from "@myjobhunter/api-client/utils/personUpdateRequest";
+import { rebasedEdits } from "@myjobhunter/api-client/utils/rebasedEdits";
 import { personFormResolver } from "@/lib/person-form-resolver";
 import type { PersonDialogProps } from "@/types/people/person-dialog-props";
 
@@ -29,7 +32,9 @@ const LABEL_CLASS = "block text-sm font-medium mb-1";
  * Sits above the application drawer (z-60).
  */
 export default function PersonDialog({ target, companyId, applicationId, onClose, onOpenExisting }: PersonDialogProps) {
-  const saved = target.mode === "edit" ? personFormValues(target.person) : undefined;
+  // The person the edit is based on: who was opened, or who they turned out to be after a change made elsewhere.
+  const [base, setBase] = useState<Person | null>(target.mode === "edit" ? target.person : null);
+  const saved = base ? personFormValues(base) : undefined;
   const [createPerson, { isLoading: isCreating }] = useCreatePersonMutation();
   const [updatePerson, { isLoading: isUpdating }] = useUpdatePersonMutation();
   const [getPerson, { isFetching: isOpening }] = useLazyGetPersonQuery();
@@ -38,6 +43,7 @@ export default function PersonDialog({ target, companyId, applicationId, onClose
   const {
     register,
     handleSubmit,
+    reset,
     setError,
     watch,
     formState: { errors },
@@ -46,18 +52,26 @@ export default function PersonDialog({ target, companyId, applicationId, onClose
   const onSubmit: SubmitHandler<PersonFormValues> = async (values) => {
     setExistingId(null);
     try {
-      if (target.mode === "add") {
+      if (base === null) {
         await createPerson(personCreateRequest(values, companyId, applicationId)).unwrap();
         showSuccess(MESSAGES.added);
       } else {
-        const patch = personUpdateRequest(values, personFormValues(target.person));
+        const patch = personUpdateRequest(values, personFormValues(base));
         if (Object.keys(patch).length > 0) {
-          await updatePerson({ id: target.person.id, patch }).unwrap();
+          await updatePerson({ id: base.id, patch, expectedUpdatedAt: base.updated_at }).unwrap();
           showSuccess(MESSAGES.updated);
         }
       }
       onClose();
     } catch (err) {
+      const current = personChangedCurrent(err);
+      if (current !== null && base !== null) {
+        // What changed elsewhere shows as it is now, to review; the rest keeps what was typed. The next save goes on this version.
+        reset(rebasedEdits(values, personFormValues(base), personFormValues(current)));
+        setBase(current);
+        showError(MESSAGES.changedElsewhere);
+        return;
+      }
       const duplicateId = alreadySavedPersonId(err);
       if (duplicateId !== null) {
         setExistingId(duplicateId);
@@ -66,7 +80,7 @@ export default function PersonDialog({ target, companyId, applicationId, onClose
       for (const [field, message] of Object.entries(personServerErrors(err)) as [PersonFormField, string][]) {
         setError(field, { type: "server", message });
       }
-      const failed = target.mode === "add" ? MESSAGES.addFailed : MESSAGES.updateFailed;
+      const failed = base === null ? MESSAGES.addFailed : MESSAGES.updateFailed;
       showError(`${failed}: ${extractErrorMessage(err)}`);
     }
   };

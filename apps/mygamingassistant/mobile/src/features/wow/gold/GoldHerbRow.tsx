@@ -8,6 +8,7 @@ import { Text, View } from "react-native";
 import { GOLD_CHEAP_OPACITY, GOLD_ITEM_ICON_SIZE, GOLD_TEST_IDS } from "../../../constants/wowGold";
 import ItemNameWithIcon from "../items/ItemNameWithIcon";
 import PriceValue from "../prices/PriceValue";
+import DirectionsLink from "../shared/DirectionsLink";
 import GoldHerbOtherSpots from "./GoldHerbOtherSpots";
 
 interface GoldHerbRowProps {
@@ -53,6 +54,7 @@ export default function GoldHerbRow({ row, rank, showPrice }: GoldHerbRowProps) 
           </View>
         ) : null}
         <Text style={{ fontSize: fontSize.sm, color: colors.foreground }}>{herbSpotLine(row)}</Text>
+        <DirectionsLink name={`${row.name} in ${row.spot.zoneName}`} spot={row.spot} />
         <GoldHerbOtherSpots herb={row.name} others={row.others} />
       </View>
     </View>

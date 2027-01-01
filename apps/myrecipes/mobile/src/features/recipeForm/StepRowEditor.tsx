@@ -1,6 +1,6 @@
 import { STEP_INSTRUCTION_MAX_LENGTH } from "@myrecipes/api-client/constants/recipeForm";
 import type { EditableStepRow } from "@myrecipes/api-client/types/recipe/editable-step-row";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { NEW_RECIPE_MESSAGES as MESSAGES } from "../../constants/newRecipe";
@@ -27,7 +27,7 @@ export default function StepRowEditor({ row, number, isLast, isNew, disabled, pr
     <View style={{ gap: spacing.xs }} testID={`step-${number}`}>
       <FormField
         autoFocus={isNew}
-        counter={characterCounter(row.instruction.trim(), STEP_INSTRUCTION_MAX_LENGTH)}
+        counter={characterCount(row.instruction.trim(), STEP_INSTRUCTION_MAX_LENGTH)}
         editable={!disabled}
         error={problem}
         label={label}

@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, ScrollView, View } from "react-native";
 import { BACK_ACTION_TYPES } from "../../../constants/navigation";
 import { MAP_ANNOUNCE_DELAY_MS, MAP_MESSAGES, MAP_TAB_SEGMENTS, MAP_TEST_IDS, MAP_VIEW } from "../../../constants/wowMap";
+import { useDirectionsLook } from "../../../hooks/useDirectionsLook";
 import { useEndpointDraft } from "../../../hooks/useEndpointDraft";
 import { useMapSearchResults } from "../../../hooks/useMapSearchResults";
 import { useWorldMapScreen } from "../../../hooks/useWorldMapScreen";
@@ -70,6 +71,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
   );
   const { planner } = screen;
   const isDirectionsShown = planner.directionsOpen;
+  const look = useDirectionsLook();
   const endpoint = useEndpointDraft(useMemo(() => ({ from: planner.from?.title ?? "", to: planner.to?.title ?? "" }), [planner.from?.title, planner.to?.title]));
   const [query, setQuery] = useState("");
   // What's typed lists its matches in place of the tabs until one is picked, "Show all" is pressed or it's cleared.
@@ -101,12 +103,25 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
     if (resultCount !== null) say(MAP_MESSAGES.searchCount(resultCount));
   }, [resultCount, searchedQuery, say]);
 
-  /** Back, or Close: the matches under a box first (its words put back), then the directions. */
+  /** Back, or Close: choosing a spot on the map first, then the matches under a box (its words put back), then the directions. */
   function closeDirections() {
-    if (endpoint.draft) {
+    if (planner.picking) {
+      planner.cancelPick();
+    } else if (endpoint.draft) {
       Keyboard.dismiss();
       endpoint.clear();
-    } else planner.closeDirections();
+    } else {
+      look.reset();
+      planner.closeDirections();
+    }
+  }
+
+  /** Close while choosing a spot leaves the directions at once (Back still steps back from the choosing first). */
+  function leaveDirections() {
+    Keyboard.dismiss();
+    endpoint.clear();
+    look.reset();
+    planner.closeDirections();
   }
 
   function type(text: string) {
@@ -152,7 +167,7 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
 
   return (
     <View style={{ flex: 1 }}>
-      {/* At large text sizes these give way, and scroll, before the map goes under its least height. */}
+      {/* At large text sizes these give way, and scroll, before the map goes under its least height; the tabs below stay put. */}
       <ScrollView
         contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}
         keyboardShouldPersistTaps="handled"
@@ -166,8 +181,13 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
           </View>
         )}
         {screen.linkNote ? <MapLinkBanner note={screen.linkNote} onRetry={screen.retryLink} /> : null}
-        {isTyping || isDirectionsShown ? null : <SegmentedControl accessibilityLabel={MAP_MESSAGES.tabsLabel} onChange={screen.setTab} segments={MAP_TAB_SEGMENTS} value={screen.tab} />}
       </ScrollView>
+      {/* Outside the scroll: at the largest text sizes the chrome above scrolls, and the tabs must not be what it hides. */}
+      {isTyping || isDirectionsShown ? null : (
+        <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm }} testID={MAP_TEST_IDS.tabs}>
+          <SegmentedControl accessibilityLabel={MAP_MESSAGES.tabsLabel} onChange={screen.setTab} segments={MAP_TAB_SEGMENTS} value={screen.tab} />
+        </View>
+      )}
       {isTyping && !results ? (
         <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
           <MapSearchBusy />
@@ -193,7 +213,8 @@ export default function WorldMapLoaded({ data, capturesFailed, creaturesStatus, 
           creaturesStatus={creaturesStatus}
           data={data}
           endpoint={endpoint}
-          onClose={closeDirections}
+          look={look}
+          onClose={planner.picking ? leaveDirections : closeDirections}
           onRetryNpcs={onRetryNpcs}
           onSearchWanted={onSearchWanted}
           screen={screen}

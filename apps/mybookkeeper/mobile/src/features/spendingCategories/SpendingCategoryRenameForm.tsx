@@ -1,3 +1,4 @@
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FIELD_PRESETS, FormField, LoadingButton, useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { View } from "react-native";
@@ -23,6 +24,7 @@ export default function SpendingCategoryRenameForm({ initialName, isSaving, onSa
         autoFocus
         editable={!isSaving}
         label={MESSAGES.renameLabel}
+        counter={characterCount(name, SPENDING_CATEGORY_NAME_MAX_LENGTH)}
         maxLength={SPENDING_CATEGORY_NAME_MAX_LENGTH}
         onChangeText={setName}
         onSubmitEditing={() => void save()}

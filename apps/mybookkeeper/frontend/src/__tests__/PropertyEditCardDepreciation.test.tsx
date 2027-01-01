@@ -9,8 +9,8 @@ import type { Property } from "@mybookkeeper/api-client/types/property/property"
 
 const rental: Property = {
   id: "prop-1",
-  name: "6734 Peerless St, Houston, TX 77021",
-  address: "6734 Peerless St, Houston, TX 77021",
+  name: "102 Example St, Houston, TX 00000",
+  address: "102 Example St, Houston, TX 00000",
   classification: "investment",
   type: "long_term",
   is_active: true,

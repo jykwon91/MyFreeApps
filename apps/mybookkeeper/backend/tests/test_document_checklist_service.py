@@ -207,7 +207,7 @@ class TestDocumentChecklistService:
             id=uuid.uuid4(),
             organization_id=org.id,
             user_id=owner.id,
-            name="6738 Peerless St",
+            name="106 Example St",
             type=PropertyType.SHORT_TERM,
             is_active=True,
         )
@@ -234,7 +234,7 @@ class TestDocumentChecklistService:
         mortgage_items = [i for i in result.items if i.category == "mortgage_1098"]
         assert len(mortgage_items) == 1
         assert mortgage_items[0].status == "missing"
-        assert "6738 Peerless St" in mortgage_items[0].description
+        assert "106 Example St" in mortgage_items[0].description
 
     @pytest.mark.asyncio
     async def test_mortgage_1098_received_when_instance_exists(

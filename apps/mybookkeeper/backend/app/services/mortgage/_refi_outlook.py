@@ -67,7 +67,7 @@ def remaining_term_months(mortgage: Mortgage, *, today: _dt.date) -> int | None:
 
     The stated payoff date wins over the one implied by the payment, and that
     order was chosen from the real statements rather than by preference. The
-    6738 Peerless statement gives both: a maturity of 02/2051 (294 months out)
+    106 Example statement gives both: a maturity of 02/2051 (294 months out)
     and a payment that implies 282. The twelve-month gap is the borrower paying
     a few dollars over the scheduled amount, which the implied calculation
     reads as a shorter loan. The lender's own payoff date is the fact; the

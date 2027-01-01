@@ -270,7 +270,7 @@ class TestKeepingAPersonalDuplicate:
 
 @pytest_asyncio.fixture()
 async def a_house(db: AsyncSession, org: Organization, owner: User) -> Property:
-    house = Property(id=uuid.uuid4(), organization_id=org.id, user_id=owner.id, name="6732 Peerless")
+    house = Property(id=uuid.uuid4(), organization_id=org.id, user_id=owner.id, name="100 Example")
     db.add(house)
     await db.commit()
     return house

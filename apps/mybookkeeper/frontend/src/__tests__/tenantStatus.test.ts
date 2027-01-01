@@ -42,7 +42,7 @@ describe("buildTenantOptions", () => {
   it("lists active tenants first and suffixes ended ones", () => {
     const options = buildTenantOptions(
       [
-        tenant({ id: "e", legal_name: "Prince Kapoor", tenant_ended_at: "2026-09-01T00:00:00Z" }),
+        tenant({ id: "e", legal_name: "Parker Example", tenant_ended_at: "2026-09-01T00:00:00Z" }),
         tenant({ id: "a", legal_name: "Dana Wells" }),
         tenant({ id: "n", legal_name: null }),
       ],
@@ -51,7 +51,7 @@ describe("buildTenantOptions", () => {
     expect(options).toEqual([
       { id: "a", label: "Dana Wells" },
       { id: "n", label: "Unnamed" },
-      { id: "e", label: "Prince Kapoor (ended)" },
+      { id: "e", label: "Parker Example (ended)" },
     ]);
   });
 });

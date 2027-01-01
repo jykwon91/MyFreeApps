@@ -8,7 +8,7 @@ const base = {
   transaction_type: "expense",
   category: "cleaning_expense",
   transaction_scope: "rental",
-  property_id: "p-6734",
+  property_id: "p-102",
   property_splits: [],
 } as unknown as Transaction;
 
@@ -19,7 +19,7 @@ describe("payeeRuleFromTransaction", () => {
       match_pattern: "Zelle payment to Silvia",
       category: "cleaning_expense",
       transaction_scope: "rental",
-      property_id: "p-6734",
+      property_id: "p-102",
     });
   });
 
@@ -28,12 +28,12 @@ describe("payeeRuleFromTransaction", () => {
       ...base,
       property_id: null,
       property_splits: [
-        { property_id: "p-6732", amount: "50.00" },
+        { property_id: "p-100", amount: "50.00" },
         { property_id: null, amount: "25.00" },
-        { property_id: "p-6738", amount: "25.00" },
+        { property_id: "p-106", amount: "25.00" },
       ],
     } as Transaction;
-    expect(payeeRuleFromTransaction(split)).toMatchObject({ split_property_ids: ["p-6732", "p-6738"] });
+    expect(payeeRuleFromTransaction(split)).toMatchObject({ split_property_ids: ["p-100", "p-106"] });
     expect(payeeRuleFromTransaction(split)).not.toHaveProperty("property_id");
   });
 

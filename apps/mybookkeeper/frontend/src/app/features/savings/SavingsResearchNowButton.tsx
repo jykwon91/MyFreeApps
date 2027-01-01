@@ -1,7 +1,8 @@
 import { LoadingButton, showError, showSuccess } from "@platform/ui";
 import { useStartSavingsResearchMutation } from "@mybookkeeper/api-client/store/savingsApi";
 import { refusedRequestDetail } from "@mybookkeeper/api-client/utils/refusedRequestDetail";
-import { SAVINGS_MESSAGES as MSG } from "@/shared/lib/savings-messages";
+import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 export interface SavingsResearchNowButtonProps {
   runInProgress: boolean;
@@ -13,6 +14,7 @@ export interface SavingsResearchNowButtonProps {
  * until the run finishes. A refusal (already running, daily limit) shows the server's own reason.
  */
 export default function SavingsResearchNowButton({ runInProgress, limitReached }: SavingsResearchNowButtonProps) {
+  const canWrite = useCanWrite();
   const [start, { isLoading }] = useStartSavingsResearchMutation();
 
   async function handleClick() {
@@ -24,6 +26,7 @@ export default function SavingsResearchNowButton({ runInProgress, limitReached }
     }
   }
 
+  if (!canWrite) return null;
   return (
     <LoadingButton
       type="button"

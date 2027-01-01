@@ -2,7 +2,7 @@ import type { TooltipContentProps } from "recharts";
 import type { CashFlowChartRow } from "@mybookkeeper/api-client/types/cash-flow/cash-flow-chart-row";
 import { formatMonthLong } from "@mybookkeeper/api-client/utils/monthText";
 import { formatCurrency } from "@/shared/utils/currency";
-import { CASH_FLOW_MESSAGES as MSG } from "@/shared/lib/cash-flow-messages";
+import { CASH_FLOW_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/cashFlowMessages";
 
 /** The hovered month: in, out (and what of it was mortgages & loans), and what was left. */
 export default function CashFlowChartTooltip({ active, payload }: Partial<TooltipContentProps>) {

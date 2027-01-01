@@ -123,7 +123,7 @@ export default function UtilityPlanFormFields({
                 type="text"
                 value={values.accountNumber}
                 onChange={(e) => setField("accountNumber", e.target.value)}
-                placeholder="e.g. 6403771807-5"
+                placeholder="e.g. 0000100004-1"
                 className={UTILITY_PLAN_INPUT_CLASS}
                 maxLength={100}
                 data-testid="utility-plan-account-input"

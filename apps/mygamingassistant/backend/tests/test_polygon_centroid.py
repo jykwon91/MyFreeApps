@@ -73,7 +73,6 @@ def test_l_shape_non_convex():
     # Shoelace centroid for this shape is roughly (0.2, 0.2-ish on x, 0.2-ish on y);
     # what matters is that it differs from the vertex mean (0.27, 0.27).
     vertex_mean_x = sum(p["x"] for p in pts) / len(pts)
-    vertex_mean_y = sum(p["y"] for p in pts) / len(pts)
     # Geometric centroid for L-shape with two equal arms is symmetric in x/y.
     assert cx == pytest.approx(cy, abs=1e-6)
     # And differs from vertex mean.

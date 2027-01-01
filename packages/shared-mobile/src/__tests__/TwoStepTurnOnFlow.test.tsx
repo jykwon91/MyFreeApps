@@ -72,7 +72,7 @@ it("keeps me here while turning on, with no way to leave anyway", async () => {
   await act(async () => turnOn().onLeaveRiskChange("turning_on"));
   await tryToLeave();
 
-  expect(alert).toHaveBeenCalledWith(MESSAGES.stillTurningOnTitle, MESSAGES.stillTurningOnBody, expect.any(Array));
+  expect(alert).toHaveBeenCalledWith(MESSAGES.stillTurningOnTitle, MESSAGES.stillTurningOnBody, expect.any(Array), { cancelable: true, onDismiss: expect.any(Function) });
   expect(alert.mock.calls[0]?.[2]?.map((button) => button.text)).toEqual([MESSAGES.stay]);
   expect(screen.getByText("turn-on-screen")).toBeTruthy();
 });
@@ -82,7 +82,7 @@ it("warns before leaving the codes, and staying stays", async () => {
   await act(async () => turnOn().onLeaveRiskChange("codes"));
   await tryToLeave();
 
-  expect(alert).toHaveBeenCalledWith(MESSAGES.leaveTitle, MESSAGES.leaveBody, expect.any(Array));
+  expect(alert).toHaveBeenCalledWith(MESSAGES.leaveTitle, MESSAGES.leaveBody, expect.any(Array), { cancelable: true, onDismiss: expect.any(Function) });
   expect(screen.getByText("turn-on-screen")).toBeTruthy();
 });
 

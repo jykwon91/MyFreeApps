@@ -5,7 +5,7 @@ import { getWowPlatform } from "@mygamingassistant/api-client/wow/lib/platform/w
 import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { baseApi } from "@platform/core/store/baseApi";
 import { serve } from "@platform/mobile/test-support/fakeServer";
-import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import ReactNative, { AccessibilityInfo, SectionList, StyleSheet } from "react-native";
 import * as trip from "@mygamingassistant/api-client/wow/worldMap/trip";
@@ -109,6 +109,28 @@ describe("walk files loading", () => {
   });
 });
 
+describe("walk files that didn't load, with no route either", () => {
+  afterEach(() => resetLoadedWalkGraphs());
+
+  it("still says so with a Retry under the steps, and the Retry takes the message away", async () => {
+    resetLoadedWalkGraphs();
+    savePlayer(GOLDSHIRE);
+    walkGraph.mockRejectedValue(new Error("offline"));
+    await open();
+    await openDirectionsToMaximillian();
+    await screen.findByText(DIRECTIONS_COPY.walkLoadFailed);
+    await fireEvent(screen.getByTestId(D.to), "focus");
+    await fireEvent.changeText(screen.getByTestId(D.to), "Zephras Isle");
+    await fireEvent(screen.getByTestId(D.to), "submitEditing");
+    expect(await screen.findByText(DIRECTIONS_COPY.noRoute("Your location", "Zephras Isle", "Alliance"))).toBeTruthy();
+    expect(screen.getByText(DIRECTIONS_COPY.walkLoadFailed)).toBeTruthy();
+    walkGraph.mockImplementation(async (mapId) => walkFile(mapId));
+    await fireEvent.press(screen.getByRole("button", { name: DIRECTIONS_COPY.retry }));
+    await waitFor(() => expect(screen.queryByText(DIRECTIONS_COPY.walkLoadFailed)).toBeNull());
+    expect(screen.getByText(DIRECTIONS_COPY.noRoute("Your location", "Zephras Isle", "Alliance"))).toBeTruthy();
+  });
+});
+
 describe("walk files of a layout the app can't read", () => {
   // The app remembers that file for the rest of the run, which must not reach the tests after this one.
   afterEach(() => resetLoadedWalkGraphs());
@@ -207,7 +229,9 @@ describe("opening directions", () => {
     await openDirectionsToMaximillian();
     expect(await screen.findByRole("header", { name: DIRECTIONS_COPY.heading })).toBeTruthy();
     expect(screen.queryByLabelText(MAP_MESSAGES.searchLabel)).toBeNull();
-    expect(screen.queryByRole("tab", { name: MAP_MESSAGES.tabMap })).toBeNull();
+    // The screen's Map / List tabs give way to Directions' own Steps / Map.
+    expect(screen.queryByRole("tab", { name: MAP_MESSAGES.tabList })).toBeNull();
+    expect(screen.getByRole("tab", { name: DIRECTIONS_MESSAGES.tabSteps, selected: true })).toBeTruthy();
     // From already says where you are, so the row that does leaves the room to the route.
     expect(screen.queryByTestId(MAP_TEST_IDS.where, HIDDEN)).toBeNull();
     expect(screen.getByTestId(D.from)).toHaveDisplayValue(DIRECTIONS_COPY.yourLocation);
@@ -232,13 +256,6 @@ describe("opening directions", () => {
     expect(await screen.findByText(DIRECTIONS_COPY.needStart)).toBeTruthy();
     expect(screen.queryByTestId(D.steps, HIDDEN)).toBeNull();
     expect(screen.getByRole("button", { name: DIRECTIONS_COPY.swap })).toBeDisabled();
-  });
-
-  it("ignores a link's ?dir=1, since the phone's links open the map, until you ask for directions", async () => {
-    savePlayer(GOLDSHIRE);
-    await open(`${PAGE}?to=place:zone-${ELWYNN}&dir=1`);
-    expect(screen.queryByRole("header", { name: DIRECTIONS_COPY.heading })).toBeNull();
-    expect(screen.getByRole("tab", { name: MAP_MESSAGES.tabMap }).props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it("closes on Close and puts the list back where it was, and Back closes it before leaving", async () => {

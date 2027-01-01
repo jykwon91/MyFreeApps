@@ -10,7 +10,7 @@ import HowToSteps from "@/games/wow-forever/components/professions/HowToSteps";
 import GuideSection from "@/games/wow-forever/components/shared/GuideSection";
 import { CRAFTING_FEATURES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingFeatures";
 import { CRAFTING_GUIDES } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingGuide";
-import { LOOT_RULES_INTRO, LOOT_RULES_TIP, LOOT_SECTION_ID } from "@mygamingassistant/api-client/wow/data/professions/crafting/disenchantOrSell";
+import { LOOT_RULES_INTRO, LOOT_SECTION_TITLE, LOOT_RULES_TIP, LOOT_SECTION_ID } from "@mygamingassistant/api-client/wow/data/professions/crafting/disenchantOrSell";
 import { CRAFTING_TRAINERS } from "@mygamingassistant/api-client/wow/data/professions/crafting/craftingTrainers";
 import { useCraftingData } from "@mygamingassistant/api-client/wow/hooks/useCraftingData";
 import type { CraftingProfession } from "@mygamingassistant/api-client/wow/types/crafting";
@@ -44,7 +44,7 @@ export default function CraftingGuideView({ profession, faction, zoneId, level, 
       </GuideSection>
 
       {guide.lootRules ? (
-        <GuideSection id={LOOT_SECTION_ID} title="Disenchant or sell?" intro={LOOT_RULES_INTRO}>
+        <GuideSection id={LOOT_SECTION_ID} title={LOOT_SECTION_TITLE} intro={LOOT_RULES_INTRO}>
           <DisenchantOrSell rules={guide.lootRules} />
           <p className="text-sm text-muted-foreground">{LOOT_RULES_TIP}</p>
         </GuideSection>

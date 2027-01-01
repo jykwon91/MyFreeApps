@@ -1,6 +1,6 @@
 import api from "@platform/core/lib/api";
 import { SHOWING_LAST_LOADED_MESSAGE } from "@platform/mobile";
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { BENCHMARK_FORM_PROBLEMS } from "@mybookkeeper/api-client/constants/benchmarkForm";
 import { MONEY_INPUT_MESSAGES } from "@mybookkeeper/api-client/constants/moneyInput";
@@ -77,6 +77,16 @@ describe("market premium", () => {
     expect(await screen.findByText("Comparing against")).toBeTruthy();
   });
 
+  it("opens the sheet beside the scrolling page, not inside it, so a tap on Save is not spent closing the keyboard", async () => {
+    startInsuranceServer();
+    await renderInsurance(<MarketPremiumScreen />);
+    const page = await screen.findByTestId("market-premium");
+    expect(page.props.keyboardShouldPersistTaps).toBe("handled");
+    await fireEvent.press(await screen.findByRole("button", { name: "Record a market premium" }));
+    expect(await screen.findByRole("button", { name: "Save market premium" })).toBeTruthy();
+    expect(within(page).queryByRole("button", { name: "Save market premium" })).toBeNull();
+  });
+
   it("reads a premium typed with a comma on a comma keypad and sends dollars and cents", async () => {
     mockDecimalSeparator = ",";
     const server = startInsuranceServer();
@@ -86,6 +96,46 @@ describe("market premium", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Save market premium" }));
     expect(await screen.findByText("Market premium saved.")).toBeTruthy();
     expect(lastInsuranceWrite(server)).toMatchObject({ body: { annual_premium_cents: 120050, coverage_amount_cents: 40000000 } });
+  });
+
+  describe.each([{ keypad: "." as const }, { keypad: "," as const }])("updating the premium on a $keypad keypad", ({ keypad }) => {
+    const premium = `1200${keypad}50`;
+
+    it("opens the premium with the keypad's own mark and saves it untouched as the same cents", async () => {
+      mockDecimalSeparator = keypad;
+      const server = startInsuranceServer({ benchmark: aBenchmark({ annual_premium_cents: 120050 }) });
+      await renderInsurance(<MarketPremiumScreen />);
+      await fireEvent.press(await screen.findByRole("button", { name: "Update the market premium" }));
+      expect((await screen.findByLabelText("Annual premium (USD), required")).props.value).toBe(premium);
+      await fireEvent.changeText(screen.getByLabelText("Region"), "Houston, TX");
+      await fireEvent.press(screen.getByRole("button", { name: "Save market premium" }));
+      expect(await screen.findByText("Market premium saved.")).toBeTruthy();
+      expect(lastInsuranceWrite(server)).toMatchObject({ body: { annual_premium_cents: 120050, coverage_amount_cents: 40000000 } });
+    });
+
+    it("opens a coverage stored with cents as it is and keeps those cents when only the region changes", async () => {
+      mockDecimalSeparator = keypad;
+      const server = startInsuranceServer({ benchmark: aBenchmark({ coverage_amount_cents: 40000050 }) });
+      await renderInsurance(<MarketPremiumScreen />);
+      await fireEvent.press(await screen.findByRole("button", { name: "Update the market premium" }));
+      expect((await screen.findByLabelText("Dwelling coverage (USD), required")).props.value).toBe(`400000${keypad}5`);
+      await fireEvent.changeText(screen.getByLabelText("Region"), "Houston, TX");
+      await fireEvent.press(screen.getByRole("button", { name: "Save market premium" }));
+      expect(await screen.findByText("Market premium saved.")).toBeTruthy();
+      expect(lastInsuranceWrite(server)).toMatchObject({ body: { coverage_amount_cents: 40000050 } });
+    });
+
+    it("refuses a third decimal typed after the opened premium instead of reading thousands", async () => {
+      mockDecimalSeparator = keypad;
+      const server = startInsuranceServer({ benchmark: aBenchmark({ annual_premium_cents: 30050 }) });
+      await renderInsurance(<MarketPremiumScreen />);
+      await fireEvent.press(await screen.findByRole("button", { name: "Update the market premium" }));
+      const field = await screen.findByLabelText("Annual premium (USD), required");
+      await fireEvent.changeText(field, `${field.props.value}5`);
+      await fireEvent.press(screen.getByRole("button", { name: "Save market premium" }));
+      expect(await screen.findByText(MONEY_INPUT_MESSAGES.notDollarsAndCents(keypad), SHOWN)).toBeTruthy();
+      expect(lastInsuranceWrite(server)).toBeNull();
+    });
   });
 
   it("asks for both amounts instead of sending", async () => {
@@ -135,7 +185,7 @@ describe("market premium", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Record a market premium" }));
     await fillAmounts();
     await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
-    expect(alert).toHaveBeenCalledWith("Discard your changes?", "I haven't saved them yet.", expect.any(Array));
+    expect(alert).toHaveBeenCalledWith("Discard your changes?", "I haven't saved them yet.", expect.any(Array), expect.anything());
     expect(screen.queryByRole("button", { name: "Save market premium" })).toBeNull();
   });
 
@@ -159,7 +209,7 @@ describe("market premium", () => {
     const alert = choose("Remove the market premium");
     await renderInsurance(<MarketPremiumScreen />);
     await fireEvent.press(await screen.findByRole("button", { name: "Remove the market premium" }));
-    expect(alert).toHaveBeenCalledWith("Remove the market premium?", expect.any(String), expect.any(Array));
+    expect(alert).toHaveBeenCalledWith("Remove the market premium?", expect.any(String), expect.any(Array), expect.anything());
     expect(await screen.findByText("Market premium removed.")).toBeTruthy();
     expect(lastInsuranceWrite(server)?.route).toBe("DELETE /insurance-benchmarks");
     expect(await screen.findByText(/No market premium recorded/)).toBeTruthy();

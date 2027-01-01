@@ -23,8 +23,8 @@ const PROPERTY_ID = "00000000-0000-0000-0000-0000000000d1";
 
 const RENTAL: Property = {
   id: PROPERTY_ID,
-  name: "E2E Peerless",
-  address: "1 Peerless St, Houston, TX 77021",
+  name: "E2E Example",
+  address: "1 Example St, Houston, TX 00000",
   classification: "investment",
   type: "long_term",
   is_active: true,

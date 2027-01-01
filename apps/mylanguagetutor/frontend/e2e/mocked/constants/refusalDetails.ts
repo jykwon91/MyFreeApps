@@ -4,6 +4,10 @@ export const SESSION_ENDED = "session_ended";
 export const SESSION_TURN_LIMIT = "session_turn_limit";
 export const DAILY_LIMIT_REACHED = "daily_limit_reached";
 export const TUTOR_UNAVAILABLE = "tutor_unavailable";
+/** POST /feedback/corrections (app/api/feedback.py): the turn is another learner's or missing, or has no correction there. */
+export const CORRECTION_NOT_FOUND = "correction_not_found";
+/** Its body wasn't a turn id and a non-negative index. */
+export const REPORT_BODY_REFUSED = "Unprocessable Entity";
 export const TURN_IN_PROGRESS = "turn_in_progress";
 /** Starlette's plain-text body for an unhandled 500. */
 export const INTERNAL_ERROR = "Internal Server Error";

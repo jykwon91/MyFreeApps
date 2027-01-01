@@ -15,7 +15,7 @@ PAGE = "https://app.example/tenants/0b9c2f4e-1111-4222-8333-944455556666"
 
 def _email(**overrides: object) -> ReplyEmail:
     fields: dict[str, object] = {
-        "tenant_name": "Sonu Patel",
+        "tenant_name": "Alex Sample",
         "other_tenant_names": [],
         "due_date": _dt.date(2026, 11, 1),
         "property_label": None,
@@ -35,10 +35,10 @@ def _links(html: str) -> list[str]:
 
 class TestAPlainReply:
     def test_subject_names_the_tenant(self) -> None:
-        assert _email().subject == "Sonu replied to your rent text"
+        assert _email().subject == "Alex replied to your rent text"
 
     def test_says_who_it_is_from_and_which_reminder_it_answers(self) -> None:
-        assert "<p>Sonu Patel replied to your text about rent due Nov 1:</p>" in _email().html
+        assert "<p>Alex Sample replied to your text about rent due Nov 1:</p>" in _email().html
 
     def test_names_the_property_when_there_is_one(self) -> None:
         html = _email(property_label="12 Oak St").html
@@ -54,7 +54,7 @@ class TestAPlainReply:
     def test_says_how_to_answer_without_the_full_number(self) -> None:
         html = _email().html
         assert (
-            "<p>To answer, text or call Sonu from your own phone. Their number ends in 0100, and "
+            "<p>To answer, text or call Alex from your own phone. Their number ends in 0100, and "
             f'it\'s on <a href="{PAGE}">their page in MyBookkeeper</a>. '
             "Replying to this email won't reach them.</p>"
         ) in html
@@ -120,25 +120,25 @@ class TestUnnamedTenant:
 class TestOptOutKeywords:
     def test_stop(self) -> None:
         email = _email(body="STOP", opt_out="stop")
-        assert email.subject == "Sonu asked you to stop texting"
+        assert email.subject == "Alex asked you to stop texting"
         assert ">STOP</blockquote>" in email.html
         assert (
-            "<p>A reply like this stops all texts to their number, so your next rent text to Sonu "
-            "won't go through. Send reminders by email instead, or ask Sonu to text START to the "
+            "<p>A reply like this stops all texts to their number, so your next rent text to Alex "
+            "won't go through. Send reminders by email instead, or ask Alex to text START to the "
             "number your reminders come from.</p>"
         ) in email.html
 
     def test_start(self) -> None:
         email = _email(body="START", opt_out="start")
-        assert email.subject == "Sonu can get your rent texts again"
+        assert email.subject == "Alex can get your rent texts again"
         assert (
-            "<p>A reply like this lets your rent texts reach Sonu again, if they agreed to texts "
+            "<p>A reply like this lets your rent texts reach Alex again, if they agreed to texts "
             "through their sign-up link or the text sign-up page before.</p>"
         ) in email.html
 
     def test_help(self) -> None:
         email = _email(body="HELP", opt_out="help")
-        assert email.subject == "Sonu asked for help with your rent texts"
+        assert email.subject == "Alex asked for help with your rent texts"
         assert (
             "<p>They were sent a reply saying what these texts are and how to stop them.</p>"
         ) in email.html
@@ -152,13 +152,13 @@ class TestOptOutKeywords:
 class TestAttachments:
     def test_pictures_and_no_text(self) -> None:
         email = _email(body="", media_content_types=("image/jpeg", "image/png"))
-        assert email.subject == "Sonu replied to your rent text"
+        assert email.subject == "Alex replied to your rent text"
         assert (
-            "<p>Sonu Patel replied to your text about rent due Nov 1 with 2 pictures and no message.</p>"
+            "<p>Alex Sample replied to your text about rent due Nov 1 with 2 pictures and no message.</p>"
         ) in email.html
         assert (
             "<p>This email can't show them. You can see them in the messaging logs in the "
-            f'<a href="{TWILIO_MESSAGE_LOG_URL}">Twilio console</a>, or ask Sonu to send them '
+            f'<a href="{TWILIO_MESSAGE_LOG_URL}">Twilio console</a>, or ask Alex to send them '
             "another way.</p>"
         ) in email.html
         assert "They also sent" not in email.html
@@ -167,7 +167,7 @@ class TestAttachments:
     def test_one_picture_with_text(self) -> None:
         html = _email(body="Here's the receipt", media_content_types=("image/jpeg",)).html
         assert "<p>They also sent 1 picture. This email can't show it. You can see it in" in html
-        assert "or ask Sonu to send it another way.</p>" in html
+        assert "or ask Alex to send it another way.</p>" in html
 
     @pytest.mark.parametrize(
         ("content_types", "phrase"),
@@ -187,7 +187,7 @@ class TestAttachments:
 
     def test_an_empty_text_with_nothing_attached(self) -> None:
         html = _email(body="  \n ").html
-        assert "<p>Sonu Patel replied to your text about rent due Nov 1 with an empty message.</p>" in html
+        assert "<p>Alex Sample replied to your text about rent due Nov 1 with an empty message.</p>" in html
         assert "<blockquote" not in html
 
 

@@ -1,4 +1,4 @@
-import { LoadingRegion, Skeleton, useTheme } from "@platform/mobile";
+import { LoadingRegion, MIN_TOUCH_TARGET, Skeleton, useTheme } from "@platform/mobile";
 import { View } from "react-native";
 import { REVIEW_MESSAGES, REVIEW_QUEUE_SKELETON_ROWS } from "../../constants/calendarReview";
 
@@ -11,7 +11,7 @@ export default function ReviewQueueSkeleton() {
           <Skeleton height={14} width="25%" />
           <Skeleton height={20} width="70%" />
           <Skeleton height={14} width="50%" />
-          <Skeleton height={44} width="100%" />
+          <Skeleton height={MIN_TOUCH_TARGET} width="100%" />
         </View>
       ))}
     </LoadingRegion>

@@ -12,6 +12,10 @@ describe('the scheduled sim workflow', () => {
     expect([...triggers.matchAll(/^ {2}(\w+):/gm)].map((match) => match[1])).toEqual(['schedule', 'workflow_dispatch']);
   });
 
+  it('runs on one day a week, to keep Actions time down', () => {
+    expect([...triggers.matchAll(/cron: '([^']+)'/g)].map((match) => match[1].split(' ')[4])).toEqual([expect.stringMatching(/^[0-6]$/)]);
+  });
+
   it('runs every job only on main', () => {
     expect(workflow.match(/^ {4}if: .*github\.ref == 'refs\/heads\/main'/gm)).toHaveLength(2);
   });

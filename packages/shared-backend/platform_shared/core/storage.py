@@ -61,6 +61,7 @@ from minio.deleteobjects import DeleteObject
 from minio.error import S3Error
 
 from platform_shared.core.storage_constants import (
+    STORAGE_BUCKET_OWNED_CODE,
     STORAGE_CONNECT_TIMEOUT_SECONDS,
     STORAGE_MAX_RETRIES,
     STORAGE_MISSING_OBJECT_CODES,
@@ -340,9 +341,21 @@ class StorageClient:
         return self._client.bucket_exists(self._bucket)
 
     def ensure_bucket(self) -> None:
-        """Create the bucket if it doesn't exist. Idempotent."""
-        if not self.bucket_exists():
+        """Create the bucket if it doesn't exist. Idempotent.
+
+        Several workers boot at once, so on a fresh bucket more than one can
+        pass the existence check and call ``make_bucket``; the ones that lose
+        get ``BucketAlreadyOwnedByYou``, which means the bucket is there.
+        Every other failure (access denied, MinIO unreachable, a bucket owned
+        by someone else) raises so a misconfigured boot fails loudly.
+        """
+        if self.bucket_exists():
+            return
+        try:
             self._client.make_bucket(self._bucket)
+        except S3Error as exc:
+            if exc.code != STORAGE_BUCKET_OWNED_CODE:
+                raise
 
     @staticmethod
     def generate_key(prefix: str, filename: str) -> str:

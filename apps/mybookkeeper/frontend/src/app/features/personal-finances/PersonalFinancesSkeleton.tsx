@@ -1,6 +1,6 @@
 import { LoadingRegion, Skeleton } from "@platform/ui";
 import CashBasisNoteSkeleton from "@/app/features/cash-flow/CashBasisNoteSkeleton";
-import { PERSONAL_FINANCES_MESSAGES as MSG } from "@/shared/lib/personal-finances-messages";
+import { PERSONAL_FINANCES_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/personalFinancesMessages";
 import {
   PERSONAL_FINANCES_BREAKDOWN_GRID_CLASS,
   PERSONAL_FINANCES_BREAKDOWN_SKELETON_ROWS,

@@ -37,21 +37,16 @@ beforeEach(() => {
 });
 
 describe("signedLeasesApi emailSignedLeaseToTenant", () => {
-  it("posts no body for a bare lease id, so every emailable file is sent", async () => {
-    await makeStore().dispatch(endpoints.emailSignedLeaseToTenant.initiate("l1"));
-    expect(sent[0].method).toBe("post");
-    expect(sent[0].url).toBe("/signed-leases/l1/email-tenant");
-    expect(sent[0].data).toBeUndefined();
-  });
-
   it("posts the chosen attachment ids", async () => {
     await makeStore().dispatch(endpoints.emailSignedLeaseToTenant.initiate({ leaseId: "l1", attachmentIds: ["a", "b"] }));
     expect(sent[0].url).toBe("/signed-leases/l1/email-tenant");
     expect(JSON.parse(sent[0].data as string)).toEqual({ attachment_ids: ["a", "b"] });
   });
 
-  it("posts no body when the object form names no ids", async () => {
+  it("posts no body when no ids are named, so every emailable file is sent", async () => {
     await makeStore().dispatch(endpoints.emailSignedLeaseToTenant.initiate({ leaseId: "l1" }));
+    expect(sent[0].method).toBe("post");
+    expect(sent[0].url).toBe("/signed-leases/l1/email-tenant");
     expect(sent[0].data).toBeUndefined();
   });
 });

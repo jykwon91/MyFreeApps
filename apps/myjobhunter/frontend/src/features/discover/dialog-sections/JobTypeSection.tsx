@@ -1,10 +1,8 @@
-import { FormField } from "@platform/ui";
+import { DIALOG_SELECT_CLASS } from "@/features/discover/dialog-sections/select-class";
+import { FormField, Select } from "@platform/ui";
 import { EMPLOYMENT_TYPE_OPTIONS, EXPERIENCE_OPTIONS } from "@myjobhunter/api-client/constants/jsearchFilterOptions";
 import type { EmploymentType } from "@myjobhunter/api-client/types/discovery/employment-type";
 import type { Experience } from "@myjobhunter/api-client/types/discovery/experience";
-
-const INPUT_CLASS =
-  "w-full px-3 py-2 border border-input rounded-md bg-background text-foreground";
 
 interface JobTypeSectionProps {
   employmentType: EmploymentType;
@@ -28,10 +26,10 @@ export default function JobTypeSection({
     <div className="grid grid-cols-2 gap-4">
       <FormField label="Employment type">
         {(field) => (
-          <select
+          <Select
             value={employmentType}
             onChange={(e) => onEmploymentTypeChange(e.target.value as EmploymentType)}
-            className={INPUT_CLASS}
+            className={DIALOG_SELECT_CLASS}
             {...field}
           >
             {EMPLOYMENT_TYPE_OPTIONS.map((option) => (
@@ -39,16 +37,16 @@ export default function JobTypeSection({
                 {option.label}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </FormField>
 
       <FormField label="Experience">
         {(field) => (
-          <select
+          <Select
             value={experience}
             onChange={(e) => onExperienceChange(e.target.value as Experience)}
-            className={INPUT_CLASS}
+            className={DIALOG_SELECT_CLASS}
             {...field}
           >
             {EXPERIENCE_OPTIONS.map((option) => (
@@ -56,7 +54,7 @@ export default function JobTypeSection({
                 {option.label}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </FormField>
     </div>

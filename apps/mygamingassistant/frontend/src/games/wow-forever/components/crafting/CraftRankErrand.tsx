@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Ship } from "lucide-react";
 import TrainerMapLink from "@/games/wow-forever/components/professions/TrainerMapLink";
 import CraftMapLink from "@/games/wow-forever/components/crafting/CraftMapLink";
+import { npcDirectionsHref } from "@mygamingassistant/api-client/wow/lib/worldMap/npcMapHref";
 import type { TrainerNpc } from "@mygamingassistant/api-client/wow/data/professions/professionTypes";
 
 interface CraftRankErrandProps {
@@ -26,7 +27,7 @@ export default function CraftRankErrand({ action, npc, detail, trip }: CraftRank
       </p>
       <div className="flex flex-wrap items-center gap-x-3">
         <TrainerMapLink npc={npc} />
-        <CraftMapLink to={`/wow-forever/map?to=npc:${npc.npcId}&dir=1`} label={`Directions to ${npc.name}`} />
+        <CraftMapLink to={npcDirectionsHref(npc.npcId)} label={`Directions to ${npc.name}`} />
       </div>
     </div>
   );

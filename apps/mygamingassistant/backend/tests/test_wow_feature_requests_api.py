@@ -176,6 +176,7 @@ async def test_successful_submit_consumes_one_quota_unit(client: AsyncClient, db
     [
         (status_error(anthropic.RateLimitError, 429, "rate_limit_error"), 429, "feature_refiner_busy"),
         (status_error(anthropic.AuthenticationError, 401, "authentication_error"), 503, "feature_refiner_unavailable"),
+        (status_error(anthropic.PaymentRequiredError, 402, "billing_error"), 503, "feature_refiner_unavailable"),
         (status_error(anthropic.InternalServerError, 529, "overloaded_error"), 503, "feature_refiner_unavailable"),
     ],
 )

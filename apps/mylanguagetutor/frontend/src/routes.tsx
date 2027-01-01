@@ -1,10 +1,12 @@
 import { type ReactElement } from "react";
 import { type RouteObject } from "react-router-dom";
-import { SettingsPage, StandaloneLayout, Support } from "@platform/ui";
+import { AuthPageRouteFallback, LazyRoute, SettingsPage, StandaloneLayout, Support } from "@platform/ui";
 import RootLayout from "@/RootLayout";
 import Home from "@/pages/Home";
 import NotFound from "@/pages/NotFound";
 import {
+  History,
+  HistorySession,
   Practice,
   ForgotPassword,
   Login,
@@ -16,9 +18,7 @@ import {
   Security,
   VerifyEmail,
 } from "@/lazyPages";
-import LazyRoute from "@/components/routing/LazyRoute";
 import ShellRouteFallback from "@/components/routing/ShellRouteFallback";
-import StandaloneRouteFallback from "@/components/routing/StandaloneRouteFallback";
 
 
 function inShell(page: ReactElement): ReactElement {
@@ -26,7 +26,7 @@ function inShell(page: ReactElement): ReactElement {
 }
 
 function standalone(page: ReactElement): ReactElement {
-  return <LazyRoute fallback={<StandaloneRouteFallback />}>{page}</LazyRoute>;
+  return <LazyRoute fallback={<AuthPageRouteFallback />}>{page}</LazyRoute>;
 }
 
 // Multi-user app -- self-serve /register route enabled (mirrors MyRecipes).
@@ -41,6 +41,8 @@ export const routes: RouteObject[] = [
       { path: "/onboarding/level", element: inShell(<OnboardingLevel />) },
       { path: "/scenarios", element: inShell(<Scenarios />) },
       { path: "/practice", element: inShell(<Practice />) },
+      { path: "/history", element: inShell(<History />) },
+      { path: "/history/:sessionId", element: inShell(<HistorySession />) },
       { path: "/settings", element: <SettingsPage /> },
       { path: "/security", element: inShell(<Security />) },
     ],

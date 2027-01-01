@@ -49,7 +49,7 @@ export default function GuildScreen() {
     <WowIconFileProvider>
       <Stack.Screen options={{ title: guild ? guild.name : GUILD_TITLE }} />
       {guild ? (
-        <GuildBody guild={guild} isChecking={query.isFetching} loadProblem={loadProblem} loadedAt={query.fulfilledTimeStamp ?? 0} onCheck={retry} onRefreshGuild={() => query.refetch()} onTab={setTab} refreshControl={refreshControl} tab={tab} />
+        <GuildBody guild={guild} isChecking={query.isFetching} loadProblem={loadProblem} loadedAt={query.fulfilledTimeStamp ?? 0} onCheck={retry} onRefreshGuild={query.refetch} onTab={setTab} refreshControl={refreshControl} tab={tab} />
       ) : (
         <WowScreenScroll refreshControl={refreshControl} testID={GUILD_TEST_IDS.screen}>
           {renderPlain()}

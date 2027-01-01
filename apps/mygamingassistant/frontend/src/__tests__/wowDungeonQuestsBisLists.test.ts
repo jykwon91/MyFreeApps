@@ -116,6 +116,6 @@ describe("which BiS lists the addon download packs", () => {
   });
 
   it("writes the day the same way on the card and in game", () => {
-    expect(packedDayText(Date.UTC(2026, 11, 9, 12))).toBe("9 Dec 2026");
+    expect(packedDayText(new Date(2026, 11, 9, 12).getTime())).toBe("9 Dec 2026");
   });
 });

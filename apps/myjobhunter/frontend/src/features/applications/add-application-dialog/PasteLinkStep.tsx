@@ -6,12 +6,16 @@
  * - Paste-and-go: pasting a complete https?:// URL fires the extract
  *   without a button click.
  * - Enter key on a non-empty field also fires.
+ * - Reading a link needs AI: without it the field stays typeable, nothing is read, and the
+ *   notice says why (as PasteTextStep does).
  * - Two escape links lead to the text-paste and manual-entry panels.
  */
 import { useEffect, useRef } from "react";
 import { JOB_URL_MAX_LENGTH } from "@myjobhunter/api-client/constants/addApplicationForm";
 import { characterCounter } from "@platform/core/utils/characterCounter";
 import { FieldFeedback, fieldFeedbackAria, LoadingButton } from "@platform/ui";
+import AiNotEnabledNotice from "@/components/AiNotEnabledNotice";
+import { useAiEnabled } from "@/hooks/useAiEnabled";
 import type { DialogInputMode } from "../useAddApplicationDialogState";
 
 interface PasteLinkStepProps {
@@ -38,7 +42,8 @@ export default function PasteLinkStep({
     inputRef.current?.focus();
   }, []);
 
-  const canSubmit = urlValue.trim().length > 0 && !problem;
+  const aiEnabled = useAiEnabled();
+  const canSubmit = aiEnabled && urlValue.trim().length > 0 && !problem;
   const feedback = {
     id: "add-app-url",
     error: problem ?? undefined,
@@ -56,7 +61,7 @@ export default function PasteLinkStep({
         type="url"
         value={urlValue}
         onChange={(e) => onUrlChange(e.target.value)}
-        onPaste={onUrlPaste}
+        onPaste={aiEnabled ? onUrlPaste : undefined}
         onKeyDown={(e) => {
           if (e.key === "Enter" && canSubmit) {
             e.preventDefault();
@@ -69,6 +74,7 @@ export default function PasteLinkStep({
         className="w-full border rounded-md px-3 py-2 text-sm bg-background"
       />
       <FieldFeedback {...feedback} />
+      {!aiEnabled && <AiNotEnabledNotice />}
       <div className="flex justify-end">
         <LoadingButton
           type="button"

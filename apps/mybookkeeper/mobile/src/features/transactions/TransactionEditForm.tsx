@@ -7,9 +7,9 @@ import type { TransactionType } from "@mybookkeeper/api-client/types/transaction
 import { needsPropertyToApprove, showsCapitalImprovement, showsProperty, showsTaxRelevant } from "@mybookkeeper/api-client/utils/transactionScopeRules";
 import { otherTaxYear } from "@mybookkeeper/api-client/utils/transactionTaxYear";
 import { isSplit } from "@mybookkeeper/api-client/utils/propertySplit";
-import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast } from "@platform/mobile";
+import { Banner, deviceDecimalSeparator, FIELD_PRESETS, FormField, goBackOr, KeyboardAwareScroll, LoadingButton, OptionSheet, PickerField, SegmentedControl, SwitchRow, useConfirmLeave, useFieldChain, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import { CHANNEL_OPTIONS, PAYMENT_METHOD_CHOICES } from "../../constants/transactionCreateOptions";
 import { PICKER_LOAD_MESSAGES } from "../../constants/pickerLoad";
 import { NONE_OPTION_VALUE, TRANSACTION_EDIT_SHEET, TRANSACTION_SAVE_ACTION } from "../../constants/transactionEdit";
@@ -32,6 +32,7 @@ import { PROPERTY_SPLIT_LABELS } from "@mybookkeeper/api-client/constants/proper
 import { categoryLabel, isReviewable, keepsSplit, propertyLabel } from "./transactionDisplay";
 import { amountError, categoryChoices, categoryFitsType, changedFields, selectableProperties, taxYearError, toEditValues } from "./transactionEditValues";
 import { othersUpdatedSentence, saveFailureMessage } from "./transactionMessages";
+import TransactionAccountFields from "./TransactionAccountFields";
 import TransactionScopeFields from "./TransactionScopeFields";
 import { useTransactionScopeSheets } from "./useTransactionScopeSheets";
 import { canFilePayeeLikeThis } from "@mybookkeeper/api-client/utils/canFilePayeeLikeThis";
@@ -51,7 +52,7 @@ export default function TransactionEditForm({ original }: { original: Transactio
   const isAdmin = useIsAdmin();
   const [alwaysFileLikeThis, setAlwaysFileLikeThis] = useState(false);
   const [decimalSeparator] = useState(deviceDecimalSeparator);
-  const [values, setValues] = useState<TransactionEditValues>(() => toEditValues(original));
+  const [values, setValues] = useState<TransactionEditValues>(() => toEditValues(original, decimalSeparator));
   const [showProblems, setShowProblems] = useState(false);
   const [openSheet, setOpenSheet] = useState<TransactionEditSheet | null>(null);
   const [savingAction, setSavingAction] = useState<TransactionSaveAction | null>(null);
@@ -77,7 +78,7 @@ export default function TransactionEditForm({ original }: { original: Transactio
   // While saving, going back stays on the form: the row may already be saved, so "discard" would be wrong, and the questions that follow belong here.
   useConfirmLeave((isDirty || isSavingAnything) && !isLeaving, (leave) => {
     if (isSavingAnything) return;
-    Alert.alert("Discard your changes?", "I haven't saved them yet.", [
+    askChoice("Discard your changes?", "I haven't saved them yet.", [
       { text: "Keep editing", style: "cancel" },
       { text: "Discard", style: "destructive", onPress: leave },
     ]);
@@ -243,6 +244,7 @@ export default function TransactionEditForm({ original }: { original: Transactio
         {showsProperty(values.scope) ? (
           <PickerField hint={propertyHint} label="Property" onPress={() => setOpenSheet(TRANSACTION_EDIT_SHEET.property)} valueLabel={stillSplit && splitLabel ? splitLabel : propertyLabel(values.propertyId, properties)} />
         ) : null}
+        <TransactionAccountFields accountId={values.accountId} isTransfer={values.type === "transfer"} onChange={update} transferToAccountId={values.transferToAccountId} />
         <FormField
           {...fields.target("description")}
           label="Description"

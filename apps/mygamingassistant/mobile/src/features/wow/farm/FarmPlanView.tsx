@@ -4,10 +4,9 @@ import { useWowIconFile } from "@mygamingassistant/api-client/wow/hooks/useWowIc
 import { buildFarmPlan } from "@mygamingassistant/api-client/wow/lib/farm/buildFarmPlan";
 import type { FarmData } from "@mygamingassistant/api-client/wow/types/farm/farmData";
 import type { RecipeEntry } from "@mygamingassistant/api-client/wow/types/recipes/recipeEntry";
-import { useTheme } from "@platform/mobile";
+import { focusForScreenReader, useTheme } from "@platform/mobile";
 import { useCallback, useContext, useMemo, useRef, type ComponentRef } from "react";
 import { Text, View } from "react-native";
-import { focusForScreenReader } from "../../../utils/screenReaderFocus";
 import { ScrollBackContext } from "../shared/ScrollBackContext";
 import FarmHeader from "./FarmHeader";
 import FarmMaterialCard from "./FarmMaterialCard";

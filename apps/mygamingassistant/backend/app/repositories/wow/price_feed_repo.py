@@ -6,17 +6,17 @@ transaction; these only flush.
 from __future__ import annotations
 
 import uuid
-import zlib
 from datetime import datetime
 
-from sqlalchemy import or_, select, text, update as sql_update
+from platform_shared.db.advisory_lock import is_scope_locked, lock_int, try_lock_scope
+from sqlalchemy import or_, select, update as sql_update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.wow.price_feed import WowPriceFeed
 
 # Advisory-lock namespace (first int of the two-int form) for price refreshes.
-_LOCK_NAMESPACE = zlib.crc32(b"mga.wow_price_feed") & 0x7FFFFFFF
+_LOCK_NAMESPACE = lock_int(b"mga.wow_price_feed")
 
 
 async def get(db: AsyncSession, game_id: uuid.UUID, region: str, house_id: int) -> WowPriceFeed | None:
@@ -58,7 +58,7 @@ async def get_or_create(
 
 
 def _lock_key(game_id: uuid.UUID) -> int:
-    return zlib.crc32(game_id.bytes) & 0x7FFFFFFF
+    return lock_int(game_id.bytes)
 
 
 async def try_refresh_lock(db: AsyncSession, game_id: uuid.UUID) -> bool:
@@ -68,10 +68,7 @@ async def try_refresh_lock(db: AsyncSession, game_id: uuid.UUID) -> bool:
     when another worker holds it — that worker is already refreshing, so
     this one can skip. Released automatically on commit / rollback.
     """
-    result = await db.execute(
-        text("SELECT pg_try_advisory_xact_lock(:ns, :key)"), {"ns": _LOCK_NAMESPACE, "key": _lock_key(game_id)},
-    )
-    return bool(result.scalar_one())
+    return await try_lock_scope(db, _LOCK_NAMESPACE, _lock_key(game_id))
 
 
 async def refresh_in_progress(db: AsyncSession, game_id: uuid.UUID) -> bool:
@@ -80,14 +77,7 @@ async def refresh_in_progress(db: AsyncSession, game_id: uuid.UUID) -> bool:
     Reads ``pg_locks`` instead of taking the lock to test it, so looking never makes a
     scheduled refresh that starts at the same moment skip.
     """
-    result = await db.execute(
-        text(
-            "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND granted "
-            "AND classid = CAST(:ns AS oid) AND objid = CAST(:key AS oid) AND objsubid = 2)"
-        ),
-        {"ns": _LOCK_NAMESPACE, "key": _lock_key(game_id)},
-    )
-    return bool(result.scalar_one())
+    return await is_scope_locked(db, _LOCK_NAMESPACE, _lock_key(game_id))
 
 
 async def claim_refresh(

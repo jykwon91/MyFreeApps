@@ -32,7 +32,9 @@ import pytest
 from app.services.resume_refinement import session_service
 from app.services.resume_refinement import session_helpers, session_turn_service
 
+from app.core.ai_quota_constants import BackgroundAiJob
 from tests.refinement_session_rereads import mock_db, rereads
+from tests.ai_budget_fixtures import allowance_for
 
 
 def _fake_session(
@@ -274,6 +276,7 @@ async def test_prefetch_writes_each_target_to_cache() -> None:
     ):
         await session_service._prefetch_all_proposals(
             db, session, user_id=session.user_id,
+            allowance=allowance_for(session.user_id, BackgroundAiJob.REFINEMENT_PREPARE),
         )
 
     assert rewrite_mock.await_count == 3
@@ -326,6 +329,7 @@ async def test_prefetch_one_target_failure_does_not_block_others() -> None:
     ):
         result = await session_service._prefetch_all_proposals(
             db, session, user_id=session.user_id,
+            allowance=allowance_for(session.user_id, BackgroundAiJob.REFINEMENT_PREPARE),
         )
 
     # Two targets succeeded; the failing one was simply skipped.
@@ -384,6 +388,7 @@ async def test_prefetch_caps_in_flight_claude_calls() -> None:
     ):
         await session_service._prefetch_all_proposals(
             db, session, user_id=session.user_id,
+            allowance=allowance_for(session.user_id, BackgroundAiJob.REFINEMENT_PREPARE),
         )
 
     # The cap is exposed as ``_PREFETCH_CONCURRENCY``. Peak observed
@@ -405,6 +410,7 @@ async def test_prefetch_with_empty_targets_is_noop() -> None:
     ):
         result = await session_service._prefetch_all_proposals(
             db, session, user_id=session.user_id,
+            allowance=allowance_for(session.user_id, BackgroundAiJob.REFINEMENT_PREPARE),
         )
 
     assert result is session

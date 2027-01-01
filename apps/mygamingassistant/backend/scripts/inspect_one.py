@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from sqlalchemy import select, text  # noqa: E402
+from sqlalchemy import text  # noqa: E402
 from app.db.session import AsyncSessionLocal  # noqa: E402
 from app.models.game.lineup import Lineup  # noqa: E402
 

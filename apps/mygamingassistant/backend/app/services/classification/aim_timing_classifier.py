@@ -43,6 +43,8 @@ from typing import Any, Optional
 import anthropic
 
 from app.core.config import settings
+from app.services.classification.classifier_api_failure import classifier_api_failure
+from app.services.classification.classifier_call import create_classifier_message
 from app.services.classification.aim_timing_prompt import AIM_TIMING_SCHEMA_DOC
 from app.services.classification.classification_result import AimTimingResult
 from app.services.classification.prompts import GAME_VISUAL_CUES
@@ -155,52 +157,23 @@ async def classify_aim_timing_from_frames(
         user_content.append({"type": "text", "text": "\n".join(context_parts)})
 
     try:
-        client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
-        response = client.messages.create(
+        response = await create_classifier_message(
+            api_key=settings.anthropic_api_key,
             model=settings.claude_classifier_model,
             max_tokens=600,
-            system=[
-                {
-                    "type": "text",
-                    "text": system_prompt,
-                    "cache_control": {"type": "ephemeral"},
-                }
-            ],
-            messages=[{"role": "user", "content": user_content}],
-        )
-    except anthropic.RateLimitError as exc:
-        error_type = getattr(exc, "type", "rate_limit_error") or "rate_limit_error"
-        logger.warning(
-            "aim_timing: rate limit hit: chapter=%r error_type=%s message=%s",
-            chapter_title, error_type, str(exc),
-        )
-        return AimTimingResult(
-            success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API rate limit: {exc}",
-        )
-    except anthropic.APIStatusError as exc:
-        error_type = getattr(exc, "type", None) or f"api_status_{exc.status_code}"
-        logger.error(
-            "aim_timing: API status error: chapter=%r error_type=%s "
-            "status_code=%s message=%s",
-            chapter_title, error_type, exc.status_code, str(exc),
-        )
-        return AimTimingResult(
-            success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API error ({exc.status_code}): {exc}",
+            system_prompt=system_prompt,
+            user_content=user_content,
         )
     except anthropic.APIError as exc:
-        error_type = getattr(exc, "type", "api_error") or "api_error"
-        logger.error(
-            "aim_timing: API error: chapter=%r error_type=%s message=%s",
-            chapter_title, error_type, str(exc),
+        failure = classifier_api_failure(
+            exc, log_prefix="aim_timing", logger=logger, item="chapter", item_id=chapter_title
         )
         return AimTimingResult(
             success=False,
-            error_codes=[error_type],
-            reasoning=f"Claude API error: {exc}",
+            error_codes=failure.error_codes,
+            reasoning=failure.reasoning,
+            failure_kind=failure.failure_kind,
+            api_status=failure.api_status,
         )
 
     raw_text = response.content[0].text if response.content else ""

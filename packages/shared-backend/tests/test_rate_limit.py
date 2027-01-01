@@ -18,6 +18,7 @@ auth backend, and audit listener.
 """
 from __future__ import annotations
 
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -238,6 +239,20 @@ class TestClientNetworkLimiter:
     def test_a_budget_that_refuses_every_request_is_refused(self, max_attempts: int) -> None:
         with pytest.raises(ValueError, match="max_attempts"):
             ClientNetworkLimiter(max_attempts=max_attempts, window_seconds=60)
+
+    def test_wide_network_only_is_one_budget_per_48(self) -> None:
+        limiter = ClientNetworkLimiter(max_attempts=3, window_seconds=60, wide_network_only=True)
+        assert limiter.max_attempts == limiter.wide_max_attempts == 3
+        for n in range(3):
+            limiter.check(_from(f"2001:db8:1:{n}::1"))  # a fresh /64 each time gets no fresh budget
+        with pytest.raises(HTTPException):
+            limiter.check(_from("2001:db8:1:9::1"))
+        limiter.check(_from("2001:db8:2::1"))  # another /48
+        assert limiter.wide_network_is_full(_from("2001:db8:1::1"))
+
+    def test_wide_network_only_takes_no_second_budget(self) -> None:
+        with pytest.raises(ValueError, match="one budget"):
+            ClientNetworkLimiter(max_attempts=3, window_seconds=60, wide_max_attempts=9, wide_network_only=True)
 
     def test_one_64_gets_its_own_budget(self) -> None:
         limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=60)
@@ -798,3 +813,113 @@ class TestSharedModuleHasNoAppImports:
             "platform_shared.core.rate_limit must not import from `app.*`; "
             f"found: {offending}"
         )
+
+
+def test_a_large_budget_stays_fast_to_spend() -> None:
+    """Dropping expired attempts costs only what expired, so a budget of tens of thousands is cheap per request."""
+    limiter = RateLimiter(max_attempts=30_000, window_seconds=300)
+    started = time.perf_counter()
+    for _ in range(30_000):
+        limiter.check("one-network")
+    assert time.perf_counter() - started < 2
+    assert limiter.try_acquire("one-network") is False
+
+
+def test_many_live_keys_do_not_make_each_check_slower() -> None:
+    """A fresh key per request (a new /64 each time) costs the same per check as one key: nothing scans every key."""
+    limiter = RateLimiter(max_attempts=5, window_seconds=300)
+    for n in range(20_000):
+        limiter.check(f"warm-{n}")
+    started = time.perf_counter()
+    for n in range(20_000):
+        limiter.check(f"fresh-{n}")
+    assert time.perf_counter() - started < 2
+
+
+def test_the_key_table_stays_capped_and_forgets_the_key_charged_longest_ago() -> None:
+    limiter = RateLimiter(max_attempts=1, window_seconds=300, max_keys=1_000)
+    for n in range(10_000):
+        assert limiter.try_acquire(f"key-{n}")
+    assert len(limiter._buckets) == 1_000
+    assert "key-0" not in limiter._buckets
+    # Forgotten, so it starts again: the cap fails open for the oldest key, never closed for a new one.
+    assert limiter.try_acquire("key-0")
+    assert limiter.try_acquire("brand-new")
+    assert not limiter.try_acquire("key-9999")
+
+
+def test_a_refused_try_does_not_keep_a_key_alive() -> None:
+    limiter = RateLimiter(max_attempts=1, window_seconds=60)
+    clock = MagicMock(return_value=1000.0)
+    with patch("platform_shared.core.rate_limiter.time.monotonic", clock):
+        assert limiter.try_acquire("busy")
+        clock.return_value = 1030.0
+        assert not limiter.try_acquire("busy")
+        assert limiter.try_acquire("other")
+        clock.return_value = 1061.0
+        limiter.check("late")
+    assert list(limiter._buckets) == ["other", "late"]
+
+
+def test_a_one_attempt_key_stays_small() -> None:
+    """A full table is RATE_LIMITER_MAX_KEYS of these: a deque per key (about 950 bytes) tripled it."""
+    import gc
+    import tracemalloc
+
+    limiter = RateLimiter(max_attempts=6000, window_seconds=300, max_keys=20_000)
+    keys = [f"2001:db8:{n:x}::/64" for n in range(10_000)]
+    gc.collect()
+    tracemalloc.start()
+    try:
+        before = tracemalloc.take_snapshot()
+        for key in keys:
+            limiter.try_acquire(key)
+        gc.collect()
+        grown = sum(stat.size_diff for stat in tracemalloc.take_snapshot().compare_to(before, "filename"))
+    finally:
+        tracemalloc.stop()
+    assert grown / len(keys) < 400
+
+
+def test_a_large_budget_expires_in_order_after_the_list_is_compacted() -> None:
+    limiter = RateLimiter(max_attempts=1000, window_seconds=60)
+    clock = MagicMock(return_value=0.0)
+    with patch("platform_shared.core.rate_limiter.time.monotonic", clock):
+        for n in range(1000):
+            clock.return_value = n * 0.01
+            limiter.check("busy")
+        assert not limiter.try_acquire("busy")
+        # At 65.005 s the attempts made at 0.00-5.00 s (501 of them) are a window old.
+        clock.return_value = 65.005
+        freed = 0
+        while limiter.try_acquire("busy"):
+            freed += 1
+        assert freed == 501
+        assert limiter._buckets["busy"].live() == 1000
+        assert limiter.retry_after_seconds("busy") == 1  # the oldest live one, made at 5.01 s
+
+
+@pytest.mark.parametrize("max_attempts", [0, -1])
+def test_a_budget_that_refuses_every_attempt_is_refused(max_attempts: int) -> None:
+    with pytest.raises(ValueError, match="max_attempts"):
+        RateLimiter(max_attempts=max_attempts, window_seconds=60)
+
+
+def test_a_key_that_is_never_quiet_keeps_at_most_twice_its_budget() -> None:
+    """A key charged in every window (Discord's proxy address) must not grow its list forever."""
+    limiter = RateLimiter(max_attempts=50, window_seconds=10)
+    clock = MagicMock(return_value=0.0)
+    with patch("platform_shared.core.rate_limiter.time.monotonic", clock):
+        for step in range(10_000):
+            clock.return_value = step * 0.25  # 40 attempts a window, across 250 windows
+            limiter.check("busy")
+            assert len(limiter._buckets["busy"].timestamps) <= 2 * limiter.max_attempts
+
+
+def test_charging_an_old_key_again_keeps_it_from_being_the_first_forgotten() -> None:
+    limiter = RateLimiter(max_attempts=5, window_seconds=300, max_keys=2)
+    limiter.check("first")
+    limiter.check("second")
+    limiter.check("first")  # now charged more recently than "second"
+    limiter.check("third")
+    assert list(limiter._buckets) == ["first", "third"]

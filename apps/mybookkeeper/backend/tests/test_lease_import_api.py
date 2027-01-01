@@ -51,7 +51,7 @@ def _ok_lease_response(
         kind=kind,
         values={},
         status="signed",
-        starts_on=None,
+        starts_on=_dt.date(2026, 5, 1),
         ends_on=None,
         notes=None,
         generated_at=None,
@@ -106,7 +106,7 @@ class TestImportSignedLease:
                 client = TestClient(app)
                 resp = client.post(
                     "/signed-leases/import",
-                    data={"applicant_id": str(applicant_id)},
+                    data={"applicant_id": str(applicant_id), "starts_on": "2026-05-01"},
                     files=[("files", ("lease.pdf", BytesIO(b"%PDF-1.4"), "application/pdf"))],
                 )
             assert resp.status_code == 201, resp.text
@@ -134,7 +134,7 @@ class TestImportSignedLease:
                 client = TestClient(app)
                 resp = client.post(
                     "/signed-leases/import",
-                    data={"applicant_id": str(applicant_id)},
+                    data={"applicant_id": str(applicant_id), "starts_on": "2026-05-01"},
                     files=[
                         ("files", ("lease.pdf", BytesIO(b"%PDF-1.4"), "application/pdf")),
                         ("files", ("addendum.pdf", BytesIO(b"%PDF-1.4"), "application/pdf")),
@@ -157,7 +157,7 @@ class TestImportSignedLease:
             # required field missing.
             resp = client.post(
                 "/signed-leases/import",
-                data={"applicant_id": str(applicant_id)},
+                data={"applicant_id": str(applicant_id), "starts_on": "2026-05-01"},
                 # no files= key
             )
             assert resp.status_code == 422
@@ -185,7 +185,7 @@ class TestImportCrossTenantGuards:
                 client = TestClient(app)
                 resp = client.post(
                     "/signed-leases/import",
-                    data={"applicant_id": str(applicant_id)},
+                    data={"applicant_id": str(applicant_id), "starts_on": "2026-05-01"},
                     files=[("files", ("x.pdf", BytesIO(b"%PDF"), "application/pdf"))],
                 )
             assert resp.status_code == 404
@@ -209,6 +209,7 @@ class TestImportCrossTenantGuards:
                 resp = client.post(
                     "/signed-leases/import",
                     data={
+                        "starts_on": "2026-05-01",
                         "applicant_id": str(applicant_id),
                         "listing_id": str(listing_id),
                     },
@@ -241,7 +242,7 @@ class TestImportErrorCases:
                 client = TestClient(app)
                 resp = client.post(
                     "/signed-leases/import",
-                    data={"applicant_id": str(applicant_id)},
+                    data={"applicant_id": str(applicant_id), "starts_on": "2026-05-01"},
                     files=[("files", ("exploit.exe", BytesIO(b"MZ"), "application/octet-stream"))],
                 )
             assert resp.status_code == 415
@@ -263,7 +264,7 @@ class TestImportErrorCases:
                 client = TestClient(app)
                 resp = client.post(
                     "/signed-leases/import",
-                    data={"applicant_id": str(applicant_id)},
+                    data={"applicant_id": str(applicant_id), "starts_on": "2026-05-01"},
                     files=[("files", ("big.pdf", BytesIO(b"%PDF" * 1000), "application/pdf"))],
                 )
             assert resp.status_code == 413
@@ -285,7 +286,7 @@ class TestImportErrorCases:
                 client = TestClient(app)
                 resp = client.post(
                     "/signed-leases/import",
-                    data={"applicant_id": str(applicant_id)},
+                    data={"applicant_id": str(applicant_id), "starts_on": "2026-05-01"},
                     files=[("files", ("lease.pdf", BytesIO(b"%PDF"), "application/pdf"))],
                 )
             assert resp.status_code == 503
@@ -301,11 +302,32 @@ class TestImportErrorCases:
             resp = client.post(
                 "/signed-leases/import",
                 data={
+                    "starts_on": "2026-05-01",
                     "applicant_id": str(applicant_id),
                     "status": "BADSTATUS",
                 },
                 files=[("files", ("lease.pdf", BytesIO(b"%PDF"), "application/pdf"))],
             )
             assert resp.status_code == 422
+        finally:
+            app.dependency_overrides.clear()
+
+
+class TestStartDateRequired:
+    def test_an_import_with_no_start_date_is_refused(self) -> None:
+        org_id, user_id, applicant_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        app.dependency_overrides[require_write_access] = lambda: _ctx(org_id, user_id)
+        try:
+            with patch(
+                "app.api.signed_leases.signed_lease_service.import_signed_lease", new_callable=AsyncMock,
+            ) as service:
+                resp = TestClient(app).post(
+                    "/signed-leases/import",
+                    data={"applicant_id": str(applicant_id)},
+                    files=[("files", ("lease.pdf", BytesIO(b"%PDF-1.4"), "application/pdf"))],
+                )
+            assert resp.status_code == 422
+            assert "starts_on" in resp.text
+            service.assert_not_called()
         finally:
             app.dependency_overrides.clear()

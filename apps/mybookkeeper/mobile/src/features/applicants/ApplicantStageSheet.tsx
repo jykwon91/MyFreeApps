@@ -1,5 +1,6 @@
 import { APPLICANT_STAGE_NOTE_MAX_LENGTH } from "@mybookkeeper/api-client/constants/applicantStageNote";
 import type { ApplicantStage } from "@mybookkeeper/api-client/types/applicant/applicant-stage";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, FormSheet, FormSheetCancelButton, LoadingButton, useTheme } from "@platform/mobile";
 import { useRef, useState } from "react";
 import { Text } from "react-native";
@@ -56,6 +57,7 @@ export default function ApplicantStageSheet({
         editable={!isMoving}
         hint={`${note.length}/${APPLICANT_STAGE_NOTE_MAX_LENGTH}`}
         label="Note (optional)"
+        counter={characterCount(note, APPLICANT_STAGE_NOTE_MAX_LENGTH)}
         maxLength={APPLICANT_STAGE_NOTE_MAX_LENGTH}
         multiline
         onChangeText={setNote}

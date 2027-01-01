@@ -4,6 +4,7 @@ import { TAX_RELEVANT_OPTIONS } from "@mybookkeeper/api-client/constants/taxRele
 import { TRANSACTION_STATUS_OPTIONS } from "@mybookkeeper/api-client/constants/transactionStatusOptions";
 import { TRANSACTION_SORT_FIELDS } from "@mybookkeeper/api-client/constants/transactionSort";
 import type { TransactionListParams } from "@mybookkeeper/api-client/types/transaction/TransactionListParams";
+import { isUuid } from "@platform/core/utils/isUuid";
 import { taxRelevantParam } from "@mybookkeeper/api-client/utils/taxRelevantParam";
 import { SORT_DIRECTIONS } from "../../constants/sortSheet";
 import { DAY_PATTERN, MONTH_PATTERN, NO_FILTERS, TRANSACTION_PERIOD, TRANSACTION_PERIOD_OPTIONS, TRANSACTION_VIEW, UNASSIGNED_PROPERTY } from "../../constants/transactionFilters";
@@ -68,6 +69,7 @@ export function toListParams(filters: TransactionFilters, today: Date): Transact
   if (filters.scope) params.transaction_scope = filters.scope;
   if (filters.propertyId === UNASSIGNED_PROPERTY) params.unassigned = true;
   else if (filters.propertyId) params.property_id = filters.propertyId;
+  if (filters.accountId) params.account_id = filters.accountId;
   const term = filters.vendor.trim();
   if (term) params.vendor = term;
   return params;
@@ -80,7 +82,7 @@ export function clearedFilters(filters: TransactionFilters): TransactionFilters 
 }
 
 export function activeFilterCount(filters: TransactionFilters): number {
-  return [filters.view !== TRANSACTION_VIEW.REVIEW && (filters.period !== TRANSACTION_PERIOD.ALL || filters.month !== null), filters.view !== TRANSACTION_VIEW.REVIEW && filters.status, filters.type, filters.propertyId, filters.category, filters.taxRelevant, filters.scope].filter(Boolean).length;
+  return [filters.view !== TRANSACTION_VIEW.REVIEW && (filters.period !== TRANSACTION_PERIOD.ALL || filters.month !== null), filters.view !== TRANSACTION_VIEW.REVIEW && filters.status, filters.type, filters.propertyId, filters.accountId, filters.category, filters.taxRelevant, filters.scope].filter(Boolean).length;
 }
 
 export function filtersFromParams(params: Partial<MoneyParams>): TransactionFilters {
@@ -95,6 +97,7 @@ export function filtersFromParams(params: Partial<MoneyParams>): TransactionFilt
     endDate: isCustom ? to : null,
     type: ALL_TRANSACTION_TYPES.find((type) => type === params.type) ?? null,
     propertyId: params.property || null,
+    accountId: isUuid(params.account) ? params.account : null,
     category: params.category || null,
     vendor: params.vendor ?? "",
     status: TRANSACTION_STATUS_OPTIONS.find((option) => option.value === params.status)?.value ?? null,
@@ -114,6 +117,7 @@ export function filtersToParams(filters: TransactionFilters): Omit<MoneyParams, 
     to: filters.period === TRANSACTION_PERIOD.CUSTOM ? (filters.endDate ?? "") : "",
     type: filters.type ?? "",
     property: filters.propertyId ?? "",
+    account: filters.accountId ?? "",
     category: filters.category ?? "",
     vendor: filters.vendor,
     status: filters.status ?? "",
@@ -129,6 +133,7 @@ export function reviewLink(id: string, filters: TransactionFilters): string {
   const query = new URLSearchParams({ review: "1" });
   if (filters.type) query.set("type", filters.type);
   if (filters.propertyId) query.set("property", filters.propertyId);
+  if (filters.accountId) query.set("account", filters.accountId);
   if (filters.category) query.set("category", filters.category);
   if (filters.taxRelevant) query.set("tax", filters.taxRelevant);
   if (filters.scope) query.set("scope", filters.scope);

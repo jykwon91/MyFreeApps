@@ -27,11 +27,11 @@ Errors:
     characters (Postgres refuses NUL)
   - 429 — too many look-ups (or refreshes) from this IP
 """
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
 
 from app.core.guild_preview import CACHE_CONTROL, FALLBACK_IMAGE_PATH
-from app.core.rate_limit import ClientNetworkLimiter, check_with_retry_after
+from app.core.rate_limit import ClientNetworkLimiter, check_client_network_limit
 from app.core.wow_guild import (
     FACTION_ID_MAX,
     GUILD_QUERY_FORBIDDEN,
@@ -59,19 +59,28 @@ from app.services.wow.guild import (
 )
 from app.services.wow.guild.sim import sim_read_service
 
-router = APIRouter(prefix="/wow/guilds", tags=["wow"])
-
 guild_limiter = ClientNetworkLimiter(max_attempts=GUILD_RATE_LIMIT, window_seconds=GUILD_RATE_WINDOW_SECONDS)
 guild_refresh_limiter = ClientNetworkLimiter(max_attempts=GUILD_REFRESH_RATE_LIMIT, window_seconds=GUILD_REFRESH_RATE_WINDOW_SECONDS)
+
+
+
+async def check_guild_limit(request: Request) -> None:
+    check_client_network_limit(guild_limiter, request, "Guild page")
+
+
+async def check_guild_refresh_limit(request: Request) -> None:
+    check_client_network_limit(guild_refresh_limiter, request, "Guild refresh")
+
+
+router = APIRouter(prefix="/wow/guilds", tags=["wow"], dependencies=[Depends(check_guild_limit)])
 
 GUILD_NOT_FOUND = "guild_not_found"
 RECIPE_QUERY_TOO_SHORT = "recipe_query_too_short"
 RECIPE_QUERY_INVALID = "recipe_query_invalid"
 
 
-def _checked_slug(slug: str, request: Request) -> str:
-    """The per-network limit, then the slug lowercased; any guild but the operator's is a 404."""
-    check_with_retry_after(guild_limiter, request)
+def _checked_slug(slug: str) -> str:
+    """The slug lowercased; any guild but the operator's is a 404. (The router charges the per-network limit.)"""
     slug = slug.lower()
     if slug != GUILD_SLUG:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=GUILD_NOT_FOUND)
@@ -89,8 +98,8 @@ def _checked_query(query: str, *, min_length: int, too_short: str, invalid: str)
 
 
 @router.get("/{slug}", response_model=GuildResponse)
-async def get_guild(slug: str, request: Request) -> GuildResponse:
-    guild = await guild_view_service.get_guild(_checked_slug(slug, request))
+async def get_guild(slug: str) -> GuildResponse:
+    guild = await guild_view_service.get_guild(_checked_slug(slug))
     if guild is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=GUILD_NOT_FOUND)
     return guild
@@ -99,25 +108,25 @@ async def get_guild(slug: str, request: Request) -> GuildResponse:
 @router.get("/{slug}/preview.png", response_class=Response, responses={200: {"content": {"image/png": {}}}})
 # Some unfurlers check the image with HEAD first.
 @router.head("/{slug}/preview.png", response_class=Response, include_in_schema=False)
-async def get_guild_preview(slug: str, request: Request) -> Response:
-    png = await guild_preview_service.get_preview_png(_checked_slug(slug, request))
+async def get_guild_preview(slug: str) -> Response:
+    png = await guild_preview_service.get_preview_png(_checked_slug(slug))
     if png is None:
         return RedirectResponse(FALLBACK_IMAGE_PATH, status_code=status.HTTP_302_FOUND)
     return Response(content=png, media_type="image/png", headers={"Cache-Control": CACHE_CONTROL})
 
 
 @router.get("/{slug}/help", response_model=GuildHelpResponse)
-async def get_guild_help(slug: str, request: Request) -> GuildHelpResponse:
+async def get_guild_help(slug: str) -> GuildHelpResponse:
     """Each live member's equipped items and known recipe ability ids for the Help tab."""
-    result = await guild_help_service.get_help(_checked_slug(slug, request))
+    result = await guild_help_service.get_help(_checked_slug(slug))
     if result is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=GUILD_NOT_FOUND)
     return result
 
 
 @router.get("/{slug}/sim", response_model=GuildSimResponse)
-async def get_guild_sim(slug: str, request: Request) -> GuildSimResponse:
-    result = await sim_read_service.get_results(_checked_slug(slug, request))
+async def get_guild_sim(slug: str) -> GuildSimResponse:
+    result = await sim_read_service.get_results(_checked_slug(slug))
     if result is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=GUILD_NOT_FOUND)
     return result
@@ -126,10 +135,9 @@ async def get_guild_sim(slug: str, request: Request) -> GuildSimResponse:
 @router.get("/{slug}/recipes", response_model=GuildRecipeSearchResponse)
 async def search_guild_recipes(
     slug: str,
-    request: Request,
     q: str = Query(min_length=GUILD_RECIPE_QUERY_MIN_LENGTH, max_length=GUILD_RECIPE_QUERY_MAX_LENGTH),
 ) -> GuildRecipeSearchResponse:
-    checked = _checked_slug(slug, request)
+    checked = _checked_slug(slug)
     query = _checked_query(
         q, min_length=GUILD_RECIPE_QUERY_MIN_LENGTH, too_short=RECIPE_QUERY_TOO_SHORT, invalid=RECIPE_QUERY_INVALID,
     )
@@ -142,21 +150,24 @@ async def search_guild_recipes(
 @router.get("/{slug}/reputations", response_model=GuildReputationResponse)
 async def get_guild_reputations(
     slug: str,
-    request: Request,
     faction: int | None = Query(default=None, ge=1, le=FACTION_ID_MAX),
 ) -> GuildReputationResponse:
-    result = await guild_reputation_service.standings(_checked_slug(slug, request), faction)
+    result = await guild_reputation_service.standings(_checked_slug(slug), faction)
     if result is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=GUILD_NOT_FOUND)
     return result
 
 
-@router.post("/{slug}/refresh", response_model=GuildRefreshResponse, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/{slug}/refresh",
+    response_model=GuildRefreshResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(check_guild_refresh_limit)],
+)
 async def refresh_guild(
-    slug: str, request: Request, response: Response, background: BackgroundTasks,
+    slug: str, response: Response, background: BackgroundTasks,
 ) -> GuildRefreshResponse:
-    checked = _checked_slug(slug, request)
-    check_with_retry_after(guild_refresh_limiter, request)
+    checked = _checked_slug(slug)
     claim = await guild_refresh_service.claim(checked)
     if claim is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=GUILD_NOT_FOUND)

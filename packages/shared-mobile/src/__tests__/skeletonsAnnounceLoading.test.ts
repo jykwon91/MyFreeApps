@@ -18,6 +18,11 @@ const ANNOUNCED_ELSEWHERE: Record<string, string> = {
   "apps/mybookkeeper/mobile/src/features/leaseTemplates/LeaseTemplatesSkeleton.tsx": "LeaseTemplateSkeletonRow, exported from here, is rendered only inside LeaseTemplatesSkeleton's LoadingRegion and the template pickers' load-more LoadingRegion (PagedListFooter).",
   "apps/mybookkeeper/mobile/src/features/receipts/ReceiptSkeletonRow.tsx": "Row; rendered only inside ReceiptsSkeleton's LoadingRegion and ReceiptsScreen's load-more LoadingRegion (PagedListFooter).",
   "apps/mybookkeeper/mobile/src/features/welcomeManuals/WelcomeManualsSkeleton.tsx": "WelcomeManualSkeletonRow, exported from here, is rendered only inside WelcomeManualsSkeleton's LoadingRegion and WelcomeManualsScreen's load-more LoadingRegion (PagedListFooter).",
+  "packages/shared-mobile/src/components/FactSkeleton.tsx": "Building block: a label line over a value line; rendered only inside the LoadingRegions of the skeletons that use it.",
+  "packages/shared-mobile/src/components/FormControlSkeleton.tsx": "Building block: one control of a form skeleton; rendered only inside FormSkeleton's LoadingRegion.",
+  "packages/shared-mobile/src/components/FormFieldSkeleton.tsx": "Building block: one field of a form skeleton; rendered only inside FormSkeleton's LoadingRegion.",
+  "packages/shared-mobile/src/components/TextLineSkeleton.tsx": "One line of text; rendered only inside the LoadingRegions of the skeletons that stand in for a page of text.",
+  "packages/shared-mobile/src/components/SkeletonOver.tsx": "A bar over invisible content; rendered only inside FormSkeleton's LoadingRegion.",
   "apps/mybookkeeper/mobile/src/features/shell/PagedChoicesFooter.tsx": "Row; passed to PagedListFooter, which renders it only inside a load-more LoadingRegion.",
   "apps/mybookkeeper/mobile/src/features/mortgages/MortgageSkeletonRow.tsx": "Row; rendered only inside MortgagesSkeleton's LoadingRegion and MortgagesScreen's load-more LoadingRegion (PagedListFooter).",
   "apps/mybookkeeper/mobile/src/features/utilityPlans/UtilityPlanSkeletonRow.tsx": "Row; rendered only inside UtilityPlansSkeleton's LoadingRegion and UtilityPlansScreen's load-more LoadingRegion (PagedListFooter).",
@@ -33,10 +38,13 @@ const ANNOUNCED_ELSEWHERE: Record<string, string> = {
   "apps/myjobhunter/mobile/src/features/dashboard/BoardCardSkeleton.tsx": "Card; rendered only inside DashboardSkeleton's LoadingRegion.",
   "apps/myjobhunter/mobile/src/features/applications/ApplicationSkeletonRow.tsx": "Row; rendered only inside ApplicationsSkeleton's and ApplicationsListFooter's LoadingRegions.",
   "apps/myjobhunter/mobile/src/features/analyze/AnalysisSkeletonFlags.tsx": "Part of AnalysisSkeleton; rendered only there.",
+  "apps/myjobhunter/mobile/src/features/linkedin/LinkedInSearchRowsSkeleton.tsx": "The search rows' stand-in, rendered only inside LinkedInSearchesSkeleton's LoadingRegion and the whole-screen skeletons' LoadingRegions.",
+  "apps/myjobhunter/mobile/src/features/linkedin/FindOnLinkedInScreenSkeleton.tsx": "The Find on LinkedIn section's stand-in, rendered only inside ApplicationDetailSkeleton's and CompanyDetailSkeleton's LoadingRegions.",
   "apps/myjobhunter/mobile/src/features/analyze/AnalysisSkeleton.tsx": "Hidden on purpose: rendered only by AnalyzeProgress, which announces what the AI is doing and labels its spinner.",
   "apps/myjobhunter/mobile/src/features/documents/DocumentSkeletonCard.tsx": "Card; rendered only inside DocumentsSkeleton's LoadingRegion.",
   "apps/myjobhunter/mobile/src/features/companies/CompanySkeletonRow.tsx": "Row; rendered only inside CompaniesSkeleton's LoadingRegion.",
   "apps/mygamingassistant/mobile/src/features/maps/LineupSkeletonRows.tsx": "Rows; rendered only inside LineupRowsSkeleton's and MapBoardSkeleton's LoadingRegions.",
+  "apps/mygamingassistant/mobile/src/features/wow/shared/DirectionsLinkSkeleton.tsx": "Where a Directions link will be; rendered only inside the LoadingRegions of the page skeletons that hold a row with one.",
   "apps/mygamingassistant/mobile/src/features/wow/raidPrep/RaidQuestDetailSkeleton.tsx": "Bars where one attunement quest's details will be, one per quest; rendered only while RaidAttunement's single LoadingRegion announces the load.",
   "apps/mygamingassistant/mobile/src/features/shared/SkeletonLine.tsx": "One line of text; rendered only inside the LoadingRegions of GamesSkeleton, CharacterSheetSkeleton, GuildSkeleton and SelectedCharacterCard.",
   "apps/mygamingassistant/mobile/src/features/wow/auctionHouse/AuctionCount.tsx": "The count's stand-in shows only above AuctionListEmpty's loading outline, whose LoadingRegion announces the load.",
@@ -76,9 +84,9 @@ function sourceFiles(directory: string): string[] {
   });
 }
 
-/** True when some `<Skeleton>` in the source sits outside every `<LoadingRegion>` element. */
+/** True when some `<Skeleton>` (or a building block made of them) in the source sits outside every `<LoadingRegion>` element. */
 export function hasUnannouncedSkeleton(source: string): boolean {
-  return [...source.matchAll(/<Skeleton(?=[\s/>])/g)].some((match) => {
+  return [...source.matchAll(/<(?:Skeleton|SkeletonOver|TextLineSkeleton|FactSkeleton)(?=[\s/>])/g)].some((match) => {
     const before = source.slice(0, match.index);
     const opened = before.match(/<LoadingRegion(?=[\s>])/g)?.length ?? 0;
     const closed = before.match(/<\/LoadingRegion>/g)?.length ?? 0;
@@ -95,6 +103,10 @@ describe("skeletons announce loading", () => {
     expect(hasUnannouncedSkeleton('<LoadingRegion label="x"><View><Skeleton /></View></LoadingRegion>')).toBe(false);
     expect(hasUnannouncedSkeleton("<LoadingRegion><Skeleton /></LoadingRegion>{busy ? <Skeleton /> : null}")).toBe(true);
     expect(hasUnannouncedSkeleton("import { Skeleton } from 'x'; <SkeletonRow />")).toBe(false);
+    expect(hasUnannouncedSkeleton("<View><TextLineSkeleton fontSize={16} /></View>")).toBe(true);
+    expect(hasUnannouncedSkeleton("<View><FactSkeleton /></View>")).toBe(true);
+    expect(hasUnannouncedSkeleton("<View><SkeletonOver><Text /></SkeletonOver></View>")).toBe(true);
+    expect(hasUnannouncedSkeleton("<LoadingRegion><FactSkeleton /><TextLineSkeleton fontSize={16} /></LoadingRegion>")).toBe(false);
   });
 
   it("finds the source files to scan", () => {

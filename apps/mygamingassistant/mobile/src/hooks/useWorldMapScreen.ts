@@ -7,6 +7,7 @@ import { usePlayerSettings, type PlayerSettings } from "@mygamingassistant/api-c
 import { useTravelSettings } from "@mygamingassistant/api-client/wow/hooks/useTravelSettings";
 import { useTrip } from "@mygamingassistant/api-client/wow/hooks/useTrip";
 import { useTripPlanner } from "@mygamingassistant/api-client/wow/hooks/useTripPlanner";
+import { usePatchParams } from "./usePatchParams";
 import { useWowSearchParams } from "@mygamingassistant/api-client/wow/hooks/useWowSearchParams";
 import type { WorldMapData } from "@mygamingassistant/api-client/wow/types/worldMap";
 import { poiFit } from "@mygamingassistant/api-client/wow/worldMap/trip";
@@ -51,7 +52,7 @@ function linkNoteOf(link: MapLinkTarget | null, isDismissed: boolean): MapLinkNo
  * services and quest givers waits for the NPC index), or its place fitted.
  */
 export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex): WorldMapScreenState {
-  const [params, setParams] = useWowSearchParams();
+  const [params] = useWowSearchParams();
   const [savedSettings, updateSettings] = usePlayerSettings();
   const factionOverride = useFactionOverride();
   const overrideFaction = factionOverride.faction;
@@ -69,7 +70,7 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   const [fitPoiId, setFitPoiId] = useState<string | null>(null);
   // A link's fit is used once, when its map is first on screen.
   const [isLinkFitUsed, setLinkFitUsed] = useState(false);
-  // The user picked something or opened a map before the link's NPC was found: the link no longer moves the map.
+  // The user picked something, opened a map or opened directions (a link's included) before the link's NPC was found: the link no longer moves the map.
   const [isLinkDismissed, setLinkDismissed] = useState(false);
 
   const tab = mapOpenTab(params);
@@ -95,23 +96,14 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
   );
 
   // Directions: the trip is in the address like the rest of the screen, so a change replaces it and Back leaves the screen.
-  const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings, replaceHistory: true, fitLinkedTrip: false, openLinkedDirections: false, planInBackground: true });
+  const planner = useTripPlanner({ data, places, faction: settings.faction, travel: travel.options, model, updateSettings, replaceHistory: true, fitLinkedTrip: false, planInBackground: true });
   const { fit: plannerFit, clearFit: clearPlannerFit } = planner;
+  // A link that opens directions is done once they are: the route is what it shows, so it neither picks its NPC nor zooms to it
+  // (not even after Close), and not once any directions have opened, a card's or the player's included. Set in the render the directions
+  // first open in, before anything reads it.
+  if (planner.directionsOpen && !isLinkDismissed) setLinkDismissed(true);
 
-  const patch = useCallback(
-    (changes: Record<string, string | null>) =>
-      setParams(
-        (prev) => {
-          for (const [key, value] of Object.entries(changes)) {
-            if (value === null) prev.delete(key);
-            else prev.set(key, value);
-          }
-          return prev;
-        },
-        { replace: true },
-      ),
-    [setParams],
-  );
+  const patch = usePatchParams();
 
   const openMap = useCallback(
     (id: number) => {
@@ -191,14 +183,34 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     },
     [openMap],
   );
-  // A place link opens its map; the fit then waits for it.
+  /** Directions' map shows another map (a zone tapped, Up) without leaving the tab it was opened from. */
+  const openDirectionsMap = useCallback(
+    (id: number) => {
+      setLinkDismissed(true);
+      patch({ [MAP_PARAM]: String(id) });
+    },
+    [patch],
+  );
+  const lastDirectionsNonce = useRef(0);
+  /** Directions' map looks at a trip or a leg: its map is shown (the tab stays as it was) and the zoom waits for it. Each is stamped later than the one before, so two asked for in the same millisecond are never a tie. */
+  const fitDirectionsMap = useCallback(
+    (asked: MapFit) => {
+      const next = { ...asked, nonce: Math.max(asked.nonce, lastDirectionsNonce.current + 1) };
+      lastDirectionsNonce.current = next.nonce;
+      openDirectionsMap(next.mapId);
+      setFit(next);
+      setFitPoiId(null);
+    },
+    [openDirectionsMap],
+  );
+  // A place link opens its map; the fit then waits for it. Not once any Directions has opened, or the player moved first (isLinkDismissed).
   const linkMapId = link?.kind === "place" ? link.fit.mapId : null;
   const linkMapOpened = useRef(false);
   useEffect(() => {
-    if (linkMapId === null || linkMapOpened.current) return;
+    if (linkMapId === null || linkMapOpened.current || isLinkDismissed) return;
     linkMapOpened.current = true;
     patch({ [MAP_PARAM]: String(linkMapId), [MAP_VIEW_PARAM]: MAP_VIEW.map });
-  }, [linkMapId, patch]);
+  }, [linkMapId, isLinkDismissed, patch]);
 
   /** Directions to a place's card or row: the link's own pick no longer applies once the player chose where to go. */
   function openDirections(poiId: string) {
@@ -227,6 +239,8 @@ export function useWorldMapScreen(data: WorldMapData, creatures: CreatureIndex):
     fit: shownFit,
     fitPoiId: pickedFitPoiId(shownFit, fit, fitPoiId, linkFit, link),
     fitTo,
+    fitDirectionsMap,
+    openDirectionsMap,
     clearFit,
     find,
     mapLayers,

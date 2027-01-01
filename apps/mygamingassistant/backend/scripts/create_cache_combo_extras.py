@@ -43,6 +43,7 @@ sys.path.insert(0, str(ROOT))
 
 from sqlalchemy import select, text  # noqa: E402
 from app.db.session import AsyncSessionLocal  # noqa: E402
+from app.repositories.game import source_repo  # noqa: E402
 from app.models.game.lineup import Lineup  # noqa: E402
 from app.models.game.map import Map  # noqa: E402
 from app.models.game.map_zone import MapZone  # noqa: E402
@@ -75,8 +76,7 @@ async def main() -> None:
             select(MapZone).where(MapZone.map_id == cache.id))).scalars().all()}
         utils = {u.slug: u.id for u in (await db.execute(
             select(UtilityType).where(UtilityType.game_id == game_id))).scalars().all()}
-        source_id = (await db.execute(
-            text("SELECT id FROM source WHERE config_json->>'url' = :u"), {"u": VIDEO_URL})).scalar_one_or_none()
+        source_id = await source_repo.get_active_id_by_url(db, VIDEO_URL)
 
         for cs, chap, title, util, tech, target, stand, side in EXTRAS:
             existing = (await db.execute(text(

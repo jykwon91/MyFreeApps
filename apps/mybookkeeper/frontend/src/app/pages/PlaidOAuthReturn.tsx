@@ -4,7 +4,7 @@ import { LoadingRegion, Skeleton } from "@platform/ui";
 import PlaidAccountMatchDialog from "@/app/features/financial-accounts/plaid/PlaidAccountMatchDialog";
 import { usePlaidLinkFlow } from "@/app/features/financial-accounts/plaid/usePlaidLinkFlow";
 import SectionHeader from "@/shared/components/ui/SectionHeader";
-import { PLAID_MESSAGES as MSG } from "@/shared/lib/plaid-messages";
+import { PLAID_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/plaidMessages";
 import { readPlaidLinkSession } from "@/shared/lib/plaidLinkSessionStorage";
 
 const ACCOUNTS_PATH = "/financial-accounts";

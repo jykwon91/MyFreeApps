@@ -1,3 +1,4 @@
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import { PRE_BIS_HAVE_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/preBis/preBisConfig";
 import { DRAKEFIRE_AMULET, RAID_PREP_LAST_RAID_STORAGE_KEY, RAID_PREP_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepConfig";
 import { RAID_PREP_COPY } from "@mygamingassistant/api-client/wow/data/raidPrep/raidPrepCopy";
@@ -197,6 +198,11 @@ describe("the attunement in Get in", () => {
     await fireEvent.press(within(shown).getAllByRole("link")[0]);
     expect(screen).toHavePathname("/wow-forever/map");
     expect(screen).toHaveSearchParams(expect.objectContaining(Object.fromEntries(new URL(spotMapHref(detail.giver!.spot!), "https://x").searchParams)));
+    expect(screen).toHaveSearchParams(expect.objectContaining({ dir: "1" }));
+    expect(await screen.findByRole("header", { name: DIRECTIONS_COPY.heading })).toBeTruthy();
+    // The first Back closes the directions over the map; the second leaves the map.
+    await act(async () => router.back());
+    expect(screen.queryByRole("header", { name: DIRECTIONS_COPY.heading })).toBeNull();
     await act(async () => router.back());
     await fireEvent.press(quest.getByRole("link", { name: RAID_PREP_MESSAGES.questPageLabel(RAID_PREP_COPY.questPage, RAID_PREP_MESSAGES.stageTitle(withDetail + 1, steps[withDetail].title)) }));
     expect(screen).toHavePathname(`/wow-forever/quests/${steps[withDetail].questId}`);

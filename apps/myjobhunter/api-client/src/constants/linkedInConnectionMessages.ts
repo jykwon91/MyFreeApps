@@ -16,10 +16,15 @@ export const LINKEDIN_CONNECTION_MESSAGES = {
   wrongType: "Upload Connections.csv, or the .zip LinkedIn sent you.",
   tooLarge: "That file is over 5 MB. Upload just Connections.csv from the export.",
   importFailed: "I couldn't import that file",
-  imported: (imported: number, skipped: number) => {
+  emptyFile: "That file is empty. Upload Connections.csv exactly as LinkedIn sent it.",
+  rateLimited: "You've imported a lot recently. Try again in a few minutes.",
+  noAnswer:
+    "I didn't hear back in time. It may still finish, so check the count in a minute. Importing the same file again replaces your connections; it doesn't add to them.",
+  skipped: (skipped: number) => `Skipped ${skipped} broken or repeated ${skipped === 1 ? "line" : "lines"}.`,
+  imported: (imported: number, skipped: number): string => {
     const done = `Imported ${imported} ${imported === 1 ? "connection" : "connections"}.`;
     if (skipped === 0) return done;
-    return `${done} Skipped ${skipped} broken or repeated ${skipped === 1 ? "line" : "lines"}.`;
+    return `${done} ${LINKEDIN_CONNECTION_MESSAGES.skipped(skipped)}`;
   },
   count: (count: number, importedOn: string) =>
     `${count} ${count === 1 ? "connection" : "connections"}, imported ${importedOn}.`,

@@ -1,3 +1,4 @@
+require("../../../packages/shared-core/test-support/pinTestEnvironment.cjs");
 const { transformIgnorePatterns } = require("jest-expo/jest-preset");
 
 // These publish ES modules to React Native's export condition, which is the one Jest
@@ -22,6 +23,7 @@ module.exports = {
     "<rootDir>/../../../packages/shared-mobile/test-support/resetStoresAfterAll.ts",
     "<rootDir>/../../../packages/shared-mobile/test-support/resetMockKeyboardBeforeEach.ts",
     "<rootDir>/../../../packages/shared-mobile/test-support/resetFontScaleBeforeEach.ts",
+    "<rootDir>/test-support/appInForeground.ts",
   ],
   // The preset turns this on, which would pass a project whose tests all went missing.
   passWithNoTests: false,

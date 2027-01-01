@@ -3,8 +3,9 @@
 Extracted from MyGamingAssistant's WoW item reader (``_map_status_error``)
 when MyLanguageTutor became the second consumer (auto-promote rule), and now
 the one classification behind ``ExtractionError.kind`` for every app. It has
-since diverged from the MGA original: a 404 (missing model / endpoint) is
-MISCONFIGURED, and ``map_anthropic_error`` also covers connection, timeout
+since diverged from the MGA original: a 404 (missing model / endpoint), a 402
+(billing) and a documented credential / permission / billing / not-found
+``error.type`` on any status are MISCONFIGURED, and ``map_anthropic_error`` also covers connection, timeout
 and other ``APIError`` failures. Callers parameterise only the log prefix
 (``"wow item extract"``, ``"tutor reply"``...) and the logger.
 
@@ -37,6 +38,14 @@ _module_logger = logging.getLogger(__name__)
 # oversized body, schema the model can't satisfy) — retrying won't help.
 _INPUT_REJECTED_STATUSES = (400, 413, 422)
 
+# Anthropic's documented ``error.type`` values that no retry and no other
+# request can get past: an operator has to fix the key, its permissions, the
+# account's billing or the model id. Classified MISCONFIGURED whatever the
+# HTTP status the error arrived with.
+_MISCONFIGURED_ERROR_TYPES = frozenset(
+    {"authentication_error", "permission_error", "billing_error", "not_found_error"}
+)
+
 
 class AnthropicFailureKind(StrEnum):
     """What went wrong, from the caller's point of view."""
@@ -45,13 +54,15 @@ class AnthropicFailureKind(StrEnum):
     """``rate_limit_error`` (429) — our org is over its Anthropic rate limit."""
 
     MISCONFIGURED = "misconfigured"
-    """Credentials / permissions rejected (401 / 403) or model not found (404) — an operator problem."""
+    """Credentials / permissions / billing rejected (401 / 403 / 402) or model not found (404), or an
+    ``error.type`` of ``authentication_error`` / ``permission_error`` / ``billing_error`` /
+    ``not_found_error`` on any status — an operator problem."""
 
     INPUT_REJECTED = "input_rejected"
     """Anthropic rejected the request body (400 / 413 / 422)."""
 
     UPSTREAM = "upstream"
-    """Overloaded, 5xx, 408 / 409, timeout, or unreachable — transient, retry later."""
+    """Overloaded, 5xx, 408 / 409 / 499, timeout, or unreachable — transient, retry later."""
 
     @property
     def is_transient(self) -> bool:
@@ -95,9 +106,11 @@ def map_anthropic_status_error(
     if isinstance(exc, anthropic.RateLimitError):
         log.warning("%s: rate limited: error_type=%s", log_prefix, error_type)
         return AnthropicFailure(AnthropicFailureKind.RATE_LIMITED, error_type, status)
-    if isinstance(exc, (anthropic.AuthenticationError, anthropic.PermissionDeniedError)):
+    if isinstance(
+        exc, (anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.PaymentRequiredError)
+    ) or (exc.type in _MISCONFIGURED_ERROR_TYPES and not isinstance(exc, anthropic.NotFoundError)):
         log.error(
-            "%s: credentials rejected: error_type=%s status=%s",
+            "%s: credentials, permissions or billing rejected: error_type=%s status=%s",
             log_prefix,
             error_type,
             status,

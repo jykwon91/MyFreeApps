@@ -487,8 +487,8 @@ class TestUnlockAttemptLimits:
         assert codes == [200] * 5
 
     def test_unknown_tokens_are_not_counted(self) -> None:
-        """Share tokens are unguessable and the gate check is unlimited, so a
-        404 here is no PIN guess."""
+        """Share tokens are unguessable, so a 404 here is no PIN guess: it spends the
+        share-link budget (welcome_manual_gate_limiter), never the wrong-PIN one."""
         limiter = ClientNetworkLimiter(max_attempts=2, window_seconds=900)
         client = TestClient(app)
         with patch.object(
@@ -522,8 +522,7 @@ class TestUnlockAttemptLimits:
 
     @pytest.mark.parametrize("pin", ["é", "12ab", "１２３４５６", "", "1234567890123"])
     def test_a_pin_that_is_not_1_to_12_digits_is_refused_and_not_counted(self, pin: str) -> None:
-        """Only ASCII digits reach the service: ``hmac.compare_digest`` raises on
-        non-ASCII text, so "é" was a 500. Neither the network limit nor the
+        """Only ASCII digits reach the service. Neither the network limit nor the
         service counts the refused body."""
         limiter = ClientNetworkLimiter(max_attempts=1, window_seconds=900)
         client = TestClient(app)

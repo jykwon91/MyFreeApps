@@ -51,7 +51,7 @@ function makeBenchmark(overrides: Partial<MarketRateBenchmark> = {}): MarketRate
     service_type: "electricity",
     rate_cents_per_kwh: "11.1000",
     monthly_cents: null,
-    source: "Power to Choose, 77021",
+    source: "Power to Choose, 00000",
     observed_on: "2026-08-01",
     notes: null,
     is_stale: false,
@@ -133,7 +133,7 @@ describe("MarketRateBenchmarkDialog — existing values", () => {
 
     expect(screen.getByTestId("benchmark-figure")).toHaveValue(11.1);
     expect(screen.getByTestId("benchmark-source")).toHaveValue(
-      "Power to Choose, 77021",
+      "Power to Choose, 00000",
     );
     expect(screen.getByTestId("utility-plan-save-button")).toHaveTextContent(
       "Update rate",

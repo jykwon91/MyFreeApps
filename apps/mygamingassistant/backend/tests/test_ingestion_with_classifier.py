@@ -25,10 +25,11 @@ from app.models.game.map_zone import MapZone
 from app.models.game.source import Source
 from app.models.game.lineup import Lineup
 from app.models.game.utility_type import UtilityType
-from app.services.ingestion.chapter_parser import Chapter
 from app.services.ingestion.youtube_fetcher import VideoMeta
 from app.services.classification.classification_result import ClassificationResult
 from app.services.ingestion.clip_generation_result import ClipGenerationResult
+
+from async_anthropic_mock import CLASSIFIER_CALL_PATCH
 
 FAKE_VIDEO = VideoMeta(
     video_id="vid_cls_001",
@@ -576,7 +577,7 @@ class TestUnusableScopeHintFailsSync:
             ) as (mock_settings, _mock_storage),
             patch("app.services.classification.grid_classifier.settings") as cls_settings,
             patch(
-                "app.services.classification.grid_classifier.anthropic.Anthropic"
+                CLASSIFIER_CALL_PATCH
             ) as anthropic_cls,
         ):
             mock_settings.enable_classifier = True

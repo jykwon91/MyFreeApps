@@ -53,6 +53,12 @@ def _model_not_found() -> anthropic.NotFoundError:
     return anthropic.NotFoundError("no such model", response=response, body=body)
 
 
+def _billing_error() -> anthropic.PaymentRequiredError:
+    response = httpx2.Response(402, request=_REQUEST)
+    body = {"type": "error", "error": {"type": "billing_error", "message": "no credit"}}
+    return anthropic.PaymentRequiredError("no credit", response=response, body=body)
+
+
 def _parse_sse(body: str) -> list[tuple[str, Any]]:
     events: list[tuple[str, Any]] = []
     for block in body.replace("\r\n", "\n").split("\n\n"):
@@ -276,6 +282,17 @@ class TestFailurePaths:
     ) -> None:
         """A 404 means our model id or endpoint is wrong, never the learner's message."""
         fake_claude.reply_error = _model_not_found()
+        user = await user_factory()
+        async with await as_user(user) as authed:
+            session_id = await _new_session(authed)
+            resp = await _turn(authed, session_id)
+        events = _parse_sse(resp.text)
+        assert dict(events)["error"] == {"code": "tutor_misconfigured", "retryable": False}
+
+    @pytest.mark.asyncio
+    async def test_billing_failure_is_misconfigured_not_busy(self, user_factory, as_user, fake_claude) -> None:
+        """A 402 never clears on its own: the learner is not told to try again."""
+        fake_claude.reply_error = _billing_error()
         user = await user_factory()
         async with await as_user(user) as authed:
             session_id = await _new_session(authed)

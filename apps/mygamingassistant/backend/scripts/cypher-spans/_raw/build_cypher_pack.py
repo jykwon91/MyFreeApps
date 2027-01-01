@@ -3,11 +3,14 @@
 Usage:
     python build_cypher_pack.py <workflow-output.json> <map_slug> <out.json> [note]
                                 [--video <youtube_id>] [--agent <slug>]
-                                [--author <channel name>]
+                                [--author <channel name>] [--allow-unmapped]
 
-Callouts that no table maps are a HARD FAILURE, listed by name. Silently
-defaulting an unmapped callout to a site is how a lineup ships under the wrong
-zone, so the fix is to extend the table, never to guess at runtime.
+Callouts that no table maps are listed by name and the run FAILS (non-zero exit,
+no pack written): each one would drop its row (UNMAPPED_ZONE), so a re-run would
+quietly ship fewer rows. Silently defaulting an unmapped callout to a site is how
+a lineup ships under the wrong zone, so the fix is to add the callout to
+scripts/callouts_<map>.py, never to guess at runtime. --allow-unmapped writes the
+pack anyway, without the rows it could not place, when that is what you want.
 
 --video is REQUIRED whenever the run is not the default source. video_id is the
 join key ingest_agent.py uses to find the mp4, so a pack carrying the wrong one
@@ -28,6 +31,10 @@ from collections import Counter
 # explicitly rather than relying on sys.path[0].
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 from lineup_callout_tables import CALLOUTS_BY_MAP  # noqa: E402
+
+# This file's own directory is sys.path[0] when it runs as a script, but not when it is imported.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pack_rejected_callouts import REJECTED_CALLOUTS
 
 DEFAULT_VIDEO = "UsfCu5uL3Qs"
 
@@ -57,9 +64,6 @@ AGENTS = {
             "AqbapzWItwU": "ItsFlameBTW",
         },
         "placed": {"trapwire", "spycam"},
-        # Maps whose shipped packs were built against legacy_pack_zones.ZONES, so a re-run must
-        # keep reading them. Every other (agent, map) pair resolves through callouts_<map>.py.
-        "legacy_zone_maps": {"ascent", "bind", "breeze", "haven", "lotus", "split", "summit", "sunset"},
         "short": {"spycam": "Cam", "trapwire": "Trip", "cyber-cage": "Cage"},
     },
     "killjoy": {
@@ -68,7 +72,6 @@ AGENTS = {
         # alarmbot -- it is deployed at a spot, not lobbed on an arc -- and the
         # app fixture's `placement` column agrees. Only nanoswarm is thrown.
         "placed": {"turret", "alarmbot"},
-        "legacy_zone_maps": {"ascent"},
         "short": {"turret": "Turret", "alarmbot": "Bot", "nanoswarm": "Nano"},
     },
     "viper": {
@@ -78,7 +81,6 @@ AGENTS = {
                     "hpN32V33POA": "Valomate | VALORANT Lineups App"},
         # None is placed: the toxic screen's THROW beat is its placement confirm.
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"snake-bite": "Molly", "poison-cloud": "Orb", "toxic-screen": "Wall"},
     },
     "sova": {
@@ -86,21 +88,18 @@ AGENTS = {
                     "K8b5qR-bTek": "maxWELL Lineup-Larry", "rfEYg_5YvoQ": "Yolzy"},
         # Both are fired from the bow (the fixture's recon / shock), so both keep a THROW.
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"recon": "Recon", "shock": "Shock"},
     },
     "fade": {
         "sources": {"7N1Q4SFvaHE": "LNX", "5yqNa4HIq5Q": "Frost LIVE", "noBoH0o5vRY": "Yolzy",
                     "ftRFbSVJg3s": "Yolzy"},
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"haunt": "Haunt", "seize": "Seize"},
     },
     "kay-o": {
         "sources": {"wJ7FwDO9VkA": "maxWELL Lineup-Larry", "zL9ZP3JjR5Q": "maxWELL Lineup-Larry"},
         # All three are hand-thrown, so all keep a THROW. NULL/cmd (ult) is out of scope.
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"zero-point": "Knife", "flashdrive": "Flash", "fragment": "Frag"},
     },
     "brimstone": {
@@ -108,13 +107,11 @@ AGENTS = {
         # The incendiary is launched on an arc, so it keeps a THROW. Sky Smoke, Stim Beacon and
         # the ultimate are out of scope.
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"brim-incendiary": "Molly"},
     },
     "phoenix": {
         "sources": {"suTAk5BOVnc": "NRG mada"},
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"hot-hands": "Molly"},
     },
     # CS2 grenades belong to no agent: the "agent" is the game, and its pack says so in
@@ -130,14 +127,15 @@ AGENTS = {
                     "_PQZiwcdZt4": "GettClutch", "HY85NcZMrAg": "NartOutHere",
                     "m8-yvzJTB18": "GettClutch"},
         "placed": set(),
-        "legacy_zone_maps": set(),
         "short": {"smoke": "Smoke", "flash": "Flash", "molotov": "Molly", "grenade": "HE"},
     },
 }
 DEFAULT_AGENT = "cypher"
 
-# Legacy per-map callout tables -- see legacy_pack_zones.py and zone_table().
-from legacy_pack_zones import ZONES  # noqa: E402
+# The Valorant maps that used to resolve through the retired hand-written table. Only these get the
+# site-letter guard in zone(): CS2 and Abyss callouts such as "A Short", "B Apartments" or "B Banana"
+# are letter + landmark names that legitimately resolve through a bare word, and keep doing so.
+SITE_LETTER_GUARD_MAPS = frozenset({"ascent", "breeze", "haven", "lotus", "split", "summit", "sunset"})
 
 
 # Set from AGENTS[...] by main(). PLACED/AB_SHORT keep the cypher values as their
@@ -236,18 +234,16 @@ def norm(s):
     return " ".join(n.split())
 
 
-def zone_table(map_slug, agent=DEFAULT_AGENT):
-    """The callout -> coarse-zone table for one map: legacy dict where THIS agent shipped on it.
+def zone_table(map_slug):
+    """The callout -> coarse-zone table for one map: scripts/callouts_<map>.py, nothing else.
 
-    The legacy tables are wrong in ways the shared ones are not (Haven's legacy `mid courtyard`
-    is b-site; the geometry puts it in a-lobby), so they are scoped to the (agent, map) pairs
-    already in prod rather than to the map -- a new agent on an old map gets the shared table.
+    There is no second table. The builder once carried hand-written per-map tables that
+    disagreed with these on ~40 callouts (a row's zone depended on which table it passed
+    through); they are gone, so a pack is zoned exactly as the rest of the pipeline zones it.
 
-    Fails loud on a map neither source covers: defaulting to another map's table is how a
-    lineup ships under a zone that does not exist on the map it was filmed on.
+    Fails loud on a map with no table: defaulting to another map's is how a lineup ships
+    under a zone that does not exist on the map it was filmed on.
     """
-    if map_slug in AGENTS[agent].get("legacy_zone_maps", ()):
-        return ZONES[map_slug]
     shared = CALLOUTS_BY_MAP.get(map_slug)
     if shared is None:
         raise SystemExit(
@@ -258,7 +254,7 @@ def zone_table(map_slug, agent=DEFAULT_AGENT):
     return dict(shared)
 
 
-def zone(raw, table, unmapped):
+def zone(raw, table, unmapped, site_letter_guard=False, rejected=()):
     # The localizer leads with the callout and follows with prose that names NEIGHBOURS ("Mid
     # Window (the ledge between Attacker Side Spawn and ...)"). Longest-key-wins over the whole
     # string lets the neighbour win, so the leading clause is read first and the rest only
@@ -269,6 +265,20 @@ def zone(raw, table, unmapped):
             continue
         if n in table:
             return table[n]
+        # A name on the map's rejected list (pack_rejected_callouts.py) is never read through a shorter
+        # row: it stays unmapped, so it is reported and fails the run instead of landing somewhere else.
+        if n in rejected:
+            continue
+        # Site-letter guard (see SITE_LETTER_GUARD_MAPS). "a stairs" used to be read through the bare
+        # "stairs" row and came back b-site: a bare word belongs to whichever site the table gave it.
+        # The English article "a" is also a first token ("A ledge above Market"), so the guard fires
+        # only when the first token is a site letter AND the whole remainder is exactly one bare key
+        # of this table. Anything longer is read as before. A guarded name is left unmapped, which
+        # the run reports and fails on (see main()).
+        if site_letter_guard:
+            letter, _, rest = n.partition(" ")
+            if letter in ("a", "b", "c") and rest in table and " " not in rest:
+                continue
         best = None
         for k, v in table.items():
             if (n.startswith(k + " ") or n.endswith(" " + k) or f" {k} " in f" {n} ") \
@@ -311,6 +321,7 @@ def resolve_author(agent, video, stated):
 def main():
     global AUTHOR, PLACED, AB_SHORT, GAME
     argv, video, agent, author = [], DEFAULT_VIDEO, DEFAULT_AGENT, None
+    allow_unmapped = False
     rest = list(sys.argv[1:])
     while rest:
         a = rest.pop(0)
@@ -326,6 +337,8 @@ def main():
             agent = rest.pop(0)
         elif a.startswith("--agent="):
             agent = a.split("=", 1)[1]
+        elif a == "--allow-unmapped":
+            allow_unmapped = True
         elif a == "--author":
             if not rest:
                 raise SystemExit("ABORT - --author needs a value")
@@ -345,7 +358,9 @@ def main():
         raise SystemExit(__doc__)
     src, map_slug, out_path = argv[0], argv[1], argv[2]
     note = argv[3] if len(argv) > 3 else ""
-    table = zone_table(map_slug, agent)
+    table = zone_table(map_slug)
+    guard = map_slug in SITE_LETTER_GUARD_MAPS
+    rejected = REJECTED_CALLOUTS.get(map_slug, {})
 
     raw = json.load(open(src, encoding="utf-8"))
     res = raw.get("result", raw)
@@ -387,8 +402,8 @@ def main():
         if placed and "throw" in spans:
             del spans["throw"]
 
-        tgt = zone(L.get("target"), table, unmapped)
-        std = zone(L.get("stand_loc"), table, unmapped)
+        tgt = zone(L.get("target"), table, unmapped, guard, rejected)
+        std = zone(L.get("stand_loc"), table, unmapped, guard, rejected)
         if not tgt or not std:
             excluded.append((it.get("nn"), it.get("name"), "UNMAPPED_ZONE",
                              f"target={L.get('target')!r} stand={L.get('stand_loc')!r}"))
@@ -427,9 +442,14 @@ def main():
         })
 
     if unmapped:
-        print("UNMAPPED CALLOUTS (extend the %r table -- see zone_table()):" % map_slug)
+        print(f"UNMAPPED CALLOUTS (add each to scripts/callouts_{map_slug}.py; their rows are dropped as "
+              "UNMAPPED_ZONE):")
         for c, n in Counter(norm(u) for u in unmapped).most_common():
             print("   %-38s x%d" % (c, n))
+        if not allow_unmapped:
+            raise SystemExit(f"ABORT - {len(unmapped)} callout(s) unmapped, no pack written. Add them to "
+                             f"scripts/callouts_{map_slug}.py, or pass --allow-unmapped to ship the pack "
+                             "without those rows.")
 
     rows.sort(key=lambda z: z["cs"])
 
@@ -461,4 +481,5 @@ def main():
         print("  %-5s %-46s %-24s %s" % (nn, str(name)[:44], status, why))
 
 
-main()
+if __name__ == "__main__":
+    main()

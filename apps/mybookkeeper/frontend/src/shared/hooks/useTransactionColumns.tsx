@@ -12,7 +12,7 @@ import { SELECTING_ALL_LABEL } from "@/shared/lib/transaction-list-messages";
 import type { SelectAllControl } from "@/shared/types/select-all-control";
 import type { Transaction } from "@mybookkeeper/api-client/types/transaction/transaction";
 import { transactionAccountLabel } from "@mybookkeeper/api-client/utils/transactionAccountLabel";
-import { TRANSACTION_ACCOUNT_MESSAGES as ACCOUNT_MSG } from "@/shared/lib/transaction-account-messages";
+import { TRANSACTION_ACCOUNT_MESSAGES as ACCOUNT_MSG } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
 import { Button, RowPrimaryAction } from "@platform/ui";
 import Badge from "@/shared/components/ui/Badge";
 import TransactionStatusBadge from "@/app/features/transactions/TransactionStatusBadge";

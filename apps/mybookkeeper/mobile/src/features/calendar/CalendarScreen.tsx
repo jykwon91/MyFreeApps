@@ -23,6 +23,7 @@ import CalendarEventRow from "./CalendarEventRow";
 import CalendarEventSheet from "./CalendarEventSheet";
 import CalendarFilterSheet from "./CalendarFilterSheet";
 import CalendarJumpSheet from "./CalendarJumpSheet";
+import CalendarLegend from "./CalendarLegend";
 import CalendarLastSynced from "./CalendarLastSynced";
 import CalendarMonthNav from "./CalendarMonthNav";
 import CalendarSectionHeader from "./CalendarSectionHeader";
@@ -127,6 +128,7 @@ export default function CalendarScreen() {
             >
               {filterLabel}
             </LoadingButton>
+            <CalendarLegend />
           </View>
         }
         contentInsetAdjustmentBehavior="automatic"

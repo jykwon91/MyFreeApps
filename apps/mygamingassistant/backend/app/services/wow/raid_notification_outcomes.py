@@ -7,7 +7,7 @@ closed with its delivery unknown, or re-checked later); ``RunStats`` tallies a r
 from __future__ import annotations
 
 from dataclasses import astuple, dataclass, fields
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,10 @@ class Failed:
     error: str
     # Discord may have made the message anyway (a timeout, a crash mid-send).
     in_doubt: bool = False
+    # Discord's own ``retry_after`` for a 429 the shared client wouldn't sleep out.
+    retry_after: timedelta | None = None
+    # A global limit: every send is refused until it lifts, so the run stops.
+    global_limit: bool = False
 
 
 @dataclass(frozen=True)
@@ -55,8 +59,10 @@ class RunStats:
     failed: int = 0
     undeliverable: int = 0
     delivery_unknown: int = 0
+    given_up: int = 0
     deferred: int = 0
     completed_events: int = 0
+    finished_rendered: int = 0
     repeats_posted: int = 0
     repeats_stopped: int = 0
     attendance_recorded: int = 0

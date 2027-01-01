@@ -17,7 +17,7 @@ def test_filing_status_literal_matches_the_allowed_values() -> None:
 def test_table_constraints_are_unchanged_by_moving_the_values() -> None:
     assert _constraint("chk_return_year") == "tax_year >= 2020 AND tax_year <= 2099"
     assert _constraint("chk_return_filing") == (
-        "filing_status IN ('single', 'married_filing_jointly', 'married_filing_separately', "
+        "filing_status IS NULL OR filing_status IN ('single', 'married_filing_jointly', 'married_filing_separately', "
         "'head_of_household', 'qualifying_surviving_spouse')"
     )
     assert TaxReturn.__table__.c.jurisdiction.type.length == 50

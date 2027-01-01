@@ -7,6 +7,8 @@ function formatAmount(amount: number, currency: string, digits: number): string 
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   };
+  // No currency given: a plain number, without leaning on the engine to reject an empty code.
+  if (currency === "") return new Intl.NumberFormat("en-US", fractionDigits).format(amount);
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -16,7 +18,7 @@ function formatAmount(amount: number, currency: string, digits: number): string 
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     const number = new Intl.NumberFormat("en-US", fractionDigits).format(amount);
-    return currency ? `${number} ${currency}` : number;
+    return `${number} ${currency}`;
   }
 }
 

@@ -37,7 +37,7 @@ def _response(mortgage_id: uuid.UUID, org_id: uuid.UUID, user_id: uuid.UUID):
         user_id=user_id,
         organization_id=org_id,
         property_id=uuid.uuid4(),
-        property_name="6734 Peerless",
+        property_name="102 Example",
         rate_type=RATE_TYPE_FIXED,
         created_at=now,
         updated_at=now,

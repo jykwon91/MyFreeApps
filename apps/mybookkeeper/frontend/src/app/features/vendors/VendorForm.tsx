@@ -47,7 +47,7 @@ export default function VendorForm({
   const [updateVendor, { isLoading: isUpdating }] = useUpdateVendorMutation();
 
   const defaults = useMemo<VendorFormValues>(
-    () => (vendor ? vendorToFormValues(vendor) : EMPTY_VENDOR_FORM),
+    () => (vendor ? vendorToFormValues(vendor, NUMBER_INPUT_DECIMAL_SEPARATOR) : EMPTY_VENDOR_FORM),
     [vendor],
   );
 

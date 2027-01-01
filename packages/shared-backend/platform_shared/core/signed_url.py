@@ -27,6 +27,8 @@ import hashlib
 import hmac
 import time
 
+from platform_shared.core.constant_time import constant_time_equals
+
 __all__ = ["SignatureError", "sign_payload", "verify_payload"]
 
 
@@ -75,7 +77,7 @@ def sign_payload(payload: str, *, secret: str, ttl_seconds: int) -> str:
 def verify_payload(payload: str, token: str, *, secret: str) -> None:
     """Raise :class:`SignatureError` unless ``token`` authorises ``payload``.
 
-    Compares with :func:`hmac.compare_digest` — a plain ``==`` on the digest
+    Compares in constant time — a plain ``==`` on the digest
     leaks its content through timing.
     """
     if not secret:
@@ -96,7 +98,7 @@ def verify_payload(payload: str, token: str, *, secret: str) -> None:
     # expiry is attacker-controlled input, and rejecting on it first would
     # answer "is this timestamp in the past" for unsigned garbage.
     expected = _digest(payload, expires_at, secret)
-    if not hmac.compare_digest(expected, signature):
+    if not constant_time_equals(signature, expected):
         raise SignatureError("signature mismatch")
 
     if expires_at < int(time.time()):

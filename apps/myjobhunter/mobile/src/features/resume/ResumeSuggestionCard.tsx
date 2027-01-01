@@ -88,7 +88,7 @@ export default function ResumeSuggestionCard({ session, proposal, customFailure 
         isOpen={proposal.mode === SuggestionMode.CUSTOM}
         isSubmitting={proposal.isSubmittingCustom}
         onChange={proposal.setCustomText}
-        onClose={proposal.closeCustom}
+        onClose={proposal.discardCustom}
         onSubmit={proposal.submitCustom}
         value={proposal.customText}
       />

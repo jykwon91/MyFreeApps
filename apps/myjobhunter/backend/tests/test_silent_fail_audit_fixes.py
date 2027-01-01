@@ -25,6 +25,8 @@ from platform_shared.extraction import AnthropicFailureKind, ExtractionError, th
 
 from app.core.claude_retry_constants import WORKER_CLAUDE_RETRY
 from app.services.extraction import claude_service
+from app.core.ai_quota_constants import AiCallKind
+from tests.ai_budget_fixtures import charge_for
 
 
 # ---------------------------------------------------------------------------
@@ -47,7 +49,7 @@ def _rate_limit_error(headers: dict[str, str]) -> anthropic.RateLimitError:
 def _reply() -> MagicMock:
     message = MagicMock(spec=anthropic.types.Message)
     message.content = [MagicMock(type="text", text='{"ok": true}')]
-    message.usage = MagicMock(input_tokens=10, output_tokens=20)
+    message.usage = MagicMock(input_tokens=10, output_tokens=20, cache_read_input_tokens=0, cache_creation_input_tokens=0)
     message.model = "claude-sonnet-4-6"
     return message
 
@@ -69,9 +71,10 @@ async def _call_claude_with(create) -> dict:
         patch.object(claude_service, "_record_log", new=AsyncMock()),
         patch("asyncio.sleep", new=AsyncMock()),
     ):
+        user_id = uuid.uuid4()
         return await claude_service.call_claude(
-            system_prompt="test", user_content="hello", context_type="test",
-            user_id=uuid.uuid4(), retry_policy=WORKER_CLAUDE_RETRY,
+            system_prompt="test", user_content="hello", context_type="jd_parse",
+            user_id=user_id, retry_policy=WORKER_CLAUDE_RETRY, budget=charge_for(user_id, AiCallKind.PARSE_JD),
         )
 
 

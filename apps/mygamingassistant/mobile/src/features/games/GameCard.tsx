@@ -1,7 +1,7 @@
 import { MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
 import { IN_APP_LINK_GLYPH } from "../../constants/gameBoard";
-import { GAME_NAME_LINE_HEIGHT, GAME_TAGLINE_LINE_HEIGHT } from "../../constants/mapBoardLayout";
+import { CARD_TITLE_MAX_FONT_SCALE, GAME_NAME_LINE_HEIGHT, GAME_TAGLINE_LINE_HEIGHT } from "../../constants/mapBoardLayout";
 
 interface GameCardProps {
   name: string;
@@ -30,7 +30,7 @@ export default function GameCard({ name, tagline, onPress }: GameCardProps) {
       })}
     >
       <View style={{ flex: 1, gap: spacing.xs }}>
-        <Text style={{ fontSize: fontSize.lg, lineHeight: GAME_NAME_LINE_HEIGHT, fontWeight: "600", color: colors.foreground }}>{name}</Text>
+        <Text maxFontSizeMultiplier={CARD_TITLE_MAX_FONT_SCALE} style={{ fontSize: fontSize.lg, lineHeight: GAME_NAME_LINE_HEIGHT, fontWeight: "600", color: colors.foreground }}>{name}</Text>
         <Text style={{ fontSize: fontSize.sm, lineHeight: GAME_TAGLINE_LINE_HEIGHT, color: colors.mutedForeground }}>{tagline}</Text>
       </View>
       <Text importantForAccessibility="no" style={{ fontSize: fontSize.md, color: colors.mutedForeground }}>

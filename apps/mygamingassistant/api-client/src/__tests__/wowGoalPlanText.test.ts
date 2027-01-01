@@ -6,7 +6,7 @@ import { phaseFirstNumbers } from "../wow/lib/goalPlanner/phaseFirstNumbers";
 import { planNoteIsWarning } from "../wow/lib/goalPlanner/planNoteIsWarning";
 import { craftRowSubtitle, legLineText, shoppingLineSubtitle, stopDetailText, taughtCountText } from "../wow/lib/goalPlanner/planRowText";
 import { planSummaryLine } from "../wow/lib/goalPlanner/planSummary";
-import { mapThereHref, routeThereHref } from "../wow/lib/goalPlanner/routeThereHref";
+import { routeThereHref } from "../wow/lib/goalPlanner/routeThereHref";
 import { PROFESSION_SKILL_LINES } from "../wow/data/professions/professionSkillLines";
 import { PLAN_NOTE_KIND } from "../wow/types/goalPlanner/planNoteKind";
 import { FACTION } from "../wow/types/worldMap";
@@ -116,12 +116,9 @@ describe("goalIsDone", () => {
   });
 });
 
-describe("the map links", () => {
+describe("the Route there link", () => {
   const to = { kind: ENDPOINT_KIND.npc, poiId: "5482" } as const;
-  it("opens the map on the place and nothing more", () => {
-    expect(mapThereHref(to)).toBe("/wow-forever/map?to=npc%3A5482");
-  });
-  it("leaves the website's directions link as it was", () => {
+  it("opens the map's directions to the place", () => {
     expect(routeThereHref(to, null, FACTION.alliance)).toBe("/wow-forever/map?faction=A&to=npc%3A5482&dir=1");
   });
 });

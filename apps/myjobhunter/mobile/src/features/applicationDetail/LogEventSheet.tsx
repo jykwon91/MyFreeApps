@@ -1,7 +1,7 @@
 import { OCCURRED_AT_HINT } from "@myjobhunter/api-client/constants/eventTimeMessages";
 import { EVENT_NOTE_MAX_LENGTH } from "@myjobhunter/api-client/constants/textFieldLimits";
 import { useLogApplicationEventMutation } from "@myjobhunter/api-client/store/applicationsApi";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { emptyFormValues } from "@myjobhunter/api-client/utils/interviewEventForm";
 import { logEventRequest } from "@myjobhunter/api-client/utils/logEventRequest";
 import { ChoiceGroup, FormField, FormSheet, useToast } from "@platform/mobile";
@@ -51,7 +51,7 @@ export default function LogEventSheet({ applicationId, onClose }: LogEventSheetP
       {form.hasInterviewFields ? <InterviewDetailsFields disabled={isLoading} errors={errors} onChange={change} values={values} /> : null}
       <FormField
         editable={!isLoading}
-        counter={characterCounter(values.note.trim(), EVENT_NOTE_MAX_LENGTH)}
+        counter={characterCount(values.note.trim(), EVENT_NOTE_MAX_LENGTH)}
         error={errors.note}
         label={MESSAGES.noteLabel}
         multiline

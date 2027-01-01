@@ -501,6 +501,7 @@ def _apply_on_a_copy(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[P
     monkeypatch.setattr(refresh, "blizzard_credentials", lambda: ("id", "secret"))
     for name in ("hotfix_cache_path", "quest_cache_path", "creature_cache_path"):
         monkeypatch.setattr(refresh, name, lambda _value: Path("cache"))
+    monkeypatch.setattr(refresh, "refuse_stale_hotfix_cache", lambda _path: None)
     monkeypatch.setattr(refresh, "render_report", lambda _app_dir: "")
     monkeypatch.setattr(refresh, "compute_table_check", lambda b, br, on, **kw: table_check.compute_table_check(b, br, on, data_dir, **kw))
     monkeypatch.setattr(table_check, "table_exists", lambda table, _b, _br: table in check["tablesFound"])

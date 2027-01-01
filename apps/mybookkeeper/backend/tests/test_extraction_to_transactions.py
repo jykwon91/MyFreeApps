@@ -102,7 +102,7 @@ def _year_end_extraction() -> dict:
                 "channel": "vrbo",
                 "gross_booking": "600.00",
                 "net_client_earnings": "480.00",
-                "guest_name": "Diana Prince",
+                "guest_name": "Jane Placeholder",
             },
         ],
         "tokens": 600,

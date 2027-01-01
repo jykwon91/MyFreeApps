@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.game.lineup import Lineup
+from app.repositories.game.lineup.column_write import commit_lineup_columns
 
 
 async def list_accepted_lineups_needing_landing_clips(
@@ -153,19 +154,16 @@ async def set_landing_clip_url(
     ``clip_url``); presigning happens at read time in
     ``lineup_service._build_read``.
     """
-    lineup.landing_clip_url = landing_clip_key
-    lineup.landing_clip_url_original = (
-        source_key if source_key is not None else landing_clip_key
+    return await commit_lineup_columns(
+        db,
+        lineup,
+        landing_clip_url=landing_clip_key,
+        landing_clip_url_original=(
+            source_key if source_key is not None else landing_clip_key
+        ),
+        landing_clip_trim_start_s=trim_start_s,
+        landing_clip_trim_end_s=trim_end_s,
     )
-    lineup.landing_clip_trim_start_s = trim_start_s
-    lineup.landing_clip_trim_end_s = trim_end_s
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
 
 
 async def set_landing_clip_url_original(
@@ -181,14 +179,11 @@ async def set_landing_clip_url_original(
     Offsets stay NULL so the slider opens at the full wide bounds and the
     operator drags to refine the landing trim.
     """
-    lineup.landing_clip_url_original = source_key
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+    return await commit_lineup_columns(
+        db,
+        lineup,
+        landing_clip_url_original=source_key,
+    )
 
 
 async def set_landing_clip_url_trim(
@@ -205,16 +200,13 @@ async def set_landing_clip_url_trim(
     preserves ``landing_clip_url_original`` so the next trim can again cut
     from the full source (PR4 pane-editor model).
     """
-    lineup.landing_clip_url = trimmed_landing_clip_key
-    lineup.landing_clip_trim_start_s = start_offset_s
-    lineup.landing_clip_trim_end_s = end_offset_s
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+    return await commit_lineup_columns(
+        db,
+        lineup,
+        landing_clip_url=trimmed_landing_clip_key,
+        landing_clip_trim_start_s=start_offset_s,
+        landing_clip_trim_end_s=end_offset_s,
+    )
 
 
 async def set_landing_screenshot_url(
@@ -238,11 +230,8 @@ async def set_landing_screenshot_url(
     key (same convention as every other URL column); presigning happens at
     read time in ``lineup_service._build_read``.
     """
-    lineup.landing_screenshot_url = landing_screenshot_key
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+    return await commit_lineup_columns(
+        db,
+        lineup,
+        landing_screenshot_url=landing_screenshot_key,
+    )

@@ -64,6 +64,13 @@ turn_daily_limiter = ClientNetworkLimiter(max_attempts=settings.wow_chat_turn_ra
 continuation_limiter = ClientNetworkLimiter(
     max_attempts=settings.wow_chat_continuation_rate_limit_per_hour, window_seconds=_SECONDS_PER_HOUR
 )
+# Every request, charged before the body is read: which of the two above applies is only
+# known once it's parsed, and a continuation with a bad ticket fails before either. A real
+# user's busiest hour (every first turn and every continuation) still fits.
+request_limiter = ClientNetworkLimiter(
+    max_attempts=settings.wow_chat_turn_rate_limit_per_hour + settings.wow_chat_continuation_rate_limit_per_hour,
+    window_seconds=_SECONDS_PER_HOUR,
+)
 
 _STATUS: dict[type[WowChatError], int] = {
     ChatInputError: status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -101,10 +108,18 @@ def _http_error(exc: WowChatError) -> HTTPException:
     return HTTPException(status_code=status_code, detail=detail, headers=_retry_after(exc))
 
 
+async def check_chat_request_limit(request: Request) -> None:
+    check_with_retry_after(request_limiter, request)
+
+
 router = APIRouter(prefix="/wow/chat", tags=["wow"])
 
 
-@router.post("/turn", response_model=ChatTurnResponse, dependencies=[Depends(require_wow_chat_available)])
+@router.post(
+    "/turn",
+    response_model=ChatTurnResponse,
+    dependencies=[Depends(check_chat_request_limit), Depends(require_wow_chat_available)],
+)
 async def chat_turn(request: Request) -> ChatTurnResponse:
     network = client_network_key(request)
     caller = network_hash(network)

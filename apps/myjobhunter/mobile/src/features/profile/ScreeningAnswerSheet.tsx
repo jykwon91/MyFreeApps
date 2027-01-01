@@ -1,6 +1,6 @@
 import { SCREENING_ANSWER_MAX_LENGTH } from "@myjobhunter/api-client/constants/profileFieldLimits";
 import { useCreateScreeningAnswerMutation, useUpdateScreeningAnswerMutation } from "@myjobhunter/api-client/store/screeningAnswersApi";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { isConflict } from "@myjobhunter/api-client/utils/isConflict";
 import { screeningAnswerProblem } from "@myjobhunter/api-client/utils/screeningAnswerProblem";
 import { screeningQuestionLabel } from "@myjobhunter/api-client/utils/screeningQuestionLabel";
@@ -79,7 +79,7 @@ export default function ScreeningAnswerSheet({ existing, answeredKeys, onClose }
       )}
       <FormField
         autoFocus
-        counter={characterCounter(answer.trim(), SCREENING_ANSWER_MAX_LENGTH)}
+        counter={characterCount(answer.trim(), SCREENING_ANSWER_MAX_LENGTH)}
         editable={!isSaving}
         error={problem}
         label={MESSAGES.answerLabel}

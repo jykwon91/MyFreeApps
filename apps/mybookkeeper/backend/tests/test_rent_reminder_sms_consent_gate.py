@@ -79,7 +79,7 @@ async def _answer(db: AsyncSession, typed_phone: str, *, consent: bool, minutes:
     """One sign-up, ``minutes`` after the first, as the page stores it."""
     consent_row = to_sms_consent(
         SmsSignupRequest(
-            full_name="Sonu Patel",
+            full_name="Alex Sample",
             mobile_phone=typed_phone,
             consent=consent,
             consent_version=SMS_CONSENT_VERSION,
@@ -165,7 +165,7 @@ class TestNewestAnswerDecides:
     def test_the_mapper_stores_the_numbers_lookup_code(self) -> None:
         row = to_sms_consent(
             SmsSignupRequest(
-                full_name="Sonu", mobile_phone="(713) 555-0100", consent=True,
+                full_name="Alex", mobile_phone="(713) 555-0100", consent=True,
                 consent_version=SMS_CONSENT_VERSION,
             ),
             client_ip=None,
@@ -203,9 +203,9 @@ class TestScheduledSend:
         await dispatch.run_due_reminders(SATURDAY_EVENING)
 
         subject, body = _last_alert(wired)
-        assert subject == "Sonu's rent text didn't go out"
+        assert subject == "Alex's rent text didn't go out"
         assert body.startswith(
-            "Sonu's rent text didn't go out. The tenant hasn't agreed to texts, so the text "
+            "Alex's rent text didn't go out. The tenant hasn't agreed to texts, so the text "
             "wasn't sent. Copy their sign-up link from the Rent reminders card on their page "
             "and send it to them. If nothing else went out",
         )

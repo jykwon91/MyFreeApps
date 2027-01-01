@@ -448,8 +448,8 @@ class TestFindDuplicateByVendorDatePropertyScoping:
     """Regression tests for cross-property dedup false positives.
 
     Bug: when property_id was None, find_duplicate_by_vendor_date applied no
-    property filter, matching Constellation transactions for 6732 Peerless when
-    looking for 6738 Peerless bills (same vendor, same date, different property).
+    property filter, matching Constellation transactions for 100 Example when
+    looking for 106 Example bills (same vendor, same date, different property).
     """
 
     @pytest.mark.asyncio
@@ -457,7 +457,7 @@ class TestFindDuplicateByVendorDatePropertyScoping:
         self, db: AsyncSession, test_user: User, test_org: Organization
     ) -> None:
         """A new document with no property should NOT match an existing transaction on a specific property."""
-        prop = await _create_property(db, test_org.id, test_user.id, "6732 Peerless St")
+        prop = await _create_property(db, test_org.id, test_user.id, "100 Example St")
         txn = _make_transaction(
             test_org.id, test_user.id,
             vendor="Constellation",
@@ -482,7 +482,7 @@ class TestFindDuplicateByVendorDatePropertyScoping:
         self, db: AsyncSession, test_user: User, test_org: Organization
     ) -> None:
         """A new document with property_id=X should match an existing transaction on property X."""
-        prop = await _create_property(db, test_org.id, test_user.id, "6738 Peerless St")
+        prop = await _create_property(db, test_org.id, test_user.id, "106 Example St")
         txn = _make_transaction(
             test_org.id, test_user.id,
             vendor="Constellation",
@@ -505,8 +505,8 @@ class TestFindDuplicateByVendorDatePropertyScoping:
         self, db: AsyncSession, test_user: User, test_org: Organization
     ) -> None:
         """A new document for property A should NOT match a transaction on property B."""
-        prop_a = await _create_property(db, test_org.id, test_user.id, "6732 Peerless St")
-        prop_b = await _create_property(db, test_org.id, test_user.id, "6738 Peerless St")
+        prop_a = await _create_property(db, test_org.id, test_user.id, "100 Example St")
+        prop_b = await _create_property(db, test_org.id, test_user.id, "106 Example St")
         txn = _make_transaction(
             test_org.id, test_user.id,
             vendor="Constellation",
@@ -530,7 +530,7 @@ class TestFindDuplicateByVendorDatePropertyScoping:
         self, db: AsyncSession, test_user: User, test_org: Organization
     ) -> None:
         """A new document with property_id should match an existing unassigned transaction."""
-        prop = await _create_property(db, test_org.id, test_user.id, "6738 Peerless St")
+        prop = await _create_property(db, test_org.id, test_user.id, "106 Example St")
         txn = _make_transaction(
             test_org.id, test_user.id,
             vendor="Constellation",

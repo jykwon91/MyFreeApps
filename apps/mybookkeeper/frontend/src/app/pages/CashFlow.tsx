@@ -4,7 +4,7 @@ import SectionHeader from "@/shared/components/ui/SectionHeader";
 import CashFlowBody from "@/app/features/cash-flow/CashFlowBody";
 import CashFlowControls from "@/app/features/cash-flow/CashFlowControls";
 import { cashFlowQueryFrom, cashFlowSearchParams } from "@/app/features/cash-flow/cash-flow-search-params";
-import { CASH_FLOW_MESSAGES as MSG } from "@/shared/lib/cash-flow-messages";
+import { CASH_FLOW_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/cashFlowMessages";
 
 /**
  * Money in against money out per month. Range, scope and account live in the

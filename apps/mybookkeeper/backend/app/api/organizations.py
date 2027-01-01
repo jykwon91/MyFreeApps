@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, reject_demo_org, reject_demo_user, require_org_role
+from app.core.rate_limit import check_invite_info_rate_limit
 from app.models.organization.organization_member import OrgRole
 from app.models.user.user import User
 from app.core.auth import current_active_user
@@ -180,7 +181,11 @@ async def cancel_invite(
         raise HTTPException(status_code=404, detail=str(e))
 
 
-@router.get("/invites/{token}/info", response_model=InviteInfoResponse)
+@router.get(
+    "/invites/{token}/info",
+    response_model=InviteInfoResponse,
+    dependencies=[Depends(check_invite_info_rate_limit)],
+)
 async def get_invite_info(token: str) -> InviteInfoResponse:
     """Public endpoint — no auth required. Returns invite preview."""
     try:

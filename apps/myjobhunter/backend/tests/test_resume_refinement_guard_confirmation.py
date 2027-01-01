@@ -34,7 +34,9 @@ from app.services.resume_refinement import (
 )
 from app.services.resume_refinement.errors import NoPendingProposal
 
+from app.core.ai_quota_constants import BackgroundAiJob
 from tests.refinement_session_rereads import mock_db, rereads
+from tests.ai_budget_fixtures import allowance_for
 
 
 def _fake_session(
@@ -334,7 +336,7 @@ async def test_generation_persists_guard_state_and_increments_count() -> None:
     ):
         await session_helpers._generate_next_proposal(
             db, session, user_id=session.user_id, hint=None, use_cache=True,
-            retry_policy=REQUEST_PATH_CLAUDE_RETRY, charge_quota=False,
+            retry_policy=REQUEST_PATH_CLAUDE_RETRY, prepaid=allowance_for(session.user_id, BackgroundAiJob.REFINEMENT_PREPARE),
         )
 
     # The rewrite saw the allowlist and the pre-existing flag count.

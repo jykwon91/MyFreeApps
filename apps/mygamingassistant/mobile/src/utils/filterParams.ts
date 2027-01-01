@@ -11,7 +11,7 @@ function firstValue(param: RawParam): string {
   return (Array.isArray(param) ? param[0] : param) ?? "";
 }
 
-function slugOrNull(param: RawParam): string | null {
+export function slugOrNull(param: RawParam): string | null {
   const value = firstValue(param).trim();
   return SLUG_PATTERN.test(value) ? value : null;
 }

@@ -1,8 +1,8 @@
 import { useDeleteInsurancePolicyMutation, useGetInsurancePolicyByIdQuery } from "@mybookkeeper/api-client/store/insurancePoliciesApi";
-import { Chip, EmptyState, LoadingButton, StaleDataBanner, useRefresh, useTheme, useToast, goBackOr } from "@platform/mobile";
+import { Chip, EmptyState, LoadingButton, StaleDataBanner, useRefresh, useTheme, useToast, goBackOr, askChoice } from "@platform/mobile";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { INSURANCE_MESSAGES } from "../../constants/insurance";
 import { useTodayIso } from "../../lib/useTodayIso";
 import { useCanWrite } from "../workspace/useCanWrite";
@@ -56,7 +56,7 @@ export default function PolicyDetailScreen({ id }: { id: string }) {
   const expiry = expiryLabel(policy.expiration_date, todayIso);
   const policyId = policy.id;
   function confirmDelete(): void {
-    Alert.alert(INSURANCE_MESSAGES.deleteTitle, INSURANCE_MESSAGES.deleteBody, [
+    askChoice(INSURANCE_MESSAGES.deleteTitle, INSURANCE_MESSAGES.deleteBody, [
       { text: INSURANCE_MESSAGES.keep, style: "cancel" },
       { text: INSURANCE_MESSAGES.delete, style: "destructive", onPress: () => void remove(policyId) },
     ]);

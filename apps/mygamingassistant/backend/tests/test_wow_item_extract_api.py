@@ -295,6 +295,7 @@ async def test_requires_exactly_one_input(client: AsyncClient, kwargs: dict) -> 
     [
         (_status_error(anthropic.RateLimitError, 429, "rate_limit_error"), 429),
         (_status_error(anthropic.AuthenticationError, 401, "authentication_error"), 503),
+        (_status_error(anthropic.PaymentRequiredError, 402, "billing_error"), 503),
         (_status_error(anthropic.BadRequestError, 400, "invalid_request_error"), 422),
         (_status_error(anthropic.InternalServerError, 529, "overloaded_error"), 503),
     ],

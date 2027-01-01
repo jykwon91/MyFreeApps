@@ -69,7 +69,7 @@ export default function MarketRateBenchmarkForm({
           maxLength={BENCHMARK_SOURCE_MAX_LENGTH}
           value={form.source}
           onChange={(e) => form.setSource(e.target.value)}
-          placeholder="Power to Choose, 77021, 12-month fixed, 4★+"
+          placeholder="Power to Choose, 00000, 12-month fixed, 4★+"
           className={UTILITY_PLAN_INPUT_CLASS}
           data-testid="benchmark-source"
           {...fieldFeedbackAria({ id: "benchmark-source", error: form.problems.source, testId: "benchmark-source-problem" })}

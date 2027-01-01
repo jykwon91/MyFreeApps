@@ -1,16 +1,21 @@
+import { PROPERTIES_INFO_MESSAGE } from "@mybookkeeper/api-client/constants/propertiesInfo";
 import { propertiesApi } from "@mybookkeeper/api-client/store/propertiesApi";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
 import { SHOWING_LAST_LOADED_MESSAGE, ToastProvider } from "@platform/mobile";
+import * as memorySecureStore from "@platform/mobile/test-support/memorySecureStore";
+import { storedItems } from "@platform/mobile/test-support/memorySecureStore";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { AxiosAdapter } from "axios";
 import { Provider } from "react-redux";
 import { activityPeriodText } from "../src/features/properties/propertyDisplay";
 import PropertiesScreen from "../src/features/properties/PropertiesScreen";
+import { PROPERTIES_INFO_DISMISSED_KEY } from "../src/constants/properties";
 import { store } from "../src/lib/store";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn() } }));
+jest.mock("expo-secure-store", () => jest.requireActual("@platform/mobile/test-support/memorySecureStore"));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn() } }));
 
 const originalAdapter = api.defaults.adapter;
 
@@ -54,12 +59,67 @@ async function show() {
 }
 
 beforeEach(() => {
+  storedItems.clear();
   store.dispatch(baseApi.util.resetApiState());
 });
 
 afterEach(() => {
   api.defaults.adapter = originalAdapter;
   jest.restoreAllMocks();
+});
+
+describe("PropertiesScreen info banner", () => {
+  it("explains what properties are for, the website's words, before anything is dismissed", async () => {
+    startServer([aProperty()]);
+    await show();
+    expect(await screen.findByText(PROPERTIES_INFO_MESSAGE)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Dismiss" })).toBeTruthy();
+  });
+
+  it("goes away on Dismiss, and stays away when the screen is opened again", async () => {
+    startServer([aProperty()]);
+    const first = await render(
+      <Provider store={store}>
+        <ToastProvider bottomOffset={0}>
+          <PropertiesScreen />
+        </ToastProvider>
+      </Provider>,
+    );
+    await fireEvent.press(await screen.findByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(PROPERTIES_INFO_MESSAGE)).toBeNull();
+    expect(storedItems.get(PROPERTIES_INFO_DISMISSED_KEY)).toBe("true");
+    await first.unmount();
+
+    await show();
+    await screen.findByText("Elm House");
+    expect(screen.queryByText(PROPERTIES_INFO_MESSAGE)).toBeNull();
+  });
+
+  it("is not shown to someone who dismissed it before, even with no properties yet", async () => {
+    storedItems.set(PROPERTIES_INFO_DISMISSED_KEY, "true");
+    startServer([]);
+    await show();
+    await screen.findByText("You don't have any properties yet.");
+    expect(screen.queryByText(PROPERTIES_INFO_MESSAGE)).toBeNull();
+  });
+
+  it("never flashes for someone who dismissed it: nothing shows until the phone has said so", async () => {
+    let answer: (stored: string | null) => void = () => undefined;
+    jest.spyOn(memorySecureStore, "getItemAsync").mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    startServer([aProperty()]);
+    await show();
+    await screen.findByText("Elm House");
+    expect(screen.queryByText(PROPERTIES_INFO_MESSAGE)).toBeNull();
+    await act(async () => answer("true"));
+    expect(screen.queryByText(PROPERTIES_INFO_MESSAGE)).toBeNull();
+  });
+
+  it("is shown above the empty state, as the website shows it on an empty page", async () => {
+    startServer([]);
+    await show();
+    await screen.findByText("You don't have any properties yet.");
+    expect(screen.getByText(PROPERTIES_INFO_MESSAGE)).toBeTruthy();
+  });
 });
 
 describe("PropertiesScreen", () => {

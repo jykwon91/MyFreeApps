@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import date
+from datetime import date, datetime
 
 from app.models.profile.education import Education
 from app.models.profile.skill import Skill
@@ -34,23 +34,22 @@ def map_work_history(
 
     Entries with missing ``company`` or ``title`` are skipped with a warning.
     Date parsing is lenient — partial dates (YYYY-MM) use the first of the month;
-    unparseable values fall back to ``None`` with a warning.
+    unparseable values fall back to ``None`` with a warning. Warnings reach Sentry, so they
+    name the entry's position and the field, never the resume's own text.
     """
     entries: list[WorkHistory] = []
-    for item in raw:
+    for index, item in enumerate(raw):
         company = (item.get("company") or "").strip()
         title = (item.get("title") or "").strip()
         if not company or not title:
-            logger.warning("Skipping work_history entry with missing company/title: %r", item)
+            logger.warning("Skipping work_history entry %d: missing company or title", index)
             continue
 
         start_date = _parse_date_partial(item.get("starts_on"), "starts_on")
         if start_date is None:
             # start_date is NOT NULL in the DB schema — fall back to a sentinel.
             logger.warning(
-                "Work history entry for %r/%r has no parseable starts_on; "
-                "using 1900-01-01 as sentinel",
-                company, title,
+                "Work history entry %d has no parseable starts_on; using 1900-01-01 as sentinel", index,
             )
             start_date = date(1900, 1, 1)
 
@@ -87,10 +86,10 @@ def map_education(
     YYYY) are truncated to the year integer; full ISO dates use the year only.
     """
     entries: list[Education] = []
-    for item in raw:
+    for index, item in enumerate(raw):
         school = (item.get("school") or "").strip()
         if not school:
-            logger.warning("Skipping education entry with missing school: %r", item)
+            logger.warning("Skipping education entry %d: missing school", index)
             continue
 
         degree = _truncate(item.get("degree"), 100)
@@ -188,13 +187,12 @@ def _parse_date_partial(raw: object, field: str) -> date | None:
             return parsed
         except ValueError:
             continue
-    logger.warning("Could not parse %s date %r", field, s)
+    logger.warning("Could not parse a %s date (%d characters)", field, len(s))
     return None
 
 
 def _strptime(s: str, fmt: str, *, default_day: int | None, default_month: int | None) -> date:
-    from datetime import datetime as _dt
-    d = _dt.strptime(s, fmt)
+    d = datetime.strptime(s, fmt)
     return date(
         d.year,
         d.month if default_month is None else (d.month or 1),
@@ -215,7 +213,7 @@ def _parse_year(raw: object, field: str) -> int | None:
             return y
     except ValueError:
         pass
-    logger.warning("Could not parse %s year %r", field, s)
+    logger.warning("Could not parse a %s year (%d characters)", field, len(s))
     return None
 
 

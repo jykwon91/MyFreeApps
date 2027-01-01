@@ -1,27 +1,26 @@
 import { AlertBox } from "@platform/ui";
-import type { SavingsRun } from "@mybookkeeper/api-client/types/savings/savings-run";
-import { SAVINGS_MESSAGES as MSG } from "@/shared/lib/savings-messages";
+import type { SavingsOverview } from "@mybookkeeper/api-client/types/savings/savings-overview";
+import { savingsRunNotice } from "@mybookkeeper/api-client/utils/savingsView";
 
 export interface SavingsRunStatusProps {
-  runInProgress: boolean;
-  latestRun: SavingsRun | null;
+  runInProgress: SavingsOverview["run_in_progress"];
+  latestRun: SavingsOverview["latest_run"];
 }
-
-const NOT_CONFIGURED = "not_configured";
 
 /** A banner while a run is going, or a note when the last one didn't finish. Nothing otherwise. */
 export default function SavingsRunStatus({ runInProgress, latestRun }: SavingsRunStatusProps) {
-  if (runInProgress) {
+  const notice = savingsRunNotice({ run_in_progress: runInProgress, latest_run: latestRun });
+  if (notice === null) return null;
+  if (notice.kind === "running") {
     return (
       <AlertBox variant="info" role="status" data-testid="savings-running">
-        {MSG.runningBanner}
+        {notice.message}
       </AlertBox>
     );
   }
-  if (latestRun?.status !== "failed") return null;
   return (
     <AlertBox variant="warning" data-testid="savings-run-failed">
-      {latestRun.error_type === NOT_CONFIGURED ? MSG.notConfigured : MSG.lastRunFailed}
+      {notice.message}
     </AlertBox>
   );
 }

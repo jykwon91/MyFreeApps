@@ -10,23 +10,22 @@ TOTP routes, admin router, version endpoint). MGA-specific divergences
 are called out inline.
 """
 import logging
-import time
 from datetime import datetime, timezone
 
-import jwt
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from jwt.exceptions import PyJWTError as JWTError
 
 from platform_shared.core.boot_guards import check_test_mode_off
 from platform_shared.api.admin_router import build_admin_router
 from platform_shared.api.discord_activity_router import build_discord_activity_router
-from platform_shared.core.git import resolve_git_commit
+from platform_shared.core.json_body_surrogate_middleware import JsonBodySurrogateMiddleware
 from platform_shared.core.lifespan import create_app_lifespan
 from platform_shared.core.openapi import docs_kwargs
 from platform_shared.core.logging_safety import install_crlf_safe_logging
+from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
+from platform_shared.services.daily_usage_prune_service import build_daily_usage_prune_hook
 
 from app.api import (
     account,
@@ -58,18 +57,25 @@ from app.api import (
 # MGA uses public-read / auth-write — each of those modules exports two
 # routers: ``public_router`` (no auth) and ``auth_router`` (operator only).
 # See apps/mygamingassistant/CLAUDE.md → Authentication Model.
-from app.core.audit import current_user_id
+from app.core.audit import current_user_id  # noqa: F401 -- importing app.core.audit fills the audit registry the lifespan checks
 from app.core.auth import auth_backend, fastapi_users
 from app.core.config import Settings, settings
+from app.core.version import GIT_COMMIT
 from app.core.media_public_base_url_guard import check_media_public_base_url_resolvable
 from app.core.permissions import current_admin, current_strict_superuser
 from app.core.rate_limit import (
     check_account_not_locked,
+    check_email_verify_rate_limit,
     check_login_rate_limit,
+    check_password_reset_rate_limit,
+    check_public_asset_rate_limit,
+    check_public_read_rate_limit,
     require_turnstile,
 )
+from app.core import discord_interactions_limits
 from app.core.body_size_cap import BodySizeCapMiddleware
 from app.core.wow_chat_limits import CHAT_TURN_PATH, DETAIL_BODY_TOO_LARGE, MAX_BODY_BYTES
+from app.db.session import unit_of_work
 from app.schemas.user.user_base import UserRead, UserUpdate
 from app.services.discord.startup import start_discord
 from app.services.storage.bucket_initializer import ensure_bucket
@@ -81,7 +87,6 @@ from app.services.user.seed_user_service import (
     seed_operator_user,
 )
 
-GIT_COMMIT = resolve_git_commit()
 STARTUP_TIMESTAMP = datetime.now(timezone.utc).isoformat()
 
 logging.basicConfig(
@@ -157,25 +162,30 @@ async def _seed_operator_if_configured() -> None:
     # operator with an invalid address (e.g. dev@localhost — no dot in domain)
     # makes GET /users/me raise ResponseValidationError → 500 on every
     # authenticated request. Fail loud in prod; in dev, log loudly and skip the
-    # seed rather than create a broken operator.
+    # seed rather than create a broken operator. Never echo the value: a
+    # mistyped address is still the operator's, and both messages reach Sentry.
     if not is_valid_seed_email(email):
         if settings.environment == "production":
             raise SeedUserInvalidEmailError(
-                f"SEED_USER_EMAIL={email!r} is not a valid email address. "
+                "SEED_USER_EMAIL is not a valid email address. "
                 "fastapi-users serializes the operator through an EmailStr "
                 "field, so an invalid address makes GET /users/me return 500 "
                 "on every authenticated request. Set a valid SEED_USER_EMAIL "
                 "in apps/mygamingassistant/backend/.env.docker."
             )
         logger.error(
-            "_on_startup: SEED_USER_EMAIL=%r is not a valid email address "
+            "_on_startup: SEED_USER_EMAIL is not a valid email address "
             "— skipping seed. GET /users/me would 500 for this operator. "
-            "Set a valid SEED_USER_EMAIL (e.g. dev@example.com).",
-            email,
+            "Set a valid SEED_USER_EMAIL (e.g. dev@example.com). (Value not logged.)"
         )
         return
 
     await seed_operator_user(email, hashed_password)
+
+
+# Signed-out reads and assets: one per-network budget each (app.core.rate_limit).
+_PUBLIC_READ = [Depends(check_public_read_rate_limit)]
+_PUBLIC_ASSET = [Depends(check_public_asset_rate_limit)]
 
 
 def _mount_public_routes(app: FastAPI) -> None:
@@ -195,19 +205,19 @@ def _mount_public_routes(app: FastAPI) -> None:
     ``discord_enabled=True``; else absent (404).
     """
     app.include_router(health.router, tags=["health"])
-    app.include_router(games.router)
+    app.include_router(games.router, dependencies=_PUBLIC_READ)
     app.include_router(client_errors.router)  # phone error reports, accepted signed out
-    app.include_router(lineups.public_router)
-    app.include_router(lineup_packages.public_router)
+    app.include_router(lineups.public_router, dependencies=_PUBLIC_READ)
+    app.include_router(lineup_packages.public_router, dependencies=_PUBLIC_READ)
     app.include_router(wow_items.router)  # Turnstile + per-IP + daily-capped
-    app.include_router(wow_map_captures.public_router)
-    app.include_router(wow_prices.router)  # auction-house prices, filled by the scheduler
-    app.include_router(wow_icons.router)  # in-game icons, from object storage
-    app.include_router(wow_server_status.router)  # Server-cached Blizzard status
+    app.include_router(wow_map_captures.public_router, dependencies=_PUBLIC_READ)
+    app.include_router(wow_prices.router, dependencies=_PUBLIC_READ)  # auction-house prices, filled by the scheduler
+    app.include_router(wow_icons.router, dependencies=_PUBLIC_ASSET)  # in-game icons, from object storage
+    app.include_router(wow_server_status.router, dependencies=_PUBLIC_READ)  # Server-cached Blizzard status
     app.include_router(wow_characters.router)  # Your character: per-IP + cached Blizzard profile
     app.include_router(wow_guilds.router)  # guild page: per-IP, database only
     app.include_router(wow_sim_export.router)  # sim runner: bearer token, 404 until one is set
-    app.include_router(wow_features.public_router)  # submit: Turnstile + per-IP + daily-capped
+    app.include_router(wow_features.public_router, dependencies=_PUBLIC_READ)  # submit: Turnstile + per-IP + daily-capped
     app.include_router(wow_chat.router)  # Ask chat relay: body cap + ticket + per-IP + Turnstile + token caps
 
     # Disabled = absent (404), not present-but-broken.
@@ -277,11 +287,19 @@ def _mount_auth_routes(app: FastAPI) -> None:
     for _route in _reset_router.routes:
         if getattr(_route, "path", None) == "/forgot-password":
             _route.dependencies.append(Depends(require_turnstile))
-    app.include_router(_reset_router, prefix="/auth", tags=["auth"])
+    app.include_router(
+        _reset_router,
+        prefix="/auth",
+        tags=["auth"],
+        dependencies=[Depends(check_password_reset_rate_limit)],
+    )
 
     # Email verification routes — /auth/request-verify-token and /auth/verify
     app.include_router(
-        fastapi_users.get_verify_router(UserRead), prefix="/auth", tags=["auth"]
+        fastapi_users.get_verify_router(UserRead),
+        prefix="/auth",
+        tags=["auth"],
+        dependencies=[Depends(check_email_verify_rate_limit)],
     )
 
     # Register account self-service routes BEFORE the fastapi-users users router
@@ -343,7 +361,9 @@ def create_app(settings: Settings = settings) -> FastAPI:
     serve_only clone to build the alternate app without mutating the global.
     """
     # Login itself has no CAPTCHA (only full-auth's forgot-password does) and
-    # sends no email, so serve_only's operator sign-in needs neither guard.
+    # sends no email, so serve_only's operator sign-in needs neither guard. The
+    # one email there, "two-step sign-in was turned off", logs an ERROR if it
+    # can't be sent.
     turnstile_required = not settings.serve_only
     email_required = not settings.serve_only
 
@@ -357,15 +377,18 @@ def create_app(settings: Settings = settings) -> FastAPI:
         anthropic_required=settings.enable_classifier,
         on_startup=_on_startup,
         prune_client_errors=client_errors.prune_on_startup,
+        prune_daily_usage=build_daily_usage_prune_hook(unit_of_work_factory=unit_of_work),
     )
 
     app = FastAPI(
         title="MyGamingAssistant API",
         lifespan=lifespan,
         root_path=settings.backend_root_path,
+        redirect_slashes=False,
         **docs_kwargs(settings.environment),
     )
 
+    app.add_middleware(JsonBodySurrogateMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -379,44 +402,16 @@ def create_app(settings: Settings = settings) -> FastAPI:
         BodySizeCapMiddleware, path=CHAT_TURN_PATH, max_bytes=MAX_BODY_BYTES, detail=DETAIL_BODY_TOO_LARGE
     )
 
-    @app.middleware("http")
-    async def set_audit_user(request: Request, call_next):
-        """Populate ``current_user_id`` ContextVar from the request's JWT and
-        emit a structured access log line for every request.
+    # Discord's interactions webhook: the signature check reads the whole body, so cap it
+    # whatever its content type (the JSON body cap only covers application/json).
+    app.add_middleware(
+        BodySizeCapMiddleware,
+        path=discord_interactions_limits.INTERACTIONS_PATH,
+        max_bytes=discord_interactions_limits.MAX_BODY_BYTES,
+        detail=discord_interactions_limits.DETAIL_BODY_TOO_LARGE,
+    )
 
-        Mirrors apps/myjobhunter/backend/app/main.py — the access log is the
-        primary triage surface in production, on top of Sentry.
-        """
-        start = time.perf_counter()
-        token = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
-        user_id = None
-        if token:
-            try:
-                payload = jwt.decode(
-                    token,
-                    settings.secret_key,
-                    algorithms=["HS256"],
-                    audience="fastapi-users:auth",
-                )
-                user_id = payload.get("sub")
-                ctx_token = current_user_id.set(user_id)
-                try:
-                    response = await call_next(request)
-                finally:
-                    current_user_id.reset(ctx_token)
-            except JWTError:
-                response = await call_next(request)
-        else:
-            response = await call_next(request)
-
-        ms = (time.perf_counter() - start) * 1000
-        logger.info(
-            "%s %s %s %.0fms user=%s",
-            request.method, request.url.path, response.status_code, ms, user_id or "anonymous",
-        )
-        if response.status_code >= 500:
-            logger.error("5xx on %s %s", request.method, request.url.path)
-        return response
+    app.add_middleware(RequestAuditMiddleware, secret_key=settings.secret_key)
 
     # Mount order matters for the literal-vs-parametric /lineups routes: the
     # auth_router (literal /lineups/pending, /lineups/bulk-accept) must be
@@ -430,7 +425,7 @@ def create_app(settings: Settings = settings) -> FastAPI:
     _mount_public_routes(app)
 
     # Triage API: operator-only (superuser sign-in), in BOTH modes. The audit
-    # actor is the signed-in operator (set_audit_user above).
+    # actor is the signed-in operator (RequestAuditMiddleware above).
     # See docs/wow-forever-feature-triage.md.
     app.include_router(wow_feature_triage.build_triage_router())
 

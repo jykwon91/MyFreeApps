@@ -1,5 +1,6 @@
 import { loadCraftingData } from "@mygamingassistant/api-client/wow/crafting/loadCraftingData";
 import { GOAL_PLANNER_STORAGE_KEY } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerConfig";
+import { DIRECTIONS_COPY } from "@mygamingassistant/api-client/wow/data/worldMap/directionsCopy";
 import { GOAL_PLANNER_TEXT } from "@mygamingassistant/api-client/wow/data/goalPlanner/goalPlannerText";
 import { PLAYER_SETTINGS_STORAGE_KEY } from "@mygamingassistant/api-client/wow/hooks/usePlayerSettings";
 import { loadGoalFoodData } from "@mygamingassistant/api-client/wow/lib/goalPlanner/loadGoalFoodData";
@@ -22,6 +23,7 @@ import { store } from "../src/lib/store";
 import { scrollIntoView } from "../src/utils/scrollIntoView";
 import { renderApp } from "../test-support/renderApp";
 import { priceList } from "../test-support/wowPriceFixtures";
+import { spyOnWalkGraph, walkFile } from "../test-support/wowWalkFiles";
 import { memoryArchive, refreshState, useArchive as swapArchive } from "../test-support/wowPriceHarness";
 
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
@@ -33,6 +35,8 @@ jest.mock("@mygamingassistant/api-client/wow/lib/goalPlanner/loadGoalFoodData", 
 jest.mock("@mygamingassistant/api-client/wow/worldMap/loadWorldMap", () => ({ loadWorldMap: jest.fn() }));
 jest.mock("@mygamingassistant/api-client/wow/lib/recipes/loadRecipeBook", () => ({ loadRecipeBook: jest.fn() }));
 
+// The directions a Route there link opens plan over the walking routes, served from the website's own files.
+const walkGraph = spyOnWalkGraph();
 const HIDDEN = { includeHiddenElements: true };
 const SLOW = { timeout: 30_000 };
 const PAGE = "/wow-forever/goal-planner";
@@ -79,6 +83,7 @@ beforeEach(() => {
   restore = swapArchive(memoryArchive());
   announce.mockClear();
   jest.mocked(scrollIntoView).mockClear();
+  walkGraph.mockReset().mockImplementation(async (mapId) => walkFile(mapId));
   jest.mocked(loadCraftingData).mockReset().mockImplementation(realCrafting);
   jest.mocked(loadWorldMap).mockReset().mockImplementation(realMap);
   jest.mocked(loadRecipeBook).mockReset().mockImplementation(realBook);
@@ -290,7 +295,7 @@ describe("the route", () => {
     expect(screen.getByTestId(T.strip)).toBeTruthy();
   });
 
-  it("numbers the stops straight through every trip, each with its leg, an icon, its place and a map link", async () => {
+  it("numbers the stops straight through every trip, each with its leg, an icon, its place and a Route there link", async () => {
     await openPlan(`${PAGE}${LINK}&r=${bolt().key},${cooked().key}`);
     expect(stopTitles()).toEqual(["Buy materials at the auction house", "Learn Cooking", "Get Recipe: Big Bear Steak", "Train Journeyman Tailoring"]);
     expect(screen.getAllByTestId(T.phase, HIDDEN)).toHaveLength(2);
@@ -298,7 +303,7 @@ describe("the route", () => {
     expect(stops.map((stop) => within(stop).getByText(/^\d+\.$/, HIDDEN).props.children)).toEqual(["1.", "2.", "3.", "4."]);
     for (const stop of stops) {
       expect(within(stop).queryAllByTestId(/^game-icon/, HIDDEN).length).toBeGreaterThan(0);
-      expect(within(stop).getByRole("link", { name: /^Show on map: / })).toBeTruthy();
+      expect(within(stop).getByRole("link", { name: /^Route there: / })).toBeTruthy();
     }
   });
 
@@ -314,12 +319,13 @@ describe("the route", () => {
     expect(within(taught).queryAllByTestId(/^game-icon/, HIDDEN).length).toBeGreaterThan(0);
   });
 
-  it("opens the World Map on the stop's place from its link", async () => {
+  it("opens the World Map's directions to the stop from Route there, as the website does", async () => {
     await openPlan(`${PAGE}?g=tailoring.40.150`);
-    await fireEvent.press(screen.getAllByRole("link", { name: /^Show on map: Train Journeyman Tailoring/ })[0]);
+    await fireEvent.press(screen.getAllByRole("link", { name: /^Route there: Train Journeyman Tailoring/ })[0]);
     expect(await screen.findByTestId(MAP_TEST_IDS.screen, HIDDEN)).toBeTruthy();
     expect(screen).toHavePathname("/wow-forever/map");
-    expect(screen).toHaveSearchParams(expect.objectContaining({ to: expect.stringMatching(/^(npc|place|pt):/) }));
+    expect(screen).toHaveSearchParams(expect.objectContaining({ to: expect.stringMatching(/^(npc|place|pt):/), dir: "1", faction: "A" }));
+    expect(await screen.findByRole("header", { name: DIRECTIONS_COPY.heading })).toBeTruthy();
   });
 
   it("lists crafting rows and shopping lines with icons, and folds the shopping list away", async () => {

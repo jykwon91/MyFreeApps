@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.game.lineup import Lineup
+from app.repositories.game.lineup.column_write import commit_lineup_columns
 
 
 async def list_accepted_lineups_needing_clips(
@@ -85,17 +86,14 @@ async def set_clip_url(
     Both columns store a BARE object key (like stand/aim screenshot URLs);
     presigning happens at read time in ``lineup_service._build_read``.
     """
-    lineup.clip_url = clip_key
-    lineup.clip_url_original = source_key if source_key is not None else clip_key
-    lineup.clip_trim_start_s = trim_start_s
-    lineup.clip_trim_end_s = trim_end_s
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+    return await commit_lineup_columns(
+        db,
+        lineup,
+        clip_url=clip_key,
+        clip_url_original=source_key if source_key is not None else clip_key,
+        clip_trim_start_s=trim_start_s,
+        clip_trim_end_s=trim_end_s,
+    )
 
 
 async def set_clip_url_original(
@@ -118,14 +116,11 @@ async def set_clip_url_original(
     Same one-column commit posture as :func:`set_clip_url_trim` — backfill
     is best-effort and must never roll back unrelated state.
     """
-    lineup.clip_url_original = source_key
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+    return await commit_lineup_columns(
+        db,
+        lineup,
+        clip_url_original=source_key,
+    )
 
 
 async def set_clip_url_trim(
@@ -148,16 +143,13 @@ async def set_clip_url_trim(
     best-effort and orthogonal to lineup validity; failures here must never
     roll back unrelated state.
     """
-    lineup.clip_url = trimmed_clip_key
-    lineup.clip_trim_start_s = start_offset_s
-    lineup.clip_trim_end_s = end_offset_s
-    try:
-        await db.flush()
-        await db.commit()
-    except Exception:
-        await db.rollback()
-        raise
-    return lineup
+    return await commit_lineup_columns(
+        db,
+        lineup,
+        clip_url=trimmed_clip_key,
+        clip_trim_start_s=start_offset_s,
+        clip_trim_end_s=end_offset_s,
+    )
 
 
 async def list_accepted_lineups_needing_widen_source(

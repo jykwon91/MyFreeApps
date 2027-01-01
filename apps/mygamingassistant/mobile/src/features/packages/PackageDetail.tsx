@@ -15,6 +15,7 @@ import { isNotFound } from "../../utils/apiErrors";
 import { packageDetails } from "../../utils/packageDetails";
 import PackageDetailSkeleton from "./PackageDetailSkeleton";
 import PackageLineupRow from "./PackageLineupRow";
+import PackagePinAll from "./PackagePinAll";
 
 /**
  * A package and its lineups, in the order the package keeps them. A package has one game and map, so its lineups come
@@ -98,6 +99,7 @@ export default function PackageDetail({ id }: { id: string }) {
           <>
             <StaleDataBanner isShown={errors.some(Boolean)} style={{ marginBottom: spacing.md }} />
             <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{details}</Text>
+            <PackagePinAll game={gamesQuery.data ? (game ?? null) : undefined} pkg={pkg} />
             {pkg.lineup_ids.length > 0 ? <Text style={{ fontSize: fontSize.sm, color: colors.mutedForeground }}>{MAP_BOARD_MESSAGES.lineupHint}</Text> : null}
           </>
         }

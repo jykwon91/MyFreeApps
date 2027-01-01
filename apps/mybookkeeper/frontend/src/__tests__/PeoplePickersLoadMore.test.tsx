@@ -48,6 +48,7 @@ const UNMATCHED_RENT: ReviewItemType = {
   },
   proposed_applicant: null,
   proposed_property: null,
+  house_choices: [],
 };
 
 let cleanup: () => void = () => undefined;

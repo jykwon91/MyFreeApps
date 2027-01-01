@@ -13,9 +13,9 @@ import { refreshIntervalShortLabel } from "@myjobhunter/api-client/utils/refresh
 import { savedSearchCadence } from "@myjobhunter/api-client/utils/savedSearchCadence";
 import { savedSearchName } from "@myjobhunter/api-client/utils/savedSearchName";
 import { summarizeSearchQuery } from "@myjobhunter/api-client/utils/summarizeSearchQuery";
-import { Chip, LoadingButton, OptionSheet, useTheme, useToast } from "@platform/mobile";
+import { Chip, LoadingButton, OptionSheet, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { REFRESH_FREQUENCY_OPTIONS } from "../../constants/refreshFrequency";
 import { SAVED_SEARCH_MESSAGES as MESSAGES } from "../../constants/savedSearches";
 import type { SavedSearchRowProps } from "../../types/SavedSearchRowProps";
@@ -68,7 +68,7 @@ export default function SavedSearchRow({ source, onEdit, onRefreshed }: SavedSea
   }
 
   function confirmRemove(): void {
-    Alert.alert(ACTIONS.removeTitle, ACTIONS.removeBody(name), [
+    askChoice(ACTIONS.removeTitle, ACTIONS.removeBody(name), [
       { text: ACTIONS.keep, style: "cancel" },
       { text: MESSAGES.remove, style: "destructive", onPress: () => void remove() },
     ]);

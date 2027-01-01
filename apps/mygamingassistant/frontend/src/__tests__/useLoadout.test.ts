@@ -11,7 +11,7 @@
  */
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, expect, it, beforeEach } from "vitest";
-import { useLoadout, computeEffectiveUtilFilter } from "@/hooks/useLoadout";
+import { useLoadout, computeEffectiveUtilFilter, isLoadoutExcludingAll } from "@/hooks/useLoadout";
 
 beforeEach(() => {
   localStorage.clear();
@@ -60,6 +60,15 @@ describe("useLoadout", () => {
     expect(result.current.loadout).toEqual([]);
     expect(localStorage.getItem("mga.loadout.val.side_a")).toBe("[]");
     expect(localStorage.getItem("mga.loadout.val.side_b")).toBe(JSON.stringify(["molly"]));
+  });
+
+  it("shows the new side's saved loadout as soon as the side changes", () => {
+    localStorage.setItem("mga.loadout.val.side_a", JSON.stringify(["smoke"]));
+    localStorage.setItem("mga.loadout.val.side_b", JSON.stringify(["molly"]));
+    const { result, rerender } = renderHook(({ side }) => useLoadout("val", side), { initialProps: { side: "side_a" } });
+    expect(result.current.loadout).toEqual(["smoke"]);
+    rerender({ side: "side_b" });
+    expect(result.current.loadout).toEqual(["molly"]);
   });
 
   it("clearLoadout empties the loadout", () => {
@@ -114,5 +123,15 @@ describe("computeEffectiveUtilFilter", () => {
   it("returns empty array when intersection is empty (player lacks chip-filtered utils)", () => {
     const result = computeEffectiveUtilFilter(["molly"], ["smoke"]);
     expect(result).toEqual([]);
+  });
+});
+
+describe("isLoadoutExcludingAll", () => {
+  it("is true only when a loadout and chips are both set and share nothing", () => {
+    expect(isLoadoutExcludingAll(["smoke"], ["flash"])).toBe(true);
+    expect(isLoadoutExcludingAll(["smoke", "flash"], ["flash"])).toBe(false);
+    expect(isLoadoutExcludingAll([], ["flash"])).toBe(false);
+    expect(isLoadoutExcludingAll(["smoke"], [])).toBe(false);
+    expect(isLoadoutExcludingAll([], [])).toBe(false);
   });
 });

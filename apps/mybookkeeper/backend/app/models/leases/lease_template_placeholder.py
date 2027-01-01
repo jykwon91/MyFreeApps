@@ -18,6 +18,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -80,6 +81,7 @@ class LeaseTemplatePlaceholder(Base):
             "template_id", "key",
             name="uq_lease_template_placeholders_template_id_key",
         ),
+        Index("ix_lease_template_placeholders_template_id", "template_id"),
         CheckConstraint(
             f"input_type IN {LEASE_PLACEHOLDER_INPUT_TYPES_SQL}",
             name="chk_lease_template_placeholder_input_type",

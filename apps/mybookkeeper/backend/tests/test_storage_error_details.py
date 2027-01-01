@@ -64,7 +64,7 @@ STORAGE_ROUTES: list[tuple[str, Call]] = [
     ),
     (
         "app.api.signed_leases.signed_lease_service.import_signed_lease",
-        lambda c: c.post("/signed-leases/import", data={"applicant_id": str(_ID)}, files={"files": _PDF}),
+        lambda c: c.post("/signed-leases/import", data={"applicant_id": str(_ID), "starts_on": "2026-05-01"}, files={"files": _PDF}),
     ),
     (
         "app.api.signed_lease_attachments.signed_lease_service.upload_attachment",

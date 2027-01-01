@@ -11,6 +11,7 @@ import { router, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { Alert, Text } from "react-native";
 import { Provider } from "react-redux";
+import { TRANSACTION_ACCOUNT_MESSAGES as ACCOUNT_MESSAGES } from "@mybookkeeper/api-client/constants/transactionAccountMessages";
 import { BANK_IMPORT_MESSAGES as MESSAGES } from "../src/constants/bankImport";
 import { useImportBankCsv } from "../src/features/bankImport/useImportBankCsv";
 import BankImportScreen from "../src/features/bankImport/BankImportScreen";
@@ -19,6 +20,7 @@ import { session } from "../src/lib/session";
 import { makeStore } from "../src/lib/store";
 import { formParts } from "../test-support/applicantsServer";
 import { File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
+import { anAccount } from "../test-support/financialAccountsServer";
 import { aProperty, startTransactionServer, type FakeTransactionServer } from "../test-support/transactionsServer";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 
@@ -131,6 +133,63 @@ describe("importing a bank statement", () => {
     expect(imports(server)[0].params).toEqual({ property_id: "p9" });
   });
 
+  it("sends the chosen account, offering open accounts only", async () => {
+    const server = startTransactionServer([], [aProperty()]);
+    server.accounts = [anAccount({ id: "a9", name: "Test Checking", mask: "1111" }), anAccount({ id: "a8", name: "Test Old Account", closed_on: "2026-01-31" })];
+    await openImport();
+    await chooseCsv();
+    await fireEvent.press(await screen.findByRole("button", { name: `${ACCOUNT_MESSAGES.importLabel}, ${ACCOUNT_MESSAGES.none}` }));
+    expect(screen.queryByText("Test Old Account")).toBeNull();
+    await fireEvent.press(await screen.findByText("Test Checking ··1111"));
+    await fireEvent.press(await importButton());
+    await screen.findByText(MESSAGES.resultHeading);
+    expect(imports(server)[0].params).toEqual({ account_id: "a9" });
+  });
+
+  it("sends the account and the property together", async () => {
+    const server = startTransactionServer([], [aProperty({ id: "p9", name: "Elm Court" })]);
+    server.accounts = [anAccount({ id: "a9", name: "Test Checking", mask: null })];
+    await openImport();
+    await chooseCsv();
+    await fireEvent.press(await screen.findByRole("button", { name: `${ACCOUNT_MESSAGES.importLabel}, ${ACCOUNT_MESSAGES.none}` }));
+    await fireEvent.press(await screen.findByText("Test Checking"));
+    await fireEvent.press(await screen.findByRole("button", { name: `${MESSAGES.property}, ${MESSAGES.noProperty}` }));
+    await fireEvent.press(await screen.findByText("Elm Court"));
+    await fireEvent.press(await importButton());
+    await screen.findByText(MESSAGES.resultHeading);
+    expect(imports(server)[0].params).toEqual({ property_id: "p9", account_id: "a9" });
+  });
+
+  it("has no account choice for someone with no accounts", async () => {
+    startTransactionServer([], [aProperty()]);
+    await openImport();
+    await screen.findByRole("button", { name: `${MESSAGES.property}, ${MESSAGES.noProperty}` });
+    expect(screen.queryByText(ACCOUNT_MESSAGES.importLabel)).toBeNull();
+  });
+
+  it("says when the accounts didn't load, and still imports without one", async () => {
+    const server = startTransactionServer([], [aProperty()]);
+    server.accounts = [anAccount({ id: "a9", name: "Test Checking", mask: null })];
+    server.failAccountsWith = 500;
+    await openImport();
+    await chooseCsv();
+    expect(await screen.findByText(MESSAGES.accountsFailed)).toBeTruthy();
+    await fireEvent.press(await importButton());
+    await screen.findByText(MESSAGES.resultHeading);
+    expect(imports(server)[0].params).toBeUndefined();
+  });
+
+  it("brings the account choice back when the accounts are tried again", async () => {
+    const server = startTransactionServer([], [aProperty()]);
+    server.accounts = [anAccount({ id: "a9", name: "Test Checking", mask: null })];
+    server.failAccountsWith = 500;
+    await openImport();
+    expect(await screen.findByText(MESSAGES.accountsFailed)).toBeTruthy();
+    server.failAccountsWith = null;
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: `${ACCOUNT_MESSAGES.importLabel}, ${ACCOUNT_MESSAGES.none}` })).toBeTruthy();
+  });
+
   it("refetches the transaction list, and opens the all view from the result", async () => {
     const server = startTransactionServer([], []);
     await openImport();
@@ -193,9 +252,9 @@ describe("importing a bank statement", () => {
     const { result } = await renderHook(() => useImportBankCsv(), { wrapper: ({ children }) => <Provider store={testStore}>{children}</Provider> });
     const file = { uri: "cache:/held/statement.csv", name: "statement.csv", mimeType: "text/csv" };
     await act(async () => {
-      void result.current.submit(file, null);
-      void result.current.submit(file, null);
-      void result.current.submit(file, null);
+      void result.current.submit(file, { propertyId: null, accountId: null });
+      void result.current.submit(file, { propertyId: null, accountId: null });
+      void result.current.submit(file, { propertyId: null, accountId: null });
     });
     expect(sent).toEqual(["/imports/bank-csv"]);
   });

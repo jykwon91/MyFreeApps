@@ -2,11 +2,23 @@ import type { DecimalSeparator } from "@platform/core/types/text/decimal-separat
 import type { MergedPlaceholder } from "../types/lease/merged-placeholder";
 import type { PlaceholderEdits } from "../types/lease/placeholder-edits";
 import type { PlaceholderProvenance } from "../types/lease/placeholder-provenance";
+import { decimalTextForKeypad } from "./decimalTextForKeypad";
 import { placeholderNumberUnreadable } from "./leasePlaceholders";
 
 /** Edits are laid over the pulled values, so pulling again can never overwrite what was typed. */
 export function placeholderValue(field: MergedPlaceholder, edits: PlaceholderEdits): string {
   return edits[field.placeholder.key] ?? field.value ?? "";
+}
+
+/**
+ * What a field shows. A pulled number comes as "1200.00" and the lease prints whatever is in the box, so on a
+ * comma keypad it is shown as "1200,00": a digit typed after it then reads as one more decimal, not "1200.005".
+ * Nothing is sent from this: an untouched field still sends the pulled value.
+ */
+export function placeholderDisplayValue(field: MergedPlaceholder, edits: PlaceholderEdits, decimalSeparator: DecimalSeparator): string {
+  const typed = edits[field.placeholder.key];
+  if (typed !== undefined) return typed;
+  return field.placeholder.input_type === "number" ? decimalTextForKeypad(field.value, decimalSeparator) : (field.value ?? "");
 }
 
 export function isEdited(field: MergedPlaceholder, edits: PlaceholderEdits): boolean {

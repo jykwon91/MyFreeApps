@@ -14,8 +14,8 @@ import WorldMapSkeleton from "./WorldMapSkeleton";
 
 /**
  * The website's /wow-forever/map page, finding a place and seeing it on the map: where you are, a search for NPCs
- * and places, and the map and its list as two tabs. The website's directions, its marks and sharing a view aren't
- * on the phone yet. The NPC index (the biggest file) loads only once the search is first used.
+ * and places, and the map and its list as two tabs. Its marks and sharing a view aren't on the phone yet.
+ * The NPC index (the biggest file) loads only once the search is first used.
  */
 export default function WorldMapScreen() {
   useStackAnchor(WOW_MENU_ROUTE);

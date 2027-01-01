@@ -24,8 +24,8 @@ import { useGameMapZoneUtilityOptions } from "@/hooks/useGameMapZoneUtilityOptio
 import { useLineupGames } from "@/hooks/useLineupGames";
 import { useCreateLineupMutation, useGetUploadUrlMutation } from "@mygamingassistant/api-client/store/lineupsApi";
 import type { LineupCreate } from "@mygamingassistant/api-client/types/game";
-import type { UploadUrlPair } from "@/types/lineup/uploadUrlPair";
 import { useScreenshotUpload } from "@/hooks/useScreenshotUpload";
+import { useUploadUrlPair } from "@/hooks/useUploadUrlPair";
 import { EMPTY_GAME_MAP_ZONE_UTILITY } from "@/lib/lineup/gameMapZoneUtilityCascade";
 import type { GameMapZoneUtilityValue } from "@/types/lineup/gameMapZoneUtilityValue";
 import GameMapZoneUtilitySelector from "@/components/lineup/GameMapZoneUtilitySelector";
@@ -64,8 +64,6 @@ export default function LineupUpload() {
   const options = useGameMapZoneUtilityOptions(selection.gameId, selection.mapId);
   const { selectedGame, selectedMap } = options;
 
-  const [lineupIdFromUrl, setLineupIdFromUrl] = useState<string | null>(null);
-
   // Aim anchor (click on aim preview to set)
   const [aimAnchor, setAimAnchor] = useState<{ x: number; y: number } | null>(null);
   const aimPreviewRef = useRef<HTMLDivElement>(null);
@@ -103,16 +101,10 @@ export default function LineupUpload() {
     setValue("utility_type_id", utilityTypeId, opts);
   }, [gameId, mapId, standZoneId, targetZoneId, utilityTypeId, isSubmitted, setValue]);
 
-  // Request the upload URL pair on first file select (both slots at once)
-  const [uploadUrlData, setUploadUrlData] = useState<UploadUrlPair | null>(null);
-
-  async function ensureUploadUrls() {
-    if (uploadUrlData) return uploadUrlData;
-    const result = await getUploadUrl().unwrap();
-    setUploadUrlData(result);
-    setLineupIdFromUrl(result.lineup_id);
-    return result;
-  }
+  // Request the upload URL pair on first file select (both slots share one request)
+  const { ensureUploadUrls, lineupId: lineupIdFromUrl } = useUploadUrlPair(
+    () => getUploadUrl().unwrap(),
+  );
 
   const stand = useScreenshotUpload(async () => {
     const urls = await ensureUploadUrls();

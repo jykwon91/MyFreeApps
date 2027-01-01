@@ -1,5 +1,5 @@
 import { groupBySession } from "@mybookkeeper/api-client/utils/emailQueue";
-import { Banner, EmptyState, LoadingRegion, Skeleton, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
+import { Banner, EmptyState, LoadingRegion, MIN_TOUCH_TARGET, Skeleton, StaleDataBanner, useRefresh, useTheme } from "@platform/mobile";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import { FlatList, Text, View } from "react-native";
@@ -69,7 +69,7 @@ export default function IntegrationsScreen() {
           ) : null}
           {isLinked && !queueItems && !queue.error ? (
             <LoadingRegion label={MESSAGES.queueLoading}>
-              <Skeleton height={44} />
+              <Skeleton height={MIN_TOUCH_TARGET} />
             </LoadingRegion>
           ) : null}
           {isLinked ? (

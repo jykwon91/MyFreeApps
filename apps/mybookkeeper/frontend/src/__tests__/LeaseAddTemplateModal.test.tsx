@@ -183,7 +183,7 @@ beforeEach(() => {
             display_label: "Tenant full name",
             input_type: "text",
             required: true,
-            value: "Sonu King",
+            value: "Alex Sample",
             provenance: "applicant",
             is_from_existing_values: false,
           },
@@ -312,7 +312,7 @@ describe("LeaseAddTemplateModal", () => {
     );
     expect(
       (screen.getByTestId("addendum-input-TENANT FULL NAME") as HTMLInputElement).value,
-    ).toBe("Sonu King");
+    ).toBe("Alex Sample");
     expect(
       (screen.getByTestId("addendum-input-NEW LEASE END DATE") as HTMLInputElement).value,
     ).toBe("");
@@ -360,7 +360,7 @@ describe("LeaseAddTemplateModal", () => {
         leaseId: "lease-1",
         templateIds: ["tpl-new"],
         values: {
-          "TENANT FULL NAME": "Sonu King",
+          "TENANT FULL NAME": "Alex Sample",
           "NEW LEASE END DATE": "2026-08-31",
         },
       }),

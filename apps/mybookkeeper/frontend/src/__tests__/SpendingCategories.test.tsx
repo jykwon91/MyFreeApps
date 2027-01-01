@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { showError, showSuccess } from "@platform/ui";
 import SpendingCategoriesBody from "@/app/features/spending-categories/SpendingCategoriesBody";
 import type { SpendingCategoryListResponse } from "@mybookkeeper/api-client/types/spending-category/SpendingCategoryListResponse";
+vi.mock("@/shared/hooks/useOrgRole", () => ({ useCanWrite: () => true }));
 
 const archiveMutation = vi.fn();
 const unarchiveMutation = vi.fn();

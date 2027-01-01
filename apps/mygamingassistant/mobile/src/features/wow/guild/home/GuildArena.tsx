@@ -2,12 +2,11 @@ import { ARENA_HEADING } from "@mygamingassistant/api-client/wow/data/guild/guil
 import { isFactionBoard } from "@mygamingassistant/api-client/wow/lib/guild/guildLeaderboards";
 import type { GuildMember } from "@mygamingassistant/api-client/wow/types/guild/guildMember";
 import type { LeaderboardBoard } from "@mygamingassistant/api-client/wow/types/guild/leaderboardBoard";
-import { useTheme } from "@platform/mobile";
+import { focusForScreenReader, useTheme } from "@platform/mobile";
 import Swords from "lucide-react-native/icons/swords";
 import { useCallback, useContext, useEffect, useRef, useState, type ComponentRef } from "react";
 import { Text, View } from "react-native";
 import { GUILD_HOME_COLORS, GUILD_HOME_ICON_SIZES, GUILD_HOME_MESSAGES, GUILD_HOME_TEST_IDS } from "../../../../constants/wowGuildHome";
-import { focusForScreenReader } from "../../../../utils/screenReaderFocus";
 import { ScrollBackContext } from "../../shared/ScrollBackContext";
 import TextLink from "../../shared/TextLink";
 import GuildBoardTiles from "./GuildBoardTiles";

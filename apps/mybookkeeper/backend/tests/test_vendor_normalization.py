@@ -66,7 +66,7 @@ def test_matching_inc_vs_no_suffix():
 
 
 def test_address_strips_street_suffix():
-    assert normalize_address("6738 Peerless St Houston TX 77021") == "6738 peerless houston"
+    assert normalize_address("106 Example St Houston TX 00000") == "106 example houston"
 
 
 def test_address_strips_avenue():
@@ -82,7 +82,7 @@ def test_address_strips_suite():
 
 
 def test_address_collapses_whitespace():
-    assert normalize_address("  6738   Peerless  St  ") == "6738 peerless"
+    assert normalize_address("  106   Example  St  ") == "106 example"
 
 
 def test_address_empty_string():
@@ -94,12 +94,12 @@ def test_address_none_returns_empty():
 
 
 def test_address_case_insensitive():
-    assert normalize_address("6738 PEERLESS ST") == normalize_address("6738 peerless st")
+    assert normalize_address("106 EXAMPLE ST") == normalize_address("106 example st")
 
 
 def test_address_same_with_and_without_suffix():
-    assert normalize_address("6738 Peerless St Houston TX") == normalize_address("6738 Peerless Houston TX")
+    assert normalize_address("106 Example St Houston TX") == normalize_address("106 Example Houston TX")
 
 
 def test_address_same_with_and_without_zip():
-    assert normalize_address("6738 Peerless Houston TX 77021") == normalize_address("6738 Peerless Houston")
+    assert normalize_address("106 Example Houston TX 00000") == normalize_address("106 Example Houston")

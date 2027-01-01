@@ -8,6 +8,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
+from platform_shared.db.advisory_lock import lock_scope_bigint
 from sqlalchemy import delete, func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,8 +19,7 @@ _INSERT_BATCH = 1000
 
 async def lock_for_user(db: AsyncSession, user_id: uuid.UUID) -> None:
     """Held until the transaction ends, so two imports can't both add their rows."""
-    key = func.hashtextextended(f"linkedin_connections:{user_id}", 0)
-    await db.execute(select(func.pg_advisory_xact_lock(key)))
+    await lock_scope_bigint(db, f"linkedin_connections:{user_id}")
 
 
 async def delete_all(db: AsyncSession, user_id: uuid.UUID) -> None:

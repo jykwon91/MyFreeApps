@@ -4,13 +4,15 @@ from __future__ import annotations
 import pytest
 
 from platform_shared.infra.worker_healthcheck import normalize_worker_healthcheck
+from platform_shared.workers.heartbeat_healthcheck import heartbeat_healthcheck_test
 
-_TEST = ["CMD", "python", "-m", "app.workers.x_healthcheck"]
+_HEARTBEAT = {"heartbeat_path": "/tmp/w-heartbeat", "heartbeat_max_age_seconds": 180}
 
 
-def test_minimal_healthcheck_gets_defaults() -> None:
-    assert normalize_worker_healthcheck("w", {"test": _TEST}) == {
-        "test": _TEST,
+def test_minimal_healthcheck_gets_defaults_and_a_shell_test() -> None:
+    assert normalize_worker_healthcheck("w", _HEARTBEAT) == {
+        **_HEARTBEAT,
+        "test": heartbeat_healthcheck_test("/tmp/w-heartbeat", 180),
         "interval": "15s",
         "timeout": "5s",
         "start_period": "60s",
@@ -20,30 +22,29 @@ def test_minimal_healthcheck_gets_defaults() -> None:
 
 def test_explicit_timings_are_kept() -> None:
     hc = normalize_worker_healthcheck(
-        "w",
-        {"test": ["CMD-SHELL", "test -f /tmp/ok"], "interval": "30s",
-         "timeout": "2s", "start_period": "2m", "retries": 5},
+        "w", {**_HEARTBEAT, "interval": "30s", "timeout": "2s", "start_period": "2m", "retries": 5},
     )
-    assert (hc["interval"], hc["timeout"], hc["start_period"], hc["retries"]) == (
-        "30s", "2s", "2m", 5,
-    )
+    assert (hc["interval"], hc["timeout"], hc["start_period"], hc["retries"]) == ("30s", "2s", "2m", 5)
 
 
 @pytest.mark.parametrize(
     "raw",
     [
-        _TEST,  # bare list (old shape) — must be a mapping
+        ["CMD", "python", "-m", "x"],  # not a mapping
         {},
-        {"test": ["python", "-m", "x"]},  # missing CMD / CMD-SHELL
-        {"test": ["CMD"]},  # no command
-        {"test": ["CMD", ""]},
-        {"test": "CMD python -m x"},
-        {"test": _TEST, "interval": 15},
-        {"test": _TEST, "timeout": "five"},
-        {"test": _TEST, "retries": 0},
-        {"test": _TEST, "retries": True},
-        {"test": _TEST, "retries": "3"},
-        {"test": _TEST, "start_perod": "60s"},  # typo'd key
+        {"heartbeat_path": "/tmp/hb"},  # no max age
+        {"heartbeat_max_age_seconds": 180},  # no path
+        {**_HEARTBEAT, "test": ["CMD", "python", "-m", "x"]},  # a worker cannot bring its own command
+        {**_HEARTBEAT, "heartbeat_path": "hb"},
+        {**_HEARTBEAT, "heartbeat_path": 5},
+        {**_HEARTBEAT, "heartbeat_max_age_seconds": 0},
+        {**_HEARTBEAT, "heartbeat_max_age_seconds": "180"},
+        {**_HEARTBEAT, "interval": 15},
+        {**_HEARTBEAT, "timeout": "five"},
+        {**_HEARTBEAT, "retries": 0},
+        {**_HEARTBEAT, "retries": True},
+        {**_HEARTBEAT, "retries": "3"},
+        {**_HEARTBEAT, "start_perod": "60s"},  # typo'd key
     ],
 )
 def test_malformed_healthcheck_is_rejected(raw: object) -> None:

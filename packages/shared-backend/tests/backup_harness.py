@@ -10,6 +10,7 @@ a local folder.
 
 from __future__ import annotations
 
+import functools
 import os
 import shutil
 import subprocess
@@ -50,6 +51,24 @@ case "$1" in
       exec "$REAL_DOCKER" exec -i -e PGUSER="$PGUSER" "$BACKUP_TEST_POSTGRES_CONTAINER" "$command" "${args[@]}"
     fi
     exec "$command" "${args[@]}"
+    ;;
+  inspect)
+    echo "ghcr.io/jykwon91/myfreeapps-$SHIM_APP-backend:abc1234"
+    ;;
+  compose)
+    echo "compose with IMAGE_TAG=${IMAGE_TAG:-unset}" >> "$SHIM_LOG"
+    entrypoint=""
+    while [ "$#" -gt 0 ] && [ "$1" != migrate ]; do
+      [ "$1" = --entrypoint ] && entrypoint=$2
+      shift
+    done
+    shift
+    # The migrate service's own credentials, not the api's.
+    export DATABASE_URL="postgresql+asyncpg://owner:pw@postgres/$SHIM_APP"
+    # Unless replaced, the image's entrypoint runs first, and in most apps it
+    # migrates whatever DATABASE_URL names: here, the live database.
+    [ -n "$entrypoint" ] || alembic upgrade head
+    exec $entrypoint "$@"
     ;;
 esac
 """
@@ -102,7 +121,46 @@ def bash_path() -> str:
     pytest.fail(f"no Git bash near {git}")
 
 
+# The scripts run on the Linux server: bash 4+ (mapfile) and GNU date (-d). macOS ships
+# bash 3.2 and BSD date, so there the harness looks for Homebrew's bash and coreutils.
+_USERLAND_PROBE: Final = 'mapfile -t _ < <(echo x) && date -u -d "1 day ago" +%s'
+_HOMEBREW_TOOLS: Final = (
+    ("/opt/homebrew/bin", "bash"), ("/opt/homebrew/opt/coreutils/libexec/gnubin", "date"),
+    ("/usr/local/bin", "bash"), ("/usr/local/opt/coreutils/libexec/gnubin", "date"),
+)
+
+
+def _runs_scripts(path: str) -> bool:
+    bash = shutil.which("bash", path=path)
+    return bool(bash) and subprocess.run(
+        [bash, "-c", _USERLAND_PROBE], env={**os.environ, "PATH": path}, capture_output=True,
+    ).returncode == 0
+
+
+@functools.cache
+def script_path() -> str | None:
+    """The PATH to run the scripts under, or None when this machine has no bash 4+ and GNU date."""
+    current = os.environ.get("PATH", "")
+    if _runs_scripts(current):
+        return current
+    # Homebrew's bash and coreutils, each only if installed, ahead of the system tools.
+    extra = os.pathsep.join(folder for folder, tool in _HOMEBREW_TOOLS if (Path(folder) / tool).exists())
+    candidate = f"{extra}{os.pathsep}{current}"
+    return candidate if extra and _runs_scripts(candidate) else None
+
+
+def require_linux_userland() -> None:
+    """Run the scripts for real wherever they can run; a CI runner that can't is a failure, not a skip."""
+    if script_path() is not None:
+        return
+    reason = "needs bash 4+ (mapfile) and GNU date -d, as on the Linux server; try `brew install bash coreutils`"
+    if os.environ.get("CI"):
+        pytest.fail(reason)
+    pytest.skip(reason)
+
+
 def require_tools(tools: tuple[str, ...] = ("pg_dump", "pg_restore", "psql", "rclone")) -> None:
+    require_linux_userland()
     missing = [tool for tool in tools if not shutil.which(tool)]
     if not missing:
         return
@@ -173,6 +231,7 @@ class BackupServer:
     ) -> subprocess.CompletedProcess[str]:
         env = {
             **os.environ,
+            "PATH": script_path() or os.environ.get("PATH", ""),
             **self._pg_env,
             "BACKUP_CONFIG": self.config.as_posix(),
             "SHIM_LOG": self.log.as_posix(),

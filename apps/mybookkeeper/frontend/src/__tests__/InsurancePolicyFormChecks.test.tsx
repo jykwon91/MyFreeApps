@@ -19,7 +19,7 @@ vi.mock("@mybookkeeper/api-client/store/insurancePoliciesApi", () => ({
   useExtractInsurancePolicyFromUploadMutation: vi.fn(() => [vi.fn(), { isLoading: false }]),
 }));
 vi.mock("@mybookkeeper/api-client/store/propertiesApi", () => ({
-  useGetPropertiesQuery: vi.fn(() => ({ data: [{ id: "property-1", name: "6734 Peerless St" }] })),
+  useGetPropertiesQuery: vi.fn(() => ({ data: [{ id: "property-1", name: "102 Example St" }] })),
 }));
 vi.mock("@mybookkeeper/api-client/hooks/useDocumentsPages", () => ({
   useDocumentsPages: () => documentsPagesState([]),

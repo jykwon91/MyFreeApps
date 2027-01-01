@@ -19,7 +19,7 @@ from app.models.leases.lease_template_placeholder import LeaseTemplatePlaceholde
 from app.models.leases.signed_lease import SignedLease
 from app.models.properties.property import Property
 from app.models.user.user import User
-from app.services.leases._lease_helpers import _denormalise_dates
+from app.services.leases._lease_helpers import _check_dates_readable, _denormalise_dates
 from app.services.leases.exceptions.lease_value_locked_error import LeaseValueLockedError
 from app.services.leases.default_source_resolver import resolve_default_source
 
@@ -72,6 +72,8 @@ def merge_addendum_values(
     persisted = {**(lease.values or {}), **{k: v for k, v in merged.items() if k not in saved}} if is_locked else merged
     fields: dict[str, Any] = {}
     if persisted != (lease.values or {}):
+        # Only what this call adds or changes: a date the lease already holds isn't this call's to refuse.
+        _check_dates_readable({k: v for k, v in persisted.items() if (lease.values or {}).get(k) != v})
         new_start, new_end = _denormalise_dates(persisted)
         fields["values"] = persisted
         if new_start is not None and lease.starts_on is None:

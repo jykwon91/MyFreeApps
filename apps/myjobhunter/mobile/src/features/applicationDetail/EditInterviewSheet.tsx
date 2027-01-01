@@ -1,6 +1,6 @@
 import { EVENT_NOTE_MAX_LENGTH } from "@myjobhunter/api-client/constants/textFieldLimits";
 import { useUpdateApplicationEventMutation } from "@myjobhunter/api-client/store/applicationsApi";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { eventToFormValues } from "@myjobhunter/api-client/utils/interviewEventForm";
 import { interviewEventUpdateRequest } from "@myjobhunter/api-client/utils/interviewEventUpdateRequest";
 import { FormField, FormSheet, useToast } from "@platform/mobile";
@@ -37,7 +37,7 @@ export default function EditInterviewSheet({ applicationId, event, onClose }: Ed
       <InterviewDetailsFields disabled={isLoading} errors={errors} onChange={change} values={values} />
       <FormField
         editable={!isLoading}
-        counter={characterCounter(values.note.trim(), EVENT_NOTE_MAX_LENGTH)}
+        counter={characterCount(values.note.trim(), EVENT_NOTE_MAX_LENGTH)}
         error={errors.note}
         label={MESSAGES.noteLabel}
         multiline

@@ -1,8 +1,7 @@
-import { Banner, useTheme, useToast } from "@platform/mobile";
+import { Banner, copyText, useTheme, useToast } from "@platform/mobile";
 import { useRef } from "react";
 import { ScrollView, Share } from "react-native";
 import { WELCOME_MANUAL_SHARE_MESSAGES as MESSAGES } from "../../constants/welcomeManualForms";
-import { copyText } from "../../lib/copyText";
 import type { WelcomeManualView } from "../../types/WelcomeManualView";
 import { useCanWrite } from "../workspace/useCanWrite";
 import { manualShareMessage } from "./welcomeManualDisplay";

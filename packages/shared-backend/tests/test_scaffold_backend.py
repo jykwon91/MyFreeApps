@@ -298,7 +298,7 @@ def test_ci_imports_and_tests_a_generated_backend_in_a_step_that_can_fail(comman
 
 class TestTheCiJobRunsWhereItCanBreak:
     """The job resolves dependencies afresh (the template ships no uv.lock), so a pull request runs
-    it only when ci.yml's flag says its inputs changed. Pushes to main and a schedule always run it."""
+    it only when ci.yml's flag says its inputs changed. The nightly run and a weekly schedule always run it."""
 
     def test_a_pull_request_runs_it_only_when_the_flag_says_so(self) -> None:
         condition = str(_ci_job()["if"])
@@ -313,9 +313,10 @@ class TestTheCiJobRunsWhereItCanBreak:
         on = yaml.safe_load(_CI_WORKFLOW.read_text(encoding="utf-8"))[True]
         assert on["workflow_call"]["inputs"]["backend-scaffold"]["default"] is True
 
-    def test_a_weekly_schedule_and_every_push_to_main_run_it(self) -> None:
+    def test_a_weekly_schedule_and_the_nightly_run_it(self) -> None:
         on = yaml.safe_load(_CI_WORKFLOW.read_text(encoding="utf-8"))[True]
-        assert on["push"]["branches"] == ["main"]
+        nightly = yaml.safe_load((_CI_ENTRY.parent / "nightly.yml").read_text(encoding="utf-8"))["jobs"]["shared-backend"]
+        assert "with" not in nightly, "the input defaults to running it"
         [entry] = on["schedule"]
         assert len(entry["cron"].split()) == 5 and entry["cron"].split()[4] != "*", "must run on one day a week"
 

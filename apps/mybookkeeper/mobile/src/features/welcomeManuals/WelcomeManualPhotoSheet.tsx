@@ -3,6 +3,7 @@ import { useDeleteSectionImageMutation, useUpdateSectionImageMutation } from "@m
 import type { WelcomeManualCaptionFormValues } from "@mybookkeeper/api-client/types/welcome-manual/welcome-manual-caption-form-values";
 import type { WelcomeManualSectionImageResponse } from "@mybookkeeper/api-client/types/welcome-manual/welcome-manual-section-image-response";
 import { captionProblems } from "@mybookkeeper/api-client/utils/welcomeManualProblems";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField } from "@platform/mobile";
 import { DELETE_PHOTO_BODY, DELETE_PHOTO_TITLE, WELCOME_MANUAL_PHOTO_MESSAGES as MESSAGES } from "../../constants/welcomeManualForms";
 import { useSnapshotForm } from "../../lib/useSnapshotForm";
@@ -53,7 +54,7 @@ export default function WelcomeManualPhotoSheet({ manualId, sectionId, image, on
       title={MESSAGES.view}
     >
       <WelcomeManualPhoto image={image} onRetry={onRetryPhoto} size="full" />
-      <FormField editable={!writes.isBusy} error={form.errorFor("caption")} label={MESSAGES.captionLabel} maxLength={WELCOME_MANUAL_IMAGE_CAPTION_MAX_LENGTH} multiline onChangeText={(text) => form.edit("caption", text)} placeholder={MESSAGES.captionPlaceholder} value={form.values.caption} />
+      <FormField editable={!writes.isBusy} error={form.errorFor("caption")} label={MESSAGES.captionLabel} counter={characterCount(form.values.caption, WELCOME_MANUAL_IMAGE_CAPTION_MAX_LENGTH)} maxLength={WELCOME_MANUAL_IMAGE_CAPTION_MAX_LENGTH} multiline onChangeText={(text) => form.edit("caption", text)} placeholder={MESSAGES.captionPlaceholder} value={form.values.caption} />
     </WelcomeManualEditSheet>
   );
 }

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { SavingsIdea } from "@mybookkeeper/api-client/types/savings/savings-idea";
 import { formatSavingsTime, sourceSiteName } from "@mybookkeeper/api-client/utils/savingsFormat";
-import { SAVINGS_MESSAGES as MSG } from "@/shared/lib/savings-messages";
+import { SAVINGS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/savingsMessages";
 import { SAVINGS_CATEGORY_PAGES } from "@/shared/lib/savings-pages";
 import SavingsCardTerms from "./SavingsCardTerms";
 import SavingsIdeaActions from "./SavingsIdeaActions";
@@ -62,7 +62,7 @@ export default function SavingsIdeaDetails({ idea, id }: SavingsIdeaDetailsProps
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SavingsIdeaActions ideaId={idea.id} />
-        <p className="text-xs text-muted-foreground">{MSG.lastChecked(formatSavingsTime(idea.last_confirmed_at))}</p>
+        <p className="ml-auto text-xs text-muted-foreground">{MSG.lastChecked(formatSavingsTime(idea.last_confirmed_at))}</p>
       </div>
     </div>
   );

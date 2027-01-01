@@ -3,7 +3,7 @@
 Validates:
 - Allowed content-types: PDF, DOCX, plain text.
 - Magic-byte sniffing to detect the actual file format regardless of the
-  client-supplied Content-Type header (mirrors MBK's image_processor pattern).
+  client-supplied Content-Type header (mirrors the image sniffing in platform_shared.core.image_cleaning).
 
 This module is pure — no I/O, no DB, no network. The service layer calls it
 before persisting anything.

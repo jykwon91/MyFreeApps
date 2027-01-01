@@ -28,6 +28,7 @@ export function useRefinementProposal(
   const [mode, setMode] = useState<SuggestionMode>(SuggestionMode.VIEW);
   const [customText, setCustomText] = useState("");
   const [composerText, setComposerText] = useState("");
+  const [draftTarget, setDraftTarget] = useState(session.target_index);
   // Set at send time with the turn count before it; cleared when the real turn rows arrive (the
   // count goes up), not when the request settles, which would flicker the bubble out before the
   // refetched history holds it.
@@ -43,6 +44,12 @@ export function useRefinementProposal(
   // Cleared during render, in the same render the real turn arrives.
   if (pendingEcho && session.turn_count > pendingEcho.baselineTurnCount) {
     setPendingEcho(null);
+  }
+
+  // A rewrite typed for one suggestion is not offered for another: moving to a different one empties it.
+  if (draftTarget !== session.target_index) {
+    setDraftTarget(session.target_index);
+    setCustomText("");
   }
 
   // Which suggestion an answer (or a reply, or another take) is for, so the server refuses it if the session has
@@ -74,6 +81,11 @@ export function useRefinementProposal(
     mode,
     openCustom: () => setMode(SuggestionMode.CUSTOM),
     closeCustom: () => setMode(SuggestionMode.VIEW),
+    // Closing it and throwing the draft away, for a screen that asked "discard?" first.
+    discardCustom: () => {
+      setMode(SuggestionMode.VIEW);
+      setCustomText("");
+    },
     customText,
     setCustomText,
     composerText,
@@ -92,6 +104,7 @@ export function useRefinementProposal(
         () => {
           onSuccess(REFINEMENT_TOASTS.applied);
           setMode(SuggestionMode.VIEW);
+          setCustomText("");
         },
       ),
     // The backend records the confirmed phrases for the session, so the guard never flags them again.
@@ -101,6 +114,7 @@ export function useRefinementProposal(
         () => {
           onSuccess(REFINEMENT_TOASTS.applied);
           setMode(SuggestionMode.VIEW);
+          setCustomText("");
           setComposerText("");
         },
       ),
@@ -133,7 +147,10 @@ export function useRefinementProposal(
       }
     },
     regenerate: () => run(() => requestAlternative({ ...answer, hint: undefined }).unwrap(), () => undefined),
-    skip: () => run(() => skipTarget(answer).unwrap(), () => setMode(SuggestionMode.VIEW)),
+    skip: () => run(() => skipTarget(answer).unwrap(), () => {
+      setMode(SuggestionMode.VIEW);
+      setCustomText("");
+    }),
     move: (direction: NavDirection) => run(() => navigateRefinement({ id: session.id, direction }).unwrap(), () => undefined),
   };
 }

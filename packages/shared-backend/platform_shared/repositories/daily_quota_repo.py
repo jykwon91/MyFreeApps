@@ -148,3 +148,13 @@ async def delete_daily_usage_for_bucket(db: AsyncSession, *, bucket: str) -> int
     table = DailyUsageCounter.__table__
     result = await db.execute(delete(table).where(table.c.bucket == bucket))
     return result.rowcount
+
+
+async def delete_daily_usage_before(db: AsyncSession, *, day: date) -> int:
+    """Delete every counter row for a day strictly before ``day``; returns rows removed.
+
+    The row for ``day`` itself is kept. Does NOT commit - the caller owns the transaction.
+    """
+    table = DailyUsageCounter.__table__
+    result = await db.execute(delete(table).where(table.c.day < day))
+    return result.rowcount

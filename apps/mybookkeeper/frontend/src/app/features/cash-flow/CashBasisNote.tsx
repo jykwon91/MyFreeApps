@@ -1,5 +1,5 @@
 import { formatDate } from "@/shared/utils/date";
-import { CASH_BASIS_MESSAGES as MSG } from "@/shared/lib/cash-basis-messages";
+import { CASH_BASIS_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/cashBasisMessages";
 
 export interface CashBasisNoteProps {
   /** "YYYY-MM-DD", or null when no bank feed has brought anything in. */

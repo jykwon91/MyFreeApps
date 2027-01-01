@@ -49,8 +49,8 @@ the cost sync (both run on the first tick), so the loop survives instead.
 Ticks start every ``REMINDER_TICK_MINUTES`` measured from the previous
 tick's start, so a slow tick doesn't push every later one back.
 
-Liveness: the container healthcheck (``app.workers.scheduler_healthcheck``)
-reads a heartbeat file that a background task touches for as long as the
+Liveness: the container healthcheck (a shell age test declared in
+``app.yaml``) reads a heartbeat file that a background task touches for as long as the
 process and its event loop are alive. It says nothing about whether jobs are
 succeeding (their failures go to the logs / Sentry); it goes stale only when
 the worker has died or something is blocking its event loop. That is why

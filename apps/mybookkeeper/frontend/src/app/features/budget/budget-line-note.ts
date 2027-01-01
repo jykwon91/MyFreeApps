@@ -1,6 +1,6 @@
 import type { BudgetLine } from "@mybookkeeper/api-client/types/budget/budget-line";
 import { formatAccountBalance } from "@mybookkeeper/api-client/utils/financialAccountFormat";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 
 export interface BudgetLineNote {
   /** "$219.50 of $400.00", or "$12.00 spent" with no budget. */

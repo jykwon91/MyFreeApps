@@ -178,7 +178,7 @@ class TestCurrentPlanResolution:
         self, db: AsyncSession,
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6734 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "102 Example St")
 
         old = await utility_plan_repo.create(
             db,
@@ -207,7 +207,7 @@ class TestCurrentPlanResolution:
         self, db: AsyncSession,
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "100 Example St")
 
         power = await utility_plan_repo.create(
             db,
@@ -237,7 +237,7 @@ class TestCurrentPlanResolution:
 
     async def test_dated_row_outranks_undated_stub(self, db: AsyncSession) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6738 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "106 Example St")
 
         stub = await utility_plan_repo.create(
             db,
@@ -267,7 +267,7 @@ class TestCurrentPlanResolution:
 class TestRenewalAlerts:
     async def test_expired_current_plan_is_reported(self, db: AsyncSession) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6738 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "106 Example St")
         await utility_plan_repo.create(
             db,
             user_id=user_id,
@@ -292,14 +292,14 @@ class TestRenewalAlerts:
         assert result.total_needing_attention == 1
         assert result.window_days == EXPIRING_SOON_DAYS
         assert len(result.expired) == 1
-        assert result.expired[0].property_name == "6738 Peerless St"
+        assert result.expired[0].property_name == "106 Example St"
         assert result.expired[0].days_until_term_end == -192
         assert result.expired[0].is_current is True
         assert result.expiring_soon == []
 
     async def test_regulated_gas_plan_raises_no_alert(self, db: AsyncSession) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "100 Example St")
         await utility_plan_repo.create(
             db,
             user_id=user_id,
@@ -324,7 +324,7 @@ class TestRenewalAlerts:
     ) -> None:
         """The caller's date decides the bucket, never the server's clock."""
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6740 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "108 Example St")
         term_end = _dt.date(2030, 3, 15)
         await utility_plan_repo.create(
             db,
@@ -359,7 +359,7 @@ class TestRenewalAlerts:
     ) -> None:
         """History should not nag. Only the plan in force can need renewing."""
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6734 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "102 Example St")
         await utility_plan_repo.create(
             db,
             user_id=user_id,
@@ -392,7 +392,7 @@ class TestRenewalAlerts:
 
     async def test_soft_deleted_plan_is_excluded(self, db: AsyncSession) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6738 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "106 Example St")
         plan = await utility_plan_repo.create(
             db,
             user_id=user_id,
@@ -531,7 +531,7 @@ class TestSweepPlansNeedingRenewal:
         self, db: AsyncSession,
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6734 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "102 Example St")
         # Superseded: expired, but no longer the plan in force.
         await utility_plan_repo.create(
             db,
@@ -688,7 +688,7 @@ class TestUpdatePlan:
     ) -> None:
         """A partial update can break a rule using a field it did not send."""
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6732 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "100 Example St")
         plan = await utility_plan_repo.create(
             db,
             user_id=user_id,
@@ -716,7 +716,7 @@ class TestUpdatePlan:
     ) -> None:
         """The date the price step lands on can come from the stored row."""
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6736 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "104 Example St")
         plan = await utility_plan_repo.create(
             db,
             user_id=user_id,
@@ -745,7 +745,7 @@ class TestUpdatePlan:
     ) -> None:
         """Nulling the date would strand a price step with nowhere to land."""
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6740 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "108 Example St")
         plan = await utility_plan_repo.create(
             db,
             user_id=user_id,
@@ -772,7 +772,7 @@ class TestUpdatePlan:
         self, db: AsyncSession,
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6734 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "102 Example St")
         plan = await utility_plan_repo.create(
             db,
             user_id=user_id,
@@ -788,13 +788,13 @@ class TestUpdatePlan:
                 user_id=user_id,
                 organization_id=org_id,
                 plan_id=plan.id,
-                fields={"account_number": "6403771807-5"},
+                fields={"account_number": "0000100004-1"},
                 today=TODAY,
             )
 
         # Same normalization as utility_account_link, so the plan and the
         # learned bill -> property link describe one account key.
-        assert detail.account_number == "64037718075"
+        assert detail.account_number == "00001000041"
 
     async def test_unknown_plan_raises_not_found(self, db: AsyncSession) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
@@ -830,7 +830,7 @@ class TestDetailMappingIsExhaustive:
             source_document_id=uuid.uuid4(),
             service_type=SERVICE_TYPE_ELECTRICITY,
             provider_name="Constellation",
-            account_number="204865622",
+            account_number="000100002",
             plan_name="12 Month Usage Bill Credit",
             rate_type=RATE_TYPE_FIXED,
             energy_charge_cents_per_kwh=Decimal("10.0000"),
@@ -872,7 +872,7 @@ class TestDetailMappingIsExhaustive:
         plan = self._populated_plan()
 
         detail = utility_plan_helpers.to_detail(
-            plan, property_name="6734 Peerless St", is_current=True,
+            plan, property_name="102 Example St", is_current=True,
             today=TODAY,
         )
 
@@ -909,7 +909,7 @@ class TestSourceDocumentIsolation:
         self, db: AsyncSession,
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6734 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "102 Example St")
         doc = await self._document(db, org_id, user_id)
 
         with patch(_UOW_TARGET, _make_fake_uow(db)):
@@ -932,7 +932,7 @@ class TestSourceDocumentIsolation:
         self, db: AsyncSession,
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6734 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "102 Example St")
         theirs = await self._document(db, uuid.uuid4(), uuid.uuid4())
 
         with patch(_UOW_TARGET, _make_fake_uow(db)):
@@ -954,7 +954,7 @@ class TestSourceDocumentIsolation:
         self, db: AsyncSession,
     ) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6734 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "102 Example St")
         plan = await utility_plan_repo.create(
             db,
             user_id=user_id,
@@ -981,7 +981,7 @@ class TestSourceDocumentIsolation:
     ) -> None:
         """Otherwise it surfaces as an IntegrityError 500 instead of a 422."""
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6734 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "102 Example St")
 
         with patch(_UOW_TARGET, _make_fake_uow(db)):
             with pytest.raises(utility_plan_service.InvalidUtilityPlanError):
@@ -1003,7 +1003,7 @@ class TestSourceDocumentIsolation:
     ) -> None:
         """The overwhelmingly common case must not pay for a second query."""
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        prop = await _make_property(db, org_id, user_id, "6734 Peerless St")
+        prop = await _make_property(db, org_id, user_id, "102 Example St")
 
         with patch(_UOW_TARGET, _make_fake_uow(db)):
             with patch(

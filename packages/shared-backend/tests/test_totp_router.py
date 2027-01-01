@@ -2,6 +2,7 @@
 import hashlib
 import uuid
 from collections.abc import AsyncIterator
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -22,12 +23,14 @@ from platform_shared.services.totp_service import (
     generate_secret,
     matching_time_step,
 )
+from tests.real_auth_stack import BRANDING, EMAIL_SETTINGS
 
 LOGIN = {"email": "a@example.com", "password": "correct-password"}
 
 
 PASSWORD = "correct-password"
 CALLER_TOKEN = "caller-token"
+CUTOFF = datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
 
 
 def _user(**overrides: Any) -> SimpleNamespace:
@@ -38,6 +41,7 @@ def _user(**overrides: Any) -> SimpleNamespace:
         "is_verified": True,
         "totp_enabled": False,
         "hashed_password": "stored-hash",
+        "auth_valid_after": None,
     }
     return SimpleNamespace(**(fields | overrides))
 
@@ -50,8 +54,8 @@ class _Harness:
         self.db = AsyncMock(new=(), dirty=(), deleted=())
         self.service = SimpleNamespace(
             setup_totp=AsyncMock(return_value=("secret", "otpauth://uri")),
-            confirm_totp=AsyncMock(return_value=(True, ["code-1"])),
-            disable_totp=AsyncMock(return_value=True),
+            confirm_totp=AsyncMock(return_value=(CUTOFF, ["code-1"])),
+            disable_totp=AsyncMock(return_value=CUTOFF),
             validate_totp_for_login=AsyncMock(return_value=(True, False)),
         )
         self.manager = MagicMock()
@@ -89,6 +93,8 @@ class _Harness:
                 get_jwt_strategy=lambda: self.strategy,
                 totp_service=self.service,
                 login_dependencies=list(login_dependencies),
+                email_settings=EMAIL_SETTINGS,
+                email_branding=BRANDING,
             )
         )
         self.client = TestClient(app, headers={"Authorization": f"Bearer {CALLER_TOKEN}"})
@@ -137,7 +143,8 @@ def test_correct_code_gets_a_token() -> None:
     harness.service.validate_totp_for_login.assert_awaited_once_with(LOGIN["email"], "123456")
     attempt = harness.guard.record_code_attempt.await_args
     assert attempt.kwargs["valid"] is True
-    assert attempt.kwargs["success_events"] == (AuthEventType.TOTP_VERIFY_SUCCESS, AuthEventType.LOGIN_SUCCESS)
+    assert attempt.kwargs["success_events"] == (AuthEventType.TOTP_VERIFY_SUCCESS,)
+    assert _logged_types(harness) == [AuthEventType.LOGIN_SUCCESS]
 
 
 def test_recovery_code_is_logged_as_one() -> None:
@@ -297,7 +304,7 @@ def test_verify_on_a_locked_account_checks_no_code() -> None:
 
 def test_verify_guess_that_arrives_after_a_lock_gets_the_lock_answer() -> None:
     harness = _Harness(_user())
-    harness.service.confirm_totp.return_value = (False, [])
+    harness.service.confirm_totp.return_value = (None, [])
     harness.guard.record_code_attempt.return_value = GuardOutcome.LOCKED
 
     assert harness.client.post("/auth/totp/verify", json={"code": "000000"}).status_code == 429
@@ -305,7 +312,7 @@ def test_verify_guess_that_arrives_after_a_lock_gets_the_lock_answer() -> None:
 
 def test_double_press_on_verify_says_it_is_already_on() -> None:
     harness = _Harness(_user())
-    harness.service.confirm_totp.return_value = (False, [])
+    harness.service.confirm_totp.return_value = (None, [])
     harness.guard.record_code_attempt.return_value = GuardOutcome.STATE_CHANGED
 
     resp = harness.client.post("/auth/totp/verify", json={"code": "123456"})
@@ -347,13 +354,16 @@ def test_the_caller_keeps_its_phone_session_and_gets_its_token_reissued(
 
     assert resp.json()["access_token"] == "reissued-token"
     harness.strategy.session_id_of.assert_called_once_with(CALLER_TOKEN)
-    assert getattr(harness.service, service_call).await_args.kwargs == {"keep_session_id": phone_session}
+    assert getattr(harness.service, service_call).await_args.kwargs == {
+        "checked_user": harness.user, "keep_session_id": phone_session,
+    }
     assert harness.strategy.reissue.await_args.args == (harness.user, CALLER_TOKEN)
+    assert harness.strategy.reissue.await_args.kwargs == {"cutoff": CUTOFF}
 
 
 def test_a_wrong_code_reissues_no_token() -> None:
     harness = _Harness(_user(totp_enabled=True))
-    harness.service.disable_totp.return_value = False
+    harness.service.disable_totp.return_value = None
     harness.guard.record_code_attempt.return_value = GuardOutcome.WRONG
 
     assert harness.client.post("/auth/totp/disable", json={"code": "000000"}).status_code == 400
@@ -362,7 +372,7 @@ def test_a_wrong_code_reissues_no_token() -> None:
 
 def test_wrong_verify_code_enables_nothing() -> None:
     harness = _Harness(_user())
-    harness.service.confirm_totp.return_value = (False, [])
+    harness.service.confirm_totp.return_value = (None, [])
 
     assert harness.client.post("/auth/totp/verify", json={"code": "000000"}).status_code == 400
     assert _logged_types(harness) == []
@@ -386,7 +396,7 @@ def test_disable_logs_the_event() -> None:
 
 def test_double_press_on_disable_counts_nothing() -> None:
     harness = _Harness(_user(totp_enabled=True))
-    harness.service.disable_totp.return_value = False
+    harness.service.disable_totp.return_value = None
     harness.guard.record_code_attempt.return_value = GuardOutcome.STATE_CHANGED
 
     resp = harness.client.post("/auth/totp/disable", json={"code": "123456"})
@@ -397,7 +407,7 @@ def test_double_press_on_disable_counts_nothing() -> None:
 
 def test_wrong_disable_code_disables_nothing() -> None:
     harness = _Harness(_user(totp_enabled=True))
-    harness.service.disable_totp.return_value = False
+    harness.service.disable_totp.return_value = None
     harness.guard.record_code_attempt.return_value = GuardOutcome.WRONG
 
     resp = harness.client.post("/auth/totp/disable", json={"code": "000000"})
@@ -426,7 +436,7 @@ def test_disable_on_a_locked_account_checks_no_code() -> None:
 
 def test_disable_guess_that_arrives_after_a_lock_gets_the_lock_answer() -> None:
     harness = _Harness(_user(totp_enabled=True))
-    harness.service.disable_totp.return_value = False
+    harness.service.disable_totp.return_value = None
     harness.guard.record_code_attempt.return_value = GuardOutcome.LOCKED
 
     assert harness.client.post("/auth/totp/disable", json={"code": "000000"}).status_code == 429

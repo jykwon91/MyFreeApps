@@ -1,5 +1,5 @@
 import { COOK_LOG_MESSAGES as SHARED, COOK_NOTES_MAX_LENGTH } from "@myrecipes/api-client/constants/cookLog";
-import { characterCounter } from "@platform/core/utils/characterCounter";
+import { characterCount } from "@platform/core/utils/characterCount";
 import { FormField, FormSheet, FormSheetCancelButton, LoadingButton, useTheme } from "@platform/mobile";
 import { Text, View } from "react-native";
 import { COOK_LOG_PHONE_MESSAGES as MESSAGES } from "../../constants/cookLog";
@@ -21,7 +21,7 @@ export default function LogCookSheet({ recipeId, versionId, versionNumber, onClo
       </View>
       <FormField
         autoCapitalize="sentences"
-        counter={characterCounter(form.values.notes.trim(), COOK_NOTES_MAX_LENGTH)}
+        counter={characterCount(form.values.notes.trim(), COOK_NOTES_MAX_LENGTH)}
         editable={!form.isSaving}
         error={form.notesProblem}
         label={`${SHARED.notesLabel} ${SHARED.notesOptional}`}

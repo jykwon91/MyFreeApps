@@ -29,6 +29,7 @@ from app.main import app
 from app.mappers.sms_consent_mapper import to_text_reply_consent
 from app.models.rent.sms_consent import SmsConsent
 from app.models.user.user import User
+from tests.app_route_paths import app_route_paths
 
 _SENDER_ID = uuid.UUID("11111111-1111-4111-8111-111111111111")
 _OTHER_ID = uuid.UUID("22222222-2222-4222-8222-222222222222")
@@ -184,7 +185,9 @@ class TestSubmit:
         assert len(await _stored(db)) == 1
 
     def test_not_mounted_under_api(self) -> None:
-        assert TestClient(app).post("/api/sms-consents/public", json=_body()).status_code == 404
+        paths = app_route_paths()
+        assert "/sms-consents/public" in paths
+        assert "/api/sms-consents/public" not in paths
 
 
 class TestList:

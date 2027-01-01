@@ -67,13 +67,13 @@ class ApplicationEvent(Base):
             name="chk_appevent_event_type",
         ),
         CheckConstraint(
-            "source IN ('manual','gmail','calendar','extension','system')",
+            "source IN ('manual','gmail','calendar','extension','system','discovery')",
             name="chk_appevent_source",
         ),
         Index(
             "ix_appevent_app_occurred",
             "application_id",
-            "occurred_at",
+            text("occurred_at DESC"),
             postgresql_include=["event_type"],
         ),
         Index("ix_appevent_user_occurred", "user_id", "occurred_at"),

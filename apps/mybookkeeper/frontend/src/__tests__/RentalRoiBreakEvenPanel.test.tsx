@@ -13,9 +13,9 @@ vi.mock("@mybookkeeper/api-client/store/analyticsApi", () => ({
 
 import { useGetRentalRoiQuery } from "@mybookkeeper/api-client/store/analyticsApi";
 
-const PEERLESS: RentalRoiProperty = {
+const EXAMPLE: RentalRoiProperty = {
   property_id: "prop-a",
-  property_name: "6732 Peerless",
+  property_name: "100 Example",
   is_personal_home: false,
   months_averaged: 12,
   has_purchase_price: false,
@@ -78,13 +78,13 @@ async function openPanel() {
       <RentalRoi />
     </MemoryRouter>,
   );
-  const [trigger] = screen.getAllByRole("button", { name: /See how the 6732 Peerless break-even/, hidden: true });
+  const [trigger] = screen.getAllByRole("button", { name: /See how the 100 Example break-even/, hidden: true });
   await user.click(trigger);
   return { user, panel: await screen.findByRole("dialog") };
 }
 
 beforeEach(() => {
-  respondWith(PEERLESS);
+  respondWith(EXAMPLE);
 });
 
 describe("Break-even breakdown", () => {
@@ -99,7 +99,7 @@ describe("Break-even breakdown", () => {
 
   it("names the property, the amount and the period", async () => {
     const { panel } = await openPanel();
-    expect(within(panel).getByRole("heading", { name: "Break-even: 6732 Peerless" })).toBeInTheDocument();
+    expect(within(panel).getByRole("heading", { name: "Break-even: 100 Example" })).toBeInTheDocument();
     expect(within(panel).getByText("$2,800/mo")).toBeInTheDocument();
     expect(within(panel).getByText("Average of Nov 2025 – Oct 2026 (12 months)")).toBeInTheDocument();
   });
@@ -132,9 +132,9 @@ describe("Break-even breakdown", () => {
 
   it("offers to add a loan when there is no mortgage", async () => {
     respondWith({
-      ...PEERLESS,
+      ...EXAMPLE,
       mortgage_source: "none",
-      cost_breakdown: { ...PEERLESS.cost_breakdown, debt_service_monthly_cents: 0, mortgage_lines: [], escrow_covered_lines: [] },
+      cost_breakdown: { ...EXAMPLE.cost_breakdown, debt_service_monthly_cents: 0, mortgage_lines: [], escrow_covered_lines: [] },
     });
     const { panel } = await openPanel();
     expect(within(panel).getByRole("link", { name: "Add a loan" })).toHaveAttribute("href", "/mortgages");
@@ -142,15 +142,15 @@ describe("Break-even breakdown", () => {
 
   it("says so when there are no operating costs", async () => {
     respondWith({
-      ...PEERLESS,
-      cost_breakdown: { ...PEERLESS.cost_breakdown, operating_monthly_cents: 0, operating_lines: [] },
+      ...EXAMPLE,
+      cost_breakdown: { ...EXAMPLE.cost_breakdown, operating_monthly_cents: 0, operating_lines: [] },
     });
     const { panel } = await openPanel();
     expect(within(panel).getByText("No operating expenses recorded in this period.")).toBeInTheDocument();
   });
 
   it("says when a property is also the owner's home", async () => {
-    respondWith({ ...PEERLESS, is_personal_home: true });
+    respondWith({ ...EXAMPLE, is_personal_home: true });
     render(
       <MemoryRouter>
         <RentalRoi />

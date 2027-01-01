@@ -7,7 +7,7 @@ retries a failed sync on the next tick, runs only on the primary, never lets
 the sync and the rest of the tick block each other, and initialises Sentry
 and fails loud at boot when the shared bucket isn't configured. That the API
 no longer runs a sync is enforced by
-``test_app_conformance.py::TestTransparencyPrimaryWiring``.
+``test_conformance_app_pages.py::TestTransparencyPrimaryWiring``.
 """
 from __future__ import annotations
 

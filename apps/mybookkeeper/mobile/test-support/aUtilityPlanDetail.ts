@@ -6,7 +6,7 @@ export function aUtilityPlanDetail(overrides: Partial<UtilityPlanDetail> = {}): 
     ...aUtilityPlanSummary(),
     user_id: "o",
     organization_id: "o",
-    account_number: "1234564944",
+    account_number: "0000009999",
     energy_charge_cents_per_kwh: "8.5000",
     tdu_charge_cents_per_kwh: "5.3509",
     monthly_base_charge_cents: 495,

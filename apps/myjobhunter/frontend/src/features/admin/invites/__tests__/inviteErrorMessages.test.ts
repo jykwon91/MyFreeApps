@@ -6,6 +6,16 @@ function makeRtkError(detail: string): unknown {
 }
 
 describe("extractInviteCreateErrorMessage", () => {
+  it("says a temporary inbox can't be invited when the 422 names a disposable email", () => {
+    const err = { status: 422, data: { detail: [{ loc: ["body", "email"], type: "disposable_email", msg: "Use a permanent email address." }] } };
+    expect(extractInviteCreateErrorMessage(err)).toBe("That address can't receive an invite: temporary inbox services aren't accepted.");
+  });
+
+  it("keeps the generic message for a 422 that isn't a disposable email", () => {
+    const err = { status: 422, data: { detail: [{ loc: ["body", "email"], type: "value_error" }] } };
+    expect(extractInviteCreateErrorMessage(err)).toBe("Couldn't send invite — please try again.");
+  });
+
   it("returns user-already-exists hint for user_already_exists code", () => {
     const msg = extractInviteCreateErrorMessage(makeRtkError("user_already_exists"));
     expect(msg).toContain("User already exists");

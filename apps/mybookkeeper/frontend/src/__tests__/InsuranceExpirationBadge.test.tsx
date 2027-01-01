@@ -9,6 +9,7 @@
  * - Beyond 90 days → nothing rendered
  */
 import { render, screen } from "@testing-library/react";
+import { format } from "date-fns";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import InsuranceExpirationBadge from "@/app/features/insurance/InsuranceExpirationBadge";
 
@@ -19,7 +20,7 @@ import InsuranceExpirationBadge from "@/app/features/insurance/InsuranceExpirati
 function isoDateDaysFromNow(days: number): string {
   const d = new Date(2026, 4, 3); // 2026-05-03 (pinned)
   d.setDate(d.getDate() + days);
-  return d.toISOString().split("T")[0];
+  return format(d, "yyyy-MM-dd"); // the local day, as the badge reads it; toISOString would be the UTC day
 }
 
 // Pin Date.now so differenceInDays is deterministic.

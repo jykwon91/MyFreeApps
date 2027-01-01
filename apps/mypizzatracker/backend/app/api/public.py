@@ -12,7 +12,7 @@ Endpoints (production URLs prepend ``/api``):
   GET    /public/menu                     -- active pizzas + toppings
   GET    /public/drops/current            -- current active drop + slots w/ remaining capacity
   POST   /public/orders                   -- place an order; returns confirmation
-  GET    /public/orders/{order_id}        -- look up an existing order (status check)
+  GET    /public/orders/{order_token}     -- look up an existing order (status check)
   GET    /public/customers/lookup         -- "welcome back" + "the usual" by phone
 """
 from __future__ import annotations
@@ -25,9 +25,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.rate_limit import (
     check_public_lookup_rate_limit,
     check_public_order_rate_limit,
+    check_public_read_rate_limit,
 )
 from app.db.session import get_db
-from app.repositories.order import order_repo
+from app.schemas.customer.customer_schemas import CustomerCreate
 from app.schemas.public.public_schemas import (
     PublicCustomerLookup,
     PublicDropRead,
@@ -35,7 +36,6 @@ from app.schemas.public.public_schemas import (
     PublicOrderConfirmation,
     PublicOrderCreate,
 )
-from app.schemas.customer.customer_schemas import CustomerCreate
 from app.services.order import order_service
 from app.services.order.order_service import OrderServiceError
 from app.services.public import public_service
@@ -47,14 +47,22 @@ def _service_error(exc: OrderServiceError) -> HTTPException:
     return HTTPException(status_code=exc.http_status, detail=str(exc))
 
 
-@router.get("/menu", response_model=PublicMenuRead)
+@router.get(
+    "/menu",
+    response_model=PublicMenuRead,
+    dependencies=[Depends(check_public_read_rate_limit)],
+)
 async def get_public_menu(
     db: AsyncSession = Depends(get_db),
 ) -> PublicMenuRead:
     return await public_service.build_public_menu(db)
 
 
-@router.get("/drops/current", response_model=PublicDropRead)
+@router.get(
+    "/drops/current",
+    response_model=PublicDropRead,
+    dependencies=[Depends(check_public_read_rate_limit)],
+)
 async def get_current_drop(
     db: AsyncSession = Depends(get_db),
 ) -> PublicDropRead:
@@ -126,25 +134,31 @@ async def lookup_public_customer(
     return payload
 
 
-@router.get("/orders/{order_id}", response_model=PublicOrderConfirmation)
+@router.get(
+    "/orders/{order_token}",
+    response_model=PublicOrderConfirmation,
+    dependencies=[Depends(check_public_read_rate_limit)],
+)
 async def get_public_order(
-    order_id: uuid.UUID,
+    order_token: uuid.UUID,
     db: AsyncSession = Depends(get_db),
 ) -> PublicOrderConfirmation:
     """Look up an order by its UUID.
 
-    The order ID is the only secret; anyone holding it can read the order.
-    That mirrors the existing model -- the customer is handed it inline at
-    placement time and can revisit it to check status. There is no rate
-    limit on this endpoint by design: customers may reload the page while
-    waiting for pickup, and bots that guess UUIDs find nothing useful even
-    if they hit (only the customer's name + phone, which is what the
-    customer just typed in publicly anyway).
+    The order ID is the only secret, which is why the parameter is named
+    ``order_token`` here and in ``/service/orders/{order_token}/...``: a secret-named
+    path parameter is kept out of what Sentry is sent. Anyone holding it can read
+    the order. That mirrors the existing model -- the customer is handed it inline at
+    placement time and can revisit it to check status. Reads are rate limited per
+    client network (``check_public_read_rate_limit``) with a budget generous enough
+    for a customer reloading the page while waiting for pickup; bots that guess UUIDs
+    find nothing useful even if they hit (only the customer's name + phone, which is
+    what the customer just typed in publicly anyway).
     """
-    order = await order_repo.get_order(db, order_id)
-    if order is None:
+    payload = await public_service.build_public_order(db, order_token)
+    if payload is None:
         raise HTTPException(
             status_code=404,
             detail="Order not found. Double-check the order link from your confirmation.",
         )
-    return await public_service.build_order_confirmation(db, order)
+    return payload

@@ -2,7 +2,7 @@ import { RENTAL_ROI_DEFAULT_TARGET_PCT } from "@mybookkeeper/api-client/constant
 import { useGetRentalRoiQuery } from "@mybookkeeper/api-client/store/analyticsApi";
 import { rentalRoiHeadline } from "@mybookkeeper/api-client/utils/rentalRoi";
 import { formatMoneyCents } from "@mybookkeeper/api-client/utils/mortgageFormat";
-import { EmptyState, StaleDataBanner, useAnnouncement, useRefresh, useTheme } from "@platform/mobile";
+import { EmptyState, MIN_TOUCH_TARGET, StaleDataBanner, useAnnouncement, useRefresh, useTheme } from "@platform/mobile";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -145,7 +145,7 @@ export default function RentalRoiScreen() {
                   accessibilityRole="link"
                   hitSlop={4}
                   onPress={() => router.push("/transactions")}
-                  style={{ minHeight: 44, justifyContent: "center" }}
+                  style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center" }}
                 >
                   <Text style={{ fontSize: fontSize.sm, color: colors.primary, fontWeight: "500" }}>
                     {MESSAGES.assignTransactions}

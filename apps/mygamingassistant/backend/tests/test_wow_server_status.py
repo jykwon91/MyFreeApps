@@ -13,11 +13,9 @@ Tests:
 """
 from __future__ import annotations
 
-import time
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import httpx
 import pytest
 from httpx import AsyncClient
 
@@ -251,7 +249,6 @@ def test_document_id_regex_no_match_on_unrelated_js() -> None:
 
 def test_parse_response_stable_order_with_unknown_extra() -> None:
     """Unknown rulesets are appended after the known order."""
-    from datetime import datetime, timezone
 
     realms_with_extra = REALMS_ALL_ONLINE + [
         {"name": "Some New Ruleset", "slug": "new-extra", "isRuleset": True, "online": True}

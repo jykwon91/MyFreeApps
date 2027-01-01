@@ -12,8 +12,8 @@ export const DIRECTIONS_COPY = {
   endpointPlaceholder: "Town, NPC or coordinates",
   yourLocation: "Your location",
   chooseOnMap: "Choose on map",
-  chooseStart: "Click where you're starting",
-  chooseEnd: "Click where you're going",
+  /** "Choose on map" under each end's name, on the website. */
+  clickPrompts: { start: "Click where you're starting", destination: "Click where you're going" },
   swap: "Swap start and destination",
   setAsMyLocation: "Set as my location",
   showOnMap: "Show on map",
@@ -56,4 +56,14 @@ export const DIRECTIONS_COPY = {
   sketchNorthUp: "North up.",
   sketchLighterHigher: " Lighter route is higher up.",
   sketchCaption: " Levels stacked on one another overlap — the numbered lines are the directions.",
+} as const;
+
+/** The words the route layer names its marks with (screen readers on the website; the phone's marks are named in its steps). */
+export const ROUTE_LAYER_COPY = {
+  stop: (number: number, label: string) => `Step ${number}: ${label}`,
+  start: (label: string) => `Start: ${label}`,
+  destination: (label: string) => `Destination: ${label}`,
+  /** The letters on the start and destination marks. */
+  startMark: "A",
+  endMark: "B",
 } as const;

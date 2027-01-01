@@ -93,6 +93,7 @@ class TestImportLeaseWithParent:
                 response = client.post(
                     "/signed-leases/import",
                     data={
+                        "starts_on": "2026-05-01",
                         "applicant_id": str(uuid.uuid4()),
                         "parent_lease_id": str(uuid.uuid4()),
                         "status": "signed",
@@ -119,6 +120,7 @@ class TestImportLeaseWithParent:
                 response = client.post(
                     "/signed-leases/import",
                     data={
+                        "starts_on": "2026-05-01",
                         "applicant_id": str(uuid.uuid4()),
                         "parent_lease_id": str(uuid.uuid4()),
                         "status": "signed",

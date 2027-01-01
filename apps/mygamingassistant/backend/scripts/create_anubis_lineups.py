@@ -62,6 +62,7 @@ sys.path.insert(0, str(ROOT))
 
 from sqlalchemy import select, text  # noqa: E402
 from app.db.session import AsyncSessionLocal  # noqa: E402
+from app.repositories.game import source_repo  # noqa: E402
 from app.models.game.lineup import Lineup  # noqa: E402
 from app.models.game.source import Source  # noqa: E402
 
@@ -154,12 +155,7 @@ async def _ensure_source(db, *, dry_run: bool) -> str | None:
     source. In --dry-run, if the source does not exist yet, returns None and
     the caller prints the would-create plan (we never write in dry-run).
     """
-    existing = (
-        await db.execute(
-            text("SELECT id FROM source WHERE config_json->>'url' = :u"),
-            {"u": VIDEO_URL},
-        )
-    ).scalar_one_or_none()
+    existing = await source_repo.get_active_id_by_url(db, VIDEO_URL)
     if existing is not None:
         return existing
 

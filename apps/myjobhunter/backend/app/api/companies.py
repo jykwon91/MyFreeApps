@@ -48,6 +48,7 @@ from app.services.company.company_service import (
     DuplicatePrimaryDomainError,
 )
 from app.services.company.research_already_running_error import ResearchAlreadyRunningError
+from app.services.ai_usage.ai_quota_errors import AiQuotaExceeded
 from app.services.integrations.tavily_service import TavilyNotConfiguredError
 
 logger = logging.getLogger(__name__)
@@ -280,7 +281,7 @@ async def trigger_company_research(
         if claim is None:
             await refund_ai_quota(charge)
             raise HTTPException(status_code=404, detail=_NOT_FOUND_DETAIL)
-        research = await company_research_service.run_claimed_research(claim)
+        research = await company_research_service.run_claimed_research(claim, budget=charge)
         if research is None:
             # Deleted while the run waited. Refunded only if Claude had not run: the tracker decides.
             await refund_ai_quota(charge)
@@ -333,6 +334,10 @@ async def trigger_company_research(
             status_code=504,
             detail=f"Research service network error: {type(exc).__name__}",
         ) from exc
+    except AiQuotaExceeded:
+        # The real-spend ceiling refused a search or Claude call after the reservation: the 429 handler answers.
+        await refund_ai_quota(charge)
+        raise
     except Exception as exc:
         await refund_ai_quota(charge)  # only if Claude had not run: the tracker decides
         # Final safety net — anything else (DB IntegrityError, KeyError,

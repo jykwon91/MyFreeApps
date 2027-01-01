@@ -9,6 +9,7 @@ import { ScrollView, View } from "react-native";
 import { useDispatch } from "react-redux";
 import { useErrorSinceOpening } from "@myrecipes/api-client/hooks/useErrorSinceOpening";
 import { COOK_COPY_MESSAGES } from "../../constants/cook";
+import { RECIPE_SCREEN_TITLE } from "../../constants/recipes";
 import { useCachedRecipeSummary } from "../../hooks/useCachedRecipeSummary";
 import { useOpenOnce } from "../../hooks/useOpenOnce";
 import { cookHref } from "../../utils/cookHref";
@@ -82,7 +83,7 @@ export default function RecipeDetailScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack.Screen options={{ title: "Recipe", headerBackTitle: recipeBackTitle(params.from) }} />
+      <Stack.Screen options={{ title: RECIPE_SCREEN_TITLE, headerBackTitle: recipeBackTitle(params.from) }} />
       {isGone ? (
         <EmptyState
           action={{ label: "Back to recipes", onPress: leave }}

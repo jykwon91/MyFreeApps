@@ -322,7 +322,7 @@ describe("leaving", () => {
     await fireEvent.changeText(field(MESSAGES.linkLabel), LINK);
 
     await act(async () => router.back());
-    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
     await act(async () => alertButton(DISCARD_MESSAGES.keepEditing).onPress?.());
     expect(screen).toHavePathname("/analyze");
     expect(field(MESSAGES.linkLabel).props.value).toBe(LINK);
@@ -397,7 +397,7 @@ describe("opening it again while the analysis runs", () => {
 
     // What's typed is still asked about before it's thrown away.
     await act(async () => router.back());
-    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenLastCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
   });
 
   it("says it's taking longer than usual straight away when opened again after that, never the usual wait", async () => {

@@ -56,17 +56,6 @@ from app.services.demo.demo_constants import (
 # ---------------------------------------------------------------------------
 
 
-async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
-    """Return the user with the given email regardless of ``is_demo``.
-
-    Used at create-time to detect collisions. Email comparison is
-    exact — fastapi-users normalizes emails to lowercase at write time
-    so callers should pre-lower if they want case-insensitive lookup.
-    """
-    result = await db.execute(select(User).where(User.email == email))
-    return result.scalar_one_or_none()
-
-
 async def get_demo_user_by_id(
     db: AsyncSession, user_id: uuid.UUID,
 ) -> User | None:

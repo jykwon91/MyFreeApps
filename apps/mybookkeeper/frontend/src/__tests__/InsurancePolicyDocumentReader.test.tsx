@@ -56,7 +56,7 @@ const DRAFT = {
   confidence: "high",
 } as InsurancePolicyDraft;
 
-const DEC_PAGE = new File(["%PDF-1.4"], "peerless-dec-page.pdf", {
+const DEC_PAGE = new File(["%PDF-1.4"], "example-dec-page.pdf", {
   type: "application/pdf",
 });
 
@@ -188,7 +188,7 @@ describe("InsurancePolicyDocumentReader — when a read fails", () => {
     await waitFor(() => expect(showError).toHaveBeenCalled());
 
     expect(screen.getByTestId("insurance-policy-chosen-document")).toHaveTextContent(
-      "peerless-dec-page.pdf",
+      "example-dec-page.pdf",
     );
 
     mockExtractUpload.mockReturnValue({ unwrap: vi.fn().mockResolvedValue(DRAFT) });

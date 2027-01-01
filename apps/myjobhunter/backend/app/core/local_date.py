@@ -14,5 +14,6 @@ def date_in_zone(moment: datetime, zone_name: str | None) -> date:
         try:
             return moment.astimezone(ZoneInfo(zone_name)).date()
         except (ZoneInfoNotFoundError, ValueError):
-            logger.warning("Unknown profile timezone %r; using UTC", zone_name)
+            # The name is user-supplied: say it was unknown, never what it was.
+            logger.warning("Unknown profile timezone; using UTC")
     return moment.astimezone(timezone.utc).date()

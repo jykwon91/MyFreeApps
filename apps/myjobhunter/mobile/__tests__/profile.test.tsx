@@ -240,7 +240,7 @@ describe("editing About you", () => {
     await fireEvent.changeText(screen.getByLabelText(MESSAGES.summaryLabel), "Not this");
     await fireEvent(screen.getByTestId(FORM_SHEET_TEST_ID), "requestClose");
 
-    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
     expect(alertButton(DISCARD_MESSAGES.keepEditing).onPress).toBeUndefined();
     expect(screen.getByLabelText(MESSAGES.summaryLabel).props.value).toBe("Not this");
   });
@@ -252,7 +252,7 @@ describe("editing About you", () => {
     await fireEvent.changeText(screen.getByLabelText(MESSAGES.summaryLabel), "Not this");
     await fireEvent.press(screen.getByRole("button", { name: MESSAGES.cancel }));
 
-    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(DISCARD_MESSAGES.discardTitle, DISCARD_MESSAGES.discardBody, expect.any(Array), expect.anything());
     expect(screen.getByLabelText(MESSAGES.summaryLabel).props.value).toBe("Not this");
     await act(async () => alertButton(DISCARD_MESSAGES.discard).onPress?.());
 

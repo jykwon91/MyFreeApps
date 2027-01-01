@@ -102,7 +102,7 @@ async def _make_payment(
         transaction_type="income",
         category=category,
         status=status,
-        payer_name="Sonu",
+        payer_name="Alex",
     )
     session.add(txn)
     await session.flush()

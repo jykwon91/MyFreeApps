@@ -2,33 +2,26 @@ name: Python Lint CI
 
 # Fails a pull request that leaves an unused import, an undefined name, a
 # redefined-but-unused name or a syntax error in any Python backend
-# (`ruff check --select F,E9`). Runs on EVERY pull request to main and every push
-# to main, with deliberately NO `paths:` filter: `python-lint` is meant to be a
+# (`ruff check --select F,E9`). Runs on EVERY pull request to main, and nightly
+# on main, with deliberately NO `paths:` filter: `python-lint` is meant to be a
 # required status check, and a path-filtered workflow never reports its check
 # context on PRs it skips (see ci-shared-backend.yml for the same reasoning).
 #
 # The ruff version is pinned to the one in .pre-commit-config.yaml; a test in
 # packages/shared-backend (test_python_lint_gate.py) fails if they drift apart or
 # if a backend is neither linted here nor listed there as exempt.
-#
-# apps/mygamingassistant/backend is not linted yet: it still has pyflakes errors
-# that need their own cleanup PR. Add it to the paths below (and drop it from
-# the exempt list in the test) once it is clean.
 
 on:
   # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
   # whether this area is affected and only then calls this workflow.
   workflow_call:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
-  # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-python-lint-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # nightly.yml calls this too: each of its runs gets a group of its own.
+  group: ci-python-lint-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -53,8 +46,11 @@ jobs:
           ruff check --select F,E9 \
             packages/shared-backend \
             apps/mybookkeeper/backend \
+            apps/mygamingassistant/backend \
             apps/myjobhunter/backend \
             apps/mylanguagetutor/backend \
             apps/myrecipes/backend \
             apps/mypizzatracker/backend \
+            apps/myquicklist/backend \
+            apps/myfoodlog/backend \
             infra/templates

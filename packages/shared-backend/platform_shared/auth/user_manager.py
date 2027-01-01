@@ -6,6 +6,10 @@ without re-implementing them per-app. App-specific concerns (e.g.
 seeding an organization on registration, sending app-specific emails,
 logging events with app-specific metadata) stay in the subclass.
 
+A hook writes to the database only inside ``self.unit_of_work()``. ``get_db`` never
+commits, so a row added or flushed on ``self.user_db.session`` is dropped when the
+request ends (a conformance test checks).
+
 Subclasses MUST set the following class attributes (typically pulled
 from the app's ``settings``):
 
@@ -31,8 +35,12 @@ Subclasses MAY override:
 
   * ``on_password_reset_email_sent`` / ``on_password_reset_email_failed`` — e.g. to
     log PASSWORD_RESET_REQUEST (both run in the background, after the response)
-  * ``on_after_reset_password`` — e.g. to disable TOTP after password reset
+  * ``on_after_reset_password`` — e.g. to log PASSWORD_RESET_SUCCESS. It must not
+    turn 2FA off: a reset only proves control of the mailbox.
   * ``on_after_verify`` — e.g. to log EMAIL_VERIFY_SUCCESS
+
+A password reset lifts the failed-login lockout for an account without 2FA only
+(``account_lockout.password_reset_lockout_update``).
 
 The shared ``authenticate`` enforces account-level lockout, blocks
 unverified users (so a token cannot be issued via the standard
@@ -45,10 +53,14 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any, Generic, Optional, TypeVar, Union
 
 from fastapi import Request
 from fastapi.security import OAuth2PasswordRequestForm
+from fastapi_users.db import BaseUserDatabase
+from fastapi_users.password import PasswordHelperProtocol
 from fastapi_users import (
     BaseUserManager,
     InvalidPasswordException,
@@ -57,12 +69,18 @@ from fastapi_users import (
     models,
     schemas,
 )
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.auth.password_helper import PlatformPasswordHelper
 from platform_shared.auth.session_invalidation import session_cutoff_now
 from platform_shared.core.auth_events import AuthEventType
+from platform_shared.core.storable_text import is_storable_text
 from platform_shared.core.tracked_task import spawn_tracked
 from platform_shared.db.session import release_connection, unit_of_work_on_same_database
+from platform_shared.repositories import user_repo
 from platform_shared.services.account_guard_service import AccountGuardService
+from platform_shared.services.account_lockout import password_reset_lockout_update
 from platform_shared.services.email_send_error import EmailSendError
 from platform_shared.services.email_service import EmailNotConfiguredError
 from platform_shared.services.guard_outcome import GuardOutcome
@@ -86,6 +104,19 @@ class PlatformBaseUserManager(
     hibp_enabled: bool = True
     min_password_length: int = 12
     seed_admin_email: str = ""
+    # True while reset_password runs, so _update can tell a reset from other changes.
+    _resetting_password: bool = False
+
+    def __init__(
+        self, user_db: BaseUserDatabase[UP, uuid.UUID], password_helper: PasswordHelperProtocol | None = None,
+    ) -> None:
+        super().__init__(user_db, password_helper or PlatformPasswordHelper())
+
+    async def get_by_email(self, user_email: str) -> UP:
+        """An address the database can't even be asked about is nobody's."""
+        if not is_storable_text(user_email):
+            raise exceptions.UserNotExists()
+        return await super().get_by_email(user_email)
 
     async def create(
         self,
@@ -93,7 +124,12 @@ class PlatformBaseUserManager(
         safe: bool = False,
         request: Optional[Request] = None,
     ) -> models.UP:
-        """Reserve the seeded platform-admin address from registration.
+        """Store the address in lowercase, and refuse the seeded platform-admin's.
+
+        Sign-in looks an address up without regard to case, while the unique index
+        compares it exactly: two sign-ups at once with different capitals would leave
+        two accounts, and neither could sign in. In lowercase the index refuses the
+        second, which then gets the answer any taken address gets.
 
         With open registration, whoever registers ``SEED_ADMIN_EMAIL``
         first would otherwise own the row the boot-time seed matches by
@@ -107,7 +143,26 @@ class PlatformBaseUserManager(
             getattr(user_create, "email", ""), self.seed_admin_email,
         ):
             raise exceptions.UserAlreadyExists()
-        return await super().create(user_create, safe=safe, request=request)
+        lowercased = user_create.model_copy(update={"email": user_create.email.lower()})
+        try:
+            return await super().create(lowercased, safe=safe, request=request)
+        except IntegrityError as exc:
+            if not user_repo.is_email_taken_error(exc, user_model=self.user_db.user_table):
+                raise
+            await self.user_db.session.rollback()
+            raise exceptions.UserAlreadyExists() from exc
+
+    @asynccontextmanager
+    async def unit_of_work(self) -> AsyncIterator[AsyncSession]:
+        """The transaction a hook writes in, committed when the block ends.
+
+        The request's connection goes back to the pool first, so a hook never holds
+        two. Not for a background task, which outlives the request's session.
+        """
+        session = self.user_db.session
+        await release_connection(session)
+        async with unit_of_work_on_same_database(session) as db:
+            yield db
 
     @property
     def account_guard(self) -> AccountGuardService:
@@ -125,10 +180,11 @@ class PlatformBaseUserManager(
     ) -> Optional[models.UP]:
         """Authenticate a user with account-level lockout enforcement.
 
-        Layers on top of the standard fastapi-users authenticate():
+        Replaces the fastapi-users authenticate(), which knows no lockout and writes an
+        upgraded hash without locking the row:
         1. Look up the user by email; unknown email → log LOGIN_FAILURE
            with PII-safe metadata (domain only) and return None.
-        2. Apply the lockout flow in :meth:`_check_password`.
+        2. Check the password, inside the lockout flow in :meth:`_check_password`.
         3. Block unverified users (LOGIN_BLOCKED_UNVERIFIED).
         4. Block TOTP-enabled users — they must use /auth/totp/login.
         5. Log LOGIN_SUCCESS for the standard JWT path only.
@@ -137,7 +193,7 @@ class PlatformBaseUserManager(
         try:
             user = await self.get_by_email(credentials.username)
         except exceptions.UserNotExists:
-            # Unknown email — mimic parent's timing mitigation.
+            # Unknown email — mimic fastapi-users' timing mitigation.
             await self._refuse_unknown_email(credentials, request=None)
             return None
 
@@ -195,7 +251,7 @@ class PlatformBaseUserManager(
         await release_connection(self.user_db.session)
         email_domain = (
             credentials.username.split("@", 1)[-1]
-            if "@" in credentials.username
+            if "@" in credentials.username and is_storable_text(credentials.username)
             else ""
         )
         await self.account_guard.record_event(
@@ -213,24 +269,30 @@ class PlatformBaseUserManager(
         *,
         request: Optional[Request],
     ) -> Optional[models.UP]:
-        """Lock check → stale reset → password check → count or clear."""
-        session = self.user_db.session
+        """Lock check → stale reset → password check → count or clear.
+
+        Checks the password here rather than through the parent's ``authenticate``, which
+        writes an upgraded hash without looking at the row: a reset that landed during
+        the check would be undone. The guard decides with the row locked.
+        """
         guard = self.account_guard
-        await release_connection(session)
+        await release_connection(self.user_db.session)
         if await guard.begin_attempt(user.id, request=request) is GuardOutcome.LOCKED:
             logger.info("Login rejected for locked account user_id=%s", user.id)
             return None
 
-        result = await super().authenticate(credentials)
-        await release_connection(session)
-
+        correct, upgraded_hash = self.password_helper.verify_and_update(
+            credentials.password, user.hashed_password,  # type: ignore[attr-defined]
+        )
         outcome = await guard.record_password_attempt(
             user.id,
-            correct=result is not None,
+            correct=correct,
             finishes_login=True,
+            checked_user=user,
+            upgraded_hash=upgraded_hash,
             request=request,
         )
-        return result if outcome is GuardOutcome.ALLOWED else None
+        return user if outcome is GuardOutcome.ALLOWED else None
 
     async def send_password_reset_email(self, email: str, token: str) -> None:
         """Deliver the reset email. Every app overrides this (a conformance test checks)."""
@@ -279,15 +341,26 @@ class PlatformBaseUserManager(
             return
         await self.on_password_reset_email_sent(user_id, request)
 
+    async def reset_password(
+        self, token: str, password: str, request: Request | None = None,
+    ) -> UP:
+        self._resetting_password = True
+        try:
+            return await super().reset_password(token, password, request)
+        finally:
+            self._resetting_password = False
+
     async def _update(self, user: UP, update_dict: dict[str, Any]) -> UP:
         """End every existing session when the password changes.
 
         Here rather than in ``on_after_reset_password``, which subclasses override
         without calling ``super()``. Password reset passes through this method.
 
-        The cutoff is taken after validating and hashing, which can take seconds.
-        Taken before, a login with the old password during that wait would issue
-        a token newer than the cutoff, which would survive the change.
+        The cutoff is taken after validating and hashing, which can take seconds, and
+        with the row locked until the change is saved. A login with the old password is
+        accepted under the same lock, so it is either older than the cutoff or refused.
+
+        A reset also writes what it lifts of the lockout, decided by the locked row's 2FA.
         """
         password = update_dict.get("password")
         if password is None:
@@ -295,9 +368,15 @@ class PlatformBaseUserManager(
         await self.validate_password(password, user)
         hashed_password = self.password_helper.hash(password)
         others = {field: value for field, value in update_dict.items() if field != "password"}
+        locked = await user_repo.lock_by_id(
+            self.user_db.session, user.id, user_model=self.user_db.user_table,  # type: ignore[attr-defined]
+        )
+        if locked is None:
+            raise exceptions.UserNotExists()
+        lifted = password_reset_lockout_update(locked) if self._resetting_password else {}
         return await super()._update(
             user,
-            {**others, "hashed_password": hashed_password, "auth_valid_after": session_cutoff_now()},
+            {**others, **lifted, "hashed_password": hashed_password, "auth_valid_after": session_cutoff_now()},
         )
 
     async def validate_password(

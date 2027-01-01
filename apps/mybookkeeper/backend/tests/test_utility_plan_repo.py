@@ -31,7 +31,7 @@ async def _make_property(
     db: AsyncSession,
     org_id: uuid.UUID,
     user_id: uuid.UUID,
-    name: str = "6732 Peerless St",
+    name: str = "100 Example St",
 ) -> Property:
     prop = Property(
         id=uuid.uuid4(),
@@ -126,8 +126,8 @@ class TestCreateAndGet:
 class TestListAndCount:
     async def test_filters_by_property(self, db: AsyncSession) -> None:
         org_id, user_id = uuid.uuid4(), uuid.uuid4()
-        a = await _make_property(db, org_id, user_id, "6732 Peerless St")
-        b = await _make_property(db, org_id, user_id, "6734 Peerless St")
+        a = await _make_property(db, org_id, user_id, "100 Example St")
+        b = await _make_property(db, org_id, user_id, "102 Example St")
         await _make_plan(db, org_id=org_id, user_id=user_id, property_id=a.id)
         await _make_plan(db, org_id=org_id, user_id=user_id, property_id=b.id)
 

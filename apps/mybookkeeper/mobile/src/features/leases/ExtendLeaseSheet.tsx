@@ -1,9 +1,10 @@
 import { useGetApplicantByIdQuery } from "@mybookkeeper/api-client/store/applicantsApi";
 import { useExtendSignedLeaseMutation, useGetSignedLeaseByIdQuery } from "@mybookkeeper/api-client/store/signedLeasesApi";
 import { formatLongDate } from "@mybookkeeper/api-client/utils/inquiryDateFormat";
-import { Banner, confirmDiscard, FieldError, FormField, KeyboardAwareScroll, type KeyboardAwareScrollRef, LoadingButton, SheetModal, SwitchRow, useMotion, useTheme, useToast } from "@platform/mobile";
+import { characterCount } from "@platform/core/utils/characterCount";
+import { Banner, confirmDiscard, FieldError, FormField, KeyboardAwareScroll, type KeyboardAwareScrollRef, LoadingButton, SheetModal, SwitchRow, useMotion, useTheme, useToast, askChoice } from "@platform/mobile";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import {
   alreadyEnds,
   emailAddendumLabel,
@@ -90,15 +91,10 @@ export default function ExtendLeaseSheet({ leaseId, applicantId, tenantName, end
     const release = () => {
       isSubmitting.current = false;
     };
-    Alert.alert(
-      extendAndEmailTitle(tenantName),
-      extendAndEmailBody(formatLongDate(picked)),
-      [
-        { text: LEASE_MESSAGES.cancel, style: "cancel", onPress: release },
-        { text: LEASE_MESSAGES.extendAndEmail, onPress: () => void send(picked) },
-      ],
-      { cancelable: true, onDismiss: release },
-    );
+    askChoice(extendAndEmailTitle(tenantName), extendAndEmailBody(formatLongDate(picked)), [
+      { text: LEASE_MESSAGES.cancel, style: "cancel", onPress: release },
+      { text: LEASE_MESSAGES.extendAndEmail, onPress: () => void send(picked) },
+    ]);
   }
 
   async function send(newEndsOn: string): Promise<void> {
@@ -157,6 +153,7 @@ export default function ExtendLeaseSheet({ leaseId, applicantId, tenantName, end
           editable={!isBusy}
           hint={LEASE_MESSAGES.extensionNoteHint}
           label={LEASE_MESSAGES.extensionNote}
+          counter={characterCount(note, EXTENSION_NOTE_MAX_LENGTH)}
           maxLength={EXTENSION_NOTE_MAX_LENGTH}
           multiline
           onChangeText={setNote}

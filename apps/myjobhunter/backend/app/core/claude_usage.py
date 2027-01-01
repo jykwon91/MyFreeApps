@@ -1,0 +1,13 @@
+"""The token counts of an Anthropic ``Usage`` block that cost is computed from."""
+from typing import Protocol
+
+
+class ClaudeUsage(Protocol):
+    @property
+    def input_tokens(self) -> int: ...
+    @property
+    def output_tokens(self) -> int: ...
+    @property
+    def cache_read_input_tokens(self) -> int | None: ...
+    @property
+    def cache_creation_input_tokens(self) -> int | None: ...

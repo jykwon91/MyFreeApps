@@ -174,7 +174,7 @@ class TestFreeze:
         async with _real_service(db) as send:
             manual, enabled = await _shared(db, test_user, test_org)
             await _set(db, manual, failed_unlock_count=7, share_frozen_at=datetime.now(timezone.utc))
-            with patch(f"{_SERVICE}.hmac.compare_digest") as compare:
+            with patch(f"{_SERVICE}.constant_time_equals") as compare:
                 for pin in (enabled.share_pin, _wrong(enabled.share_pin)):
                     with pytest.raises(service.ShareFrozenError):
                         await service.unlock_public(enabled.share_token, pin, CLIENT)

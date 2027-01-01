@@ -3,19 +3,21 @@ import type { SignedLeaseAttachment } from "@mybookkeeper/api-client/types/lease
 import type { SignedLeaseDetail } from "@mybookkeeper/api-client/types/lease/signed-lease-detail";
 import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
-import { ToastProvider } from "@platform/mobile";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { SHEET_MODAL_ROOT_TEST_ID, ToastProvider } from "@platform/mobile";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import type { AxiosAdapter, AxiosRequestConfig } from "axios";
 import { router } from "expo-router";
 import { Alert, type AlertButton } from "react-native";
 import { Provider } from "react-redux";
 import { aLease } from "../test-support/aLease";
+import { holdAndCountWrites } from "../test-support/holdAndCountWrites";
 import LeaseDetailScreen from "../src/features/leases/LeaseDetailScreen";
 import { workspaceChosen } from "../src/features/workspace/workspaceSlice";
 import { session } from "../src/lib/session";
 import { store } from "../src/lib/store";
+import { withLeaseHouses } from "../test-support/withLeaseHouses";
 
-jest.mock("expo-router", () => ({ useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }));
+jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) } }));
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 jest.mock("expo-sharing", () => ({ shareAsync: jest.fn() }));
 jest.mock("expo-local-authentication", () => ({ SecurityLevel: { NONE: 0 }, authenticateAsync: jest.fn(), getEnrolledLevelAsync: jest.fn() }));
@@ -23,11 +25,11 @@ jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({
 
 const originalAdapter = api.defaults.adapter;
 
-function aFile(kind: SignedLeaseAttachment["kind"]): SignedLeaseAttachment {
+function aFile(kind: SignedLeaseAttachment["kind"], id = "f1", filename = "lease.pdf"): SignedLeaseAttachment {
   return {
-    id: "f1",
+    id,
     lease_id: "l1",
-    filename: "lease.pdf",
+    filename,
     storage_key: "k",
     content_type: "application/pdf",
     size_bytes: 10,
@@ -52,10 +54,11 @@ interface FakeServer {
   readsFail: boolean;
   writes: AxiosRequestConfig[];
   workspaceReads: number;
+  leaseReads: number;
 }
 
 function startServer(lease: SignedLeaseDetail): FakeServer {
-  const server: FakeServer = { lease, neighbour: aLease({ id: "l0" }), neighbourReads: 0, role: "owner", tenantHasEmail: true, writeFailure: null, commitsThenFails: false, readsFail: false, writes: [], workspaceReads: 0 };
+  const server: FakeServer = { lease, neighbour: aLease({ id: "l0" }), neighbourReads: 0, role: "owner", tenantHasEmail: true, writeFailure: null, commitsThenFails: false, readsFail: false, writes: [], workspaceReads: 0, leaseReads: 0 };
   const adapter: AxiosAdapter = async (config) => {
     const respond = (data: unknown, status = 200) => {
       const response = { data, status, statusText: "", headers: {}, config };
@@ -73,6 +76,7 @@ function startServer(lease: SignedLeaseDetail): FakeServer {
       return respond(server.neighbour);
     }
     if (config.method === "get") {
+      if (config.url === "/signed-leases/l1") server.leaseReads += 1;
       if (server.readsFail) return offline();
       return server.lease ? respond(server.lease) : respond({ detail: "Lease not found" }, 404);
     }
@@ -85,7 +89,7 @@ function startServer(lease: SignedLeaseDetail): FakeServer {
     }
     return respond({ queued: true }, 202);
   };
-  api.defaults.adapter = adapter;
+  api.defaults.adapter = withLeaseHouses(adapter);
   return server;
 }
 
@@ -102,6 +106,15 @@ async function renderScreen() {
 
 const EMAIL = { name: "Email lease to Dana Reed" };
 const DELETE = { name: "Delete lease for Dana Reed" };
+const SEND = { name: "Send email" };
+
+/** A message has to be inside the sheet: a toast is drawn on the screen beneath it, where nobody sees it. */
+const inSheet = (text: string) => within(screen.getByTestId(SHEET_MODAL_ROOT_TEST_ID)).findByText(text);
+
+async function sendEmail() {
+  await fireEvent.press(await screen.findByRole("button", EMAIL));
+  await fireEvent.press(await screen.findByRole("button", SEND));
+}
 
 function alertCall() {
   return jest.mocked(Alert.alert).mock.calls[0];
@@ -132,40 +145,96 @@ describe("emailing and deleting a lease", () => {
   });
 
   describe("emailing", () => {
-    it("asks first, because an email can't be unsent, then says it's on its way", async () => {
-      const server = startServer(aLease({ attachments: [aFile("signed_lease")] }));
+    it("lists the files to attach, all picked, and sends nothing until I press Send", async () => {
+      const server = startServer(aLease({ attachments: [aFile("signed_lease", "f1", "lease.pdf"), aFile("rendered_original", "f2", "original.pdf")] }));
       await renderScreen();
       await fireEvent.press(await screen.findByRole("button", EMAIL));
 
-      expect(alertCall()?.[0]).toBe("Email the lease to Dana Reed?");
-      expect(alertCall()?.[1]).toContain("can't be unsent");
+      expect(screen.getByRole("checkbox", { name: "lease.pdf", checked: true })).toBeTruthy();
+      expect(screen.getByRole("checkbox", { name: "original.pdf", checked: true })).toBeTruthy();
+      expect(screen.getByText(/can't be unsent/)).toBeTruthy();
+      expect(Alert.alert).not.toHaveBeenCalled();
       expect(server.writes).toHaveLength(0);
 
-      await confirmAlert();
-      expect(server.writes[0].url).toBe("/signed-leases/l1/email-tenant");
+      await fireEvent.press(screen.getByRole("button", SEND));
       expect(await screen.findByText("I'm emailing the lease to Dana Reed now.")).toBeTruthy();
+      expect(server.writes[0].url).toBe("/signed-leases/l1/email-tenant");
+      expect(JSON.parse(String(server.writes[0].data))).toEqual({ attachment_ids: ["f1", "f2"] });
+      expect(screen.queryByRole("button", SEND)).toBeNull();
     });
 
-    it("sends nothing when cancelled, and can ask again", async () => {
+    it("sends only the files I leave picked", async () => {
+      const server = startServer(aLease({ attachments: [aFile("signed_lease", "f1", "lease.pdf"), aFile("rendered_original", "f2", "original.pdf")] }));
+      await renderScreen();
+      await fireEvent.press(await screen.findByRole("button", EMAIL));
+      await fireEvent.press(screen.getByRole("checkbox", { name: "lease.pdf" }));
+      expect(screen.getByRole("checkbox", { name: "lease.pdf", checked: false })).toBeTruthy();
+      await fireEvent.press(screen.getByRole("button", SEND));
+
+      await screen.findByText("I'm emailing the lease to Dana Reed now.");
+      expect(JSON.parse(String(server.writes[0].data))).toEqual({ attachment_ids: ["f2"] });
+    });
+
+    it("won't send with nothing picked, and says why", async () => {
       const server = startServer(aLease({ attachments: [aFile("signed_lease")] }));
       await renderScreen();
-      const button = await screen.findByRole("button", EMAIL);
-      await fireEvent.press(button);
-      await act(async () => (alertCall()?.[2] ?? [])[0].onPress?.());
-      await fireEvent.press(button);
+      await fireEvent.press(await screen.findByRole("button", EMAIL));
+      await fireEvent.press(screen.getByRole("checkbox", { name: "lease.pdf" }));
 
+      expect(screen.getByText("Select at least one document to send.")).toBeTruthy();
+      expect(screen.getByRole("button", SEND).props.accessibilityState?.disabled).toBe(true);
+      await fireEvent.press(screen.getByRole("button", SEND));
       expect(server.writes).toHaveLength(0);
-      expect(Alert.alert).toHaveBeenCalledTimes(2);
     });
 
-    it("only asks once for a double tap", async () => {
+    it("shows a file whose stored copy is gone as missing, and never sends it", async () => {
+      const server = startServer(aLease({ attachments: [aFile("signed_lease", "f1", "lease.pdf"), { ...aFile("rendered_original", "f2", "original.pdf"), is_available: false }] }));
+      await renderScreen();
+      await fireEvent.press(await screen.findByRole("button", EMAIL));
+
+      expect(screen.getByRole("checkbox", { name: "original.pdf", checked: false, disabled: true })).toBeTruthy();
+      expect(screen.getByText("File missing — re-upload it to send it.")).toBeTruthy();
+      await fireEvent.press(screen.getByRole("button", SEND));
+      await screen.findByText("I'm emailing the lease to Dana Reed now.");
+      expect(JSON.parse(String(server.writes[0].data))).toEqual({ attachment_ids: ["f1"] });
+    });
+
+    it("doesn't list a file the email can't carry", async () => {
+      startServer(aLease({ attachments: [aFile("signed_lease", "f1", "lease.pdf"), aFile("signed_addendum", "f3", "addendum.pdf")] }));
+      await renderScreen();
+      await fireEvent.press(await screen.findByRole("button", EMAIL));
+
+      expect(screen.getByRole("checkbox", { name: "lease.pdf" })).toBeTruthy();
+      expect(screen.queryByRole("checkbox", { name: "addendum.pdf" })).toBeNull();
+    });
+
+    it("sends nothing when cancelled, and starts again with every file picked", async () => {
+      const server = startServer(aLease({ attachments: [aFile("signed_lease")] }));
+      await renderScreen();
+      await fireEvent.press(await screen.findByRole("button", EMAIL));
+      await fireEvent.press(screen.getByRole("checkbox", { name: "lease.pdf" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+      expect(screen.queryByRole("button", SEND)).toBeNull();
+      await fireEvent.press(screen.getByRole("button", EMAIL));
+
+      expect(screen.getByRole("checkbox", { name: "lease.pdf", checked: true })).toBeTruthy();
+      expect(server.writes).toHaveLength(0);
+    });
+
+    it("shows it's sending and sends once however many times it's tapped", async () => {
       startServer(aLease({ attachments: [aFile("signed_lease")] }));
       await renderScreen();
-      const button = await screen.findByRole("button", EMAIL);
-      await fireEvent.press(button);
-      await fireEvent.press(button);
+      await fireEvent.press(await screen.findByRole("button", EMAIL));
+      const held = holdAndCountWrites();
+      await fireEvent.press(screen.getByRole("button", SEND));
+      const sending = await screen.findByRole("button", { name: "Sending…" });
+      await fireEvent.press(sending);
+      await fireEvent.press(sending);
 
-      expect(Alert.alert).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("checkbox", { name: "lease.pdf" }).props.accessibilityState?.disabled).toBe(true);
+      expect(held.attempts).toHaveLength(1);
+      held.release();
+      await screen.findByText("I'm emailing the lease to Dana Reed now.");
     });
 
     it("counts a generated lease as something to send", async () => {
@@ -198,7 +267,7 @@ describe("emailing and deleting a lease", () => {
       await screen.findByRole("button", EMAIL);
       server.tenantHasEmail = false;
       server.writeFailure = { status: 422, detail: "applicant_email_missing" };
-      await pressAndConfirm(EMAIL);
+      await sendEmail();
 
       expect((await screen.findAllByText("Dana Reed has no email on file, so I can't email them the lease.")).length).toBeGreaterThan(0);
       await waitFor(() => expect(screen.queryByRole("button", EMAIL)).toBeNull());
@@ -208,18 +277,61 @@ describe("emailing and deleting a lease", () => {
       const server = startServer(aLease({ attachments: [aFile("signed_lease")] }));
       server.writeFailure = "offline";
       await renderScreen();
-      await pressAndConfirm(EMAIL);
+      await sendEmail();
 
       expect(await screen.findByText(/I'm not sure that went out/)).toBeTruthy();
+    });
+
+    it("closes the sheet and reads the lease again when there's no answer, so a second email isn't one tap away", async () => {
+      const server = startServer(aLease({ attachments: [aFile("signed_lease")] }));
+      server.writeFailure = "offline";
+      await renderScreen();
+      const readsBefore = server.leaseReads;
+      await sendEmail();
+
+      expect(await screen.findByText(/I'm not sure that went out/)).toBeTruthy();
+      expect(screen.queryByRole("button", SEND)).toBeNull();
+      expect(screen.queryByTestId(SHEET_MODAL_ROOT_TEST_ID)).toBeNull();
+      await waitFor(() => expect(server.leaseReads).toBeGreaterThan(readsBefore));
+    });
+
+    it("says the lease has been emailed too often when the allowance is spent", async () => {
+      const server = startServer(aLease({ attachments: [aFile("signed_lease")] }));
+      server.writeFailure = { status: 429, detail: { code: "lease_email_rate_limited", retry_after_seconds: 3599 } };
+      await renderScreen();
+      await sendEmail();
+
+      expect(await inSheet("That's a lot of lease emails in the last hour. Try again in about 60 minutes.")).toBeTruthy();
+      expect(screen.getByRole("button", SEND)).toBeTruthy();
     });
 
     it("offers a retry when the server refuses", async () => {
       const server = startServer(aLease({ attachments: [aFile("signed_lease")] }));
       server.writeFailure = { status: 500 };
       await renderScreen();
-      await pressAndConfirm(EMAIL);
+      await sendEmail();
 
-      expect(await screen.findByText("I couldn't send that. Want to try again?")).toBeTruthy();
+      expect(await inSheet("I couldn't send that. Want to try again?")).toBeTruthy();
+      server.writeFailure = null;
+      await fireEvent.press(screen.getByRole("button", SEND));
+      expect(await screen.findByText("I'm emailing the lease to Dana Reed now.")).toBeTruthy();
+      expect(screen.queryByText("I couldn't send that. Want to try again?")).toBeNull();
+    });
+
+    it("sends once when Send is pressed twice in the same frame", async () => {
+      startServer(aLease({ attachments: [aFile("signed_lease")] }));
+      await renderScreen();
+      await fireEvent.press(await screen.findByRole("button", EMAIL));
+      const held = holdAndCountWrites();
+      const send = screen.getByRole("button", SEND);
+      await act(async () => {
+        fireEvent.press(send);
+        fireEvent.press(send);
+      });
+
+      expect(held.attempts).toHaveLength(1);
+      held.release();
+      await screen.findByText("I'm emailing the lease to Dana Reed now.");
     });
 
     it("shows when the last email was started", async () => {

@@ -7,20 +7,22 @@
  * session_not_found, and
  * accepted turns stream SSE. Each streamed turn takes the next seq (failed ones
  * too, like tutor_turn_repository.next_seq); only a turn that wasn't failed
- * adds to turn_count. Endpoints named in `failWith` answer an unhandled 500
+ * adds to turn_count. A correction report (POST /feedback/corrections) is 204 for a streamed turn's real
+ * correction and 404 correction_not_found otherwise, like app/api/feedback.py. Endpoints named in `failWith` answer an unhandled 500
  * (Starlette's plain-text body) until the spec calls stopFailing().
  */
 import type { Page, Route } from "@playwright/test";
 import { json, plainText } from "@platform/ui/test-support/mockResponse";
 import { recordWrite } from "@platform/ui/test-support/recordWrite";
 import type { Profile } from "@mylanguagetutor/api-client/types/tutor/profile";
+import type { CorrectionReportArgs } from "@mylanguagetutor/api-client/types/tutor/correction-report-args";
 import type { ProfileUpdate } from "@mylanguagetutor/api-client/types/tutor/profile-update";
 import type { SessionCreate } from "@mylanguagetutor/api-client/types/tutor/session-create";
 import type { TutorSession } from "@mylanguagetutor/api-client/types/tutor/tutor-session";
 import { PROFILE_FIELDS, SESSION_FIELDS, TURN_FIELDS } from "../constants/backendLimits";
 import { NOW } from "../constants/fixtureTimes";
 import { DEFAULT_REPLY } from "../constants/practiceText";
-import { INTERNAL_ERROR, SESSION_NOT_FOUND } from "../constants/refusalDetails";
+import { CORRECTION_NOT_FOUND, INTERNAL_ERROR, REPORT_BODY_REFUSED, SESSION_NOT_FOUND } from "../constants/refusalDetails";
 import type { TurnScript } from "../types/TurnScript";
 import type { TutorApi } from "../types/TutorApi";
 import type { TutorApiStubOptions } from "../types/TutorApiStubOptions";
@@ -32,6 +34,7 @@ import { completeTurn, sseBody } from "./turnEvents";
 import { PLENTY_LEFT, profileOf, sessionOf } from "./tutorFixtures";
 
 const API_PREFIX = "/api";
+const SESSION_PATH = /^\/sessions\/([^/]+)$/;
 const TURN_PATH = /^\/sessions\/([^/]+)\/turns$/;
 /** GET /scenarios without its required ?language= (FastAPI reports a missing query with input null). */
 const MISSING_LANGUAGE_QUERY: ValidationErrorBody = {
@@ -40,16 +43,19 @@ const MISSING_LANGUAGE_QUERY: ValidationErrorBody = {
 
 export async function stubTutorApi(
   page: Page,
-  { profile: initialProfile = profileOf(), usage: initialUsage = PLENTY_LEFT, languages = [SPANISH], scenarios = SCENARIOS, turns = [], holdTurns, failWith = [] }: TutorApiStubOptions = {},
+  { profile: initialProfile = profileOf(), usage: initialUsage = PLENTY_LEFT, languages = [SPANISH], scenarios = SCENARIOS, turns = [], holdTurns, history = [], failWith = [] }: TutorApiStubOptions = {},
 ): Promise<TutorApi> {
   let profile: Profile | null = initialProfile;
   let usage = initialUsage;
   const sessions = new Map<string, TutorSession>();
+  const saved = new Map(history.map((detail) => [detail.id, detail]));
   const failing = new Set(failWith);
   const scripts: TurnScript[] = [...turns];
   let turnsSent = 0;
   /** Turn rows saved per session, failed ones included: what next_seq counts. */
   const savedTurns = new Map<string, number>();
+  /** How many corrections each streamed turn carried, by turn id: what a report may point at. */
+  const correctionCounts = new Map<string, number>();
   const api: TutorApi = { writes: [], reads: [], turnRequests: [], stopFailing: (key) => failing.delete(key), startFailing: (key) => failing.add(key), setUsage: (next) => { usage = next; } };
 
   const unknownLanguage = (code: string) => json({ detail: `Unsupported language: ${code}` }, 422);
@@ -70,6 +76,8 @@ export async function stubTutorApi(
     savedTurns.set(sessionId, seq);
     const failed = script.events.some(({ event, data }) => event === "done" && data.status === "failed");
     sessions.set(sessionId, { ...session, turn_count: session.turn_count + (failed ? 0 : 1), updated_at: NOW });
+    const corrections = script.events.find(({ event }) => event === "corrections");
+    correctionCounts.set(turnIdAt(turnsSent), (corrections?.data as { items: unknown[] } | undefined)?.items.length ?? 0);
     const started = { event: "turn.started", data: { turn_id: turnIdAt(turnsSent), seq } };
     return route.fulfill({
       status: 200,
@@ -79,7 +87,7 @@ export async function stubTutorApi(
     });
   }
 
-  await page.route(/\/api\/(languages|scenarios|data-retention|profile|sessions|usage)(\/.*)?(\?.*)?$/, async (route) => {
+  await page.route(/\/api\/(languages|scenarios|data-retention|profile|sessions|usage|feedback)(\/.*)?(\?.*)?$/, async (route) => {
     const request = route.request();
     const method = request.method();
     const url = new URL(request.url());
@@ -109,6 +117,13 @@ export async function stubTutorApi(
       return route.fulfill(json(usage));
     }
 
+    if (method === "POST" && path === "/feedback/corrections") {
+      const { turn_id: turnId, correction_index: index } = body as CorrectionReportArgs;
+      // CorrectionReportRequest is extra="forbid" with a uuid and a non-negative int; the client sends exactly those.
+      if (typeof turnId !== "string" || !Number.isInteger(index) || index < 0) return route.fulfill(json({ detail: REPORT_BODY_REFUSED }, 422));
+      if (index >= (correctionCounts.get(turnId) ?? 0)) return route.fulfill(json({ detail: CORRECTION_NOT_FOUND }, 404));
+      return route.fulfill({ status: 204 });
+    }
     if (turnSession) return answerTurn(route, turnSession, body);
     if (method === "PUT" && path === "/profile") {
       const invalid = validationError(body, PROFILE_FIELDS);
@@ -130,7 +145,21 @@ export async function stubTutorApi(
       sessions.set(session.id, session);
       return route.fulfill(json(session, 201));
     }
-    // Session history, end and delete are not used by the web app, so they stay unstubbed (404) rather than faked.
+    if (method === "GET" && path === "/sessions") {
+      const items = [...saved.values()].map(({ turns: _turns, ...summary }) => summary);
+      return route.fulfill(json({ items, total: items.length, limit: Number(url.searchParams.get("limit") ?? 20), offset: 0 }));
+    }
+    const savedId = SESSION_PATH.exec(path)?.[1];
+    if (savedId && (method === "GET" || method === "DELETE")) {
+      const detail = saved.get(savedId);
+      if (!detail) return route.fulfill(json({ detail: SESSION_NOT_FOUND }, 404));
+      if (method === "DELETE") {
+        saved.delete(savedId);
+        return route.fulfill({ status: 204 });
+      }
+      return route.fulfill(json(detail));
+    }
+    // Ending a session is not used by the web app, so it stays unstubbed (404) rather than faked.
     return route.fulfill(json({ detail: "Not Found" }, 404));
   });
 

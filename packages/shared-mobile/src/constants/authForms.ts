@@ -5,6 +5,7 @@ export const PASSWORD_MIN_LENGTH = 12;
 export const AUTH_FORM_COPY = {
   emailRequired: "Enter your email.",
   emailInvalid: "Enter a valid email address.",
+  emailDisposable: "Use a permanent email address. Sign-ups from temporary inbox services aren't accepted.",
   captchaRejected: "We couldn't confirm the security check. Complete it again and retry.",
   captchaExpired: "The security check expired. Complete it again and retry.",
   rateLimited: "Too many attempts. Wait a few minutes, then try again.",

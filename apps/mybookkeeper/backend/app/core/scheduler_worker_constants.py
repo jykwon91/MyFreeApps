@@ -1,9 +1,9 @@
 """Liveness tunables for the scheduler worker (``app/workers/scheduler_worker.py``).
 
-Imports no settings: ``app/workers/scheduler_healthcheck.py`` reads these and
-must not be able to fail for reasons unrelated to the worker.
+``HEARTBEAT_PATH`` and ``HEARTBEAT_MAX_AGE_SECONDS`` are repeated in the worker's
+``healthcheck`` in ``app.yaml`` (the container runs a shell age check on the
+file); ``tests/test_worker_healthcheck_wiring.py`` keeps the two equal.
 """
-import tempfile
 from pathlib import Path
 from typing import Final
 
@@ -19,7 +19,7 @@ HEARTBEAT_INTERVAL_SECONDS: Final = 30
 # beats, so a briefly blocking call cannot flap the healthcheck.
 HEARTBEAT_MAX_AGE_SECONDS: Final = HEARTBEAT_INTERVAL_SECONDS * 6
 
-HEARTBEAT_PATH: Final = Path(tempfile.gettempdir()) / "mbk-scheduler-heartbeat"
+HEARTBEAT_PATH: Final = Path("/tmp/mbk-scheduler-heartbeat")
 
 # A Gmail sync still running this many full intervals after it started is
 # taken as hung: the scheduler cancels it (the sync hands its email back and

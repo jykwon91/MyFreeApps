@@ -6,7 +6,6 @@ import type { AskNpcCard } from "@mygamingassistant/api-client/wow/types/ask/ask
 import { useTheme } from "@platform/mobile";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { ASK_MESSAGES } from "../../../../constants/wowAsk";
 import MapLink from "../../shared/MapLink";
 import ProvenanceBadge from "../../shared/ProvenanceBadge";
 import AskCard from "./AskCard";
@@ -15,7 +14,7 @@ import AskPickRow from "./AskPickRow";
 
 /**
  * The nearest NPCs a search found: a small map of the picked one's zone (the first one's until you pick) and the numbered
- * list. Picking a row offers the World Map on it; the route's steps are on the row, as the app has no directions yet.
+ * list. Picking a row offers Route there, which opens Directions to it; the route's steps are also on the row.
  */
 export default function NpcResultsCard({ card }: { card: AskNpcCard }) {
   const { colors, spacing, fontSize } = useTheme();
@@ -50,7 +49,7 @@ export default function NpcResultsCard({ card }: { card: AskNpcCard }) {
           );
         })}
       </View>
-      {selected ? <MapLink href={routeToNpcHref(selected, card.origin, card.faction)} name={selected.name} /> : <Text style={muted}>{ASK_MESSAGES.pickRow}</Text>}
+      {selected ? <MapLink href={routeToNpcHref(selected, card.origin, card.faction)} label={ASK_COPY.routeThere} name={selected.name} /> : <Text style={muted}>{ASK_COPY.pickRow}</Text>}
     </AskCard>
   );
 }

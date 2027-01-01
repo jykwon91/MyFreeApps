@@ -1,3 +1,4 @@
+import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
 import {
   LISTING_AMENITIES_MAX_ITEMS,
   LISTING_AMENITY_MAX_LENGTH,
@@ -11,6 +12,7 @@ import type { ListingFormProblems } from "../types/listing/listing-form-problems
 import type { ListingFormValues } from "../types/listing/listing-form-values";
 import type { ListingResponse } from "../types/listing/listing-response";
 import type { ListingUpdateRequest } from "../types/listing/listing-update-request";
+import { decimalTextForKeypad } from "./decimalTextForKeypad";
 
 export const EMPTY_LISTING_FORM: ListingFormValues = {
   property_id: "",
@@ -38,14 +40,14 @@ export function parseAmenities(raw: string): string[] {
     .filter(Boolean);
 }
 
-export function listingToFormValues(listing: ListingResponse): ListingFormValues {
+export function listingToFormValues(listing: ListingResponse, decimalSeparator: DecimalSeparator): ListingFormValues {
   return {
     property_id: listing.property_id,
     title: listing.title,
     description: listing.description ?? "",
-    monthly_rate: String(listing.monthly_rate ?? ""),
-    weekly_rate: listing.weekly_rate ? String(listing.weekly_rate) : "",
-    nightly_rate: listing.nightly_rate ? String(listing.nightly_rate) : "",
+    monthly_rate: decimalTextForKeypad(listing.monthly_rate, decimalSeparator),
+    weekly_rate: listing.weekly_rate ? decimalTextForKeypad(listing.weekly_rate, decimalSeparator) : "",
+    nightly_rate: listing.nightly_rate ? decimalTextForKeypad(listing.nightly_rate, decimalSeparator) : "",
     min_stay_days: listing.min_stay_days != null ? String(listing.min_stay_days) : "",
     max_stay_days: listing.max_stay_days != null ? String(listing.max_stay_days) : "",
     room_type: listing.room_type,
@@ -123,9 +125,9 @@ export function listingDirtyFields(values: ListingFormValues, saved: ListingForm
   return dirty;
 }
 
-function rateProblem(raw: string): string | undefined {
+function rateProblem(raw: string, decimalSeparator: DecimalSeparator): string | undefined {
   const rate = raw.trim();
-  return rate && !LISTING_RATE_PATTERN.test(rate) ? LISTING_FORM_PROBLEMS.rateInvalid : undefined;
+  return rate && !LISTING_RATE_PATTERN.test(rate) ? LISTING_FORM_PROBLEMS.rateInvalid(decimalSeparator) : undefined;
 }
 
 function daysProblem(raw: string): string | undefined {
@@ -140,20 +142,20 @@ function amenitiesProblem(raw: string): string | undefined {
   return undefined;
 }
 
-function monthlyProblem(raw: string): string | undefined {
+function monthlyProblem(raw: string, decimalSeparator: DecimalSeparator): string | undefined {
   const rate = raw.trim();
   if (!rate) return LISTING_FORM_PROBLEMS.monthlyRequired;
-  if (!LISTING_RATE_PATTERN.test(rate)) return LISTING_FORM_PROBLEMS.rateInvalid;
+  if (!LISTING_RATE_PATTERN.test(rate)) return LISTING_FORM_PROBLEMS.rateInvalid(decimalSeparator);
   return Number(rate) > 0 ? undefined : LISTING_FORM_PROBLEMS.monthlyPositive;
 }
 
-export function listingFormProblems(values: ListingFormValues): ListingFormProblems {
+export function listingFormProblems(values: ListingFormValues, decimalSeparator: DecimalSeparator): ListingFormProblems {
   const found: ListingFormProblems = {
     property_id: values.property_id ? undefined : LISTING_FORM_PROBLEMS.propertyRequired,
     title: values.title.trim() ? undefined : LISTING_FORM_PROBLEMS.titleRequired,
-    monthly_rate: monthlyProblem(values.monthly_rate),
-    weekly_rate: rateProblem(values.weekly_rate),
-    nightly_rate: rateProblem(values.nightly_rate),
+    monthly_rate: monthlyProblem(values.monthly_rate, decimalSeparator),
+    weekly_rate: rateProblem(values.weekly_rate, decimalSeparator),
+    nightly_rate: rateProblem(values.nightly_rate, decimalSeparator),
     min_stay_days: daysProblem(values.min_stay_days),
     max_stay_days: daysProblem(values.max_stay_days),
     amenities: amenitiesProblem(values.amenities),

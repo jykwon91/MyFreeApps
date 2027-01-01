@@ -158,22 +158,22 @@ class TestFindBestMatch:
 
     def test_multiple_exact_matches_are_ambiguous(self):
         """Two tenants sharing a name must NOT auto-attribute to the first."""
-        prince_a = _make_applicant("Prince Kapoor")
-        prince_b = _make_applicant("Prince Kapoor")
+        parker_a = _make_applicant("Parker Example")
+        parker_b = _make_applicant("Parker Example")
         applicant, confidence = find_best_match(
-            "PRINCE KAPOOR", [prince_a, prince_b]
+            "PARKER EXAMPLE", [parker_a, parker_b]
         )
         assert applicant is None
         assert confidence == "ambiguous"
 
     def test_single_exact_among_distinct_names_still_auto(self):
         """A lone exact match is unaffected by the ambiguity guard."""
-        prince = _make_applicant("Prince Kapoor")
-        tushar = _make_applicant("Tushar Mehta")
+        parker = _make_applicant("Parker Example")
+        devon = _make_applicant("Devon Dummy")
         applicant, confidence = find_best_match(
-            "Prince Kapoor", [tushar, prince]
+            "Parker Example", [devon, parker]
         )
-        assert applicant is prince
+        assert applicant is parker
         assert confidence == "auto_exact"
 
     def test_multiple_fuzzy_tied_at_best_distance_are_ambiguous(self):

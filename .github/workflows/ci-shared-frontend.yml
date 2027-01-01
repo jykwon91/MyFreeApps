@@ -2,7 +2,7 @@ name: Shared Frontend CI
 
 # Runs the unit tests, typecheck and lint of the shared web packages, @platform/ui
 # (packages/shared-frontend) and @platform/core (packages/shared-core), on every
-# pull request to main and every push to main. Each app's CI builds and tests
+# pull request to main, and nightly on main. Each app's CI builds and tests
 # that app, but no app runs these packages' own tests.
 #
 # DO NOT add a `paths:` filter, for the same reason as ci-shared-backend.yml:
@@ -14,16 +14,13 @@ on:
   # Pull requests run this through ci.yml, which decides once (.github/scripts/ci_changes.py)
   # whether this area is affected and only then calls this workflow.
   workflow_call:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  # A push to main gets a group of its own: GitHub cancels a pending run when a newer one
-  # joins its group, even with cancel-in-progress off, and that commit then never deploys.
-  group: ci-shared-frontend-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # nightly.yml calls this too: each of its runs gets a group of its own.
+  group: ci-shared-frontend-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.event_name, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

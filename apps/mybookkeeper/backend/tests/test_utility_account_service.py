@@ -27,8 +27,8 @@ async def _make_property(
         id=uuid.uuid4(),
         organization_id=org_id,
         user_id=user_id,
-        name="6732 Peerless St",
-        address="6732 Peerless St",
+        name="100 Example St",
+        address="100 Example St",
     )
     db.add(prop)
     await db.flush()

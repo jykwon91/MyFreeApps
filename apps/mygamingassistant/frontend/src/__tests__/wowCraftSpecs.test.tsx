@@ -162,6 +162,28 @@ describe("useCraftingSpec", () => {
   });
 });
 
+describe("specialization quest line", () => {
+  it("keeps the quest title emphasised and the skill and level muted, as before", () => {
+    const choice = SPECS.choices.find((c) => c.howTo.kind === "quests")!;
+    const sources = createSourceLookup(sourcesJson as unknown as RawSourcesFile);
+    const record = FILE.specs!.find((r) => r.spell === choice.spell)!;
+    const { container } = render(
+      <MemoryRouter>
+        <ul>
+          <CraftSpecChoiceItem choice={choice} record={record} sources={sources} faction="A" chosen={false} />
+        </ul>
+      </MemoryRouter>,
+    );
+    const line = [...container.querySelectorAll("p")].find((p) => p.textContent?.startsWith("Classic quest "))!;
+    const [title, detail] = [...line.querySelectorAll("span")];
+    expect(title.className).toBe("font-medium");
+    expect(title.textContent).toMatch(/^“.+”$/);
+    expect(detail.className).toBe("text-muted-foreground");
+    expect(detail.textContent).toMatch(/^\(skill \d+, level \d+\)$/);
+    expect(line.textContent).toMatch(/^Classic quest “.+” \(skill \d+, level \d+\)( from .+)?\.$/);
+  });
+});
+
 describe("specialization choice icons", () => {
   it("shows the specialization spell's icon before its name", () => {
     const choice = SPECS.choices[0];

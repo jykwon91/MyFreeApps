@@ -1,7 +1,8 @@
 import type { NetWorth } from "@mybookkeeper/api-client/types/net-worth/net-worth";
 import EmptyState from "@/shared/components/ui/EmptyState";
 import LoadErrorAlert from "@/shared/components/ui/LoadErrorAlert";
-import { NET_WORTH_MESSAGES as MSG } from "@/shared/lib/net-worth-messages";
+import { useCanWrite } from "@/shared/hooks/useOrgRole";
+import { NET_WORTH_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/netWorthMessages";
 import NetWorthGroupSection from "./NetWorthGroupSection";
 import NetWorthHeadline from "./NetWorthHeadline";
 import NetWorthHistoryCard from "./NetWorthHistoryCard";
@@ -17,10 +18,11 @@ export interface NetWorthBodyProps {
 }
 
 export default function NetWorthBody({ data, isLoading, isError, isRetrying, onRetry, onAddAccount }: NetWorthBodyProps) {
+  const canWrite = useCanWrite();
   if (isLoading) return <NetWorthSkeleton />;
   if (isError || !data) return <LoadErrorAlert message={MSG.loadFailed} isRetrying={isRetrying} onRetry={onRetry} />;
   if (data.groups.length === 0) {
-    return <EmptyState message={MSG.empty} action={{ label: MSG.emptyAction, onClick: onAddAccount }} />;
+    return canWrite ? <EmptyState message={MSG.empty} action={{ label: MSG.emptyAction, onClick: onAddAccount }} /> : <EmptyState message={MSG.emptyViewer} />;
   }
 
   return (

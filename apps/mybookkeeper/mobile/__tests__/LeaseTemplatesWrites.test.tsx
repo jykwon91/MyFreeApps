@@ -17,6 +17,8 @@ import { formParts, formValue } from "../test-support/applicantsServer";
 import { fakeFiles, File, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { aServerPlaceholder, aServerTemplate, BAD_TYPE_DETAIL, startLeaseTemplatesServer, TOO_BIG_DETAIL } from "../test-support/leaseTemplatesServer";
 import { mockPreventRemove, mockRouter, pressAlertButton, restoreApi, show, signInToWorkspace } from "../test-support/listingsHarness";
+import { permitAi } from "../test-support/permitAi";
+import { TEMPLATE_ALLOW_AI_LABEL, templateCreatedWithoutAi } from "../src/constants/leaseTemplateForm";
 import { SHOWN } from "@platform/mobile/test-support/shown";
 
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
@@ -32,6 +34,8 @@ let alertSpy: jest.SpyInstance;
 
 beforeEach(() => {
   alertSpy = signInToWorkspace();
+  mockRouter.push.mockClear();
+  permitAi();
   resetFakeFiles();
   mockPreventRemove.active = false;
   mockPreventRemove.callback = null;
@@ -83,6 +87,22 @@ describe("uploading a template", () => {
     await show(<LeaseTemplateDetailScreen id="t1" />);
     expect(await screen.findByTestId("ai-suggestions")).toBeTruthy();
     expect(screen.getByText("[TENANT NAME]")).toBeTruthy();
+  });
+
+  it("makes the template without sending it to Claude when it hasn't been allowed, says why, and offers a way to allow it", async () => {
+    permitAi().mockReturnValue(false);
+    const server = startLeaseTemplatesServer([]);
+    server.suggestions = { suggestions: [{ key: "TENANT NAME", description: "Who rents", input_type: "text" }], truncated: false, pages_note: null };
+    await show(<LeaseTemplateCreateScreen />);
+    await fillAndUpload();
+
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/lease-templates/t1"));
+    expect(server.writes.map((write) => write.url)).toEqual(["/lease-templates"]);
+    expect(await screen.findByText(templateCreatedWithoutAi("Room lease"))).toBeTruthy();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole("button", { name: TEMPLATE_ALLOW_AI_LABEL }));
+    expect(mockRouter.push).toHaveBeenCalledWith("/ai-permission");
   });
 
   it("still opens the template when the AI read fails", async () => {
@@ -240,7 +260,7 @@ describe("uploading a template", () => {
     expect(mockPreventRemove.active).toBe(true);
     const leave = jest.fn();
     await act(async () => mockPreventRemove.callback?.({ repeat: leave }));
-    expect(alertSpy).toHaveBeenCalledWith(FORM_MESSAGES.discardTitle, FORM_MESSAGES.discardBody, expect.any(Array));
+    expect(alertSpy).toHaveBeenCalledWith(FORM_MESSAGES.discardTitle, FORM_MESSAGES.discardBody, expect.any(Array), expect.anything());
     await pressAlertButton(alertSpy, FORM_MESSAGES.keepEditing, act);
     expect(leave).not.toHaveBeenCalled();
   });
@@ -352,7 +372,7 @@ describe("placeholders", () => {
     await fireEvent.changeText(await screen.findByLabelText(new RegExp(PLACEHOLDER_MESSAGES.label)), "Changed");
     expect(mockPreventRemove.active).toBe(true);
     await act(async () => mockPreventRemove.callback?.({ repeat: jest.fn() }));
-    expect(alertSpy).toHaveBeenCalledWith(FORM_MESSAGES.discardTitle, FORM_MESSAGES.discardBody, expect.any(Array));
+    expect(alertSpy).toHaveBeenCalledWith(FORM_MESSAGES.discardTitle, FORM_MESSAGES.discardBody, expect.any(Array), expect.anything());
   });
 
   it("says when the placeholder is gone", async () => {

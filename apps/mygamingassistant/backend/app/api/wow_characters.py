@@ -19,9 +19,9 @@ Errors:
 """
 import logging
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
-from app.core.rate_limit import ClientNetworkLimiter, check_with_retry_after
+from app.core.rate_limit import ClientNetworkLimiter, check_client_network_limit
 from app.core.wow_character import CHARACTER_CACHE_SECONDS, CHARACTER_RATE_LIMIT, CHARACTER_RATE_WINDOW_SECONDS
 from app.schemas.wow.character.character_completed_quests import CharacterCompletedQuests
 from app.schemas.wow.character.character_quests_in_progress import CharacterQuestsInProgress
@@ -45,6 +45,20 @@ character_quests_limiter = ClientNetworkLimiter(
     max_attempts=CHARACTER_RATE_LIMIT, window_seconds=CHARACTER_RATE_WINDOW_SECONDS,
 )
 
+
+
+async def check_character_limit(request: Request) -> None:
+    check_client_network_limit(character_limiter, request, "Character lookup")
+
+
+async def check_character_render_limit(request: Request) -> None:
+    check_client_network_limit(character_render_limiter, request, "Character render")
+
+
+async def check_character_quests_limit(request: Request) -> None:
+    check_client_network_limit(character_quests_limiter, request, "Character quests")
+
+
 CHARACTER_NOT_FOUND = "character_not_found"
 CHARACTER_RENDER_NOT_FOUND = "character_render_not_found"
 CHARACTER_UPSTREAM_FAILED = "character_upstream_failed"
@@ -65,10 +79,9 @@ def _upstream_error(slug: str, exc: CharacterLookupError) -> HTTPException:
     return HTTPException(status.HTTP_502_BAD_GATEWAY, detail=CHARACTER_UPSTREAM_FAILED)
 
 
-@router.get("/{slug}", response_model=CharacterResponse)
-async def get_character(slug: str, request: Request, response: Response) -> CharacterResponse:
+@router.get("/{slug}", response_model=CharacterResponse, dependencies=[Depends(check_character_limit)])
+async def get_character(slug: str, response: Response) -> CharacterResponse:
     slug = _slug_or_400(slug)
-    check_with_retry_after(character_limiter, request)
     try:
         character = await character_lookup_service.get_character(slug)
     except CharacterLookupError as exc:
@@ -77,10 +90,9 @@ async def get_character(slug: str, request: Request, response: Response) -> Char
     return character
 
 
-@router.get("/{slug}/render.png", response_class=Response)
-async def get_character_render(slug: str, request: Request) -> Response:
+@router.get("/{slug}/render.png", response_class=Response, dependencies=[Depends(check_character_render_limit)])
+async def get_character_render(slug: str) -> Response:
     slug = _slug_or_400(slug)
-    check_with_retry_after(character_render_limiter, request)
     try:
         png = await character_lookup_service.get_character_render(slug)
     except CharacterLookupError as exc:
@@ -90,10 +102,9 @@ async def get_character_render(slug: str, request: Request) -> Response:
     return Response(content=png, media_type="image/png", headers={"Cache-Control": _CACHE_CONTROL})
 
 
-@router.get("/{slug}/quests/completed", response_model=CharacterCompletedQuests)
-async def get_completed_quests(slug: str, request: Request, response: Response) -> CharacterCompletedQuests:
+@router.get("/{slug}/quests/completed", response_model=CharacterCompletedQuests, dependencies=[Depends(check_character_quests_limit)])
+async def get_completed_quests(slug: str, response: Response) -> CharacterCompletedQuests:
     slug = _slug_or_400(slug)
-    check_with_retry_after(character_quests_limiter, request)
     try:
         quests = await character_lookup_service.get_completed_quests(slug)
     except CharacterLookupError as exc:
@@ -102,10 +113,9 @@ async def get_completed_quests(slug: str, request: Request, response: Response) 
     return quests
 
 
-@router.get("/{slug}/quests/in-progress", response_model=CharacterQuestsInProgress)
-async def get_quests_in_progress(slug: str, request: Request, response: Response) -> CharacterQuestsInProgress:
+@router.get("/{slug}/quests/in-progress", response_model=CharacterQuestsInProgress, dependencies=[Depends(check_character_quests_limit)])
+async def get_quests_in_progress(slug: str, response: Response) -> CharacterQuestsInProgress:
     slug = _slug_or_400(slug)
-    check_with_retry_after(character_quests_limiter, request)
     try:
         quests = await character_lookup_service.get_quests_in_progress(slug)
     except CharacterLookupError as exc:

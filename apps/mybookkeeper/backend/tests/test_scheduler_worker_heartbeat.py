@@ -3,13 +3,13 @@
 Ticks are up to an hour apart and a Gmail sync can run for minutes, so the
 heartbeat must keep advancing while the loop waits for the next tick and while
 a long tick runs — otherwise the healthcheck would flag a healthy worker. The
-healthcheck itself reads only the heartbeat file.
+container healthcheck (a shell age test on the heartbeat file, see
+``test_worker_healthcheck_wiring.py``) then needs nothing from the worker but the file.
 """
 from __future__ import annotations
 
 import asyncio
 import os
-import time
 from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -23,7 +23,7 @@ from app.core.scheduler_worker_constants import (
     HEARTBEAT_INTERVAL_SECONDS,
     HEARTBEAT_MAX_AGE_SECONDS,
 )
-from app.workers import scheduler_healthcheck, scheduler_worker
+from app.workers import scheduler_worker
 
 _WORKER = "app.workers.scheduler_worker"
 _STALE = 1.0  # an mtime far in the past
@@ -125,24 +125,5 @@ async def test_a_previous_runs_heartbeat_is_cleared_at_boot(
 
 
 class TestHealthcheck:
-    @pytest.fixture
-    def path(self, tmp_path: Path) -> Iterator[Path]:
-        path = tmp_path / "hb"
-        with patch.object(scheduler_healthcheck, "HEARTBEAT_PATH", path):
-            yield path
-
-    def test_fresh_heartbeat_is_healthy(self, path: Path) -> None:
-        path.touch()
-        assert scheduler_healthcheck.main() == 0
-
-    def test_missing_heartbeat_is_unhealthy(self, path: Path) -> None:
-        assert scheduler_healthcheck.main() == 1
-
-    def test_stale_heartbeat_is_unhealthy(self, path: Path) -> None:
-        path.touch()
-        old = time.time() - HEARTBEAT_MAX_AGE_SECONDS - 1
-        os.utime(path, (old, old))
-        assert scheduler_healthcheck.main() == 1
-
     def test_max_age_tolerates_several_missed_beats(self) -> None:
         assert HEARTBEAT_MAX_AGE_SECONDS >= HEARTBEAT_INTERVAL_SECONDS * 3

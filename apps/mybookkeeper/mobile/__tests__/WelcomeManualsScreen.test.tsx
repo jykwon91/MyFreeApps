@@ -12,7 +12,7 @@ import { startWelcomeManualsServer, type WelcomeManualsServer } from "../test-su
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
-  useFocusEffect: () => undefined,
+  useIsFocused: () => false, useFocusEffect: () => undefined,
   router: { push: (path: string) => mockPush(path), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
   usePreventRemove: () => undefined,
 }));

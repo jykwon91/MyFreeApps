@@ -24,21 +24,23 @@ routes:
   /financial-accounts:
     screen: (app)/financial-accounts/index
   /net-worth:
-    not_on_mobile: New in this release, built on the accounts screen that is web-only for now; the phone screen follows with it.
+    screen: (app)/net-worth/index
   /budget:
-    not_on_mobile: New in this release, built on the bank-synced transactions that are web-only for now; the phone screen follows with the accounts screen.
+    screen: (app)/budget/index
   /savings:
-    not_on_mobile: New in this release, daily researched ideas built on the web-only accounts and spending; the phone screen follows with the accounts screen.
+    screen: (app)/savings/index
   /investments:
-    not_on_mobile: New in this release, the holdings of the web-only investment accounts; the phone screen follows with the accounts screen.
+    screen: (app)/investments/index
   /cash-flow:
-    not_on_mobile: New in this release, a month-by-month chart built on the web-only accounts; the phone screen follows with the accounts screen.
+    screen: (app)/cash-flow/index
   /personal-finances:
-    not_on_mobile: New in this release, a dashboard of the totals built on the web-only accounts; the phone screen follows with the accounts screen.
+    screen: (app)/personal-finances/index
   /monthly-expenses:
-    not_on_mobile: New in this release, a spending breakdown built on the web-only accounts; the phone screen follows with the accounts screen.
+    screen: (app)/monthly-expenses/index
   /plaid-oauth:
-    not_on_mobile: The return page of the website's bank-connect flow; bank linking is web-only for now.
+    not_on_mobile: The page an OAuth bank sends a browser back to mid-Link on the website. The phone connects banks on Financial Accounts with Plaid's own SDK. On Android the bank returns to the app by its package name; on iPhone it returns through the app's own universal link, /mobile/plaid-oauth, which Plaid's SDK finishes Link from. Neither comes back to this page.
+  /mobile/plaid-oauth:
+    not_on_mobile: The web fallback page for the iOS bank return. When the bank's return link opens the app, the app handles it; this page is only for when it opens in Safari instead.
   /spending-categories:
     screen: (app)/spending-categories/index
   /forbidden:
@@ -80,6 +82,8 @@ routes:
     screen: (app)/members/index
   /mortgages:
     screen: (app)/mortgages/index
+  /mortgages/payoff:
+    not_on_mobile: Web first; the payoff calculator has no phone screen yet.
   /oauth-callback:
     not_on_mobile: The website's Gmail sign-in popup. The app connects Gmail with its own return path (mybookkeeper://oauth-callback).
   /onboarding:

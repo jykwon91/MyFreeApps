@@ -31,6 +31,7 @@ from .client import (
     UNKNOWN_INTERACTION,
     UNKNOWN_MESSAGE,
     DiscordApiError,
+    DiscordRateLimitedError,
     DiscordRestClient,
 )
 from .client_events import (
@@ -130,6 +131,7 @@ from .signature import (
 __all__ = [
     # client
     "DiscordApiError",
+    "DiscordRateLimitedError",
     "DiscordRestClient",
     "CANNOT_REPLY_WITHOUT_READ_HISTORY",
     "CANNOT_SEND_MESSAGES_TO_USER",

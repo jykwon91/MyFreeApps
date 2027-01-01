@@ -8,7 +8,8 @@
 import { ASK_ERROR_DETAIL, CHAT_OVER_DETAILS } from "../../data/ask/askErrorDetails";
 import { ASK_FAILURE } from "../../data/ask/askFailureKinds";
 import { HumanCheckError } from "./humanCheckError";
-import { parseRetryAfter, readHttpError } from "../http/httpError";
+import { retryAfterSeconds } from "@platform/core/utils/retryAfterSeconds";
+import { readHttpError } from "../http/httpError";
 import type { AskFailure } from "../../types/ask/askFailure";
 import type { AskFailureKind } from "../../types/ask/askFailureKind";
 
@@ -36,5 +37,5 @@ export function askFailureFrom(err: unknown, now: number = Date.now()): AskFailu
   if (err instanceof HumanCheckError) return { kind: ASK_FAILURE.humanCheck, retryAfterSeconds: null, at: now };
   const { status, detail, retryAfter } = readHttpError(err);
   const kind = kindOf(status, detail);
-  return { kind, retryAfterSeconds: status === RATE_LIMITED_STATUS ? parseRetryAfter(retryAfter, now) : null, at: now };
+  return { kind, retryAfterSeconds: status === RATE_LIMITED_STATUS ? retryAfterSeconds(retryAfter, now) : null, at: now };
 }

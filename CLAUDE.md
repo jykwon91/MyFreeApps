@@ -35,8 +35,27 @@ MyFreeApps/
 - Each app is independently deployable with its own Docker Compose, database, and CI/CD workflow
 - Shared packages are installed locally (Python: `pip install -e`, npm: workspaces)
 - Each app has its own CLAUDE.md with app-specific instructions
+- Every route a signed-out caller can reach charges a rate limiter or is listed with a reason in
+  that backend's `tests/test_anonymous_routes_limited.py`. The test walks every mounted route
+  (`platform_shared.testing.anonymous_routes`): a route counts as signed in only when a
+  fastapi-users user dependency in its tree answers a request without credentials with 401, so
+  `current_user(optional=True)`, webhooks, API keys and bearer secrets are anonymous; it counts as
+  limited when its code calls `check`/`try_acquire` on a limiter. The walk doesn't judge the key:
+  use a `ClientNetworkLimiter` (or `make_check_client_network_limit`, which also logs refusals)
+  for signed-out callers. Charge it in a route dependency (`make_check_client_network_limit`,
+  `make_check_provider_webhook_limit`), so it runs before the endpoint reads the body or raises: the
+  walk fails a route whose only limit is inside its endpoint unless the test's `_LIMITED_IN_ENDPOINT`
+  gives the reason it can't be a dependency. `test_conformance_limiters.py` fails a backend (or the scaffold) without the test.
+  The same file also runs the probe (`platform_shared.testing.anonymous_route_probe`), which sends each anonymous
+  route a request and requires a limiter charge keyed on the caller's network, made before the database is touched
+  or the endpoint runs, and a 429 once that budget is spent. A route it can't drive is listed with a reason
+  (`not_probed`, `refusal_not_driven`). FastAPI reads a JSON body before any dependency runs, which no limit can precede.
 - Changes to `packages/` trigger deploys for all consuming apps
-- Pull-request CI has ONE entry point, `.github/workflows/ci.yml`: its `changes` job runs `.github/scripts/ci_changes.py` once and calls each area's workflow (`workflow_call`) only when affected. The only required check is `ci-gate`, which waits for every job in `ci.yml`. A new CI workflow must be called from `ci.yml`, listed in `ci-gate`'s `needs:`, and given a rule in `ci_changes.py` (`test_ci_changes.py` fails otherwise). Pushes to main keep each workflow's own `push` trigger, which `deploy-*.yml` chain off.
+- Every vitest and jest config loads `packages/shared-core/test-support/pinTestEnvironment.cjs` first (`test_test_environment_pinned.py` checks): it pins the unit tests to en-US and UTC, so a machine set to German or to another zone passes the tests CI does. `TEST_TZ=Asia/Kolkata` runs them in another zone. A test that reads the clock's zone builds its input from local parts, never from a UTC string or `toISOString()`.
+- Pull-request CI has ONE entry point, `.github/workflows/ci.yml`: its `changes` job runs `.github/scripts/ci_changes.py` once and calls each area's workflow (`workflow_call`) only when affected. The only required check is `ci-gate`, which waits for every job in `ci.yml`. A new CI workflow must be called from `ci.yml`, listed in `ci-gate`'s `needs:`, and given a rule in `ci_changes.py` (`test_ci_changes.py` fails otherwise). Tests run once, on the pull request:
+  - A workflow that a deploy or phone update follows (`workflow_run`) keeps a `push` trigger, and that run has one job, `merged-pr-passed` (`.github/scripts/merged_pr_passed.py`): it fails, and nothing deploys, unless the commit is a merged PR whose `ci-gate` passed. A commit refused that way also holds back later ones whose PR was tested before it landed. Give every other job in it `if: github.event_name != 'push'`. A CI workflow nothing follows has no `push` trigger.
+  - `.github/workflows/nightly.yml` runs every suite on main, because two PRs can pass alone and break together; such a break may already be deployed when it's found. A failure opens an issue labelled `nightly-tests`. A new CI workflow must be called there too (`test_nightly_tests.py`).
+  - A MyGamingAssistant PR that changes nothing the website is built from (`mygamingassistant_layout` in `ci_changes.py`) runs a short list of its browser suite (`frontend/e2e/constants/prLayoutSpecs.ts`); every other one, and the nightly, runs all of it.
 
 ## Commands
 
@@ -61,7 +80,7 @@ npm run typecheck && npm run lint && npm test
 python -m platform_shared.infra.new_mobile <slug>     # apps/<slug>/mobile, mobile: true, CI workflow
 python -m platform_shared.infra.screen_map --app <slug>
 ```
-Then add a Dependabot entry for `/apps/<slug>/mobile`. `apps/<slug>/mobile/screen-map.yaml`
+It also wires the app into `ci.yml`, `ci_changes.py` and `dependabot.yml`, adds the backend's `mobile_auth.py` and its test with the route mount (when the app signs in on the phone), and, for an app whose website has no `/register` route, leaves out the sign-up screen. `apps/<slug>/mobile/screen-map.yaml`
 gives every web route a `screen:` or a `not_on_mobile:` reason, and CI fails on a web route
 with no entry, a route it can't read, or a frontend with no routes (those last two for every
 app, `mobile` or not). It catches added, renamed and removed pages, not edits to an existing page.
@@ -71,7 +90,7 @@ app has a built screen, unless the PR also changes `apps/<slug>/mobile` or its d
 
 A phone app never has a screen, tab, menu row or link that just opens that app's own website: build the
 screen in the app, or leave the page off the phone with a `not_on_mobile:` reason. `@platform/mobile` has no
-website hand-off to import, and `test_app_conformance.py` fails if `ComingToAppScreen`, `WebLink`,
+website hand-off to import, and `test_conformance_phone_apps.py` fails if `ComingToAppScreen`, `WebLink`,
 `useOpenWebsite` or a `webPath` comes back in any phone app, the shared package or the scaffold, or if the
 website's URL is passed to `openLink`/`openURL`. Sign-in's props make `tsc` refuse a screen with no in-app
 path: `onForgotPassword` is required, plus either `onCreateAccount` or `registration="invite_only"`. Opening
@@ -82,7 +101,7 @@ test fails on an empty one.
 
 A phone app with no sign-in (MGA, a public read-only library) sets `mobile_sign_in: false` in app.yaml: its
 backend then needs no `/auth/mobile` routes, but still takes `POST /errors`, and the phone app must have no sign-in
-screen or session (`test_app_conformance.py` checks both). `RootProviders` and `installErrorReporting` take no
+screen or session (`test_conformance_client_errors.py` checks both). `RootProviders` and `installErrorReporting` take no
 `session` there.
 
 Mobile versions move only with an Expo SDK upgrade (`expo install --fix`), so CI's `expo-doctor`
@@ -99,10 +118,19 @@ expo-dev-client makes that the default target.
 
 Before the first `eas build` in MyJobHunter, MyLanguageTutor or MyRecipes, run `npx eas-cli init` once in
 its `mobile/` directory, interactively, as owner `jykwon91`. It links the EAS project and writes its id
-into `app.json`: commit that change. MyBookkeeper is already linked. An internal iOS build for a device
+into `app.json`: commit that change. MyBookkeeper, MyQuickList and MyFoodLog are already linked. An internal iOS build for a device
 installs only on registered devices, so run `npx eas-cli device:create` and register the iPhone first;
 `eas build --profile development-simulator --platform ios` builds for the iOS Simulator, which needs no registered
 device.
+
+`mobile_release: true` in app.yaml (MyQuickList and MyFoodLog so far) renders the app's phone release workflows:
+`mobile-update-<slug>.yml` publishes JS over the air with EAS Update after the merged PR's mobile CI passed, and
+refuses when the native fingerprint differs from the store build; `mobile-release-<slug>.yml` is the manual
+store build and submit (both from main only, in the `mobile-update`/`mobile-release` GitHub environments, with
+eas-cli from `infra/eas-cli`'s own lockfile). The app also needs expo-updates, `runtimeVersion` policy `fingerprint` and the
+eas.json channels (`test_conformance_mobile_release.py` checks them). `automated_mobile_update: false` renders the OTA workflow with only its manual trigger, for an app with
+no store build yet (the fingerprint gate refuses every automatic run until then); leave it out (default true) once the
+first build is submitted. Setup and operator steps: `apps/myquicklist/CLAUDE.md`.
 
 An app with a mobile version keeps its API types and endpoints in `apps/<slug>/api-client`, shared by its web and mobile code and held to the same platform-neutral rules as `@platform/core`. The render step copies it into the web image when `package.json` is present.
 

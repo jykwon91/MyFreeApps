@@ -8,7 +8,9 @@ describe("how much of the map a picked place's card may cover", () => {
   const above = (canvas: number) => canvas - mapCardMaxHeight(canvas, BOTTOM_INSET, spacing) - BOTTOM_INSET - spacing.sm;
 
   it("always leaves the zoom buttons' column showing above it, however short the map is", () => {
-    for (const canvas of [mapCanvasMinHeight(spacing), 300, 250, 200]) expect(above(canvas)).toBeGreaterThanOrEqual(mapZoomColumnHeight(spacing));
+    // The shortest map that can show the column at all is the column, the home indicator's strip and the card's gap.
+    const shortest = mapZoomColumnHeight(spacing) + BOTTOM_INSET + spacing.sm;
+    for (const canvas of [mapCanvasMinHeight(spacing), 300, 250, shortest]) expect(above(canvas)).toBeGreaterThanOrEqual(mapZoomColumnHeight(spacing));
   });
 
   it("takes no more than its share of a tall map", () => {

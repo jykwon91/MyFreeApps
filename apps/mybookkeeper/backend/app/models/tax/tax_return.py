@@ -39,7 +39,7 @@ class TaxReturn(Base):
             name="chk_return_status",
         ),
         CheckConstraint(
-            f"filing_status IN {FILING_STATUSES_SQL}",
+            f"filing_status IS NULL OR filing_status IN {FILING_STATUSES_SQL}",
             name="chk_return_filing",
         ),
     )

@@ -188,10 +188,10 @@ describe("two-step sign-in", () => {
     const sent = securityRoutes(true);
     await openSecurity();
     await fireEvent.press(await screen.findByRole("button", { name: TWO_STEP.turnOff }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(TWO_STEP.turnOffTitle, TWO_STEP.turnOffBody, expect.any(Array)));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(TWO_STEP.turnOffTitle, TWO_STEP.turnOffBody, expect.any(Array), expect.anything()));
     await act(async () => alertButton(TWO_STEP.confirmTurnOff).onPress?.());
 
-    await fireEvent.changeText(await screen.findByLabelText(TWO_STEP.turnOffCodeLabel), "654321");
+    await fireEvent.changeText(await screen.findByLabelText("Authentication code"), "654321");
     await fireEvent.press(screen.getByRole("button", { name: TWO_STEP.confirmTurnOff }));
     expect(await screen.findByText(TWO_STEP.turnedOff)).toBeTruthy();
     expect(await screen.findByText(TWO_STEP.offBody(SECURITY_CONTENT.whatTwoStepProtects))).toBeTruthy();

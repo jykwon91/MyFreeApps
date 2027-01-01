@@ -5,7 +5,7 @@ import { showError, showSuccess } from "@platform/ui";
 import BudgetAmountEditor from "@/app/features/budget/BudgetAmountEditor";
 import type { BudgetLine } from "@mybookkeeper/api-client/types/budget/budget-line";
 import { MONEY_INPUT_MESSAGES } from "@mybookkeeper/api-client/constants/moneyInput";
-import { BUDGET_MESSAGES as MSG } from "@/shared/lib/budget-messages";
+import { BUDGET_MESSAGES as MSG } from "@mybookkeeper/api-client/constants/budgetMessages";
 
 const setBudget = vi.fn();
 vi.mock("@mybookkeeper/api-client/store/budgetApi", () => ({

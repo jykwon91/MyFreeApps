@@ -34,13 +34,13 @@ def _make_fake_uow(session: AsyncSession):
 
 
 def _rental(org_id: uuid.UUID, user_id: uuid.UUID) -> Property:
-    """A short-term rental — the shape every Peerless property started as."""
+    """A short-term rental — the shape every Example property started as."""
     return Property(
         id=uuid.uuid4(),
         organization_id=org_id,
         user_id=user_id,
-        name="6734 Peerless St, Houston, TX 77021",
-        address="6734 Peerless St, Houston, TX 77021",
+        name="102 Example St, Houston, TX 00000",
+        address="102 Example St, Houston, TX 00000",
         classification=PropertyClassification.INVESTMENT,
         type=PropertyType.SHORT_TERM,
     )
@@ -109,7 +109,7 @@ async def test_primary_residence_back_to_investment_regains_a_type(db: AsyncSess
     org_id, user_id = uuid.uuid4(), uuid.uuid4()
     prop = Property(
         id=uuid.uuid4(), organization_id=org_id, user_id=user_id,
-        name="6734 Peerless", address="6734 Peerless St",
+        name="102 Example", address="102 Example St",
         classification=PropertyClassification.PRIMARY_RESIDENCE, type=None,
     )
     db.add(prop)
@@ -159,13 +159,13 @@ async def test_unrelated_edits_leave_the_rental_type_alone(db: AsyncSession):
     db.add(prop)
     await db.flush()
 
-    await _reclassify(db, org_id, user_id, prop.id, {"name": "6734 Peerless (unit A)"})
+    await _reclassify(db, org_id, user_id, prop.id, {"name": "102 Example (unit A)"})
     await db.flush()
 
     stored = (
         await db.execute(select(Property).where(Property.id == prop.id))
     ).scalar_one()
-    assert stored.name == "6734 Peerless (unit A)"
+    assert stored.name == "102 Example (unit A)"
     assert stored.classification is PropertyClassification.INVESTMENT
     assert stored.type is PropertyType.SHORT_TERM
 

@@ -2,8 +2,9 @@
 
 A bank sync pulls years of history and a final payment can arrive after
 move-out, so "was a tenant on the transaction date" decides who may receive a
-payment. A lease's end never disqualifies (holdover); the host ending the
-tenancy does, after a grace period; a deposit may precede the lease start.
+payment. A lease's end alone never disqualifies, but past the grace period a tenant the host
+never ended is only proposed for review; the host ending the tenancy disqualifies after the
+grace period; a deposit may precede the lease start.
 """
 from __future__ import annotations
 
@@ -18,7 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.tenancy_window_constants import POST_END_GRACE_DAYS, PRE_START_GRACE_DAYS
 from app.models.applicants.applicant import Applicant
 from app.models.leases.signed_lease import SignedLease
-from app.models.transactions.rent_attribution_review_queue import RentAttributionReviewQueue
+from app.models.transactions.rent_attribution_review_queue import (
+    RentAttributionReviewQueue,
+)
 from app.models.transactions.transaction import Transaction
 from app.repositories.applicants import applicant_repo
 from app.repositories.transactions import payer_alias_repo
@@ -106,10 +109,68 @@ async def test_last_day_of_lease_rent_ingested_later_attributes(db: AsyncSession
 
 
 @pytest.mark.asyncio
-async def test_payment_after_lease_end_is_a_holdover_not_a_move_out(db: AsyncSession, ids: Ids):
+async def test_payment_shortly_after_lease_end_is_a_holdover_not_a_move_out(db: AsyncSession, ids: Ids):
     org, user = ids
     tenant = await _tenant(db, org, user, lease=LEASE)
     assert (await _attribute(db, org, user, D(2026, 7, 5))).applicant_id == tenant.id
+    assert (await _attribute(db, org, user, LEASE[1] + _dt.timedelta(days=POST_END_GRACE_DAYS))).applicant_id == tenant.id
+
+
+@pytest.mark.asyncio
+async def test_payment_past_the_grace_of_a_lease_never_ended_is_proposed_not_attributed(db: AsyncSession, ids: Ids):
+    """A tenant the host never ended may be a holdover, so the host confirms, but nothing auto-approves."""
+    org, user = ids
+    tenant = await _tenant(db, org, user, lease=LEASE)
+    txn = await _attribute(db, org, user, LEASE[1] + _dt.timedelta(days=POST_END_GRACE_DAYS + 1))
+    assert txn.applicant_id is None and txn.attribution_source is None
+    rows = await _review_rows(db, txn)
+    assert [(r.proposed_applicant_id, r.confidence) for r in rows] == [(tenant.id, "fuzzy")]
+    later = await _attribute(db, org, user, D(2027, 3, 1))
+    assert later.applicant_id is None
+    assert [(r.proposed_applicant_id, r.confidence) for r in await _review_rows(db, later)] == [(tenant.id, "fuzzy")]
+
+
+@pytest.mark.asyncio
+async def test_a_learned_alias_is_proposed_not_auto_attributed_past_the_grace(db: AsyncSession, ids: Ids):
+    org, user = ids
+    tenant = await _tenant(db, org, user, "Riley Example", lease=LEASE)
+    await payer_alias_repo.upsert(
+        db, user_id=user, organization_id=org, payer_name="Devon Example",
+        applicant_id=tenant.id, source="confirm",
+    )
+    within = await _attribute(db, org, user, D(2026, 7, 5), "Devon Example")
+    assert within.applicant_id == tenant.id and within.attribution_source == "auto_alias"
+    past = await _attribute(db, org, user, D(2027, 3, 1), "Devon Example")
+    assert past.applicant_id is None and past.attribution_source is None
+    assert [(r.proposed_applicant_id, r.confidence) for r in await _review_rows(db, past)] == [(tenant.id, "fuzzy")]
+
+
+@pytest.mark.asyncio
+async def test_a_host_ended_tenancy_attributes_inside_its_own_grace_though_past_the_lease_grace(db: AsyncSession, ids: Ids):
+    """The lease ended 06-30 (grace to 08-14) but the host ended the tenancy 08-15: its grace runs to 09-29."""
+    org, user = ids
+    tenant = await _tenant(db, org, user, lease=LEASE, ended_on=D(2026, 8, 15))
+    inside = D(2026, 8, 15) + _dt.timedelta(days=POST_END_GRACE_DAYS)
+    assert (await _attribute(db, org, user, inside)).applicant_id == tenant.id
+    assert (await _attribute(db, org, user, inside + _dt.timedelta(days=1))).applicant_id is None
+
+
+@pytest.mark.asyncio
+async def test_a_month_to_month_tenant_is_never_lapsed(db: AsyncSession, ids: Ids):
+    org, user = ids
+    tenant = await _tenant(db, org, user, lease=(D(2025, 1, 1), None))
+    assert (await _attribute(db, org, user, D(2027, 3, 1))).applicant_id == tenant.id
+
+
+@pytest.mark.asyncio
+async def test_a_signed_renewal_keeps_the_tenant_current(db: AsyncSession, ids: Ids):
+    org, user = ids
+    tenant = await _tenant(db, org, user, lease=LEASE)
+    db.add(SignedLease(
+        user_id=user, organization_id=org, applicant_id=tenant.id,
+        kind="imported", status="active", starts_on=D(2026, 7, 1), ends_on=D(2027, 6, 30),
+    ))
+    await db.flush()
     assert (await _attribute(db, org, user, D(2027, 3, 1))).applicant_id == tenant.id
 
 
@@ -230,16 +291,16 @@ async def test_list_tenants_needs_today_unless_it_includes_ended(db: AsyncSessio
 @pytest.mark.asyncio
 async def test_alias_set_with_an_ended_sibling_is_not_ambiguous(db: AsyncSession, ids: Ids):
     org, user = ids
-    ex = await _tenant(db, org, user, "Prince Kapoor", lease=(D(2025, 1, 1), D(2025, 12, 31)), ended_on=D(2025, 12, 31))
-    active = await _tenant(db, org, user, "Rahul Kapoor", lease=(D(2026, 6, 1), D(2027, 5, 31)))
+    ex = await _tenant(db, org, user, "Parker Example", lease=(D(2025, 1, 1), D(2025, 12, 31)), ended_on=D(2025, 12, 31))
+    active = await _tenant(db, org, user, "Riley Example", lease=(D(2026, 6, 1), D(2027, 5, 31)))
     for tenant in (ex, active):
         await payer_alias_repo.upsert(
-            db, user_id=user, organization_id=org, payer_name="Tushar Kapoor",
+            db, user_id=user, organization_id=org, payer_name="Devon Example",
             applicant_id=tenant.id, source="confirm",
         )
-    late = await _attribute(db, org, user, D(2026, 7, 1), "Tushar Kapoor")
+    late = await _attribute(db, org, user, D(2026, 7, 1), "Devon Example")
     assert late.applicant_id == active.id and late.attribution_source == "auto_alias"
-    old = await _attribute(db, org, user, D(2025, 7, 1), "Tushar Kapoor")
+    old = await _attribute(db, org, user, D(2025, 7, 1), "Devon Example")
     assert old.applicant_id == ex.id and old.attribution_source == "auto_alias"
 
 

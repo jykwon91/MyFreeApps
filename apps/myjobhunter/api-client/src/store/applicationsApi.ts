@@ -257,6 +257,10 @@ const applicationsApi = baseApi.enhanceEndpoints({
      * - 422 with detail "auth_required" → URL is auth-walled (LinkedIn,
      *   Glassdoor) or the page returned <500 visible bytes. Switch to the
      *   paste-text tab.
+     * - 403 with an AI refusal code (`ai_not_enabled`, `ai_disabled`, daily
+     *   limits) → AI is off or not open to this user; answered before the page
+     *   is fetched. Say so (describeExtractError) and don't offer the paste tab:
+     *   reading pasted text needs AI too.
      * - 429 → per-IP rate limit exceeded (10 / 5 minutes)
      * - 502 → upstream error or AI extraction failed
      * - 504 → upstream fetch timed out

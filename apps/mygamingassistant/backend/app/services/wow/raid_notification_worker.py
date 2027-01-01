@@ -37,7 +37,9 @@ synchronously and drops every pending row — so such a row is skipped.
 Retries
 -------
 429 (after the shared client's own ``retry_after`` retries), 5xx and other
-Discord errors → ``mark_failed`` with exponential backoff; a timeout, 502 or
+Discord errors → ``mark_failed`` with exponential backoff; a 429 whose
+``retry_after`` is longer than the client will sleep is retried after
+``max(retry_after, backoff)`` and is never in doubt (nothing was sent); a timeout, 502 or
 504 is retried in 30 s with the same nonce.  Given up after ``MAX_ATTEMPTS``.  50007
 on a DM is permanent → ``mark_undeliverable`` and the player lands in the
 fallback post.  Every failure is logged with its HTTP status and Discord code.
@@ -52,7 +54,6 @@ from datetime import datetime, timedelta, timezone
 from functools import partial
 from typing import Any, Final
 
-import httpx
 from platform_shared.services.discord import (
     CANNOT_SEND_MESSAGES_TO_USER,
     DiscordApiError,
@@ -74,7 +75,7 @@ from app.repositories.wow import (
 )
 from app.services.discord import raid_copy, raid_notifications, rest
 from app.services.discord.raid_views import unix
-from app.services.wow import raid_consumables_round, raid_details, raid_notification_delivery, raid_sweeps
+from app.services.wow import raid_consumables_round, raid_details, raid_notification_delivery, raid_notification_failures, raid_sweeps
 from app.services.wow.raid_member_prefs_service import resolve_player
 from app.services.wow.raid_limits import raid_gaps
 from app.services.wow.raid_catalog import is_dungeon
@@ -115,7 +116,6 @@ MAX_LATENESS: Final[dict[str, timedelta]] = {
 DM_FALLBACK_DELAY: Final = timedelta(minutes=2)
 DM_FALLBACK_RECHECK: Final = timedelta(minutes=1)
 DM_FALLBACK_MAX_WAIT: Final = timedelta(minutes=45)
-_EDGE_STATUSES: Final = frozenset({502, 504})
 
 
 # ---------------------------------------------------------------------------
@@ -216,18 +216,29 @@ async def process_due_notifications(
     deadline = loop.time() + time_budget_s
     await raid_sweeps.run_before_claims(scope, clock, stats, stop_at=deadline)
     try:
-        async with rest.make_rest_client() as client:
+        async with rest.make_rest_client(max_rate_limit_wait_s=rest.RATE_LIMIT_WAIT_BUDGET_S) as client:
             while stats.claimed < max_items and loop.time() < deadline:
                 claim = await _claim_one(scope, clock())
                 if claim is None:
                     break
                 stats.claimed += 1
                 outcome = await _dispatch_safely(client, scope, claim, clock)
-                await _record(scope, claim, outcome, clock())
+                gave_up = await _record(scope, claim, outcome, clock())
                 stats.count(outcome)
+                if gave_up:
+                    stats.given_up += 1
+                if isinstance(outcome, Failed) and outcome.global_limit:
+                    logger.warning("raid_notifications: global rate limit, ending the run")
+                    break
     except Exception:
         logger.exception("raid_notifications: run aborted")
 
+    if stats.given_up or stats.delivery_unknown:
+        # One alert per run, however many rows a Discord outage closed: the rows each log a WARNING.
+        logger.error(
+            "raid_notifications: %d notification(s) given up, %d closed as delivery unknown this run",
+            stats.given_up, stats.delivery_unknown,
+        )
     if stats.busy:
         logger.info("raid_notifications: run done %s", stats.summary())
     return stats
@@ -255,27 +266,8 @@ async def _dispatch_safely(client: DiscordRestClient, scope: SessionScope, claim
         if isinstance(plan, _DmPlan):
             return await _send_dm(client, scope, claim, plan, clock)
         return plan
-    except DiscordApiError as exc:
-        logger.warning(
-            "raid_notifications: Discord refused id=%s kind=%s event=%s status=%d discord_code=%s",
-            *claim.log_fields(), exc.status, exc.code,
-        )
-        # A gateway error from Discord's edge may hide a message that was made.
-        return Failed(f"discord status={exc.status} code={exc.code}", in_doubt=exc.status in _EDGE_STATUSES)
-    except TimeoutError:
-        logger.warning("raid_notifications: Discord timed out id=%s kind=%s event=%s", *claim.log_fields())
-        return Failed("discord timeout", in_doubt=True)
-    except httpx.HTTPError as exc:
-        logger.warning(
-            "raid_notifications: transport error id=%s kind=%s event=%s error=%s",
-            *claim.log_fields(), type(exc).__name__,
-        )
-        in_doubt = not raid_notification_delivery.request_never_sent(exc)
-        return Failed(f"transport {type(exc).__name__}", in_doubt=in_doubt)
     except Exception as exc:
-        # Maybe after a send (bookkeeping): keep any in-flight marker.
-        logger.exception("raid_notifications: crashed id=%s kind=%s event=%s", *claim.log_fields())
-        return Failed(f"unexpected {type(exc).__name__}", in_doubt=True)
+        return raid_notification_failures.failure_outcome(exc, claim.log_fields())
 
 
 async def _plan(db: AsyncSession, claim: _Claim, now: datetime) -> _Plan:
@@ -447,7 +439,8 @@ async def _send_dm(
 # ---------------------------------------------------------------------------
 
 
-async def _record(scope: SessionScope, claim: _Claim, outcome: Outcome, now: datetime) -> None:
+async def _record(scope: SessionScope, claim: _Claim, outcome: Outcome, now: datetime) -> bool:
+    """Write the outcome to the row. True when it used up the row's last attempt."""
     try:
         async with scope() as db:
             row = await wow_raid_notification_delivery_repo.get_for_update(db, claim.id)
@@ -456,17 +449,20 @@ async def _record(scope: SessionScope, claim: _Claim, outcome: Outcome, now: dat
                     "raid_notifications: row gone before bookkeeping (raid cancelled?) id=%s kind=%s event=%s",
                     *claim.log_fields(),
                 )
-                return
-            await _apply(db, row, outcome, now)
+                return False
+            gave_up = await _apply(db, row, outcome, now)
         _log_outcome(claim, outcome)
+        return gave_up
     except Exception:
         # The claim stays stamped; claim_due reclaims it after the stale window.
         logger.exception("raid_notifications: bookkeeping failed id=%s kind=%s event=%s", *claim.log_fields())
+        return False
 
 
-async def _apply(db: AsyncSession, row: WowRaidNotification, outcome: Outcome, now: datetime) -> None:
+async def _apply(db: AsyncSession, row: WowRaidNotification, outcome: Outcome, now: datetime) -> bool:
+    """Apply the outcome to the row. True when a failure used up its last attempt."""
     if row.sent_at is not None:  # another run closed it mid-send (same nonce, one message)
-        return
+        return False
     if isinstance(outcome, Sent):
         await wow_raid_notification_delivery_repo.mark_sent(db, row, delivered=outcome.delivered)
     elif isinstance(outcome, Skipped):
@@ -479,13 +475,15 @@ async def _apply(db: AsyncSession, row: WowRaidNotification, outcome: Outcome, n
         await wow_raid_notification_delivery_repo.defer(db, row, until=outcome.until)
     else:
         await wow_raid_notification_delivery_repo.mark_failed(
-            db, row, error=outcome.error, now=now, in_doubt=outcome.in_doubt
+            db, row, error=outcome.error, now=now, in_doubt=outcome.in_doubt, retry_after=outcome.retry_after
         )
         if row.attempts >= MAX_ATTEMPTS:
-            logger.error(
+            logger.warning(
                 "raid_notifications: giving up id=%s kind=%s event=%s attempts=%d last_error=%s",
                 row.id, row.kind, row.event_id, row.attempts, outcome.error,
             )
+            return True
+    return False
 
 
 def _log_outcome(claim: _Claim, outcome: Outcome) -> None:
