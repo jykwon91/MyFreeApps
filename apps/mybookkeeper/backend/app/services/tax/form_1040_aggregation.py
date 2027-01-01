@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.tax.tax_form_instance import TaxFormInstance
 from app.models.tax.tax_return import TaxReturn
 from app.repositories import tax_return_repo
+from app.services.tax.schedule_c_recompute import NET_PROFIT_LINE
 
 FORM_LABELS: dict[str, str] = {
     "1040": "Form 1040",
@@ -83,9 +84,12 @@ async def compute_1040_aggregation(db: AsyncSession, tax_return: TaxReturn) -> i
         "schedule_1", "line_5", "Rental real estate, royalties, partnerships, S corps, trusts",
         totals.of("schedule_e", "line_26"), always=has_rentals,
     )
-    # Line 10 is line 5 alone (simplified: other lines would add here).
+    business = await totals.write(
+        "schedule_1", "line_3", "Business income or (loss)", totals.of("schedule_c", NET_PROFIT_LINE),
+    )
+    # Line 10 is lines 3 and 5 (simplified: other lines would add here).
     additional_income = await totals.write(
-        "schedule_1", "line_10", "Total income adjustments", rental, always=has_rentals,
+        "schedule_1", "line_10", "Total income adjustments", business + rental, always=has_rentals,
     )
     await totals.write(
         "1040", "line_8", "Other income from Schedule 1, line 10", additional_income, always=has_rentals,

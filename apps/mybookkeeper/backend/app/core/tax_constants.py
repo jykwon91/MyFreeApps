@@ -73,6 +73,9 @@ SCHEDULE_E_EXPORT_LABELS: dict[str, str] = {
     "line_19_other": "19 - Other expenses",
 }
 
+# Business meals are half deductible (26 U.S.C. 274(n)).
+MEALS_DEDUCTIBLE_SHARE = Decimal("0.5")
+
 # --- Self-Employment Tax Constants ---
 
 SE_STATUTORY_FACTOR = Decimal("0.9235")

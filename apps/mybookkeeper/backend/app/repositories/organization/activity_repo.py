@@ -62,15 +62,17 @@ async def list_for_org(
     return result.scalars().all()
 
 
-async def list_active_self_employment(
+async def list_self_employment(
     db: AsyncSession, organization_id: uuid.UUID,
 ) -> list[Activity]:
-    """Return active self-employment activities for Schedule C computation."""
+    """Self-employment activities for Schedule C, closed ones included.
+
+    A business that has since closed still belongs on the returns for the years it ran.
+    """
     result = await db.execute(
         select(Activity).where(
             Activity.organization_id == organization_id,
             Activity.activity_type == "self_employment",
-            Activity.is_active.is_(True),
         )
     )
     return list(result.scalars().all())

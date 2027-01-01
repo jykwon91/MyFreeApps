@@ -210,14 +210,18 @@ async def upsert_form_instance(
     source_type: str,
     *,
     property_id: uuid.UUID | None = None,
+    activity_id: uuid.UUID | None = None,
     instance_label: str | None = None,
 ) -> TaxFormInstance:
+    """The return's form of this kind for this activity if one is given, else for this property (or none)."""
     stmt = select(TaxFormInstance).where(
         TaxFormInstance.tax_return_id == tax_return_id,
         TaxFormInstance.form_name == form_name,
         TaxFormInstance.source_type == source_type,
     )
-    if property_id is not None:
+    if activity_id is not None:
+        stmt = stmt.where(TaxFormInstance.activity_id == activity_id)
+    elif property_id is not None:
         stmt = stmt.where(TaxFormInstance.property_id == property_id)
     else:
         stmt = stmt.where(TaxFormInstance.property_id.is_(None))
@@ -235,6 +239,7 @@ async def upsert_form_instance(
         form_name=form_name,
         source_type=source_type,
         property_id=property_id,
+        activity_id=activity_id,
         instance_label=instance_label,
     )
     db.add(instance)
