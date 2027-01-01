@@ -49,7 +49,7 @@ def _validate_salt_cap(
     if cap is None:
         return []
 
-    phasedown_start = SALT_CAP_PHASEDOWN_START.get(tax_year)
+    phasedown_start = SALT_CAP_PHASEDOWN_START.get(tax_year, {}).get(filing_status)
     phasedown_note = (
         f" It can be lower if your income is over ${phasedown_start:,.0f}." if phasedown_start else ""
     )

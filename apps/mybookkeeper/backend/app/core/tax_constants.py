@@ -126,9 +126,19 @@ SALT_CAP: dict[int, dict[str, Decimal]] = {
         "head_of_household": Decimal("40400"),
     },
 }
-SALT_CAP_PHASEDOWN_START: dict[int, Decimal] = {
-    2025: Decimal("500000"),
-    2026: Decimal("505000"),
+SALT_CAP_PHASEDOWN_START: dict[int, dict[str, Decimal]] = {
+    2025: {
+        "single": Decimal("500000"),
+        "married_filing_jointly": Decimal("500000"),
+        "married_filing_separately": Decimal("250000"),
+        "head_of_household": Decimal("500000"),
+    },
+    2026: {
+        "single": Decimal("505000"),
+        "married_filing_jointly": Decimal("505000"),
+        "married_filing_separately": Decimal("252500"),
+        "head_of_household": Decimal("505000"),
+    },
 }
 CAPITAL_LOSS_LIMIT = Decimal("3000")
 PAL_SPECIAL_ALLOWANCE = Decimal("25000")

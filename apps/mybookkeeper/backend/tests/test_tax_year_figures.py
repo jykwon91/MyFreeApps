@@ -17,13 +17,15 @@ from app.models.tax.tax_form_field import TaxFormField
 from app.models.tax.tax_form_instance import TaxFormInstance
 from app.models.tax.tax_return import TaxReturn
 from app.services.tax import tax_validation_service
-from app.services.tax.tax_validation._types import ValidationResult, estimate_tax_liability
+from app.services.tax.tax_validation._types import ValidationResult, estimate_tax_liability, index_fields
+from app.services.tax.tax_validation.deduction_rules import _validate_salt_cap
 
 _FILING_STATUSES = {"single", "married_filing_jointly", "married_filing_separately", "head_of_household"}
 _TABLES_BY_STATUS = (
     tax_constants.STANDARD_DEDUCTION,
     tax_constants.QBI_PHASEOUT_START,
     tax_constants.SALT_CAP,
+    tax_constants.SALT_CAP_PHASEDOWN_START,
     tax_constants.TAX_BRACKETS,
 )
 
@@ -119,3 +121,17 @@ async def test_a_year_with_figures_has_no_such_notice(db: AsyncSession, test_org
     results = await _results(db, test_org, 2026, {"schedule_e": {"line_26": "30000"}})
 
     assert not [r for r in results if "IRS figures" in r.message]
+
+
+@pytest.mark.parametrize(("year", "status", "start"), [
+    (2025, "single", "$500,000"),
+    (2025, "married_filing_separately", "$250,000"),
+    (2026, "married_filing_jointly", "$505,000"),
+    (2026, "married_filing_separately", "$252,500"),
+])
+def test_the_salt_cap_note_gives_the_income_it_shrinks_from(year: int, status: str, start: str) -> None:
+    """26 U.S.C. 164(b)(7): half as much for a married person filing separately."""
+    form = TaxFormInstance(form_name="schedule_a", source_type="manual")
+    form.fields = [TaxFormField(field_id="line_5d", field_label="Total", value_numeric=Decimal("90000"))]
+    [result] = _validate_salt_cap(year, status, index_fields([form]))
+    assert f"income is over {start}." in result.message
