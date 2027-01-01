@@ -2,7 +2,7 @@
 
 Used by:
 - the outbound iCal serializer (``list_by_listing``)
-- the inbound iCal poll job (``upsert_by_uid``, ``delete_missing_uids``)
+- the inbound iCal poll job (``record_feed_event``, ``delete_missing_uids``)
 - the service that removes a channel_listing (``delete_by_listing_and_source``)
 - the blackout notes + attachment endpoints (``get_by_id_scoped``, ``update_notes``)
 - booking-email ingestion and the review queue (``record_emailed_booking``, ``set_host_notes``, ``refresh``)
@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.listings.listing import Listing
 from app.models.listings.listing_blackout import ListingBlackout
+from app.repositories.listings import listing_blackout_attachment_repo
 
 
 async def list_by_listing(
@@ -35,25 +36,6 @@ async def list_by_listing(
     return list(result.scalars().all())
 
 
-async def list_uids_by_source(
-    db: AsyncSession, listing_id: uuid.UUID, source: str,
-) -> set[str]:
-    """Return the set of source_event_ids currently stored for (listing, source).
-
-    Used by the iCal poll job to compute the diff between the feed's
-    current UID set and the DB's stored UID set — UIDs in the DB but
-    not in the feed are taken as cancellations and deleted.
-    """
-    result = await db.execute(
-        select(ListingBlackout.source_event_id).where(
-            ListingBlackout.listing_id == listing_id,
-            ListingBlackout.source == source,
-            ListingBlackout.source_event_id.is_not(None),
-        )
-    )
-    return {row for row in result.scalars().all() if row is not None}
-
-
 async def upsert_by_uid(
     db: AsyncSession,
     *,
@@ -69,14 +51,7 @@ async def upsert_by_uid(
     VEVENT is a no-op (dates match, row stays). A re-run with new dates
     updates the row in place.
     """
-    result = await db.execute(
-        select(ListingBlackout).where(
-            ListingBlackout.listing_id == listing_id,
-            ListingBlackout.source == source,
-            ListingBlackout.source_event_id == source_event_id,
-        )
-    )
-    existing = result.scalar_one_or_none()
+    existing = await _get_by_uid(db, listing_id=listing_id, source=source, uid=source_event_id)
     if existing is not None:
         # Only update the date fields — host_notes is host-owned and must
         # survive re-polls. Never assign host_notes here.
@@ -106,7 +81,8 @@ async def _same_stay(
     ends_on: date,
     excluding_uids: set[str] | None = None,
 ) -> ListingBlackout | None:
-    """The channel's booking on these exact dates, oldest first."""
+    """The channel's booking on these exact dates. Of several, the latest: the
+    earlier guests cancelled."""
     stmt = select(ListingBlackout).where(
         ListingBlackout.listing_id == listing_id,
         ListingBlackout.source == source,
@@ -116,7 +92,28 @@ async def _same_stay(
     )
     if excluding_uids:
         stmt = stmt.where(ListingBlackout.source_event_id.notin_(excluding_uids))
-    return (await db.execute(stmt.order_by(ListingBlackout.created_at).limit(1))).scalar_one_or_none()
+    return (await db.execute(stmt.order_by(ListingBlackout.created_at.desc()).limit(1))).scalar_one_or_none()
+
+
+async def _get_by_uid(
+    db: AsyncSession, *, listing_id: uuid.UUID, source: str, uid: str,
+) -> ListingBlackout | None:
+    return (await db.execute(
+        select(ListingBlackout).where(
+            ListingBlackout.listing_id == listing_id,
+            ListingBlackout.source == source,
+            ListingBlackout.source_event_id == uid,
+        )
+    )).scalar_one_or_none()
+
+
+async def _merge_into(db: AsyncSession, kept: ListingBlackout, other: ListingBlackout) -> None:
+    """Fold another row for the same booking into ``kept``, with its notes and files."""
+    if other.host_notes and other.host_notes not in (kept.host_notes or ""):
+        kept.host_notes = "\n".join(filter(None, [other.host_notes, kept.host_notes]))
+    await listing_blackout_attachment_repo.move_to_blackout(db, from_id=other.id, to_id=kept.id)
+    await db.delete(other)
+    await db.flush()
 
 
 async def record_feed_event(
@@ -134,17 +131,21 @@ async def record_feed_event(
     A row on the same dates that the feed doesn't list under its own id is this
     booking, known by another id: added from its email, or renamed by the
     channel. It takes the feed's id, so the host's notes and files stay with it.
+    When the feed's id already has a row for those dates, the other is the same
+    booking read from its email later, and the two become one.
     """
-    known = await list_uids_by_source(db, listing_id, source)
-    if uid not in known:
-        row = await _same_stay(
-            db, listing_id=listing_id, source=source,
-            starts_on=starts_on, ends_on=ends_on, excluding_uids=feed_uids,
-        )
-        if row is not None:
-            row.source_event_id = uid
+    listed = await _get_by_uid(db, listing_id=listing_id, source=source, uid=uid)
+    unlisted = await _same_stay(
+        db, listing_id=listing_id, source=source,
+        starts_on=starts_on, ends_on=ends_on, excluding_uids=feed_uids,
+    )
+    if unlisted is not None:
+        if listed is None:
+            unlisted.source_event_id = uid
             await db.flush()
-            return row
+            return unlisted
+        if (listed.starts_on, listed.ends_on) == (starts_on, ends_on):
+            await _merge_into(db, listed, unlisted)
     return await upsert_by_uid(
         db, listing_id=listing_id, source=source, source_event_id=uid,
         starts_on=starts_on, ends_on=ends_on,

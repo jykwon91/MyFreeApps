@@ -8,6 +8,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
+from platform_shared.repositories.audited_writes import update_rows
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,6 +62,16 @@ async def list_storage_keys(db: AsyncSession, listing_id: uuid.UUID, source: str
         .join(ListingBlackout, ListingBlackoutAttachment.listing_blackout_id == ListingBlackout.id)
         .where(ListingBlackout.listing_id == listing_id, ListingBlackout.source == source),
     )).all())
+
+
+async def move_to_blackout(db: AsyncSession, *, from_id: uuid.UUID, to_id: uuid.UUID) -> None:
+    """Hand one blackout's files to another, so they outlive the first."""
+    await update_rows(
+        db,
+        ListingBlackoutAttachment,
+        ListingBlackoutAttachment.listing_blackout_id == from_id,
+        values={"listing_blackout_id": to_id},
+    )
 
 
 async def get_by_id(
