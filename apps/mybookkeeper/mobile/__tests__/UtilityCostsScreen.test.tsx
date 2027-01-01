@@ -14,6 +14,7 @@ import UtilityCostsScreen from "../src/features/analytics/UtilityCostsScreen";
 import { useCanWrite } from "../src/features/workspace/useCanWrite";
 import { store } from "../src/lib/store";
 import { useToday } from "../src/lib/useToday";
+import { FIXTURE_TODAY, pinToday } from "../test-support/pinToday";
 
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
@@ -29,7 +30,7 @@ jest.mock("react-native/Libraries/Modal/Modal", () => ({
 }));
 
 const originalAdapter = api.defaults.adapter;
-const NOW = new Date();
+const NOW = FIXTURE_TODAY;
 const THIS_PERIOD = `${NOW.getFullYear()}-${String(NOW.getMonth() + 1).padStart(2, "0")}`;
 
 function aPoint(overrides: Partial<UtilityTrendPoint> = {}): UtilityTrendPoint {
@@ -96,6 +97,8 @@ async function chooseCompare(label: string): Promise<void> {
   await fireEvent.press(screen.getByRole("button", { name: /^Compare with,/ }));
   await fireEvent.press(await screen.findByText(label));
 }
+
+pinToday();
 
 beforeEach(() => {
   mockNavigate.mockReset();

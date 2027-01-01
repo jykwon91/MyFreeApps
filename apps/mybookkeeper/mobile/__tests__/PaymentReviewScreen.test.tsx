@@ -21,6 +21,7 @@ import { useCanWrite } from "../src/features/workspace/useCanWrite";
 import { store } from "../src/lib/store";
 import { queriesSettled } from "../test-support/queriesSettled";
 import { SHOWN } from "@platform/mobile/test-support/shown";
+import { pinToday } from "../test-support/pinToday";
 
 jest.mock("expo-router", () => ({ useIsFocused: () => false, useFocusEffect: () => undefined, router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), canGoBack: () => true } }));
 jest.mock("../src/features/workspace/useCanWrite", () => ({ useCanWrite: jest.fn() }));
@@ -194,6 +195,8 @@ async function finishClosing() {
   await act(async () => mockModal.onDismiss?.());
   await settle();
 }
+
+pinToday();
 
 beforeEach(() => {
   store.dispatch(baseApi.util.resetApiState());
