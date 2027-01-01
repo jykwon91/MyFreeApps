@@ -11,7 +11,7 @@ from app.core.storage import get_storage
 from app.core.upload_size_messages import document_too_large_message
 from app.db.session import unit_of_work
 from app.models.documents.document import Document
-from app.repositories import document_repo, usage_log_repo
+from app.repositories import document_repo, upload_limit_repo, usage_log_repo
 from app.repositories.demo import demo_repo
 from app.schemas.documents.prepared_document_file import PreparedDocumentFile
 from app.services.documents.document_mime_type import stored_document_mime_type
@@ -189,7 +189,7 @@ async def _save_placeholder_documents(
     """
     new_keys = [f.stored.key for f in files]
     # Before any row lock, so two uploads by one person never wait on each other both ways.
-    await document_repo.lock_uploads_of_user(db, ctx.user_id)
+    await upload_limit_repo.lock_uploads_of_user(db, ctx.user_id)
     # Checked again under the locks: a concurrent upload of the same bytes may
     # have landed meanwhile, and gets its earlier answer back before the limit
     # (which that upload just used) is counted.
@@ -245,7 +245,7 @@ async def _assert_upload_allowed(
     # still in the queue count as well as those already read.
     today_count = (
         await usage_log_repo.count_today(db, ctx.user_id)
-        + await document_repo.count_waiting_to_be_read(db, ctx.user_id)
+        + await upload_limit_repo.count_waiting_to_be_read(db, ctx.user_id)
     )
 
     # Demo orgs get a stricter daily upload limit
