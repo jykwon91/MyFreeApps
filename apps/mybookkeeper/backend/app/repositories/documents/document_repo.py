@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime, timezone
 
+from platform_shared.db.advisory_lock import lock_scope_bigint
 from sqlalchemy import Select, or_, select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
@@ -440,6 +441,13 @@ async def count_by_status(
         )
     )
     return result.scalar_one()
+
+
+async def lock_uploads_of_user(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """Held until the transaction ends, so two uploads can't both take the last of the daily limit."""
+    if db.get_bind().dialect.name != "postgresql":
+        return
+    await lock_scope_bigint(db, f"document_uploads:{user_id}")
 
 
 async def count_waiting_to_be_read(db: AsyncSession, user_id: uuid.UUID) -> int:

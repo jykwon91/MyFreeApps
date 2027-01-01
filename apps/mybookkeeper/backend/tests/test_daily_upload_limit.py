@@ -3,7 +3,9 @@
 It used to count finished reads in one organization, so files queued faster than
 they were read went past it, and each new organization started a fresh count.
 """
+import io
 import uuid
+import zipfile
 from contextlib import asynccontextmanager
 
 import pytest
@@ -11,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.context import RequestContext, worker_context
+from app.core.storage import get_storage
+from app.core.upload_errors import upload_error_status
 from app.models.documents.document import Document
 from app.repositories import usage_log_repo
 from app.services.documents.document_upload_service import accept_upload
@@ -68,3 +72,33 @@ async def test_files_never_sent_to_claude_do_not_count(db: AsyncSession) -> None
     await _upload(ctx, "b.pdf")
 
     assert (await _upload(ctx, "c.pdf"))["batch_total"] == 1
+
+
+def _zip_of(count: int) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
+        for n in range(count):
+            archive.writestr(f"{n}.pdf", f"%PDF-1.4 zipped {n}".encode())
+    return buf.getvalue()
+
+
+async def _upload_zip(ctx: RequestContext, count: int) -> dict:
+    return await accept_upload(
+        ctx, content=_zip_of(count), filename="bills.zip", content_type="application/zip",
+    )
+
+
+async def test_a_zip_with_more_files_than_are_left_is_refused_and_says_how_many() -> None:
+    ctx = worker_context(uuid.uuid4(), uuid.uuid4())
+    await _upload(ctx, "a.pdf")
+    get_storage().upload_file.reset_mock()
+
+    with pytest.raises(ValueError, match="This has 2 files.*1 left today") as refused:
+        await _upload_zip(ctx, 2)
+
+    assert upload_error_status(str(refused.value)) == 429
+    get_storage().upload_file.assert_not_called()
+
+
+async def test_a_zip_that_uses_exactly_what_is_left_is_accepted() -> None:
+    assert (await _upload_zip(worker_context(uuid.uuid4(), uuid.uuid4()), 2))["batch_total"] == 2
