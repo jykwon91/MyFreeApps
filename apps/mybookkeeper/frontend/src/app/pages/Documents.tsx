@@ -129,7 +129,7 @@ export default function Documents() {
     if (!confirmEscrowId) return;
     try {
       const result = await toggleEscrow({ id: confirmEscrowId, is_escrow_paid: true }).unwrap();
-      showSuccess(referenceOnlyMarkedMessage(result.transactions_removed));
+      showSuccess(referenceOnlyMarkedMessage(result.transactions_removed, result.transactions_kept));
     } catch {
       showError("Failed to update document");
     } finally {

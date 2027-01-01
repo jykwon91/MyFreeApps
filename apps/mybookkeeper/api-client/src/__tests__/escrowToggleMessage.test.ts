@@ -10,4 +10,11 @@ describe("referenceOnlyMarkedMessage", () => {
     expect(referenceOnlyMarkedMessage(1)).toBe("Marked as reference-only — removed 1 transaction");
     expect(referenceOnlyMarkedMessage(3)).toBe("Marked as reference-only — removed 3 transactions");
   });
+
+  it("says how many bank transactions stayed", () => {
+    expect(referenceOnlyMarkedMessage(0, 1)).toBe("Marked as reference-only — kept 1 bank transaction");
+    expect(referenceOnlyMarkedMessage(2, 3)).toBe(
+      "Marked as reference-only — removed 2 transactions, kept 3 bank transactions",
+    );
+  });
 });

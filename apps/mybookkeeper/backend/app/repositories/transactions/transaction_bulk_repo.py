@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.sql.base import ExecutableOption
 
+from app.core.bank_linked import is_bank_linked
 from app.core.transaction_statuses import COUNTED_STATUS, DUPLICATE_STATUS, REVIEWABLE_STATUSES
 from app.models.transactions.transaction import Transaction
 from app.models.transactions.transaction_document import TransactionDocument
@@ -225,20 +226,36 @@ async def soft_delete_by_document_id(
     db: AsyncSession,
     document_id: uuid.UUID,
     organization_id: uuid.UUID,
-) -> list[Transaction]:
-    """Soft-delete all transactions linked to a document via extractions.
+) -> tuple[list[Transaction], list[Transaction]]:
+    """Soft-delete the transactions linked to a document via extractions, keeping bank-linked ones.
 
     Lock order: the caller locks the document first (``FOR NO KEY UPDATE``), then this locks the
     transactions in id order. ``keep_transaction``/``merge_transactions`` lock transactions and then insert
     ``TransactionDocument`` rows, whose FK takes ``FOR KEY SHARE`` on the document; ``FOR NO KEY UPDATE``
     doesn't conflict with that, so the two orders can't deadlock. Rows are changed through the ORM, so the
     audit listener records each one.
-    Returns the list of deleted transactions for UX confirmation.
+    ``kept`` also has the bank rows the document only filled, which hang off it by a link.
+    Returns ``(deleted, kept)`` for UX confirmation.
     """
     result = await db.execute(live_transactions_for_document_for_update_stmt(document_id, organization_id))
-    transactions = list(result.scalars().all())
-    await soft_delete_transactions(db, transactions)
-    return transactions
+    deleted: list[Transaction] = []
+    kept: list[Transaction] = []
+    for txn in result.scalars().all():
+        (kept if is_bank_linked(txn.external_source, txn.external_id) else deleted).append(txn)
+    await soft_delete_transactions(db, deleted)
+    kept_ids = [t.id for t in kept]
+    filled = await db.execute(
+        select(Transaction)
+        .join(TransactionDocument, TransactionDocument.transaction_id == Transaction.id)
+        .where(
+            TransactionDocument.document_id == document_id,
+            Transaction.organization_id == organization_id,
+            Transaction.deleted_at.is_(None),
+            Transaction.id.not_in(kept_ids),
+        )
+    )
+    kept.extend(t for t in filled.scalars().all() if is_bank_linked(t.external_source, t.external_id))
+    return deleted, kept
 
 
 async def get_existing_external_ids(
@@ -284,7 +301,15 @@ async def create_transaction_document_link(
     extraction_id: uuid.UUID | None,
     link_type: str,
 ) -> None:
-    """Create a TransactionDocument junction record."""
+    """Link the document to the transaction, once: two items of one document can match one row."""
+    existing = await db.execute(
+        select(TransactionDocument.id).where(
+            TransactionDocument.transaction_id == transaction_id,
+            TransactionDocument.document_id == document_id,
+        )
+    )
+    if existing.first() is not None:
+        return
     link = TransactionDocument(
         transaction_id=transaction_id,
         document_id=document_id,

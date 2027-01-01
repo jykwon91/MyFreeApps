@@ -8,6 +8,7 @@ import { LoadingButton } from "@platform/ui";
 import TransactionSide from "@/app/features/transactions/TransactionSide";
 import MergeFieldPicker from "@/app/features/transactions/MergeFieldPicker";
 import MergePreview from "@/app/features/transactions/MergePreview";
+import DuplicateBankRecordNote from "@/app/features/transactions/DuplicateBankRecordNote";
 import DocumentViewer from "@/app/features/documents/DocumentViewer";
 import { mergeOverrides } from "@mybookkeeper/api-client/utils/mergeOverrides";
 import { computeDefaults, computeSurvivingId } from "@mybookkeeper/api-client/utils/mergeDefaults";
@@ -119,6 +120,8 @@ export default function DuplicateCard({ pair, propertyMap, onMerge, onDismiss }:
         </div>
         <TransactionSide txn={pair.transaction_b} propertyMap={propertyMap} label={labelB} onViewSource={setViewingDocId} />
       </div>
+
+      <DuplicateBankRecordNote txnA={pair.transaction_a} txnB={pair.transaction_b} />
 
       {/* Inline merge picker */}
       {mergeOpen && (

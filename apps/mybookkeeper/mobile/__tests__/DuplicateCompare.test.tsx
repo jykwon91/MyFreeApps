@@ -80,6 +80,21 @@ describe("comparing a suspected duplicate", () => {
     expect(screen.getAllByLabelText("Category: Maintenance")).toHaveLength(2);
   });
 
+  it("offers no amount or date choice when one record came from the bank, and says whose are kept", async () => {
+    const server = serve();
+    server.duplicates = [
+      aDuplicatePair({
+        transaction_a: aDuplicateSide({ id: "a1", source_file_name: "invoice.pdf" }),
+        transaction_b: aDuplicateSide({ id: "b1", transaction_date: "2026-03-16", amount: "90.00", is_bank_linked: true }),
+      }),
+    ];
+    await renderScreen();
+
+    expect(await screen.findByText("The amount and date come from the bank: $90.00 on Mar 16, 2026. The record you keep takes them.")).toBeTruthy();
+    expect(screen.queryByLabelText("Amount")).toBeNull();
+    expect(screen.queryByLabelText("Date")).toBeNull();
+  });
+
   it("opens a record's source document", async () => {
     serve();
     await renderScreen();

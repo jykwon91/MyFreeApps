@@ -20,3 +20,4 @@ class ReplaceFileResponse(BaseModel):
 class EscrowPaidResponse(BaseModel):
     is_escrow_paid: bool
     transactions_removed: int
+    transactions_kept: int

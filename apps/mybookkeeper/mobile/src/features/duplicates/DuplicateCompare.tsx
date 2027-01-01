@@ -11,6 +11,7 @@ import { DUPLICATES_MESSAGES as MESSAGES } from "../../constants/duplicates";
 import type { MergeChoices } from "../../types/MergeChoices";
 import { confirmDuplicateChange } from "./confirmDuplicateChange";
 import DuplicateActionBar from "./DuplicateActionBar";
+import DuplicateBankRecordNote from "./DuplicateBankRecordNote";
 import DuplicateCandidate from "./DuplicateCandidate";
 import DuplicateChip from "./DuplicateChip";
 import DuplicateMergeChoices from "./DuplicateMergeChoices";
@@ -63,6 +64,7 @@ export default function DuplicateCompare({
             {pair.property_match ? null : <DuplicateChip label={MESSAGES.differentProperties} />}
           </View>
         </View>
+        <DuplicateBankRecordNote txnA={a} txnB={b} />
         {(["a", "b"] as const).map((side) => (
           <DuplicateCandidate
             differing={differingSet}

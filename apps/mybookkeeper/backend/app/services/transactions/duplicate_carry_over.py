@@ -3,17 +3,12 @@
 Pure: it reads and sets attributes on already-loaded rows and touches no session.
 """
 from app.core.duplicate_merge_constants import CARRY_OVER_FIELD_GROUPS, CONFLICTING_LINK_LABELS
+from app.core.field_is_set import field_is_set
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.core.transaction_scope_messages import PERSONAL_TAKES_NO_TENANT_LINK
 from app.models.transactions.transaction import Transaction
 from app.services.transactions.merge_conflict_error import MergeConflictError
 from app.services.transactions.personal_transfer_status import carry_personal_transfer
-
-
-def _is_set(value: object) -> bool:
-    # False counts as unset so a True flag (a capital improvement) is never
-    # lost; 0 stays set because a vacant month's 0 kWh is real usage.
-    return value is not None and value is not False and value != ""
 
 
 def _conflict_message(fields: list[str]) -> str:
@@ -36,10 +31,10 @@ def carry_over_fields(survivor: Transaction, removed: list[Transaction]) -> None
     conflicts: list[str] = []
     for group in CARRY_OVER_FIELD_GROUPS:
         key = group[0]
-        source: Transaction | None = survivor if _is_set(getattr(survivor, key)) else None
+        source: Transaction | None = survivor if field_is_set(getattr(survivor, key)) else None
         for txn in removed:
             value = getattr(txn, key)
-            if not _is_set(value):
+            if not field_is_set(value):
                 continue
             if source is None:
                 source = txn

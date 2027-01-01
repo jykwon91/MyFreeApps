@@ -101,6 +101,11 @@ def is_bill_from_paperwork(row: Transaction) -> bool:
     return is_bill(row) and (row.extraction_id is not None or row.is_manual)
 
 
+def is_paperwork_a_person_kept(row: Transaction) -> bool:
+    """A document's or a typed row that a person kept over the bank's copy of it."""
+    return row.duplicate_reviewed_at is not None and (row.extraction_id is not None or row.is_manual)
+
+
 def _same_biller(bank_texts: Sequence[str | None], candidate: Transaction) -> bool:
     vendor = _compact(candidate.vendor)
     if vendor and vendor not in PLAID_COPY_P2P_RAILS and any(_compact(t) == vendor for t in bank_texts):

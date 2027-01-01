@@ -328,8 +328,8 @@ class TestReferenceOnlyMarking:
         marked = await client.patch(f"/documents/{doc.id}/escrow-paid", json={"is_escrow_paid": True})
         unmarked = await client.patch(f"/documents/{doc.id}/escrow-paid", json={"is_escrow_paid": False})
 
-        assert marked.json() == {"is_escrow_paid": True, "transactions_removed": 1}
-        assert unmarked.json() == {"is_escrow_paid": False, "transactions_removed": 0}
+        assert marked.json() == {"is_escrow_paid": True, "transactions_removed": 1, "transactions_kept": 0}
+        assert unmarked.json() == {"is_escrow_paid": False, "transactions_removed": 0, "transactions_kept": 0}
         await db.refresh(txn)
         assert txn.deleted_at is not None
 

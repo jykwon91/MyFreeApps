@@ -2,8 +2,10 @@
 import uuid
 from datetime import datetime, timezone
 
+from app.core.bank_linked import is_bank_linked
 from app.core.context import RequestContext
-from app.core.tags import transaction_type_for_category
+from app.core.duplicate_merge_constants import BANK_RECORD_FIELDS
+from app.core.tags import UNCATEGORIZED_CATEGORY, transaction_type_for_category
 from app.core.tax_total_inputs import tax_total_inputs
 from app.core.tax_year_after_date_change import tax_year_after_date_change
 from app.core.transaction_statuses import COUNTED_STATUS
@@ -13,6 +15,8 @@ from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.tax import tax_return_repo
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides, DuplicatePair
+from app.services.transactions.bank_confirmation import confirm_by_bank
+from app.services.transactions.bank_record import apply_bank_record, bank_record_of
 from app.services.transactions.category_tax_fields import carry_schedule_e_line, settle_tax_relevant, tax_vote
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_placement import (
@@ -61,8 +65,23 @@ async def keep_transaction(
             raise ValueError("Transaction to keep not found")
         to_delete = [t for t in locked if t.id != keep_id]
         old_tax_inputs = tax_total_inputs(keep_txn)
+        bank_record = bank_record_of(keep_txn, to_delete)
+        # Read before they are removed, which takes their status.
+        bank_rows = [t for t in to_delete if is_bank_linked(t.external_source, t.external_id)]
+        bank_row_counted = any(t.status == COUNTED_STATUS for t in bank_rows)
 
         await absorb_duplicates(db, keep_txn, to_delete)
+        if bank_record is not None:
+            await apply_bank_record(db, keep_txn, bank_record)
+            if keep_txn.account_id is None:
+                keep_txn.account_id = next((t.account_id for t in to_delete if t.account_id), None)
+            enforce_row_invariants(keep_txn)
+        if bank_rows:
+            # The kept row may still be waiting on an email's word; the bank's money counts.
+            await confirm_by_bank(
+                db, keep_txn, [text for t in bank_rows for text in (t.vendor, t.description)],
+                bank_row_counted=bank_row_counted,
+            )
 
         keep_txn.duplicate_reviewed_at = datetime.now(timezone.utc)
         await tax_return_repo.flag_unfiled_if_totals_moved(db, keep_txn, old_tax_inputs)
@@ -131,6 +150,7 @@ async def merge_transactions(
         old_survivor_tax_inputs = tax_total_inputs(survivor)
         old_date = survivor.transaction_date
         old_category = survivor.category
+        bank_record = bank_record_of(survivor, [loser])
 
         overrides_dict = field_overrides.model_dump(exclude_none=True)
         auto_picks = auto_pick_defaults(txn_a, txn_b)
@@ -155,6 +175,10 @@ async def merge_transactions(
         await absorb_duplicates(db, survivor, [loser])
 
         for field in MERGEABLE_FIELDS:
+            # The bank's amount and date stand: ``apply_bank_record`` sets them once,
+            # so a tax year chosen by hand isn't reset by a date that moves and moves back.
+            if bank_record is not None and field in BANK_RECORD_FIELDS:
+                continue
             if field == "tags":
                 # Always union tags from both transactions
                 merged_tags = list(dict.fromkeys(
@@ -171,6 +195,9 @@ async def merge_transactions(
             survivor.tax_year, old_date, survivor.transaction_date,
         )
         survivor.transaction_type = transaction_type_for_category(survivor.category)
+        # No category says which way the money went, but the bank does.
+        if bank_record is not None and survivor.category == UNCATEGORIZED_CATEGORY:
+            survivor.transaction_type = bank_record.transaction_type
         # Two copies of one payment ran through the same account, so whichever
         # copy knows the account keeps it — the same "prefer non-null" the
         # other merge fields follow.
@@ -183,6 +210,8 @@ async def merge_transactions(
         # shares are left alone: the move below replaces them, and rescaling
         # ones that are about to go could refuse a merge that needs no split.
         enforce_row_fields(survivor)
+        if bank_record is not None:
+            await apply_bank_record(db, survivor, bank_record)
         # The property field moved the picked row's property over; its shares go with it.
         placement_source = overrides_dict.get("property_id") or auto_picks["property_id"]
         picked_row = txn_a if placement_source == "a" else txn_b

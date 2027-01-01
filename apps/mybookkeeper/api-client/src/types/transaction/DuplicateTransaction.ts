@@ -30,4 +30,6 @@ export interface DuplicateTransaction {
   is_manual: boolean;
   created_at: string;
   linked_document_ids: string[];
+  /** A bank sync or CSV row: a merge or keep takes its amount and date. */
+  is_bank_linked?: boolean;
 }

@@ -162,9 +162,10 @@ async def set_escrow_paid(
     ctx: RequestContext, document_id: uuid.UUID, escrow_paid: bool,
 ) -> dict:
     """Toggle the reference-only flag. When enabled, soft-deletes linked transactions
-    (unmarking does not restore them). Refused while the document is being read.
+    (unmarking does not restore them), except bank-linked ones, which are the
+    bank's record. Refused while the document is being read.
 
-    Returns {"is_escrow_paid": bool, "transactions_removed": int}.
+    Returns {"is_escrow_paid": bool, "transactions_removed": int, "transactions_kept": int}.
     """
     async with unit_of_work() as db:
         doc = await document_repo.get_by_id(
@@ -177,12 +178,14 @@ async def set_escrow_paid(
 
         doc.is_escrow_paid = escrow_paid
         transactions_removed = 0
+        transactions_kept = 0
 
         if escrow_paid:
-            deleted_txns = await transaction_repo.soft_delete_by_document_id(
+            deleted_txns, kept_txns = await transaction_repo.soft_delete_by_document_id(
                 db, document_id, ctx.organization_id,
             )
             transactions_removed = len(deleted_txns)
+            transactions_kept = len(kept_txns)
             if transactions_removed > 0:
                 logger.info(
                     "Escrow-paid: soft-deleted %d transactions for doc %s",
@@ -192,6 +195,7 @@ async def set_escrow_paid(
     return {
         "is_escrow_paid": escrow_paid,
         "transactions_removed": transactions_removed,
+        "transactions_kept": transactions_kept,
     }
 
 
