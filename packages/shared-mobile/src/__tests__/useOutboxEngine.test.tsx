@@ -1,5 +1,6 @@
 import { OUTBOX_STATUS } from "@platform/core/constants/outbox";
 import { memoryOutboxRows, memoryOutboxStore } from "@platform/core/__tests__/support/memoryOutboxStore";
+import type { SendOutcome } from "@platform/core/types/outbox/send-outcome";
 import type { NewOutboxRow } from "@platform/core/types/outbox/new-outbox-row";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import * as errorReporter from "../errorReporting/errorReporter";
@@ -90,6 +91,26 @@ describe("useOutboxEngine", () => {
     });
     await renderHook(() => useOutboxEngine(options({ onStoreOpened: throwing as unknown as OutboxEngineOptions<string>["onStoreOpened"] })));
     await waitFor(() => expect(reported).toHaveBeenCalledWith(expect.objectContaining({ description: "Couldn't tidy up the notes kept on this phone" })));
+  });
+
+  it("takes in what the app brings before a drain sends, and sends on even if that fails", async () => {
+    const order: string[] = [];
+    const send = jest.fn((): Promise<SendOutcome<string>> => {
+      order.push("send");
+      return Promise.resolve({ kind: "sent", result: "ok" });
+    });
+    const store = memoryOutboxStore(memoryOutboxRows());
+    await store.add(row("waiting"));
+    const beforeDrain = jest.fn(() => {
+      order.push("take in");
+      return Promise.reject(new Error("drop box"));
+    });
+    const reported = jest.spyOn(errorReporter, "reportClientError").mockImplementation(() => undefined);
+
+    await renderHook(() => useOutboxEngine(options({ openStore: () => Promise.resolve(store), senders: { note: send }, beforeDrain })));
+
+    await waitFor(() => expect(order).toEqual(["take in", "send"]));
+    expect(reported).toHaveBeenCalledWith(expect.objectContaining({ description: "Couldn't take in the notes waiting to be sent" }));
   });
 
   it("does no housekeeping on a store that would not open", async () => {

@@ -6,6 +6,7 @@ let mockBox: MemoryDropBox;
 let mockLeft: (() => void) | null = null;
 const mockReport = jest.fn();
 jest.mock("@platform/mobile", () => ({
+  ...jest.requireActual("@platform/mobile"),
   onAccountLeft: (_session: unknown, listener: () => void) => {
     mockLeft = listener;
     return () => undefined;
