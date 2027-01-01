@@ -363,6 +363,7 @@
         "test_email_sync_worker.py",
         "test_integration_org_scope.py",
         "test_member_removal_gmail.py",
+        "test_member_removal_invites.py",
         "test_integration_cleanup_migration.py",
         "test_gmail_auth_expired.py",
         "test_email_fetch_stored_errors.py",
@@ -502,6 +503,7 @@
         "test_email_discovery_last_synced.py",
         "test_integration_org_scope.py",
         "test_member_removal_gmail.py",
+        "test_member_removal_invites.py",
         "test_integration_org_key_migration.py",
         "test_gmail_label_filter.py",
         "test_gmail_missing_label.py",
@@ -593,6 +595,7 @@
       "backend_tests": [
         "test_organization.py",
         "test_member_removal_gmail.py",
+        "test_member_removal_invites.py",
         "test_organization_routes.py",
         "test_organization_name_validation.py",
         "test_invite_email.py",

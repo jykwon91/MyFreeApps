@@ -123,6 +123,8 @@ async def update_member_role(
 
         old_role = member.org_role
         result = await organization_repo.update_member_role(db, member, new_role)
+        if parsed_role != OrgRole.ADMIN:
+            await _cancel_their_invites(db, org_id, target_user_id)
         if parsed_role == OrgRole.VIEWER:
             await _disconnect_their_integrations(
                 db, org_id, target_user_id, reason="made_viewer", acting_user_id=acting_user_id,
@@ -147,6 +149,16 @@ async def _require_owner_to_touch_admin(
     acting = await organization_repo.get_member(db, org_id, acting_user_id)
     if acting is None or acting.org_role != OrgRole.OWNER:
         raise PermissionError(message)
+
+
+async def _cancel_their_invites(db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID) -> None:
+    """Cancel the invites ``user_id`` sent, once they can no longer send one.
+
+    An open invite would let them back in, through another address of theirs.
+    """
+    cancelled = await organization_repo.delete_pending_invites_from(db, org_id, user_id)
+    if cancelled:
+        logger.info("ORG_ACTION cancel_invites_of org=%s inviter=%s count=%d", org_id, user_id, cancelled)
 
 
 async def _disconnect_their_integrations(
@@ -193,6 +205,7 @@ async def remove_member(
         )
 
         await organization_repo.remove_member(db, member)
+        await _cancel_their_invites(db, org_id, target_user_id)
         await _disconnect_their_integrations(
             db, org_id, target_user_id, reason="member_removed", acting_user_id=acting_user_id,
         )
