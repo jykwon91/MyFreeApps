@@ -4,6 +4,7 @@ import { baseApi } from "@platform/core/store/baseApi";
 import { assertSecureApiUrl, clearDataExportFiles, installErrorReporting, onAccountLeft, refetchOnForeground, resetCacheOnAccountChange } from "@platform/mobile";
 import { configureStore } from "@reduxjs/toolkit";
 import { API_BASE_URL } from "../constants/api";
+import { watchSharedInbox } from "../features/outbox/watchSharedInbox";
 import { session } from "./session";
 
 assertSecureApiUrl(API_BASE_URL);
@@ -39,6 +40,9 @@ refetchOnForeground(store.dispatch);
 // A data export on the way to the share sheet is the whole account: it goes when the account leaves the phone.
 // (The outbox is keyed per account, so notes need nothing here.)
 onAccountLeft(session, clearDataExportFiles);
+
+// Notes shared from other apps wait in the App Group container, outside the outbox's per-account rows.
+watchSharedInbox(session);
 
 export type AppStore = ReturnType<typeof makeStore>;
 export type AppDispatch = AppStore["dispatch"];
