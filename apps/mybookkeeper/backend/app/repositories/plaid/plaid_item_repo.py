@@ -74,6 +74,23 @@ async def list_for_user(
     return list(result.scalars().all())
 
 
+async def lock_for_user(
+    db: AsyncSession, *, user_id: uuid.UUID, organization_id: uuid.UUID,
+) -> list[PlaidItem]:
+    """The person's connections, each row-locked for the rest of the transaction.
+
+    A sync locks its item before its accounts, so lock these before touching any account.
+    """
+    result = await db.execute(
+        select(PlaidItem)
+        .where(PlaidItem.user_id == user_id, PlaidItem.organization_id == organization_id)
+        .order_by(PlaidItem.id)
+        .with_for_update()
+        .execution_options(populate_existing=True),
+    )
+    return list(result.scalars().all())
+
+
 async def list_for_user_all_orgs(db: AsyncSession, user_id: uuid.UUID) -> list[PlaidItem]:
     """Every connection the person made, in any workspace (account deletion)."""
     result = await db.execute(select(PlaidItem).where(PlaidItem.user_id == user_id))

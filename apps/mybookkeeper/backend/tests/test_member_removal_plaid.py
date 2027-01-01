@@ -150,3 +150,25 @@ async def test_a_connect_finishing_after_the_member_was_removed_saves_nothing(
 
     assert await _connected_banks(db) == []
     removed_at_plaid.assert_awaited_once_with("access-late")
+
+
+@pytest.mark.parametrize("action", ["remove", "delete_workspace"])
+async def test_a_token_that_cannot_be_decrypted_does_not_stop_a_removal(
+    db: AsyncSession, test_user: User, test_org: Organization, member: User,
+    removed_at_plaid: AsyncMock, caplog: pytest.LogCaptureFixture, action: str,
+) -> None:
+    await _connect(test_org, member, "broken")
+    await _connect(test_org, member, "fine")
+    broken = (await db.scalars(select(PlaidItem).where(PlaidItem.institution_name == "broken"))).one()
+    broken.access_token_encrypted = "written-with-another-key"
+    await db.flush()
+
+    if action == "remove":
+        await organization_service.remove_member(test_org.id, member.id, test_user.id)
+        assert await organization_repo.get_member(db, test_org.id, member.id) is None
+        assert await _connected_banks(db) == []
+    else:
+        await organization_service.delete_organization(test_org.id, test_user.id)
+
+    removed_at_plaid.assert_awaited_once_with("access-fine")
+    assert "item-broken can't be decrypted" in caplog.text
