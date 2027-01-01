@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.financial_accounts.financial_account import FinancialAccount
 from app.models.integrations.plaid_item import PlaidItem
 from app.models.organization.organization import Organization
+from app.models.organization.organization_member import OrganizationMember
 from app.models.properties.property import Property
 from app.models.tax.tax_return import TaxReturn
 from app.models.transactions.spending_category import SpendingCategory
@@ -36,6 +37,7 @@ from app.schemas.plaid.wire.plaid_wire_account import PlaidWireAccount
 from app.schemas.plaid.wire.plaid_wire_balances import PlaidWireBalances
 from app.schemas.plaid.wire.plaid_wire_category import PlaidWireCategory
 from app.schemas.plaid.wire.plaid_wire_transaction import PlaidWireTransaction
+from app.services.plaid import plaid_item_service
 from app.services.plaid import plaid_sync_service as svc
 from app.services.plaid.plaid_api_error import PlaidApiError
 from app.services.plaid.plaid_item_not_found_error import PlaidItemNotFoundError
@@ -54,7 +56,7 @@ def _session(db: AsyncSession) -> Iterator[None]:
         yield db
         await db.commit()
 
-    with patch.object(svc, "unit_of_work", _uow):
+    with patch.object(svc, "unit_of_work", _uow), patch.object(plaid_item_service, "unit_of_work", _uow):
         yield
 
 
@@ -504,6 +506,26 @@ class TestErrors:
             attempted = await svc.sync_all_active()
         assert attempted == 1
         sync.assert_awaited_once_with(active.id)
+
+    async def test_someone_who_lost_access_is_not_synced_even_when_dropping_them_fails(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        member = (await db.scalars(select(OrganizationMember).where(
+            OrganizationMember.organization_id == test_org.id, OrganizationMember.user_id == test_user.id,
+        ))).one()
+        member.org_role = "viewer"
+        await _item(db, test_org, test_user)
+        sync = AsyncMock()
+        with (
+            _session(db),
+            patch.object(svc, "sync_item_in_background", sync),
+            patch.object(
+                plaid_item_service, "forget_connections_of_member", AsyncMock(side_effect=RuntimeError("lock timeout")),
+            ) as drop,
+        ):
+            assert await svc.sync_all_active() == 0
+        drop.assert_awaited_once()
+        sync.assert_not_awaited()
 
 
 class TestModifiedSplitRow:

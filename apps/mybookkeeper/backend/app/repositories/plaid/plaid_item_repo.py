@@ -9,11 +9,12 @@ from __future__ import annotations
 import uuid
 
 from platform_shared.repositories.audited_writes import delete_rows
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.plaid_item_enums import PLAID_ITEM_STATUS_ACTIVE
 from app.models.integrations.plaid_item import PlaidItem
+from app.models.organization.organization_member import OrganizationMember, OrgRole
 
 
 async def create(db: AsyncSession, item: PlaidItem) -> PlaidItem:
@@ -103,12 +104,35 @@ async def list_for_organization(db: AsyncSession, organization_id: uuid.UUID) ->
     return list(result.scalars().all())
 
 
+def _owner_can_write() -> ColumnElement[bool]:
+    """The person who connected the bank still belongs to the workspace, and not as a viewer."""
+    return (
+        select(OrganizationMember.id)
+        .where(
+            OrganizationMember.organization_id == PlaidItem.organization_id,
+            OrganizationMember.user_id == PlaidItem.user_id,
+            OrganizationMember.org_role != OrgRole.VIEWER,
+        )
+        .exists()
+    )
+
+
+async def list_owners_without_access(db: AsyncSession) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """``(organization_id, user_id)`` of everyone with a connection, in any
+    status, in a workspace they can no longer write to."""
+    result = await db.execute(
+        select(PlaidItem.organization_id, PlaidItem.user_id).where(~_owner_can_write()).distinct(),
+    )
+    return [(organization_id, user_id) for organization_id, user_id in result.tuples()]
+
+
 async def list_active_ids(db: AsyncSession) -> list[uuid.UUID]:
     """Connections the daily sync should pull. One needing re-auth is left
-    alone until the person reconnects — Plaid would only refuse again."""
+    alone until the person reconnects — Plaid would only refuse again. One whose
+    owner lost access is never pulled, even if forgetting it failed."""
     result = await db.execute(
         select(PlaidItem.id)
-        .where(PlaidItem.status == PLAID_ITEM_STATUS_ACTIVE)
+        .where(PlaidItem.status == PLAID_ITEM_STATUS_ACTIVE, _owner_can_write())
         .order_by(PlaidItem.created_at),
     )
     return list(result.scalars().all())

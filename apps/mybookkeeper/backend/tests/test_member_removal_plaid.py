@@ -28,7 +28,7 @@ from app.schemas.plaid.wire.plaid_wire_account import PlaidWireAccount
 from app.schemas.plaid.wire.plaid_wire_balances import PlaidWireBalances
 from app.schemas.plaid.wire.plaid_wire_exchange_response import PlaidWireExchangeResponse
 from app.services.organization import organization_service
-from app.services.plaid import plaid_client, plaid_item_service
+from app.services.plaid import plaid_client, plaid_item_service, plaid_sync_service
 from app.services.plaid.invalid_plaid_connection_error import InvalidPlaidConnectionError
 
 pytestmark = pytest.mark.asyncio
@@ -150,6 +150,41 @@ async def test_a_connect_finishing_after_the_member_was_removed_saves_nothing(
 
     assert await _connected_banks(db) == []
     removed_at_plaid.assert_awaited_once_with("access-late")
+
+
+async def _lose_access(db: AsyncSession, org: Organization, user: User, change: str) -> None:
+    """Only the membership changes, as it did before that ended the connection too."""
+    membership = await organization_repo.get_member(db, org.id, user.id)
+    assert membership is not None
+    if change == "removed":
+        await organization_repo.remove_member(db, membership)
+    else:
+        await organization_repo.update_member_role(db, membership, "viewer")
+
+
+@pytest.mark.parametrize("status", ["active", "login_required"])
+@pytest.mark.parametrize("change", ["removed", "made_viewer"])
+async def test_the_daily_job_drops_connections_left_by_people_who_lost_access_earlier(
+    db: AsyncSession, test_user: User, test_org: Organization, member: User,
+    removed_at_plaid: AsyncMock, monkeypatch: pytest.MonkeyPatch, change: str, status: str,
+) -> None:
+    await _connect(test_org, member, "theirs")
+    await _connect(test_org, test_user, "owners")
+    theirs = (await db.scalars(select(PlaidItem).where(PlaidItem.institution_name == "theirs"))).one()
+    theirs.status = status
+    await _lose_access(db, test_org, member, change)
+    sync = AsyncMock()
+    monkeypatch.setattr(plaid_sync_service, "unit_of_work", plaid_item_service.unit_of_work)
+    monkeypatch.setattr(plaid_sync_service, "sync_item_in_background", sync)
+
+    assert await plaid_sync_service.sync_all_active() == 1
+
+    assert await _connected_banks(db) == ["owners"]
+    removed_at_plaid.assert_awaited_once_with("access-theirs")
+    owners = (await db.scalars(select(PlaidItem))).one()
+    sync.assert_awaited_once_with(owners.id)
+    names = (await db.scalars(select(FinancialAccount.institution_name))).all()
+    assert sorted(n or "" for n in names) == ["owners", "theirs"]
 
 
 @pytest.mark.parametrize("action", ["remove", "delete_workspace"])

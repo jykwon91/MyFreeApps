@@ -251,6 +251,38 @@ async def forget_connections_of_member(
     return access_tokens
 
 
+async def forget_connections_without_access() -> int:
+    """Drop, here and at Plaid, every connection whose owner was removed from
+    the workspace or made a viewer. Removing or demoting someone does this at
+    once; this catches those from before it did. One person failing never stops
+    the rest. Returns how many people's connections were dropped."""
+    async with unit_of_work() as db:
+        owners = await plaid_item_repo.list_owners_without_access(db)
+    dropped = 0
+    for organization_id, user_id in owners:
+        try:
+            dropped += await _forget_if_without_access(organization_id, user_id)
+        except Exception:
+            logger.exception(
+                "Could not drop the bank connections of user %s in org %s", user_id, organization_id,
+            )
+    return dropped
+
+
+async def _forget_if_without_access(organization_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+    async with unit_of_work() as db:
+        # Rechecked, locked: they may have been let back in since the list was read.
+        member = await organization_repo.lock_member(db, organization_id, user_id)
+        if member is not None and member.org_role != OrgRole.VIEWER:
+            return False
+        access_tokens = await forget_connections_of_member(
+            db, user_id=user_id, organization_id=organization_id,
+        )
+    logger.info("Dropped the bank connections of user %s, who lost access to org %s", user_id, organization_id)
+    await revoke_access_tokens(access_tokens)
+    return True
+
+
 def _readable_access_tokens(items: Sequence[PlaidItem]) -> list[str]:
     """The items' access tokens, leaving out any that can't be decrypted.
 
