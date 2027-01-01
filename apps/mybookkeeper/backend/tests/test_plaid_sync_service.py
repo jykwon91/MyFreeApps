@@ -178,6 +178,24 @@ class TestAddedModifiedRemoved:
         assert row.transaction_date == _DAY + _dt.timedelta(days=1)
         assert row.notes == "lunch with the plumber"
 
+    async def test_modified_keeps_a_tax_year_chosen_by_hand(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """January's rent paid in December: the person files it under next year."""
+        item = await _item(db, test_org, test_user)
+        await _account(db, test_org, test_user, item)
+        await _sync(db, item, _batch(added=[_txn("t-1"), _txn("t-2")]))
+        for row in await _rows(db, test_org):
+            if row.external_id == "t-1":
+                row.tax_year = _DAY.year + 1
+        await db.commit()
+
+        next_year = _DAY.replace(year=_DAY.year + 1)
+        await _sync(db, item, _batch(modified=[_txn("t-1", name="Corner Store"), _txn("t-2", day=next_year)]))
+
+        years = {row.external_id: row.tax_year for row in await _rows(db, test_org)}
+        assert years == {"t-1": _DAY.year + 1, "t-2": _DAY.year + 1}
+
     async def test_removed_rows_are_soft_deleted(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:

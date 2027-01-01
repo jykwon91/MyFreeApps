@@ -238,12 +238,9 @@ async def _apply_modified(
         return False
     row = rows[0]
     old_tax_inputs = tax_total_inputs(row)
-    if is_bill_from_paperwork(row):
-        # The biller and the wording stay as the bill has them.
-        plaid_transaction_mapper.take_payment_date(row, txn.date)
-    else:
-        row.transaction_date = txn.date
-        row.tax_year = txn.date.year
+    plaid_transaction_mapper.take_payment_date(row, txn.date)
+    # A bill's biller and wording stay as the bill has them.
+    if not is_bill_from_paperwork(row):
         row.vendor = plaid_transaction_mapper.vendor_for(txn)
         row.description = plaid_transaction_mapper.description_for(txn) or None
     row.amount = abs(txn.amount)
