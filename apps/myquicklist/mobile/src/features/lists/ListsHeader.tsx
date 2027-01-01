@@ -8,6 +8,8 @@ import ListTabs from "./ListTabs";
 
 interface ListsHeaderProps {
   searchText: string;
+  /** Goes up each time a widget link asks for the cursor in the search field. */
+  searchFocusCount: number;
   onSearchText: (text: string) => void;
   /** In sort order, as GET /lists returns them; undefined until loaded. */
   lists: readonly QuickList[] | undefined;
@@ -22,14 +24,17 @@ interface ListsHeaderProps {
 }
 
 /** Above the notes: the search field, then the skeleton, the lists' load error, their stale note, and the segments. */
-export default function ListsHeader({ searchText, onSearchText, lists, tabs, selected, isSearching, isError, isRetrying, onRetry, onSelect }: ListsHeaderProps) {
+export default function ListsHeader({ searchText, searchFocusCount, onSearchText, lists, tabs, selected, isSearching, isError, isRetrying, onRetry, onSelect }: ListsHeaderProps) {
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.md, paddingBottom: spacing.sm }}>
       <View style={{ paddingHorizontal: spacing.lg }} testID={TEST_IDS.listsSearch}>
+        {/* A new key remounts the field with the cursor in it: the shared field has no way to take focus on request. */}
         <SearchField
           accessibilityLabel={LISTS_COPY.searchLabel}
           onChangeText={onSearchText}
+          autoFocus={searchFocusCount > 0}
+          key={searchFocusCount}
           onClear={() => onSearchText("")}
           placeholder={LISTS_COPY.searchLabel}
           value={searchText}

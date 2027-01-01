@@ -102,4 +102,6 @@ export const LISTS_COPY = {
   hideDone: "Hide done",
   doneHeading: "Done",
   noneDone: "Nothing done yet.",
+  /** A widget asked for a list by name and no list has it. */
+  listNotFound: "Couldn't find that list.",
 } as const;

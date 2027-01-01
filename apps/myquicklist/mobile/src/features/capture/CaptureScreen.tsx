@@ -18,6 +18,7 @@ import { useCaptureSave } from "../../hooks/useCaptureSave";
 import { useDeferredDelete } from "../../hooks/useDeferredDelete";
 import { useEntryActions } from "../../hooks/useEntryActions";
 import { useEntrySheet } from "../../hooks/useEntrySheet";
+import { useCaptureLinkFocus } from "../../hooks/useCaptureLinkFocus";
 import { useKeyboardOnShow } from "../../hooks/useKeyboardOnShow";
 import type { EntryListRef } from "../../types/EntryListRef";
 import type { EntryRowContext } from "../../types/EntryRowContext";
@@ -90,6 +91,7 @@ export default function CaptureScreen() {
   );
   const capture = useCaptureSave(announce);
   const { saveDraft } = capture;
+  useCaptureLinkFocus(fieldRef, capture.draft.length);
   const saveFromBox = useCallback((): void => {
     if (!saveDraft()) return;
     refocus();

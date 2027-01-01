@@ -23,7 +23,8 @@
       "config": {
         "usesNonExemptEncryption": false
       },
-      "bundleIdentifier": "org.myfreeapps.myquicklist"
+      "bundleIdentifier": "org.myfreeapps.myquicklist",
+      "appleTeamId": "68C2M8JL6K"
     },
     "android": {
       "allowBackup": false,
@@ -32,7 +33,8 @@
     "plugins": [
       "expo-router",
       "@platform/mobile",
-      "expo-sqlite"
+      "expo-sqlite",
+      "@bacons/apple-targets"
     ],
     "extra": {
       "router": {

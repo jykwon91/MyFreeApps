@@ -17,6 +17,7 @@ import { useAnnouncer } from "../../hooks/useAnnouncer";
 import { useDeferredDelete } from "../../hooks/useDeferredDelete";
 import { useEntryActions } from "../../hooks/useEntryActions";
 import { useEntrySheet } from "../../hooks/useEntrySheet";
+import { useListLinks } from "../../hooks/useListLinks";
 import { useListsListings } from "../../hooks/useListsListings";
 import type { EntryRowContext } from "../../types/EntryRowContext";
 import type { ListingSection } from "../../types/ListingSection";
@@ -78,6 +79,8 @@ export default function ListsScreen() {
     router.setParams({ [LIST_PARAM]: selectedId });
   }, [selectedId, requestedId, query]);
 
+  const searchFocusCount = useListLinks(params, listsQuery.data, listsQuery.isError);
+
   const selectList = useCallback((listId: string) => {
     setSearchText("");
     router.setParams({ [LIST_PARAM]: listId, [SEARCH_PARAM]: undefined });
@@ -106,6 +109,7 @@ export default function ListsScreen() {
             onRetry={retryLists}
             onSearchText={setSearchText}
             onSelect={selectList}
+            searchFocusCount={searchFocusCount}
             searchText={searchText}
             selected={selected}
             tabs={tabs}
