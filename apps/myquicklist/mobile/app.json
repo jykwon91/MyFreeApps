@@ -24,7 +24,12 @@
         "usesNonExemptEncryption": false
       },
       "bundleIdentifier": "org.myfreeapps.myquicklist",
-      "appleTeamId": "68C2M8JL6K"
+      "appleTeamId": "68C2M8JL6K",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.org.myfreeapps.myquicklist"
+        ]
+      }
     },
     "android": {
       "allowBackup": false,

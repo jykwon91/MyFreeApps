@@ -121,7 +121,7 @@ _SWIFT_WEB_URL = re.compile(r"https?://|WEB_BASE_URL|webBaseUrl", re.IGNORECASE)
 # A scheme built from a value, or written without its "//".
 _SWIFT_INTERPOLATED_SCHEME = re.compile(r'\\\([^)]*\)\s*:/')
 _SWIFT_SCHEME_WITHOUT_SLASHES = re.compile(r'"[A-Za-z][A-Za-z0-9+.-]*:(?!//)[^"\s]*"')
-# Building a URL: only WidgetLink.swift may.
+# Building a URL: only WidgetLink.swift may (of the widget target).
 _SWIFT_URL_CONSTRUCTION = re.compile(r"\bURL\s*\(|\bURLComponents\b|\bURLQueryItem\b|appendingPathComponent|appending\s*\(path")
 _SWIFT_COMPONENT_SCHEME = re.compile(r'\.scheme\s*=\s*"([^"]*)"')
 _SWIFT_COMPONENT_HOST = re.compile(r'\.host\s*=\s*"([^"]*)"')
@@ -131,7 +131,10 @@ _LINK_BUILDER = "WidgetLink.swift"
 
 
 def _swift_targets(mobile: Path) -> list[Path]:
-    return sorted((mobile / "targets").rglob("*.swift")) if (mobile / "targets").is_dir() else []
+    """The widget target's Swift: the only target that opens links. The share extension has its own rules
+    (test_conformance_share_extension.py): it reads web links shared to it and never opens one."""
+    widget = mobile / "targets" / "widget"
+    return sorted(widget.rglob("*.swift")) if widget.is_dir() else []
 
 
 def _link_vocabulary(mobile: Path, name: str) -> set[str]:
