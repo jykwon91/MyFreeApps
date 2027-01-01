@@ -154,6 +154,8 @@ async def create_invite(
             org_id, body.email, body.org_role, ctx.user_id,
         )
         return InviteRead.model_validate(invite)
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

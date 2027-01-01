@@ -9,6 +9,10 @@ from platform_shared.core.auth_events import AuthEventType
 from platform_shared.services.auth_event_service import log_auth_event
 from platform_shared.core.mask_email import mask_email
 
+from app.core.organization_invite_messages import (
+    INVITE_SENDER_NO_LONGER_ALLOWED_MESSAGE,
+    INVITER_NOT_ALLOWED_MESSAGE,
+)
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.organization.organization import Organization
 from app.models.organization.organization_invite import OrganizationInvite
@@ -227,6 +231,12 @@ async def remove_member(
     await plaid_item_service.revoke_access_tokens(bank_tokens)
 
 
+async def _may_invite(db: AsyncSession, org_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+    """Whether ``user_id`` may bring people into the org, held true until this transaction ends."""
+    member = await organization_repo.lock_member(db, org_id, user_id)
+    return member is not None and member.org_role in (OrgRole.OWNER, OrgRole.ADMIN)
+
+
 async def create_invite(
     org_id: uuid.UUID,
     email: str,
@@ -239,6 +249,11 @@ async def create_invite(
     email = email.strip().lower()
 
     async with unit_of_work() as db:
+        # The route's check is over: they may have been removed or demoted since.
+        # Held, a removal waits for this invite and then cancels it with their others.
+        if not await _may_invite(db, org_id, invited_by):
+            raise PermissionError(INVITER_NOT_ALLOWED_MESSAGE)
+
         existing_user = await user_repo.get_by_email_ci(db, email)
         if existing_user:
             existing_member = await organization_repo.get_member(db, org_id, existing_user.id)
@@ -348,6 +363,15 @@ async def accept_invite(
                 invite.organization_id, user_id,
             )
             raise PermissionError("Verify your email address before accepting this invite")
+
+        # Losing the right to invite cancels a sender's open invites, but one whose
+        # sender lost it before that rule existed may still be open.
+        if not await _may_invite(db, invite.organization_id, invite.invited_by):
+            logger.warning(
+                "ORG_ACTION accept_invite_sender_not_allowed org=%s inviter=%s",
+                invite.organization_id, invite.invited_by,
+            )
+            raise PermissionError(INVITE_SENDER_NO_LONGER_ALLOWED_MESSAGE)
 
         existing = await organization_repo.get_member(
             db, invite.organization_id, user_id,
