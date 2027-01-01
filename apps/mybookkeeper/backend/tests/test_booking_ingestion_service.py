@@ -192,7 +192,7 @@ class TestBlocked:
                 "app.services.calendar.booking_ingestion_service.review_queue_repo.insert_if_not_exists",
             ) as rq_mock,
             patch(
-                "app.services.calendar.booking_ingestion_service.listing_blackout_repo.upsert_by_uid",
+                "app.services.calendar.booking_ingestion_service.listing_blackout_repo.record_emailed_booking",
             ) as bo_mock,
         ):
             result = await ingest_booking_email(
@@ -214,7 +214,7 @@ class TestBlocked:
 class TestAutoMatched:
     @pytest.mark.asyncio
     async def test_auto_matched_creates_blackout_with_host_notes(self) -> None:
-        """channel_listing match → upsert_by_uid called, host_notes populated, action='auto_matched'."""
+        """channel_listing match → record_emailed_booking called, host_notes populated, action='auto_matched'."""
         listing_id = uuid.uuid4()
         channel_listing = _make_channel_listing(listing_id=listing_id)
         blackout = _make_blackout(listing_id=listing_id, host_notes=None)
@@ -236,7 +236,7 @@ class TestAutoMatched:
                 AsyncMock(return_value=channel_listing),
             ),
             patch(
-                "app.services.calendar.booking_ingestion_service.listing_blackout_repo.upsert_by_uid",
+                "app.services.calendar.booking_ingestion_service.listing_blackout_repo.record_emailed_booking",
                 upsert_mock,
             ),
         ):
@@ -254,9 +254,9 @@ class TestAutoMatched:
         assert result.blackout_id == blackout.id
         assert result.queue_item_id is None
 
-        # Verify upsert was called with the email_message_id as source_event_id
+        # Verify the booking was recorded under its email
         upsert_call = upsert_mock.call_args.kwargs
-        assert upsert_call["source_event_id"] == "msg-matched-1"
+        assert upsert_call["email_message_id"] == "msg-matched-1"
         assert upsert_call["listing_id"] == listing_id
         assert upsert_call["source"] == "airbnb"
 
@@ -292,7 +292,7 @@ class TestAutoMatched:
                 AsyncMock(return_value=channel_listing),
             ),
             patch(
-                "app.services.calendar.booking_ingestion_service.listing_blackout_repo.upsert_by_uid",
+                "app.services.calendar.booking_ingestion_service.listing_blackout_repo.record_emailed_booking",
                 AsyncMock(return_value=blackout),
             ),
         ):
@@ -312,7 +312,7 @@ class TestAutoMatched:
 class TestAutoMatchedIdempotent:
     @pytest.mark.asyncio
     async def test_second_call_with_same_message_id_is_no_op(self) -> None:
-        """upsert_by_uid is idempotent — second call with same email_message_id
+        """record_emailed_booking is idempotent — second call with same email_message_id
         returns the same blackout without creating a duplicate."""
         listing_id = uuid.uuid4()
         channel_listing = _make_channel_listing(listing_id=listing_id)
@@ -343,7 +343,7 @@ class TestAutoMatchedIdempotent:
                 AsyncMock(return_value=channel_listing),
             ),
             patch(
-                "app.services.calendar.booking_ingestion_service.listing_blackout_repo.upsert_by_uid",
+                "app.services.calendar.booking_ingestion_service.listing_blackout_repo.record_emailed_booking",
                 upsert_mock,
             ),
         )
@@ -355,7 +355,7 @@ class TestAutoMatchedIdempotent:
         # Both return auto_matched
         assert result1.action == "auto_matched"
         assert result2.action == "auto_matched"
-        # upsert_by_uid was called twice — idempotency is inside the repo
+        # record_emailed_booking was called twice — idempotency is inside the repo
         assert upsert_mock.await_count == 2
 
 

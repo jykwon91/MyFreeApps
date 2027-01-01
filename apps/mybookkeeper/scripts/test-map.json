@@ -3,6 +3,8 @@
     "admin": {
       "source_paths": [
         "backend/app/services/system/admin_service.py",
+        "backend/app/services/transactions/changed_since_booked.py",
+        "backend/app/repositories/documents/document_re_extract_repo.py",
         "backend/app/repositories/system/admin_repo.py",
         "backend/app/api/admin.py",
         "backend/app/cli/inspect.py",
@@ -10,6 +12,7 @@
         "backend/app/test_helpers/"
       ],
       "backend_tests": [
+        "test_clean_re_extract_postgres.py",
         "test_admin_routes.py",
         "test_admin_storage_health.py",
         "test_test_utils_routes.py",
@@ -421,6 +424,7 @@
         "test_tax_fields_on_rescope.py",
         "test_email_extraction_retry.py",
         "test_pdf_unreadable_text_reply.py",
+        "test_long_document_not_cut.py",
         "test_claude_service_legacy_mapping.py",
         "test_document_draft_reader.py",
         "test_upload_processor_retries.py",
@@ -645,6 +649,7 @@
         "test_property_classification_type.py",
         "test_property_service_reclassify.py",
         "test_deleted_property_recompute_postgres.py",
+        "test_stored_files_go_with_their_record.py",
         "test_utility_account_link_repo.py",
         "test_utility_account_service.py",
         "test_property_matcher_account_link.py",
@@ -748,6 +753,7 @@
         "test_channel_listing_repo.py",
         "test_channel_listing_routes.py",
         "test_channel_sync_service.py",
+        "test_stored_files_go_with_their_record.py",
         "test_channel_import_messages.py",
         "test_multi_user_sweeps_audit_actor.py",
         "test_url_redaction.py",
@@ -2473,6 +2479,8 @@
         "test_audited_writes_records.py",
         "test_transaction_transfers.py",
         "test_bank_csv_account_import.py",
+        "test_bank_csv_repeated_rows.py",
+        "test_bank_csv_unreadable_rows.py",
         "test_property_split.py",
         "test_property_split_math.py",
         "test_property_split_api.py",
@@ -2584,6 +2592,8 @@
         "test_financial_account_mapper.py",
         "test_transaction_transfers.py",
         "test_bank_csv_account_import.py",
+        "test_bank_csv_repeated_rows.py",
+        "test_bank_csv_unreadable_rows.py",
         "test_account_export_domains.py"
       ],
       "frontend_tests": [
@@ -2674,6 +2684,8 @@
         "test_plaid_webhook_service.py",
         "test_plaid_webhook_verifier.py",
         "test_bank_csv_account_import.py",
+        "test_bank_csv_repeated_rows.py",
+        "test_bank_csv_unreadable_rows.py",
         "test_plaid_holdings_sync_service.py",
         "test_plaid_investments_consent.py",
         "test_plaid_rent_attribution.py",

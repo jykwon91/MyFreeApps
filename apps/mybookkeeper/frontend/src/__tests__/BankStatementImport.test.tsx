@@ -14,6 +14,7 @@ vi.mock("@mybookkeeper/api-client/store/transactionsApi", () => ({
 const RESULT: ImportResult = {
   imported: 3,
   skipped_duplicates: 1,
+  unreadable_rows: 0,
   format_detected: "chase",
   preview: [{ date: "2026-03-01", vendor: "Home Depot", amount: "84.20", transaction_type: "expense", category: "maintenance" }],
 };
@@ -58,6 +59,13 @@ describe("BankStatementImport", () => {
     expect(arg.propertyId).toBe("p1");
     expect((arg.form.get("file") as File).name).toBe("statement.csv");
     expect(await screen.findByText("Home Depot")).toBeInTheDocument();
+  });
+
+  it("keeps the rows it couldn't read on screen", async () => {
+    resolveWith({ ...RESULT, unreadable_rows: 2 });
+    renderImport();
+    fireEvent.click(screen.getByRole("button", { name: /^import$/i }));
+    expect(await screen.findByText(/^I couldn't read 2 rows\./)).toBeInTheDocument();
   });
 
   it("names the property picker", () => {

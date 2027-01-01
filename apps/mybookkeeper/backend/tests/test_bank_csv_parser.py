@@ -64,51 +64,51 @@ class TestDetectBankFormat:
 
 class TestParseChase:
     def test_parses_correct_count(self) -> None:
-        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         assert len(result) == 3
 
     def test_debit_is_expense(self) -> None:
-        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         centerpoint = next(t for t in result if "CENTERPOINT" in (t.vendor or ""))
         assert centerpoint.transaction_type == "expense"
         assert centerpoint.amount == Decimal("150.00")
 
     def test_credit_is_income(self) -> None:
-        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         rent = next(t for t in result if "RENT" in (t.vendor or ""))
         assert rent.transaction_type == "income"
         assert rent.amount == Decimal("2500.00")
 
     def test_external_source_set(self) -> None:
-        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         for txn in result:
             assert txn.external_source == "bank_csv"
             assert txn.external_id is not None
 
     def test_status_is_approved(self) -> None:
-        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         for txn in result:
             assert txn.status == "approved"
 
     def test_sender_category_matching(self) -> None:
-        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         centerpoint = next(t for t in result if "CENTERPOINT" in (t.vendor or ""))
         assert centerpoint.category == "utilities"
 
 
 class TestParseWellsFargo:
     def test_parses_correct_count(self) -> None:
-        result = parse_bank_csv(WELLSFARGO_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(WELLSFARGO_CSV, ORG_ID, USER_ID).transactions
         assert len(result) == 3
 
     def test_negative_amount_is_expense(self) -> None:
-        result = parse_bank_csv(WELLSFARGO_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(WELLSFARGO_CSV, ORG_ID, USER_ID).transactions
         centerpoint = next(t for t in result if "CENTERPOINT" in (t.vendor or ""))
         assert centerpoint.transaction_type == "expense"
         assert centerpoint.amount == Decimal("150.00")
 
     def test_positive_amount_is_income(self) -> None:
-        result = parse_bank_csv(WELLSFARGO_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(WELLSFARGO_CSV, ORG_ID, USER_ID).transactions
         rent = next(t for t in result if "RENT" in (t.vendor or ""))
         assert rent.transaction_type == "income"
         assert rent.amount == Decimal("2500.00")
@@ -116,11 +116,11 @@ class TestParseWellsFargo:
 
 class TestParseBankOfAmerica:
     def test_parses_correct_count(self) -> None:
-        result = parse_bank_csv(BOFA_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(BOFA_CSV, ORG_ID, USER_ID).transactions
         assert len(result) == 3
 
     def test_negative_amount_is_expense(self) -> None:
-        result = parse_bank_csv(BOFA_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(BOFA_CSV, ORG_ID, USER_ID).transactions
         centerpoint = next(t for t in result if "CENTERPOINT" in (t.vendor or ""))
         assert centerpoint.transaction_type == "expense"
         assert centerpoint.amount == Decimal("150.00")
@@ -128,11 +128,11 @@ class TestParseBankOfAmerica:
 
 class TestParseGeneric:
     def test_parses_standard_generic(self) -> None:
-        result = parse_bank_csv(GENERIC_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(GENERIC_CSV, ORG_ID, USER_ID).transactions
         assert len(result) == 3
 
     def test_parses_debit_credit_columns(self) -> None:
-        result = parse_bank_csv(GENERIC_DEBIT_CREDIT_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(GENERIC_DEBIT_CREDIT_CSV, ORG_ID, USER_ID).transactions
         assert len(result) == 3
         debit_txn = next(t for t in result if "Centerpoint" in (t.vendor or ""))
         assert debit_txn.transaction_type == "expense"
@@ -144,7 +144,7 @@ class TestParseGeneric:
 
     def test_property_id_assignment(self) -> None:
         prop_id = uuid.uuid4()
-        result = parse_bank_csv(GENERIC_CSV, ORG_ID, USER_ID, prop_id)
+        result = parse_bank_csv(GENERIC_CSV, ORG_ID, USER_ID, prop_id).transactions
         for txn in result:
             assert txn.property_id == prop_id
 
@@ -172,8 +172,8 @@ class TestDedup:
         assert id1 != id2
 
     def test_same_csv_parsed_twice_produces_identical_external_ids(self) -> None:
-        result1 = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
-        result2 = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result1 = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
+        result2 = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         ids1 = {t.external_id for t in result1}
         ids2 = {t.external_id for t in result2}
         assert ids1 == ids2
@@ -181,47 +181,47 @@ class TestDedup:
 
 class TestSenderCategoryMatching:
     def test_centerpoint_maps_to_utilities(self) -> None:
-        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         centerpoint = next(t for t in result if "CENTERPOINT" in (t.vendor or ""))
         assert centerpoint.category == "utilities"
 
     def test_unknown_vendor_maps_to_uncategorized(self) -> None:
-        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         home_depot = next(t for t in result if "HOME DEPOT" in (t.vendor or ""))
         assert home_depot.category == "uncategorized"
 
     def test_tax_relevant_when_categorized(self) -> None:
-        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         centerpoint = next(t for t in result if "CENTERPOINT" in (t.vendor or ""))
         assert centerpoint.tax_relevant is True
 
     def test_not_tax_relevant_when_uncategorized(self) -> None:
-        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         home_depot = next(t for t in result if "HOME DEPOT" in (t.vendor or ""))
         assert home_depot.tax_relevant is False
 
 
 class TestNegativeAmounts:
     def test_chase_negative_is_expense(self) -> None:
-        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         expenses = [t for t in result if t.transaction_type == "expense"]
         for t in expenses:
             assert t.amount > 0
 
     def test_chase_positive_is_income(self) -> None:
-        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID)
+        result = parse_bank_csv(CHASE_CSV, ORG_ID, USER_ID).transactions
         incomes = [t for t in result if t.transaction_type == "income"]
         for t in incomes:
             assert t.amount > 0
 
     def test_all_amounts_positive_after_parsing(self) -> None:
         for csv_data in [CHASE_CSV, WELLSFARGO_CSV, BOFA_CSV, GENERIC_CSV]:
-            result = parse_bank_csv(csv_data, ORG_ID, USER_ID)
+            result = parse_bank_csv(csv_data, ORG_ID, USER_ID).transactions
             for t in result:
                 assert t.amount > 0, f"Negative amount found: {t.amount} in {t.vendor}"
 
 
 class TestUnknownFormat:
     def test_returns_empty_for_unknown(self) -> None:
-        result = parse_bank_csv("garbage,data\nfoo,bar", ORG_ID, USER_ID)
+        result = parse_bank_csv("garbage,data\nfoo,bar", ORG_ID, USER_ID).transactions
         assert result == []

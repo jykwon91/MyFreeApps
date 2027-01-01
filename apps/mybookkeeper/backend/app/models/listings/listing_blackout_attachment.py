@@ -10,10 +10,9 @@ key prefix. The ``storage_key`` column is the full MinIO object key.
 
 Cascade: when a blackout is deleted (by the iCal poller's cancellation sweep
 or by the operator) the attachments and their MinIO objects must be cleaned up.
-The FK ``ON DELETE CASCADE`` handles the DB side; the storage side is handled
-best-effort by the service layer on explicit deletes. For poller-triggered
-deletes, orphaned objects are accepted and swept in a future maintenance job —
-this matches the existing listing-photo pattern.
+The FK ``ON DELETE CASCADE`` handles the DB side; whatever deletes the blackout
+(the poller, removing the channel, deleting the property) removes the stored
+files once its transaction commits.
 """
 import uuid
 from datetime import datetime, timezone

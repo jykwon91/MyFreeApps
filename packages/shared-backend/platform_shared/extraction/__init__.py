@@ -12,6 +12,7 @@
 - ``find_json`` — pull the JSON payload out of a text response.
 - ``ExtractionNotConfiguredError`` / ``ExtractionError`` /
   ``ExtractionParseError`` / ``ExtractionTruncatedError`` /
+  ``DocumentTooLongError`` /
   ``RateLimitPausedError`` — typed errors.
 - ``map_anthropic_error`` / ``map_anthropic_status_error`` /
   ``map_anthropic_connection_error`` / ``AnthropicFailure`` /
@@ -38,6 +39,7 @@ from platform_shared.extraction.backoff import (
     throttle,
 )
 from platform_shared.extraction.errors import (
+    DocumentTooLongError,
     ExtractionError,
     ExtractionNotConfiguredError,
     ExtractionParseError,
@@ -68,6 +70,7 @@ __all__ = [
     "throttle",
     "RateLimitEvent",
     "rate_limit_pause_seconds",
+    "DocumentTooLongError",
     "ExtractionError",
     "ExtractionNotConfiguredError",
     "ExtractionParseError",

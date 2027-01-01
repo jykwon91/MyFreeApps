@@ -16,8 +16,11 @@ from platform_shared.services.admin_user_service import AdminUserService
 
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.user.user import User
-from app.repositories import admin_repo, document_repo, extraction_repo, transaction_repo
+from app.repositories import admin_repo, extraction_repo, transaction_repo
+from app.repositories.documents import document_re_extract_repo
 from app.schemas.system.admin import AdminOrgRead, CleanReExtractResponse, PlatformStats
+from app.services.documents.document_read_state import is_being_read
+from app.services.transactions.changed_since_booked import changed_since_booked
 
 shared_admin_user_service: AdminUserService[User] = AdminUserService(
     user_model=User,
@@ -51,37 +54,47 @@ async def clean_re_extract(
     tax_year: int | None,
     admin: User,
 ) -> CleanReExtractResponse:
-    """Delete transactions/extractions for a document type, reset documents for re-extraction."""
+    """Delete what documents of a type booked, and have them read again from scratch.
+
+    ``tax_year`` picks the documents that booked something in that year. Each is
+    read whole again, so everything it booked goes, whatever the year. A document
+    is left alone when that would lose something reading it again can't bring
+    back: a transaction changed since, or a document with no file to read.
+    """
     async with unit_of_work() as db:
-        docs = await document_repo.list_by_document_type(db, organization_id, document_type)
-        if not docs:
-            return CleanReExtractResponse(
-                documents_found=0, transactions_deleted=0,
-                extractions_deleted=0, documents_reset=0,
-            )
+        docs = await document_re_extract_repo.list_by_document_type(
+            db, organization_id, document_type, tax_year=tax_year,
+        )
+        document_of = await extraction_repo.get_document_ids_by_extraction(db, [d.id for d in docs])
+        booked = await transaction_repo.lock_by_extraction_ids(db, list(document_of), organization_id)
 
-        doc_ids = [d.id for d in docs]
+        left_alone = await document_re_extract_repo.list_ids_without_a_file(db, [d.id for d in docs])
+        left_alone |= {d.id for d in docs if is_being_read(d)}
+        left_alone |= {
+            document_of[t.extraction_id] for t in booked
+            if t.extraction_id is not None and changed_since_booked(t)
+        }
+        doc_ids = [d.id for d in docs if d.id not in left_alone]
+        extraction_ids = [e for e, document_id in document_of.items() if document_id not in left_alone]
 
-        extraction_ids, extractions_deleted = await extraction_repo.delete_by_document_ids(db, doc_ids)
-
-        transactions_deleted = 0
-        if extraction_ids:
-            transactions_deleted = await transaction_repo.delete_by_extraction_ids(
-                db, extraction_ids, organization_id, tax_year=tax_year,
-            )
-
-        documents_reset = await document_repo.reset_to_processing(db, doc_ids, organization_id)
+        transactions_deleted = await transaction_repo.delete_by_extraction_ids(
+            db, extraction_ids, organization_id,
+        )
+        extractions_deleted = await extraction_repo.delete_by_document_ids(db, doc_ids)
+        documents_reset = await document_re_extract_repo.reset_to_processing(db, doc_ids, organization_id)
 
     logger.info(
-        "ADMIN_ACTION clean_re_extract admin=%s org=%s doc_type=%s tax_year=%s docs=%d txns=%d extractions=%d",
+        "ADMIN_ACTION clean_re_extract admin=%s org=%s doc_type=%s tax_year=%s "
+        "docs=%d left_alone=%d txns=%d extractions=%d",
         admin.id, organization_id, document_type, tax_year,
-        len(docs), transactions_deleted, extractions_deleted,
+        len(docs), len(left_alone), transactions_deleted, extractions_deleted,
     )
     return CleanReExtractResponse(
         documents_found=len(docs),
         transactions_deleted=transactions_deleted,
         extractions_deleted=extractions_deleted,
         documents_reset=documents_reset,
+        documents_left_alone=len(left_alone),
     )
 
 

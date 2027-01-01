@@ -19,7 +19,10 @@ import uuid
 
 from sqlalchemy.exc import IntegrityError
 
+from platform_shared.services.storage.stored_object_cleanup import delete_stored_files
+
 from app.core.config import settings
+from app.core.storage import get_storage
 from app.db.session import unit_of_work
 from app.models.listings.channel import Channel
 from app.models.listings.channel_listing import ChannelListing
@@ -29,6 +32,7 @@ from app.repositories import (
     listing_blackout_repo,
     listing_repo,
 )
+from app.repositories.listings import listing_blackout_attachment_repo
 from app.schemas.listings.channel_listing_create_request import (
     ChannelListingCreateRequest,
 )
@@ -242,6 +246,9 @@ async def delete_channel_listing(
 
         # Order matters: clean up blackouts first (the channel_listing
         # row is what tells us the source slug), then drop the row.
+        removed_files = await listing_blackout_attachment_repo.list_storage_keys(
+            db, listing.id, row.channel_id,
+        )
         await listing_blackout_repo.delete_by_listing_and_source(
             db, listing.id, row.channel_id,
         )
@@ -252,3 +259,5 @@ async def delete_channel_listing(
             raise ChannelListingNotFoundError(
                 f"Channel listing {channel_listing_id} not found",
             )
+    if removed_files:
+        await delete_stored_files(get_storage(), sorted(removed_files))

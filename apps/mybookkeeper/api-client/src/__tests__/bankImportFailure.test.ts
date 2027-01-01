@@ -34,9 +34,16 @@ describe("bankImportFailure", () => {
 
 describe("bankImportSummary", () => {
   it("mentions duplicates only when some were skipped", () => {
-    const base = { imported: 4, skipped_duplicates: 0, format_detected: "chase", preview: [] };
+    const base = { imported: 4, skipped_duplicates: 0, unreadable_rows: 0, format_detected: "chase", preview: [] };
     expect(bankImportSummary(base)).toBe("Imported 4 transactions");
     expect(bankImportSummary({ ...base, skipped_duplicates: 2 })).toBe("Imported 4 transactions, 2 duplicates skipped");
     expect(bankImportSummary({ ...base, imported: 1, skipped_duplicates: 1 })).toBe("Imported 1 transaction, 1 duplicate skipped");
+  });
+
+  it("says when rows were left out", () => {
+    const result = { imported: 4, skipped_duplicates: 2, unreadable_rows: 1, format_detected: "chase", preview: [] };
+    expect(bankImportSummary(result)).toBe(
+      "Imported 4 transactions, 2 duplicates skipped. I couldn't read 1 row. Check the file against your transactions and add what's missing.",
+    );
   });
 });

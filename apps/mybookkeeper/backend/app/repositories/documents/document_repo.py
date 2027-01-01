@@ -388,41 +388,6 @@ async def get_by_ids(
     return {d.id: d for d in result.scalars().all()}
 
 
-async def list_by_document_type(
-    db: AsyncSession,
-    organization_id: uuid.UUID,
-    document_type: str,
-) -> list[Document]:
-    """Find all non-deleted documents of a given type."""
-    result = await db.execute(
-        select(Document)
-        .where(
-            Document.organization_id == organization_id,
-            Document.document_type == document_type,
-            Document.deleted_at.is_(None),
-        )
-        .order_by(Document.created_at.asc())
-    )
-    return list(result.scalars().all())
-
-
-async def reset_to_processing(
-    db: AsyncSession,
-    document_ids: list[uuid.UUID],
-    organization_id: uuid.UUID,
-) -> int:
-    """Reset documents to processing for re-extraction. Returns count updated."""
-    if not document_ids:
-        return 0
-    return len(await update_rows(
-        db,
-        Document,
-        Document.id.in_(document_ids),
-        Document.organization_id == organization_id,
-        values={"status": "processing", "error_message": None, "retry_count": 0, "next_retry_at": None},
-    ))
-
-
 async def count_by_status(
     db: AsyncSession,
     organization_id: uuid.UUID,

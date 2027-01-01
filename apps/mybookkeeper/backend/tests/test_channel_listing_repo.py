@@ -264,17 +264,15 @@ class TestListingBlackoutUpsertAndDelete:
 
         deleted = await listing_blackout_repo.delete_missing_uids(
             db, listing_id=listing.id, source="airbnb", keep_uids={"a", "b"},
+            ending_after=date(2026, 6, 1),
         )
         await db.commit()
 
         assert deleted == 1
-        remaining_uids = await listing_blackout_repo.list_uids_by_source(
-            db, listing.id, "airbnb",
-        )
-        assert remaining_uids == {"a", "b"}
+        all_rows = await listing_blackout_repo.list_by_listing(db, listing.id)
+        assert {r.source_event_id for r in all_rows if r.source == "airbnb"} == {"a", "b"}
 
         # Manual row still present.
-        all_rows = await listing_blackout_repo.list_by_listing(db, listing.id)
         manual_rows = [r for r in all_rows if r.source == "manual"]
         assert len(manual_rows) == 1
 
@@ -294,6 +292,7 @@ class TestListingBlackoutUpsertAndDelete:
 
         deleted = await listing_blackout_repo.delete_missing_uids(
             db, listing_id=listing.id, source="airbnb", keep_uids=set(),
+            ending_after=date(2026, 6, 1),
         )
         await db.commit()
         assert deleted == 2

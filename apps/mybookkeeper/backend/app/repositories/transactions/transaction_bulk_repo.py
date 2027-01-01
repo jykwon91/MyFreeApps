@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from platform_shared.repositories.audited_writes import delete_rows
+from platform_shared.repositories.audited_writes import delete_rows, lock_rows
 from sqlalchemy import ColumnElement, Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -186,26 +186,37 @@ async def bulk_delete(
     return [txn.id for txn in rows]
 
 
+async def lock_by_extraction_ids(
+    db: AsyncSession, extraction_ids: list[uuid.UUID], organization_id: uuid.UUID,
+) -> list[Transaction]:
+    """Every transaction these extractions booked, deleted ones included, locked and freshly read."""
+    if not extraction_ids:
+        return []
+    return await lock_rows(
+        db,
+        Transaction,
+        Transaction.extraction_id.in_(extraction_ids),
+        Transaction.organization_id == organization_id,
+    )
+
+
 async def delete_by_extraction_ids(
     db: AsyncSession,
     extraction_ids: list[uuid.UUID],
     organization_id: uuid.UUID,
-    *,
-    tax_year: int | None = None,
 ) -> int:
     """Hard-delete transactions linked to given extraction IDs. For clean re-extract.
 
-    If tax_year is provided, only deletes transactions matching that year.
+    Call before deleting the extractions: that empties the link this goes by.
     """
     if not extraction_ids:
         return 0
-    criteria = [
+    deleted = await delete_rows(
+        db,
+        Transaction,
         Transaction.extraction_id.in_(extraction_ids),
         Transaction.organization_id == organization_id,
-    ]
-    if tax_year is not None:
-        criteria.append(Transaction.tax_year == tax_year)
-    deleted = await delete_rows(db, Transaction, *criteria)
+    )
     await tax_return_repo.flag_unfiled_where_counted(db, deleted)
     return len(deleted)
 

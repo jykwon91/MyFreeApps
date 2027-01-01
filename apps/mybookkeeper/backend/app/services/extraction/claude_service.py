@@ -54,6 +54,7 @@ from app.services.extraction.prompts.mortgage_statement_prompt import (
 from app.services.extraction.prompts.utility_plan_prompt import UTILITY_PLAN_PROMPT
 from app.services.system.event_service import record_event
 from platform_shared.extraction import (
+    DocumentTooLongError,
     ExtractionParseError,
     ExtractionResponse,
     ExtractionService,
@@ -240,6 +241,13 @@ def _to_legacy(resp: ExtractionResponse) -> dict:
         ) from e
 
 
+def _whole_text(text: str) -> str:
+    """``text``, refused when it is over the limit: a cut document would look fully read."""
+    if len(text) > settings.max_text_chars:
+        raise DocumentTooLongError(settings.max_text_chars)
+    return text
+
+
 async def extract_from_text(text: str, user_id: uuid.UUID | None = None, filename: str | None = None, property_classification: str | None = None) -> dict:
     prompt, err = await get_extraction_prompt(user_id, filename=filename, property_classification=property_classification)
     if err:
@@ -247,7 +255,7 @@ async def extract_from_text(text: str, user_id: uuid.UUID | None = None, filenam
     resp = await asyncio.wait_for(
         _extraction.extract_text(
             prompt,
-            text[:settings.max_text_chars],
+            _whole_text(text),
             on_rate_limit=_record_rate_limited,
             max_wait_seconds=CLAUDE_EXTRACTION_MAX_WAIT_SECONDS,
             max_retries=CLAUDE_EXTRACTION_MAX_SDK_RETRIES,
@@ -310,7 +318,7 @@ async def _run_record_extraction(
     else:
         resp = await _extraction.extract_text(
             prompt,
-            (text or "")[:settings.max_text_chars],
+            _whole_text(text or ""),
             on_rate_limit=_record_rate_limited,
         )
     if not isinstance(resp.data, dict):
