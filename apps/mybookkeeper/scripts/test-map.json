@@ -2433,6 +2433,7 @@
         "test_duplicate_merge_carry_over.py",
         "test_merge_split_placement.py",
         "test_reconciliation_repo.py",
+        "test_year_end_reconciliation.py",
         "test_reconciliation_routes.py",
         "test_booking_statement_query_service.py",
         "test_booking_statement_repo.py",

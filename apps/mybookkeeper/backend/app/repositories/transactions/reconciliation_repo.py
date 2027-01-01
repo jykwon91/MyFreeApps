@@ -41,6 +41,25 @@ async def create_match(
     return match
 
 
+async def save_match(
+    db: AsyncSession, source_id: uuid.UUID, booking_statement_id: uuid.UUID, amount: Decimal,
+) -> None:
+    """One match per reservation: reading the same statement again updates it."""
+    match = await db.scalar(
+        select(ReconciliationMatch).where(
+            ReconciliationMatch.reconciliation_source_id == source_id,
+            ReconciliationMatch.booking_statement_id == booking_statement_id,
+        )
+    )
+    if match is None:
+        await create_match(db, ReconciliationMatch(
+            reconciliation_source_id=source_id, booking_statement_id=booking_statement_id, matched_amount=amount,
+        ))
+        return
+    match.matched_amount = amount
+    await db.flush()
+
+
 async def list_sources(
     db: AsyncSession, organization_id: uuid.UUID, tax_year: int
 ) -> Sequence[ReconciliationSource]:

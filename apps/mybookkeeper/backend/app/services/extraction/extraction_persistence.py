@@ -19,7 +19,6 @@ from app.models.extraction.email_extraction_outcome import EmailExtractionOutcom
 from app.models.extraction.extraction import Extraction
 from app.models.extraction.extraction_types import ExtractionData, ExtractionResult
 from app.repositories import (
-    booking_statement_repo,
     document_repo,
     extraction_repo,
     processed_email_repo,
@@ -35,6 +34,7 @@ from app.services.extraction.filing_suggestion_service import suggest_filing
 from app.services.extraction.property_matcher_service import resolve_property_id
 from app.services.extraction.utility_account_service import sender_domain_from_email
 from app.services.transactions.attribution_service import maybe_attribute_payment
+from app.services.transactions.booking_statement_recorder import record_booking_statement
 
 logger = logging.getLogger(__name__)
 
@@ -293,15 +293,8 @@ async def save_email_extraction(
                     bs = build_booking_statement_from_line_item(
                         li, organization_id, property_id, surviving.id,
                     )
-                    if not bs:
-                        continue
-                    existing_bs = await booking_statement_repo.find_by_res_code(
-                        db, organization_id, bs.res_code,
-                    )
-                    if existing_bs:
-                        logger.warning("Skipped duplicate booking statement %s during email extraction", bs.res_code)
-                        continue
-                    await booking_statement_repo.create(db, bs)
+                    if bs:
+                        await record_booking_statement(db, bs)
 
     await record_email_payment_proofs(
         db, proof_candidates,
