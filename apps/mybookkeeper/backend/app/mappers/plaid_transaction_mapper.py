@@ -67,12 +67,15 @@ def link_to_plaid(
 
 
 def unlink_from_plaid(row: Transaction) -> None:
-    """Make a bill unpaid again: the bank withdrew the row that paid it, often
-    to send it again under a new id."""
+    """Make a bill or a kept record unpaid again: the bank withdrew the row that
+    paid it, often to send it again under a new id. A duplicate decision was
+    about the withdrawn payment, so it goes too: the payment sent again must be
+    offered as a duplicate, not counted beside this row unseen."""
     row.external_source = None
     row.external_id = None
     row.external_category = None
     row.account_id = None
+    row.duplicate_reviewed_at = None
 
 
 def take_payment_date(row: Transaction, paid_on: _dt.date) -> None:

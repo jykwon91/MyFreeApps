@@ -3,7 +3,8 @@
 A bank-linked row (Plaid or bank CSV) is kept when its document is marked
 reference-only, is filled rather than replaced by a better document, and hands
 its bank identity, amount and date to the row a merge or "keep this one" keeps.
-Each case then syncs the bank again and gets no new row.
+Each case then syncs the bank again and gets no new row. Bank money also keeps
+counting when its row is folded into one still waiting on an email's word.
 """
 from __future__ import annotations
 
@@ -26,13 +27,14 @@ from app.models.properties.property import Property
 from app.models.transactions.transaction import Transaction
 from app.models.transactions.transaction_document import TransactionDocument
 from app.models.user.user import User
+from app.repositories import transaction_repo
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides
 from app.services.documents import document_service
 from app.services.extraction.dedup_resolution_service import resolve_and_link
 from app.services.extraction.dedup_service import DedupDecision, evaluate_dedup
 from app.services.transactions import duplicate_service, import_service
 from tests.document_support import make_document
-from tests.test_plaid_copy_reconciler import _bank, _batch, _connection, _rows, _sync
+from tests.test_plaid_copy_reconciler import _bank, _batch, _connection, _live, _rows, _sync, _tenant
 
 pytestmark = pytest.mark.asyncio
 
@@ -508,3 +510,108 @@ class TestMergeAndKeep:
 
         sides = [pairs[0].transaction_a, pairs[0].transaction_b]
         assert {s.id: s.is_bank_linked for s in sides} == {bank.id: True, paper.id: False}
+
+
+class TestBankMoneyStaysCounted:
+    """A row read from an email is unverified until the bank or a person confirms it."""
+
+    async def _held(self, db: AsyncSession, org: Organization, user: User, **fields: object) -> Transaction:
+        held = _txn(org, user, **{"transaction_date": _BANK_DAY, "status": "unverified", **fields})
+        db.add(held)
+        await db.commit()
+        return held
+
+    async def _keep(self, db: AsyncSession, org: Organization, user: User, keep: Transaction) -> None:
+        bank = next(r for r in await _rows(db, org) if r.external_id)
+        assert bank.status == "approved"
+        with _committing(db, duplicate_service):
+            await duplicate_service.keep_transaction(_ctx(org, user), keep.id, [bank.id])
+
+    @pytest.mark.parametrize("status", ["unverified", "needs_review"])
+    @pytest.mark.parametrize("direction", ["income", "expense"])
+    async def test_keeping_a_held_row_over_a_counted_bank_row_counts_it(
+        self, db: AsyncSession, test_user: User, test_org: Organization, direction: str, status: str,
+    ) -> None:
+        item, _ = await _connection(db, test_org, test_user)
+        amount = "-480.00" if direction == "income" else "480.00"
+        await _sync(db, item, _batch([_bank("k1", "ACME 4411", amount=amount)]))
+        fields: dict[str, object] = {"status": status}
+        if direction == "income":
+            fields.update(transaction_type="income", category="rental_revenue", schedule_e_line=None)
+        held = await self._held(db, test_org, test_user, **fields)
+
+        await self._keep(db, test_org, test_user, held)
+
+        [row] = _live(await _rows(db, test_org))
+        assert (row.id, row.external_id, row.status, row.applicant_id) == (held.id, "k1", "approved", None)
+
+    async def test_keeping_a_held_row_files_it_under_the_tenant_the_bank_names(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        item, _ = await _connection(db, test_org, test_user)
+        await _sync(db, item, _batch([_bank("k2")]))
+        tenant = await _tenant(db, test_org, test_user)
+        held = await self._held(
+            db, test_org, test_user, amount=Decimal("123.45"), transaction_type="income",
+            category="rental_revenue", schedule_e_line=None, payer_name="Alex Sample",
+        )
+
+        await self._keep(db, test_org, test_user, held)
+
+        [row] = _live(await _rows(db, test_org))
+        assert (row.id, row.status, row.applicant_id) == (held.id, "approved", tenant.id)
+
+    async def test_keeping_a_held_row_over_another_document_leaves_it_held(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        held = await self._held(db, test_org, test_user)
+        other = await self._held(db, test_org, test_user)
+
+        with _committing(db, duplicate_service):
+            await duplicate_service.keep_transaction(_ctx(test_org, test_user), held.id, [other.id])
+
+        assert (await _reload(db, held.id)).status == "unverified"
+
+    @pytest.mark.parametrize("email_first", [True, False])
+    async def test_an_emailed_expense_the_bank_reports_counts(
+        self, db: AsyncSession, test_user: User, test_org: Organization, email_first: bool,
+    ) -> None:
+        item, _ = await _connection(db, test_org, test_user)
+        payment = _batch([_bank("e1", "SAMPLE PLUMBING LLC", amount="480.00")])
+        if not email_first:
+            await _sync(db, item, payment)
+        held = await self._held(db, test_org, test_user, extraction_id=uuid.uuid4())
+
+        await _sync(db, item, payment if email_first else _batch())
+
+        [row] = _live(await _rows(db, test_org))
+        assert (row.id, row.external_id, row.status) == (held.id, "e1", "approved")
+
+    async def test_an_invoice_for_an_unverified_row_the_bank_paid_counts_it(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        linked = await self._held(db, test_org, test_user, external_source="plaid", external_id="f1")
+        doc, _ = await _document(db, test_org, test_user)
+
+        await resolve_and_link(
+            db, DedupDecision(action="replace", existing_transaction=linked, reason="better source"),
+            _txn(test_org, test_user), doc.id,
+        )
+        await db.commit()
+
+        assert (await _reload(db, linked.id)).status == "approved"
+
+    async def test_a_payment_sent_again_under_a_new_id_is_offered_as_a_duplicate_of_the_kept_row(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        item, _ = await _connection(db, test_org, test_user)
+        # Too unlike the kept row's vendor for the sync to pair them by itself.
+        await _sync(db, item, _batch([_bank("r1", "SAMPLE PLUMB 4411", amount="480.00")]))
+        paper = await self._held(db, test_org, test_user, status="approved", extraction_id=uuid.uuid4())
+        await self._keep(db, test_org, test_user, paper)
+
+        await _sync(db, item, _batch([_bank("r2", "SAMPLE PLUMB 4411", amount="480.00")], removed=["r1"]))
+
+        again = next(r for r in _live(await _rows(db, test_org)) if r.external_id == "r2")
+        pairs = await transaction_repo.find_duplicate_pairs(db, test_org.id)
+        assert [{a.id, b.id} for a, b, _ in pairs] == [{paper.id, again.id}]

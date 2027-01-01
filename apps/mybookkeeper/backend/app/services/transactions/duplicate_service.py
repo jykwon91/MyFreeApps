@@ -2,6 +2,7 @@
 import uuid
 from datetime import datetime, timezone
 
+from app.core.bank_linked import is_bank_linked
 from app.core.context import RequestContext
 from app.core.duplicate_merge_constants import BANK_RECORD_FIELDS
 from app.core.tags import UNCATEGORIZED_CATEGORY, transaction_type_for_category
@@ -14,6 +15,7 @@ from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.tax import tax_return_repo
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource, DuplicateMergeOverrides, DuplicatePair
+from app.services.transactions.bank_confirmation import confirm_by_bank
 from app.services.transactions.bank_record import apply_bank_record, bank_record_of
 from app.services.transactions.category_tax_fields import carry_schedule_e_line, settle_tax_relevant, tax_vote
 from app.services.transactions.duplicate_absorb import absorb_duplicates
@@ -64,6 +66,9 @@ async def keep_transaction(
         to_delete = [t for t in locked if t.id != keep_id]
         old_tax_inputs = tax_total_inputs(keep_txn)
         bank_record = bank_record_of(keep_txn, to_delete)
+        # Read before they are removed, which takes their status.
+        bank_rows = [t for t in to_delete if is_bank_linked(t.external_source, t.external_id)]
+        bank_row_counted = any(t.status == COUNTED_STATUS for t in bank_rows)
 
         await absorb_duplicates(db, keep_txn, to_delete)
         if bank_record is not None:
@@ -71,6 +76,12 @@ async def keep_transaction(
             if keep_txn.account_id is None:
                 keep_txn.account_id = next((t.account_id for t in to_delete if t.account_id), None)
             enforce_row_invariants(keep_txn)
+        if bank_rows:
+            # The kept row may still be waiting on an email's word; the bank's money counts.
+            await confirm_by_bank(
+                db, keep_txn, [text for t in bank_rows for text in (t.vendor, t.description)],
+                bank_row_counted=bank_row_counted,
+            )
 
         keep_txn.duplicate_reviewed_at = datetime.now(timezone.utc)
         await tax_return_repo.flag_unfiled_if_totals_moved(db, keep_txn, old_tax_inputs)

@@ -12,6 +12,7 @@ from app.core.tags import UNCATEGORIZED_CATEGORY, transaction_type_for_category
 from app.core.transaction_statuses import COUNTED_STATUS
 from app.models.transactions.transaction import Transaction
 from app.services.extraction.dedup_category_carry import carry_category
+from app.services.transactions.bank_confirmation import count_expense_by_bank
 from app.services.transactions.category_tax_fields import settle_tax_relevant, tax_vote
 from app.services.transactions.row_invariants import enforce_row_invariants_in_batch
 
@@ -35,6 +36,8 @@ def why_not_filled(bank_row: Transaction, document_row: Transaction) -> str | No
 
 
 def fill_empty_from_document(bank_row: Transaction, document_row: Transaction) -> None:
+    # Linked to the bank while still unverified: the document would have counted in its place.
+    count_expense_by_bank(bank_row)
     for group in _FILL_GROUPS:
         if not field_is_set(getattr(bank_row, group[0])) and field_is_set(getattr(document_row, group[0])):
             for field in group:

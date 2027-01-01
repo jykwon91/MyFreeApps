@@ -404,6 +404,7 @@
         "backend/app/core/utility_usage_constants.py"
       ],
       "backend_tests": [
+        "test_email_rent_needs_confirmation.py",
         "test_dedup_resolution.py",
         "test_dedup_replace_split.py",
         "test_dedup_replace_integration.py",
@@ -2450,6 +2451,8 @@
         "backend/alembic/versions/taxfollowcat261201_repair_tax_fields_of_refiled_rows.py"
       ],
       "backend_tests": [
+        "test_bank_rows_protected.py",
+        "test_email_rent_needs_confirmation.py",
         "test_bank_csv_parser.py",
         "test_export_service.py",
         "test_import_service.py",
@@ -2692,6 +2695,8 @@
         "mobile/package.json"
       ],
       "backend_tests": [
+        "test_bank_rows_protected.py",
+        "test_email_rent_needs_confirmation.py",
         "test_plaid_api.py",
         "test_plaid_boot_guard.py",
         "test_plaid_client.py",
@@ -2827,6 +2832,8 @@
         "backend/app/core/bank_payer_name_constants.py"
       ],
       "backend_tests": [
+        "test_bank_rows_protected.py",
+        "test_email_rent_needs_confirmation.py",
         "test_attribution_tenancy_window.py",
         "test_attribution_matcher.py",
         "test_rent_payment_rules.py",
