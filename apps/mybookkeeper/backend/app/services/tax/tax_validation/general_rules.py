@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.tax_constants import QBI_PHASEOUT_START, SALT_CAP, STANDARD_DEDUCTION, TAX_BRACKETS
 from app.models.tax.tax_form_instance import TaxFormInstance
 from app.models.tax.tax_return import TaxReturn
 from app.repositories import estimated_tax_payment_repo, transaction_repo
@@ -19,6 +20,7 @@ async def run_rules(
     all_instances: list[TaxFormInstance],
 ) -> list[ValidationResult]:
     results: list[ValidationResult] = []
+    results.extend(_validate_year_figures_missing(tax_return.tax_year, all_instances))
     results.extend(_validate_duplicate_documents(all_instances))
     results.extend(await _validate_uncategorized_transactions(db, tax_return))
     results.extend(await _validate_estimated_tax_penalty(db, tax_return, form_fields))
@@ -26,6 +28,27 @@ async def run_rules(
     results.extend(_validate_duplicate_ein_across_forms(all_instances))
     results.extend(await _validate_estimated_payment_timing(db, tax_return))
     return results
+
+
+def _validate_year_figures_missing(
+    tax_year: int, instances: list[TaxFormInstance],
+) -> list[ValidationResult]:
+    """Say so when checks are skipped because the year's IRS figures aren't in tax_constants."""
+    tables = (STANDARD_DEDUCTION, TAX_BRACKETS, QBI_PHASEOUT_START, SALT_CAP)
+    if not instances or all(tax_year in table for table in tables):
+        return []
+    return [ValidationResult(
+        severity="warning",
+        form_name="1040",
+        field_id=None,
+        message=(
+            f"I don't have all the IRS figures for {tax_year} yet, so I couldn't check everything that "
+            f"depends on them: the standard deduction, withholding, the business income deduction "
+            f"and the state tax cap."
+        ),
+        expected_value=None,
+        actual_value=None,
+    )]
 
 
 def _validate_duplicate_documents(

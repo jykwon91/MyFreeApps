@@ -3,10 +3,10 @@ import logging
 import uuid
 from decimal import Decimal
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.parsers import safe_date, safe_decimal
-from app.models.transactions.reconciliation_match import ReconciliationMatch
 from app.models.transactions.reconciliation_source import ReconciliationSource
 from app.models.responses.upload_result import ReconciliationItem
 from app.repositories import reconciliation_repo, booking_statement_repo
@@ -65,7 +65,8 @@ async def reconcile_year_end(
         )
         await reconciliation_repo.create_source(db, recon_source)
 
-    total_matched = Decimal("0")
+    # Once per reservation: a statement can list one under several billing periods.
+    matched: dict[uuid.UUID, Decimal] = {}
 
     for res in reservations:
         res_code = res.get("res_code", "")
@@ -75,20 +76,18 @@ async def reconcile_year_end(
         expected = res.get("net_client_earnings") or res.get("booking_revenue")
         expected_dec = safe_decimal(expected)
 
-        # Upsert BookingStatement row
-        existing_bs = await booking_statement_repo.find_by_res_code(db, organization_id, res_code)
-        if not existing_bs:
-            new_bs = build_booking_statement_from_line_item(res, organization_id)
-            if new_bs:
-                new_bs.res_code = res_code
+        statement = await booking_statement_repo.find_by_res_code(db, organization_id, res_code)
+        if statement is None:
+            # Saved so its payout can be tied to it later. Until then it's missing:
+            # this row comes from the statement being checked, so it proves nothing.
+            new_statement = build_booking_statement_from_line_item(res, organization_id)
+            if new_statement:
                 try:
                     async with db.begin_nested():
-                        existing_bs = await booking_statement_repo.create(db, new_bs)
-                except Exception:
-                    logger.warning("Skipped duplicate booking statement %s during reconciliation", res_code)
-
-        matched_res = existing_bs or await booking_statement_repo.find_by_res_code(db, organization_id, res_code)
-        if not matched_res:
+                        await booking_statement_repo.create(db, new_statement)
+                except IntegrityError:
+                    logger.warning("Couldn't save booking statement %s during reconciliation", res_code)
+        if statement is None or not await booking_statement_repo.has_live_transaction(db, statement):
             items.append(ReconciliationItem(
                 res_code=res_code,
                 billing_period=res.get("billing_period"),
@@ -97,25 +96,16 @@ async def reconcile_year_end(
             ))
             continue
 
-        actual_dec = matched_res.net_client_earnings or matched_res.funds_due_to_client
+        actual_dec = statement.net_client_earnings or statement.funds_due_to_client
 
         if expected_dec is not None and actual_dec is not None and expected_dec != actual_dec:
             status = "mismatch"
         else:
             status = "matched"
 
-        if existing_bs and actual_dec and actual_dec > 0:
-            try:
-                async with db.begin_nested():
-                    match = ReconciliationMatch(
-                        reconciliation_source_id=recon_source.id,
-                        booking_statement_id=existing_bs.id,
-                        matched_amount=actual_dec,
-                    )
-                    await reconciliation_repo.create_match(db, match)
-                total_matched += actual_dec
-            except Exception:
-                logger.warning("Skipped reconciliation match for %s", res_code)
+        if actual_dec and actual_dec > 0:
+            matched[statement.id] = actual_dec
+            await reconciliation_repo.save_match(db, recon_source.id, statement.id, actual_dec)
 
         items.append(ReconciliationItem(
             res_code=res_code,
@@ -126,6 +116,6 @@ async def reconcile_year_end(
         ))
 
     # Update the reconciliation source with matched totals
-    await reconciliation_repo.update_matched_amount(db, recon_source, total_matched)
+    await reconciliation_repo.update_matched_amount(db, recon_source, sum(matched.values(), Decimal("0")))
 
     return items
