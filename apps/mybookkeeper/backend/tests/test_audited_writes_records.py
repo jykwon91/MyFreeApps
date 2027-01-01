@@ -45,7 +45,7 @@ from app.models.transactions.rent_attribution_review_queue import RentAttributio
 from app.models.transactions.transaction import Transaction
 from app.models.vendors.vendor import Vendor
 from app.repositories.applicants import applicant_repo, reference_repo, screening_result_repo, video_call_note_repo
-from app.repositories.documents import document_repo
+from app.repositories.documents import document_re_extract_repo, document_repo
 from app.repositories.email import email_queue_repo
 from app.repositories.extraction import extraction_prompt_repo, extraction_repo
 from app.repositories.inquiries import inquiry_reply_send_repo, inquiry_repo, reply_template_repo
@@ -140,7 +140,7 @@ CASES = [
     ),
     AuditedWriteCase(
         "document.reset_to_processing", _owned(Document, status="failed", error_message="boom"),
-        lambda db, row: document_repo.reset_to_processing(db, [row.id], ORG),
+        lambda db, row: document_re_extract_repo.reset_to_processing(db, [row.id], ORG),
         "UPDATE", frozenset({"status", "error_message"}),
     ),
     AuditedWriteCase(

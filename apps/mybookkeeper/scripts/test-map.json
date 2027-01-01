@@ -3,6 +3,7 @@
     "admin": {
       "source_paths": [
         "backend/app/services/system/admin_service.py",
+        "backend/app/repositories/documents/document_re_extract_repo.py",
         "backend/app/repositories/system/admin_repo.py",
         "backend/app/api/admin.py",
         "backend/app/cli/inspect.py",
@@ -10,6 +11,7 @@
         "backend/app/test_helpers/"
       ],
       "backend_tests": [
+        "test_clean_re_extract_postgres.py",
         "test_admin_routes.py",
         "test_admin_storage_health.py",
         "test_test_utils_routes.py",

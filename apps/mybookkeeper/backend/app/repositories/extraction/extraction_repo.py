@@ -68,12 +68,19 @@ async def get_document_id(
     return result.scalar_one_or_none()
 
 
+async def list_ids_by_document_ids(db: AsyncSession, document_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    if not document_ids:
+        return []
+    return list((await db.scalars(
+        select(Extraction.id).where(Extraction.document_id.in_(document_ids)),
+    )).all())
+
+
 async def delete_by_document_ids(
     db: AsyncSession,
     document_ids: list[uuid.UUID],
-) -> tuple[list[uuid.UUID], int]:
-    """Delete all extractions for given document IDs. Returns (deleted extraction IDs, count)."""
+) -> int:
+    """Delete all extractions for given document IDs. Returns how many went."""
     if not document_ids:
-        return [], 0
-    deleted = await delete_rows(db, Extraction, Extraction.document_id.in_(document_ids))
-    return [extraction.id for extraction in deleted], len(deleted)
+        return 0
+    return len(await delete_rows(db, Extraction, Extraction.document_id.in_(document_ids)))

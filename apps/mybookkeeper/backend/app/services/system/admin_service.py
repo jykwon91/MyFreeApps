@@ -16,7 +16,8 @@ from platform_shared.services.admin_user_service import AdminUserService
 
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.user.user import User
-from app.repositories import admin_repo, document_repo, extraction_repo, transaction_repo
+from app.repositories import admin_repo, extraction_repo, transaction_repo
+from app.repositories.documents import document_re_extract_repo
 from app.schemas.system.admin import AdminOrgRead, CleanReExtractResponse, PlatformStats
 
 shared_admin_user_service: AdminUserService[User] = AdminUserService(
@@ -51,9 +52,15 @@ async def clean_re_extract(
     tax_year: int | None,
     admin: User,
 ) -> CleanReExtractResponse:
-    """Delete transactions/extractions for a document type, reset documents for re-extraction."""
+    """Delete transactions/extractions for a document type, reset documents for re-extraction.
+
+    ``tax_year`` picks the documents that booked something in that year. Each is
+    read whole again, so everything it booked goes, whatever the year.
+    """
     async with unit_of_work() as db:
-        docs = await document_repo.list_by_document_type(db, organization_id, document_type)
+        docs = await document_re_extract_repo.list_by_document_type(
+            db, organization_id, document_type, tax_year=tax_year,
+        )
         if not docs:
             return CleanReExtractResponse(
                 documents_found=0, transactions_deleted=0,
@@ -62,15 +69,13 @@ async def clean_re_extract(
 
         doc_ids = [d.id for d in docs]
 
-        extraction_ids, extractions_deleted = await extraction_repo.delete_by_document_ids(db, doc_ids)
+        extraction_ids = await extraction_repo.list_ids_by_document_ids(db, doc_ids)
+        transactions_deleted = await transaction_repo.delete_by_extraction_ids(
+            db, extraction_ids, organization_id,
+        )
+        extractions_deleted = await extraction_repo.delete_by_document_ids(db, doc_ids)
 
-        transactions_deleted = 0
-        if extraction_ids:
-            transactions_deleted = await transaction_repo.delete_by_extraction_ids(
-                db, extraction_ids, organization_id, tax_year=tax_year,
-            )
-
-        documents_reset = await document_repo.reset_to_processing(db, doc_ids, organization_id)
+        documents_reset = await document_re_extract_repo.reset_to_processing(db, doc_ids, organization_id)
 
     logger.info(
         "ADMIN_ACTION clean_re_extract admin=%s org=%s doc_type=%s tax_year=%s docs=%d txns=%d extractions=%d",
