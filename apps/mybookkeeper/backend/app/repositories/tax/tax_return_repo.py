@@ -2,8 +2,8 @@ import uuid
 from collections.abc import Iterable, Sequence
 from decimal import Decimal
 
-from platform_shared.repositories.audited_writes import update_rows
-from sqlalchemy import select
+from platform_shared.repositories.audited_writes import delete_rows, update_rows
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -203,6 +203,32 @@ async def get_all_form_instances(
     return result.scalars().all()
 
 
+async def clear_computed_forms_without_property(
+    db: AsyncSession, tax_return_id: uuid.UUID, form_name: str, *, keep_label: str | None = None,
+) -> None:
+    """Delete what was worked out on this kind's computed forms whose property was deleted.
+
+    A form someone entered values on stays, with only those values.
+    ``keep_label`` names a form that never had a property, the total across properties.
+    """
+    without_property = (
+        TaxFormInstance.tax_return_id == tax_return_id,
+        TaxFormInstance.form_name == form_name,
+        TaxFormInstance.source_type == "computed",
+        TaxFormInstance.property_id.is_(None),
+        or_(TaxFormInstance.instance_label.is_(None), TaxFormInstance.instance_label != (keep_label or "")),
+    )
+    await delete_rows(
+        db, TaxFormInstance, *without_property, ~TaxFormInstance.fields.any(TaxFormField.is_overridden),
+    )
+    await delete_rows(
+        db,
+        TaxFormField,
+        TaxFormField.form_instance_id.in_(select(TaxFormInstance.id).where(*without_property)),
+        ~TaxFormField.is_overridden,
+    )
+
+
 async def upsert_form_instance(
     db: AsyncSession,
     tax_return_id: uuid.UUID,
@@ -210,17 +236,28 @@ async def upsert_form_instance(
     source_type: str,
     *,
     property_id: uuid.UUID | None = None,
+    activity_id: uuid.UUID | None = None,
     instance_label: str | None = None,
+    match_label: bool = False,
 ) -> TaxFormInstance:
+    """The return's form of this kind for this activity if one is given, else for this property (or none).
+
+    ``match_label`` also requires the label, for a form that shares having no
+    property with those of deleted properties.
+    """
     stmt = select(TaxFormInstance).where(
         TaxFormInstance.tax_return_id == tax_return_id,
         TaxFormInstance.form_name == form_name,
         TaxFormInstance.source_type == source_type,
     )
-    if property_id is not None:
+    if activity_id is not None:
+        stmt = stmt.where(TaxFormInstance.activity_id == activity_id)
+    elif property_id is not None:
         stmt = stmt.where(TaxFormInstance.property_id == property_id)
     else:
         stmt = stmt.where(TaxFormInstance.property_id.is_(None))
+    if match_label:
+        stmt = stmt.where(TaxFormInstance.instance_label == instance_label)
 
     result = await db.execute(stmt)
     instance = result.scalar_one_or_none()
@@ -235,6 +272,7 @@ async def upsert_form_instance(
         form_name=form_name,
         source_type=source_type,
         property_id=property_id,
+        activity_id=activity_id,
         instance_label=instance_label,
     )
     db.add(instance)

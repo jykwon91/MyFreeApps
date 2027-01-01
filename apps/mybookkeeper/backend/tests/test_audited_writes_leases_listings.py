@@ -265,6 +265,7 @@ CASES = [
         "listing_blackout.delete_missing_uids", _row(ListingBlackout, source="airbnb", source_event_id="gone", **_STAY),
         lambda db, row: listing_blackout_repo.delete_missing_uids(
             db, listing_id=row.listing_id, source="airbnb", keep_uids={"still-there"},
+            ending_after=_dt.date.min,
         ),
         "DELETE",
     ),

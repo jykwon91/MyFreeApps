@@ -1,5 +1,7 @@
 import { useDeletePropertyMutation, useUpdatePropertyMutation } from "@mybookkeeper/api-client/store/propertiesApi";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
+import type { PropertyDeleteRefusal } from "@mybookkeeper/api-client/types/property/property-delete-refusal";
+import { propertyDeleteRefusal } from "@mybookkeeper/api-client/utils/propertyDeleteRefusal";
 import { useToast } from "@platform/mobile";
 import { PROPERTY_MESSAGES } from "../../constants/properties";
 import { deleteFailureCopy, saveFailureCopy } from "../../lib/writeFailureCopy";
@@ -23,11 +25,27 @@ export function usePropertyActions(property: Property, onDeleted: () => void) {
     if (result === WRITE_RESULT.done) showToast(nextActive ? PROPERTY_MESSAGES.activated : PROPERTY_MESSAGES.deactivated);
   }
 
-  async function remove(): Promise<void> {
-    const result = await removal.run(() => deleteProperty(property.id).unwrap(), { staysLocked: true });
-    if (result !== WRITE_RESULT.done && result !== WRITE_RESULT.gone) return;
+  /** Resolves with the server's reason when the property is on the tax forms and stays, for the screen to offer deactivating. */
+  async function remove(): Promise<PropertyDeleteRefusal | null> {
+    let refusal: PropertyDeleteRefusal | null = null;
+    const result = await removal.run(
+      () =>
+        deleteProperty(property.id)
+          .unwrap()
+          .catch((error: unknown) => {
+            refusal = propertyDeleteRefusal(error);
+            throw error;
+          }),
+      { staysLocked: true },
+    );
+    if (refusal) {
+      removal.clearFailure();
+      return refusal;
+    }
+    if (result !== WRITE_RESULT.done && result !== WRITE_RESULT.gone) return null;
     onDeleted();
     showToast(result === WRITE_RESULT.done ? PROPERTY_MESSAGES.deleted : PROPERTY_MESSAGES.alreadyDeleted);
+    return null;
   }
 
   const failure = toggle.failure ? SAVE_COPY[toggle.failure] : removal.failure && removal.failure !== WRITE_RESULT.gone ? DELETE_COPY[removal.failure] : null;

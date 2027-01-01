@@ -5,6 +5,7 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.properties.property import Property
+from app.models.properties.property_classification import PropertyClassification
 from app.models.tax.property_depreciation import PropertyDepreciation
 from app.models.tax.tax_return import TaxReturn
 from app.repositories import property_repo, tax_return_repo
@@ -64,6 +65,18 @@ def _annual_depreciation(prop: Property, tax_year: int) -> tuple[Decimal, Decima
     return annual_depreciation, depreciable_basis, useful_life
 
 
+def is_depreciated_in(prop: Property, tax_year: int) -> bool:
+    """Whether the property gets a Form 4562 amount for ``tax_year``.
+
+    The same rentals ``property_repo.list_depreciable`` returns.
+    """
+    if prop.classification != PropertyClassification.INVESTMENT:
+        return False
+    if prop.purchase_price is None or prop.date_placed_in_service is None:
+        return False
+    return _annual_depreciation(prop, tax_year) is not None
+
+
 async def compute_form_4562(
     db: AsyncSession, tax_return: TaxReturn,
 ) -> dict[uuid.UUID, PropertyDepreciation]:
@@ -71,7 +84,7 @@ async def compute_form_4562(
 
     The amount returned is what the form ends up saying, so an override on it carries
     through to Schedule E. A property that no longer depreciates this year (reclassified,
-    sold, fully depreciated) has its earlier computed figures cleared, except any the
+    fully depreciated) has its earlier computed figures cleared, except any the
     user overrode; an overridden amount is still returned so it reaches line 18.
     """
     properties = await property_repo.list_depreciable(db, tax_return.organization_id)
@@ -104,6 +117,7 @@ async def compute_form_4562(
             amount=amount_field.value_numeric or Decimal("0"),
         )
 
+    await tax_return_repo.clear_computed_forms_without_property(db, tax_return.id, "form_4562")
     saved = await tax_return_repo.get_form_instances(db, tax_return.id, "form_4562")
     for instance in saved:
         if instance.source_type != "computed" or instance.property_id is None:

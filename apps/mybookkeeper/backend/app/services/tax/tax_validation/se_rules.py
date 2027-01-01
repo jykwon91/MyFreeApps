@@ -117,7 +117,7 @@ def _validate_se_deduction_missing(
 def _validate_meals_deduction(
     form_fields: FormFieldIndex,
 ) -> list[ValidationResult]:
-    """Rule 37: Meals are only 50% deductible — verify correct amount."""
+    """Rule 37: Say that line 24b is half of what was spent (``schedule_c_recompute`` halves it)."""
     meals = sum_field(form_fields, "schedule_c", "line_24b")
     if meals <= Decimal("0"):
         return []
@@ -127,9 +127,8 @@ def _validate_meals_deduction(
         form_name="schedule_c",
         field_id="line_24b",
         message=(
-            f"Schedule C shows ${meals:,.2f} in meals expenses. Business meals "
-            f"are only 50% deductible. Verify this amount represents the 50% "
-            f"deductible portion, not the full amount spent."
+            f"Schedule C deducts ${meals:,.2f} in meals. That's 50% of the meals you "
+            f"recorded, which is the most you can deduct for business meals."
         ),
         expected_value=None,
         actual_value=meals,

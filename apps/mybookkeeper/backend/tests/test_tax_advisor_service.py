@@ -653,7 +653,7 @@ class TestInactivePropertiesAndAliases:
         assert aliases == {payload["properties"][0]["name"]: _STREET}
 
     @pytest.mark.asyncio
-    async def test_an_inactive_property_is_not_listed_but_its_name_is_still_used(
+    async def test_a_deactivated_property_is_listed_as_inactive(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
         tax_return = _make_tax_return(test_org)
@@ -670,4 +670,4 @@ class TestInactivePropertiesAndAliases:
         with patch("app.services.tax.tax_validation.AsyncSessionLocal", _fake):
             payload, _ = await _assemble_tax_data(db, tax_return)
 
-        assert payload["properties"] == []
+        assert [p["is_active"] for p in payload["properties"]] == [False]

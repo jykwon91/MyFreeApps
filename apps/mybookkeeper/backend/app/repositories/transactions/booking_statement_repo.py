@@ -6,12 +6,42 @@ from sqlalchemy import Numeric, Row, case, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.transactions.booking_statement import BookingStatement
+from app.models.transactions.transaction import Transaction
 
 
 async def create(db: AsyncSession, booking_statement: BookingStatement) -> BookingStatement:
     db.add(booking_statement)
     await db.flush()
     return booking_statement
+
+
+PAYOUT_COLUMNS = (
+    "transaction_id", "property_id", "gross_booking", "net_booking_revenue", "commission",
+    "cleaning_fee", "insurance_fee", "net_client_earnings", "funds_due_to_client",
+)
+
+
+async def has_live_transaction(db: AsyncSession, statement: BookingStatement) -> bool:
+    """Whether the money for this reservation is in the books: a transaction that isn't deleted."""
+    if statement.transaction_id is None:
+        return False
+    found = await db.scalar(
+        select(Transaction.id).where(
+            Transaction.id == statement.transaction_id,
+            Transaction.organization_id == statement.organization_id,
+            Transaction.deleted_at.is_(None),
+        )
+    )
+    return found is not None
+
+
+async def take_payout(db: AsyncSession, statement: BookingStatement, payout: BookingStatement) -> None:
+    """Give a saved reservation the transaction and amounts of ``payout``, which isn't saved itself."""
+    for column in PAYOUT_COLUMNS:
+        value = getattr(payout, column)
+        if value is not None:
+            setattr(statement, column, value)
+    await db.flush()
 
 
 async def list_by_transaction(

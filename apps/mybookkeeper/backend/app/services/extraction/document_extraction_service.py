@@ -18,7 +18,7 @@ from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.documents.document import Document
 from app.models.extraction.extraction import Extraction
 from app.models.responses.upload_result import UploadResult
-from app.repositories import document_repo, extraction_repo, property_repo, booking_statement_repo, usage_log_repo
+from app.repositories import document_repo, extraction_repo, property_repo, usage_log_repo
 from app.repositories.tax import tax_return_repo
 from app.services.extraction.claude_service import extract_from_text, extract_from_image
 from app.services.extraction.dedup_service import evaluate_dedup
@@ -48,6 +48,7 @@ from app.services.transactions.reconciliation_service import reconcile_year_end
 from app.services.tax.tax_extraction_service import is_tax_source_document, process_tax_document
 from app.services.tax.tax_recompute_service import recompute as recompute_tax_return
 from app.services.classification.rule_engine import classify
+from app.services.transactions.booking_statement_recorder import record_booking_statement
 from app.services.transactions.category_tax_fields import refile_tax_fields, tax_vote
 
 logger = logging.getLogger(__name__)
@@ -405,13 +406,7 @@ async def process_document(document_id: uuid.UUID) -> UploadResult:
                     for bs in build_booking_statements_from_line_items(
                         item.line_items, ctx.organization_id, item.property_id, surviving.id,
                     ):
-                        existing_bs = await booking_statement_repo.find_by_res_code(
-                            db, ctx.organization_id, bs.res_code,
-                        )
-                        if existing_bs:
-                            logger.warning("Skipped duplicate booking statement %s", bs.res_code)
-                            continue
-                        await booking_statement_repo.create(db, bs)
+                        await record_booking_statement(db, bs)
 
         if first_item:
             doc.status = "failed"

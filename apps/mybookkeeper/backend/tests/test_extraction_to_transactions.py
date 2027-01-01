@@ -278,9 +278,9 @@ class TestYearEndStatement:
         assert result.reconciliation is not None
         assert len(result.reconciliation) == 2
 
-        # Reservations are created during reconciliation and self-match
+        # The reservations are saved, but no payout backs them, so they're missing from the books
         for item in result.reconciliation:
-            assert item.status == "matched"
+            assert item.status == "missing"
 
         # Verify ReconciliationSource was created
         rs_rows = (await db.execute(

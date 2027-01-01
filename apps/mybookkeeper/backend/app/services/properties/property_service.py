@@ -2,16 +2,23 @@ import logging
 import uuid
 from decimal import Decimal
 
+from platform_shared.services.storage.stored_object_cleanup import delete_stored_files
+
 from app.core.context import RequestContext
 from app.core.depreciation_input_constants import (
     DEPRECIATION_INPUT_FIELDS,
     LAND_VALUE_NEEDS_PRICE,
     LAND_VALUE_OVER_PRICE,
 )
+from app.core.storage import get_storage
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.properties.property import Property, PropertyType, reconcile_type
 from app.models.properties.property_classification import PropertyClassification
 from app.repositories import activity_repo, property_repo, tax_return_repo
+from app.repositories.properties import property_files_repo
+from app.repositories.transactions import property_transaction_repo
+from app.services.properties.property_has_tax_records_error import PropertyHasTaxRecordsError
+from app.services.tax import property_tax_figures
 
 logger = logging.getLogger(__name__)
 
@@ -147,9 +154,24 @@ async def _cascade_classification_change(
 async def delete_property(
     ctx: RequestContext, property_id: uuid.UUID
 ) -> bool:
+    """Delete a property that isn't on the tax forms; False if there is no such property.
+
+    Deleting one with transactions or tax form figures would take them off Schedule E.
+    """
     async with unit_of_work() as db:
-        prop = await property_repo.get_by_id(db, property_id, ctx.organization_id)
+        prop = await property_repo.lock_for_delete(db, property_id, ctx.organization_id)
         if not prop:
             return False
+        count = await property_transaction_repo.count_for_property(db, ctx.organization_id, property_id)
+        if count:
+            raise PropertyHasTaxRecordsError(count)
+        figures = await property_tax_figures.find_tax_form_figures(db, prop)
+        if figures:
+            raise PropertyHasTaxRecordsError(0, figures.recompute_clears)
+        storage_keys = await property_files_repo.list_storage_keys(db, property_id)
         await property_repo.delete(db, prop)
-        return True
+        # Its rent and costs no longer have a rental to be reported under.
+        await tax_return_repo.flag_unfiled_for_recompute(db, ctx.organization_id)
+    if storage_keys:
+        await delete_stored_files(get_storage(), storage_keys)
+    return True

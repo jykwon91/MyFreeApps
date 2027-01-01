@@ -76,7 +76,7 @@ def unlink_from_plaid(row: Transaction) -> None:
 
 
 def take_payment_date(row: Transaction, paid_on: _dt.date) -> None:
-    """A bill counts when it was paid, so it takes the bank's date."""
+    """Take the bank's date: money counts when it was paid. A tax year someone chose stays."""
     row.tax_year = tax_year_after_date_change(row.tax_year, row.transaction_date, paid_on)
     row.transaction_date = paid_on
 

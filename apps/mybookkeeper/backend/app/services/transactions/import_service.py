@@ -46,16 +46,17 @@ async def import_bank_csv_file(
     if len(content_bytes) > MAX_CSV_SIZE:
         raise ValueError(csv_too_large_message())
 
-    content = content_bytes.decode("utf-8", errors="replace")
+    content = content_bytes.decode("utf-8-sig", errors="replace")
     fmt = detect_bank_format(content)
     if fmt == "unknown":
         raise ValueError("Could not detect bank CSV format")
 
-    parsed = parse_bank_csv(
+    statement = parse_bank_csv(
         content, ctx.organization_id, ctx.user_id, property_id,
         transaction_scope=transaction_scope,
         spending_category_id=spending_category_id,
     )
+    parsed = statement.transactions
     if not parsed:
         raise ValueError("No transactions found in CSV")
 
@@ -107,6 +108,7 @@ async def import_bank_csv_file(
     return ImportResult(
         imported=imported,
         skipped_duplicates=skipped,
+        unreadable_rows=statement.unreadable_rows,
         format_detected=fmt,
         preview=preview,
     )

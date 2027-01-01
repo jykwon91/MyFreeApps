@@ -3,12 +3,15 @@ import csv
 import hashlib
 import io
 import uuid
-from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from collections import Counter
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
 
 from app.core.bank_feed_sources import BANK_CSV_EXTERNAL_SOURCE
 from app.core.spending_category_enums import TRANSACTION_SCOPE_PERSONAL
 from app.models.transactions.transaction import Transaction
+from app.services.transactions.bank_csv_rows import parse_amount, parse_date_flexible, read_rows
 from app.services.transactions.bank_row_classifier import classify_bank_row
 
 
@@ -30,10 +33,10 @@ def detect_bank_format(content: str) -> str:
         for row in reader:
             if len(row) == 5:
                 try:
-                    _parse_date_flexible(row[0])
-                    Decimal(row[1].replace(",", ""))
+                    parse_date_flexible(row[0])
+                    parse_amount(row[1])
                     return "wellsfargo"
-                except (ValueError, InvalidOperation):
+                except ValueError:
                     pass
             break
 
@@ -49,6 +52,12 @@ def detect_bank_format(content: str) -> str:
     return "unknown"
 
 
+@dataclass(frozen=True)
+class ParsedBankCsv:
+    transactions: list[Transaction]
+    unreadable_rows: int
+
+
 def parse_bank_csv(
     content: str,
     organization_id: uuid.UUID,
@@ -56,31 +65,35 @@ def parse_bank_csv(
     property_id: uuid.UUID | None = None,
     transaction_scope: str = "rental",
     spending_category_id: uuid.UUID | None = None,
-) -> list[Transaction]:
+) -> ParsedBankCsv:
     fmt = detect_bank_format(content)
-    kwargs = {
-        "transaction_scope": transaction_scope,
-        "spending_category_id": spending_category_id,
-    }
-    if fmt == "chase":
-        return _parse_chase(content, organization_id, user_id, property_id, **kwargs)
-    if fmt == "wellsfargo":
-        return _parse_wellsfargo(content, organization_id, user_id, property_id, **kwargs)
-    if fmt == "bofa":
-        return _parse_bofa(content, organization_id, user_id, property_id, **kwargs)
-    if fmt == "generic":
-        return _parse_generic(content, organization_id, user_id, property_id, **kwargs)
-    return []
+    if fmt == "unknown":
+        return ParsedBankCsv([], 0)
+    read = read_rows(fmt, content)
+    transactions = [
+        _build_transaction(
+            organization_id, user_id, property_id,
+            row.txn_date, row.description, -row.amount,
+            payment_method="bank_transfer",
+            transaction_scope=transaction_scope,
+            spending_category_id=spending_category_id,
+        )
+        for row in read.rows
+    ]
+    return ParsedBankCsv(_number_repeated_rows(transactions), read.unreadable)
 
 
-def _parse_date_flexible(date_str: str) -> date:
-    date_str = date_str.strip()
-    for fmt in ("%m/%d/%Y", "%m/%d/%y", "%Y-%m-%d", "%m-%d-%Y", "%d/%m/%Y"):
-        try:
-            return datetime.strptime(date_str, fmt).date()
-        except ValueError:
-            continue
-    raise ValueError(f"Unable to parse date: {date_str}")
+def _number_repeated_rows(transactions: list[Transaction]) -> list[Transaction]:
+    """Two coffees at the same price on one day are two rows with one key, which the
+    database refuses. The second and later ones get their count in the key; the first
+    keeps the plain key, so rows imported before this still count as imported."""
+    seen: Counter[str | None] = Counter()
+    for txn in transactions:
+        key = txn.external_id
+        seen[key] += 1
+        if seen[key] > 1:
+            txn.external_id = f"{key}#{seen[key]}"
+    return transactions
 
 
 def _make_external_id(txn_date: date, amount: Decimal, description: str) -> str:
@@ -129,156 +142,3 @@ def _build_transaction(
         transaction_scope=transaction_scope,
         spending_category_id=spending_category_id,
     )
-
-
-def _parse_chase(
-    content: str,
-    organization_id: uuid.UUID,
-    user_id: uuid.UUID,
-    property_id: uuid.UUID | None,
-    transaction_scope: str = "rental",
-    spending_category_id: uuid.UUID | None = None,
-) -> list[Transaction]:
-    reader = csv.DictReader(io.StringIO(content))
-    transactions: list[Transaction] = []
-    for row in reader:
-        try:
-            txn_date = _parse_date_flexible(row["Posting Date"])
-            raw_amount = Decimal(row["Amount"].replace(",", ""))
-            description = row.get("Description", "").strip()
-            amount = -raw_amount
-            transactions.append(_build_transaction(
-                organization_id, user_id, property_id,
-                txn_date, description, amount,
-                payment_method="bank_transfer",
-                transaction_scope=transaction_scope,
-                spending_category_id=spending_category_id,
-            ))
-        except (ValueError, InvalidOperation, KeyError):
-            continue
-    return transactions
-
-
-def _parse_wellsfargo(
-    content: str,
-    organization_id: uuid.UUID,
-    user_id: uuid.UUID,
-    property_id: uuid.UUID | None,
-    transaction_scope: str = "rental",
-    spending_category_id: uuid.UUID | None = None,
-) -> list[Transaction]:
-    reader = csv.reader(io.StringIO(content))
-    transactions: list[Transaction] = []
-    for row in reader:
-        if len(row) < 5:
-            continue
-        try:
-            txn_date = _parse_date_flexible(row[0])
-            raw_amount = Decimal(row[1].replace(",", ""))
-            description = row[4].strip()
-            amount = -raw_amount
-            transactions.append(_build_transaction(
-                organization_id, user_id, property_id,
-                txn_date, description, amount,
-                payment_method="bank_transfer",
-                transaction_scope=transaction_scope,
-                spending_category_id=spending_category_id,
-            ))
-        except (ValueError, InvalidOperation):
-            continue
-    return transactions
-
-
-def _parse_bofa(
-    content: str,
-    organization_id: uuid.UUID,
-    user_id: uuid.UUID,
-    property_id: uuid.UUID | None,
-    transaction_scope: str = "rental",
-    spending_category_id: uuid.UUID | None = None,
-) -> list[Transaction]:
-    reader = csv.DictReader(io.StringIO(content))
-    transactions: list[Transaction] = []
-    for row in reader:
-        try:
-            txn_date = _parse_date_flexible(row["Date"])
-            raw_amount = Decimal(row["Amount"].replace(",", ""))
-            description = row.get("Description", "").strip()
-            amount = -raw_amount
-            transactions.append(_build_transaction(
-                organization_id, user_id, property_id,
-                txn_date, description, amount,
-                payment_method="bank_transfer",
-                transaction_scope=transaction_scope,
-                spending_category_id=spending_category_id,
-            ))
-        except (ValueError, InvalidOperation, KeyError):
-            continue
-    return transactions
-
-
-def _parse_generic(
-    content: str,
-    organization_id: uuid.UUID,
-    user_id: uuid.UUID,
-    property_id: uuid.UUID | None,
-    transaction_scope: str = "rental",
-    spending_category_id: uuid.UUID | None = None,
-) -> list[Transaction]:
-    reader = csv.reader(io.StringIO(content))
-    headers_raw = next(reader, None)
-    if not headers_raw:
-        return []
-
-    headers = [h.lower().strip() for h in headers_raw]
-
-    date_col: int | None = None
-    amount_col: int | None = None
-    debit_col: int | None = None
-    credit_col: int | None = None
-    desc_col: int | None = None
-
-    for i, h in enumerate(headers):
-        if h in ("date", "posting date", "trans date", "transaction date") and date_col is None:
-            date_col = i
-        elif h == "amount" and amount_col is None:
-            amount_col = i
-        elif h == "debit" and debit_col is None:
-            debit_col = i
-        elif h == "credit" and credit_col is None:
-            credit_col = i
-        elif h in ("description", "memo", "narrative", "details") and desc_col is None:
-            desc_col = i
-
-    if date_col is None:
-        return []
-    if amount_col is None and debit_col is None:
-        return []
-
-    transactions: list[Transaction] = []
-    for row in reader:
-        try:
-            txn_date = _parse_date_flexible(row[date_col])
-            description = row[desc_col].strip() if desc_col is not None and desc_col < len(row) else ""
-
-            if amount_col is not None and amount_col < len(row) and row[amount_col].strip():
-                raw = Decimal(row[amount_col].replace(",", "").replace("$", ""))
-                amount = -raw
-            elif debit_col is not None or credit_col is not None:
-                debit = Decimal(row[debit_col].replace(",", "").replace("$", "")) if debit_col is not None and debit_col < len(row) and row[debit_col].strip() else Decimal("0")
-                credit = Decimal(row[credit_col].replace(",", "").replace("$", "")) if credit_col is not None and credit_col < len(row) and row[credit_col].strip() else Decimal("0")
-                amount = debit - credit
-            else:
-                continue
-
-            transactions.append(_build_transaction(
-                organization_id, user_id, property_id,
-                txn_date, description, amount,
-                payment_method="bank_transfer",
-                transaction_scope=transaction_scope,
-                spending_category_id=spending_category_id,
-            ))
-        except (ValueError, InvalidOperation, IndexError):
-            continue
-
-    return transactions

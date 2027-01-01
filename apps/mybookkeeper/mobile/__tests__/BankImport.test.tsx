@@ -1,6 +1,6 @@
 import "@platform/mobile/test-support/reactNativeFormData";
 import { useListTransactionsQuery } from "@mybookkeeper/api-client/store/transactionsApi";
-import { BANK_CSV_MAX_BYTES, BANK_IMPORT_FAILURE_MESSAGES as FAILURES } from "@mybookkeeper/api-client/constants/bankImport";
+import { BANK_CSV_MAX_BYTES, BANK_IMPORT_FAILURE_MESSAGES as FAILURES, BANK_IMPORT_UNREADABLE_ADVICE } from "@mybookkeeper/api-client/constants/bankImport";
 import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
 import { ToastProvider } from "@platform/mobile";
@@ -205,11 +205,22 @@ describe("importing a bank statement", () => {
 
   it("says so when everything in the file was already imported", async () => {
     const server = startTransactionServer([], []);
-    server.bankImportResult = { imported: 0, skipped_duplicates: 5, format_detected: "generic", preview: [] };
+    server.bankImportResult = { imported: 0, skipped_duplicates: 5, unreadable_rows: 0, format_detected: "generic", preview: [] };
     await openImport();
     await chooseCsv();
     await fireEvent.press(await importButton());
     expect(await screen.findByText(MESSAGES.nothingNew)).toBeTruthy();
+  });
+
+  it("says when rows couldn't be read, and doesn't claim everything was already in", async () => {
+    const server = startTransactionServer([], []);
+    server.bankImportResult = { imported: 0, skipped_duplicates: 5, unreadable_rows: 2, format_detected: "generic", preview: [] };
+    await openImport();
+    await chooseCsv();
+    await fireEvent.press(await importButton());
+    expect(await screen.findByLabelText(`${MESSAGES.unreadable}, 2`)).toBeTruthy();
+    expect(screen.getByText(BANK_IMPORT_UNREADABLE_ADVICE)).toBeTruthy();
+    expect(screen.queryByText(MESSAGES.nothingNew)).toBeNull();
   });
 
   it("starts over for another statement", async () => {

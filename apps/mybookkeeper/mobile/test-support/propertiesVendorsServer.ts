@@ -1,3 +1,4 @@
+import { PROPERTY_HAS_TAX_RECORDS_CODE } from "@mybookkeeper/api-client/constants/propertyDelete";
 import type { Property } from "@mybookkeeper/api-client/types/property/property";
 import type { VendorResponse } from "@mybookkeeper/api-client/types/vendor/vendor-response";
 import type { VendorSummary } from "@mybookkeeper/api-client/types/vendor/vendor-summary";
@@ -18,6 +19,8 @@ export interface PropertiesVendorsServer {
   /** The next write is saved, then the answer is lost. */
   loseAnswerAfterSaving: boolean;
   offline: boolean;
+  /** Deleting a property is refused because it's on the tax forms; 0 transactions means tax form figures. */
+  propertyTaxRefusal: { transactionCount: number } | null;
 }
 
 export function aProperty(overrides: Partial<Property> = {}): Property {
@@ -71,6 +74,7 @@ export function startPropertiesVendorsServer(initial: { properties?: Property[];
     failWritesWith: null,
     loseAnswerAfterSaving: false,
     offline: false,
+    propertyTaxRefusal: null,
   };
 
   const adapter: AxiosAdapter = (config) => {
@@ -113,6 +117,9 @@ function answerProperty(server: PropertiesVendorsServer, method: string, id: str
   }
   const row = server.properties.find((candidate) => candidate.id === id);
   if (!row) return respond({ detail: "Property not found" }, 404);
+  if (method === "delete" && server.propertyTaxRefusal) {
+    return respond({ detail: { code: PROPERTY_HAS_TAX_RECORDS_CODE, message: "no", transaction_count: server.propertyTaxRefusal.transactionCount } }, 409);
+  }
   if (method === "delete") {
     server.properties = server.properties.filter((candidate) => candidate !== row);
     return respond(undefined, 204);

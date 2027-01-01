@@ -12,9 +12,12 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import pytest
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.context import RequestContext
 from app.models.organization.organization import Organization
+from app.models.organization.organization_member import OrgRole
 from app.models.properties.property import Property, PropertyType
 from app.models.properties.property_classification import PropertyClassification
 from app.models.tax.tax_form_field import TaxFormField
@@ -23,6 +26,8 @@ from app.models.tax.tax_return import TaxReturn
 from app.models.transactions.transaction import Transaction
 from app.models.user.user import User
 from app.repositories import tax_return_repo
+from app.services.properties import property_service
+from app.services.properties.property_has_tax_records_error import PropertyHasTaxRecordsError
 from app.services.tax import tax_recompute_service, tax_validation_service
 from app.services.tax.tax_validation_service import ValidationResult
 
@@ -322,7 +327,7 @@ async def _override(
 
 class TestStaleForm4562:
     @pytest.mark.asyncio
-    async def test_a_deactivated_rental_stops_depreciating_and_its_form_is_cleared(
+    async def test_a_deactivated_rental_keeps_depreciating_and_is_pointed_out(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
         prop = await _seed_rental(db, test_org, test_user)
@@ -330,6 +335,96 @@ class TestStaleForm4562:
         await _recompute(db, test_org, tax_return)
 
         prop.is_active = False
+        await db.commit()
+        results = await _recompute(db, test_org, tax_return)
+
+        form_4562 = _values((await _instances(db, tax_return, "form_4562"))[0])
+        assert form_4562["depreciation_amount"] == ANNUAL_DEPRECIATION
+        schedule_e = await _instances(db, tax_return, "schedule_e")
+        lines = _values(_property_schedule_e(schedule_e, prop))
+        assert lines["line_3"] == RENT
+        assert lines["line_7"] == CLEANING
+        assert lines["line_18"] == ANNUAL_DEPRECIATION
+        assert _line_26(schedule_e) == RENT - CLEANING - ANNUAL_DEPRECIATION
+        assert [r.severity for r in results if "is deactivated" in r.message] == ["warning"]
+
+    @pytest.mark.asyncio
+    async def test_the_deactivated_warning_stops_once_the_owner_enters_the_amount(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """Sold mid-year: part of a year's depreciation is right, so it isn't zero."""
+        prop = await _seed_rental(db, test_org, test_user, is_active=False)
+        tax_return = await _new_return(db, test_org)
+        before = await _recompute(db, test_org, tax_return)
+        assert [r for r in before if "is deactivated" in r.message]
+
+        await _override(db, tax_return, "form_4562", prop, "depreciation_amount", Decimal("4583.33"))
+        after = await _recompute(db, test_org, tax_return)
+
+        assert not [r for r in after if "is deactivated" in r.message]
+        schedule_e = await _instances(db, tax_return, "schedule_e")
+        assert _values(_property_schedule_e(schedule_e, prop))["line_18"] == Decimal("4583.33")
+
+    @pytest.mark.asyncio
+    async def test_recomputing_after_removing_the_records_lets_the_property_be_deleted(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """What the refusal tells the owner to do."""
+        prop = await _seed_rental(db, test_org, test_user, purchase_price=None, land_value=None)
+        tax_return = await _new_return(db, test_org)
+        await _recompute(db, test_org, tax_return)
+        await db.execute(update(Transaction).where(Transaction.property_id == prop.id).values(deleted_at=func.now()))
+        await db.commit()
+        ctx = RequestContext(organization_id=test_org.id, user_id=test_user.id, org_role=OrgRole.OWNER)
+
+        @asynccontextmanager
+        async def _fake():
+            yield db
+            await db.commit()
+
+        with patch.object(property_service, "unit_of_work", _fake):
+            with pytest.raises(PropertyHasTaxRecordsError) as refused:
+                await property_service.delete_property(ctx, prop.id)
+            assert refused.value.recompute_clears is True
+
+            await _recompute(db, test_org, tax_return)
+
+            assert await property_service.delete_property(ctx, prop.id) is True
+        assert (await db.execute(select(Property.id).where(Property.id == prop.id))).first() is None
+
+    @pytest.mark.asyncio
+    async def test_a_deleted_property_leaves_the_return_able_to_recompute(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        """A property with no transactions can be deleted; its saved Schedule E isn't the total."""
+        empty = _rental(test_org, test_user, name="Empty")
+        db.add(empty)
+        kept = await _seed_rental(db, test_org, test_user)
+        tax_return = await _new_return(db, test_org)
+        await _recompute(db, test_org, tax_return)
+
+        # ON DELETE SET NULL, which SQLite doesn't run here.
+        await db.execute(
+            update(TaxFormInstance).where(TaxFormInstance.property_id == empty.id).values(property_id=None)
+        )
+        await db.delete(empty)
+        await db.commit()
+        await _recompute(db, test_org, tax_return)
+
+        schedule_e = await _instances(db, tax_return, "schedule_e")
+        totals = [v["line_26"] for v in map(_values, schedule_e) if "line_26" in v]
+        assert totals == [RENT - CLEANING - ANNUAL_DEPRECIATION]
+        assert _values(_property_schedule_e(schedule_e, kept))["line_21"] == totals[0]
+
+    @pytest.mark.asyncio
+    async def test_a_rental_that_stops_depreciating_has_its_form_cleared(
+        self, db: AsyncSession, test_user: User, test_org: Organization,
+    ) -> None:
+        prop = await _seed_rental(db, test_org, test_user)
+        tax_return = await _new_return(db, test_org)
+        await _recompute(db, test_org, tax_return)
+
+        prop.land_value = prop.purchase_price
         await db.commit()
         await _recompute(db, test_org, tax_return)
 

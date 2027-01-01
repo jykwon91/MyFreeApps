@@ -112,7 +112,7 @@ async def _validate_personal_use_days(
     """Rule 9: IRC §280A — personal use exceeding threshold limits rental deductions."""
     results: list[ValidationResult] = []
 
-    properties = await property_repo.list_active(db, tax_return.organization_id)
+    properties = await property_repo.list_by_org(db, tax_return.organization_id)
     props_with_personal_use = [
         p for p in properties
         if (p.personal_use_days or 0) > 0
@@ -321,7 +321,7 @@ async def _validate_14_day_rental(
     db: AsyncSession, tax_return: TaxReturn,
 ) -> list[ValidationResult]:
     """Rule 27: 14-day tax-free rental rule — §280A(g)."""
-    properties = await property_repo.list_active(db, tax_return.organization_id)
+    properties = await property_repo.list_by_org(db, tax_return.organization_id)
     if not properties:
         return []
 

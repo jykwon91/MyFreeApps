@@ -117,9 +117,10 @@ class Settings(BaseAppSettings):
     # ------------------------------------------------------------------
     max_uploads_per_user_per_day: int = 50
     max_upload_size_bytes: int = 100 * 1024 * 1024  # 100MB (supports zip uploads)
-    max_text_chars: int = 20000
+    # Most text one read sends to Claude (roughly 25k tokens). A longer document
+    # is refused and the user told to split it, never read in part.
+    max_text_chars: int = 100_000
     max_email_body_chars: int = 8000
-    max_spreadsheet_chars: int = 8000
     claude_timeout_seconds: float = 600.0  # 10 min per extraction call
     email_fetch_timeout_seconds: int = 120
     run_upload_worker: bool = True

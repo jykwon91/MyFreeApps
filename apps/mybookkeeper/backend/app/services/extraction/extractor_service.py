@@ -3,7 +3,7 @@
 The parsers are domain-free and now live in the shared package. This
 module re-exports them so every existing import path
 (``app.services.extraction.extractor_service``) keeps resolving, and
-threads MBK's configured spreadsheet cap into the one parser that needs
+threads MBK's configured text cap into the one parser that needs
 a per-app value.
 
 The pre-extraction ``file_to_base64`` helper had no callers and was not
@@ -35,5 +35,5 @@ __all__ = [
 
 async def extract_text_from_spreadsheet(content: bytes, filename: str) -> str:
     return await _shared_extract_text_from_spreadsheet(
-        content, filename, max_chars=settings.max_spreadsheet_chars
+        content, filename, max_chars=settings.max_text_chars
     )
