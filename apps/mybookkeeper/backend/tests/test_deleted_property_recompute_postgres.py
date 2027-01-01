@@ -11,14 +11,12 @@ from decimal import Decimal
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import delete
 
 from app.core.context import RequestContext
 from app.models.organization.organization_member import OrgRole
 from app.models.properties.property import Property, PropertyType
 from app.models.properties.property_classification import PropertyClassification
 from app.models.tax.tax_return import TaxReturn
-from app.models.transactions.transaction import Transaction
 from app.repositories import property_repo, tax_return_repo
 from app.services.properties import property_service
 from app.services.tax import tax_recompute_service
@@ -72,11 +70,13 @@ async def _delete(ws: Workspace, house_id: uuid.UUID) -> None:
 
 
 async def test_deleting_a_rental_marks_unfiled_returns_for_recompute(workspace: Workspace) -> None:
-    return_id = await _seed(workspace)
-    await tax_recompute_service.recompute(workspace.org_id, return_id)
+    """The house has nothing on the return, the only kind the app lets someone delete."""
+    return_id = uuid.uuid4()
     async with workspace.sessions.begin() as db:
-        await db.execute(delete(Transaction).where(Transaction.property_id == workspace.old_house))
-        assert not (await db.get_one(TaxReturn, return_id)).needs_recompute
+        db.add(TaxReturn(
+            id=return_id, organization_id=workspace.org_id, tax_year=2026, filing_status="single",
+            needs_recompute=False,
+        ))
     ctx = RequestContext(
         organization_id=workspace.org_id, user_id=workspace.user_id, org_role=OrgRole.OWNER,
     )

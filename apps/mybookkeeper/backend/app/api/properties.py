@@ -5,12 +5,17 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.context import RequestContext
 from app.core.permissions import current_org_member, require_write_access
+from app.core.property_delete_constants import (
+    PROPERTY_HAS_TAX_RECORDS_CODE,
+    PROPERTY_HAS_TAX_RECORDS_MESSAGE,
+)
 from app.models.requests.property_create import PropertyCreate
 from app.models.requests.property_update import PropertyUpdate
 from app.schemas.properties.property import PropertyRead
 from app.schemas.properties.property_value_response import PropertyValueResponse
 from app.schemas.properties.property_value_update_request import PropertyValueUpdateRequest
 from app.services.properties import property_service, property_value_service
+from app.services.properties.property_has_tax_records_error import PropertyHasTaxRecordsError
 from app.services.properties.property_not_found_error import PropertyNotFoundError
 
 router = APIRouter(prefix="/properties", tags=["properties"])
@@ -78,6 +83,14 @@ async def delete_property(
     property_id: uuid.UUID,
     ctx: RequestContext = Depends(require_write_access),
 ) -> None:
-    deleted = await property_service.delete_property(ctx, property_id)
+    try:
+        deleted = await property_service.delete_property(ctx, property_id)
+    except PropertyHasTaxRecordsError as exc:
+        raise HTTPException(status_code=409, detail={
+            "code": PROPERTY_HAS_TAX_RECORDS_CODE,
+            "message": PROPERTY_HAS_TAX_RECORDS_MESSAGE,
+            "transaction_count": exc.transaction_count,
+            "recompute_clears": exc.recompute_clears,
+        }) from exc
     if not deleted:
         raise HTTPException(status_code=404, detail="Property not found")

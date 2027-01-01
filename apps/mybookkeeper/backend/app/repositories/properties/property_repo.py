@@ -34,6 +34,26 @@ async def get_by_id(
     return result.scalar_one_or_none()
 
 
+async def lock_for_delete(
+    db: AsyncSession, property_id: uuid.UUID, organization_id: uuid.UUID
+) -> Property | None:
+    """The property, row-locked ``FOR UPDATE`` until commit.
+
+    Filing a transaction or a split share under a property takes a key-share
+    lock on its row (the foreign key), so while this is held no new one can
+    appear, and one already being written is waited for.
+    """
+    result = await db.execute(
+        select(Property)
+        .where(
+            Property.id == property_id,
+            Property.organization_id == organization_id,
+        )
+        .with_for_update()
+    )
+    return result.scalar_one_or_none()
+
+
 async def get_by_name(
     db: AsyncSession, organization_id: uuid.UUID, name: str
 ) -> Property | None:
@@ -131,10 +151,11 @@ async def get_classifications_by_ids(
 async def list_depreciable(
     db: AsyncSession, organization_id: uuid.UUID,
 ) -> list[Property]:
-    """Return active rental (investment) properties with a purchase price and a date_placed_in_service set.
+    """Return rental (investment) properties with a purchase price and a date_placed_in_service set.
 
     A primary residence or second home isn't depreciated, and an unclassified one isn't
-    on Schedule E, so neither gets a Form 4562. Nor does a sold or deactivated rental.
+    on Schedule E, so neither gets a Form 4562. A deactivated rental still does:
+    deactivating must not take anything off a tax form.
     """
     result = await db.execute(
         select(Property).where(
@@ -142,21 +163,19 @@ async def list_depreciable(
             Property.classification == PropertyClassification.INVESTMENT,
             Property.purchase_price.isnot(None),
             Property.date_placed_in_service.isnot(None),
-            Property.is_active.is_(True),
         )
     )
     return list(result.scalars().all())
 
 
-async def list_active_with_purchase_price(
+async def list_with_purchase_price(
     db: AsyncSession, organization_id: uuid.UUID,
 ) -> list[Property]:
-    """Return active properties that have a purchase price set."""
+    """Return properties, active or not, that have a purchase price set."""
     result = await db.execute(
         select(Property).where(
             Property.organization_id == organization_id,
             Property.purchase_price.isnot(None),
-            Property.is_active.is_(True),
         )
     )
     return list(result.scalars().all())

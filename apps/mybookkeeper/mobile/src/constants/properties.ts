@@ -5,6 +5,7 @@ export const PROPERTIES_INFO_DISMISSED_KEY = "mbk_properties_info_dismissed";
 
 export const PROPERTY_MESSAGES = {
   dismissInfo: "Dismiss",
+  ok: "OK",
   loading: "Loading your properties",
   loadingOne: "Loading this property",
   couldntLoad: "I couldn't load your properties.",
@@ -40,6 +41,3 @@ export const PROPERTY_MESSAGES = {
 export function deletePropertyTitle(name: string): string {
   return `Delete ${name}?`;
 }
-
-export const DELETE_PROPERTY_BODY =
-  "This also permanently deletes its listings and their photos, tenant and lease records, mortgages, insurance policies and utility plans. Documents, transactions and signed leases stay, but won't be linked to this property anymore.";

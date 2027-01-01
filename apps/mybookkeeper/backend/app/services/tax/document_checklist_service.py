@@ -15,6 +15,7 @@ from app.repositories import (
     tax_return_repo,
     transaction_repo,
 )
+from app.repositories.transactions import rental_finance_category_repo
 from app.schemas.tax.document_checklist import ChecklistItem, DocumentChecklist
 
 # Tax form types that come from source documents (not computed)
@@ -79,8 +80,15 @@ async def _property_items(
     all_form_instances: list,
     docs_by_property: dict[uuid.UUID, list],
 ) -> list[ChecklistItem]:
-    """Build checklist items for each active property: insurance, property tax, 1098."""
-    properties = await property_repo.list_active(db, organization_id)
+    """Build insurance, property tax and 1098 items for each property.
+
+    A deactivated one is listed for the years it has transactions in.
+    """
+    in_year = await rental_finance_category_repo.property_ids_with_transactions(db, organization_id, tax_year)
+    properties = [
+        p for p in await property_repo.list_by_org(db, organization_id)
+        if p.is_active or p.id in in_year
+    ]
     if not properties:
         return []
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
@@ -44,7 +44,11 @@ vi.mock("@/shared/hooks/useOrgRole", () => ({
   useCanWrite: vi.fn(() => true),
 }));
 
-import { useGetPropertiesQuery } from "@mybookkeeper/api-client/store/propertiesApi";
+import {
+  useDeletePropertyMutation,
+  useGetPropertiesQuery,
+  useUpdatePropertyMutation,
+} from "@mybookkeeper/api-client/store/propertiesApi";
 import { useCanWrite } from "@/shared/hooks/useOrgRole";
 
 function renderWithProviders(ui: React.ReactElement) {
@@ -229,7 +233,106 @@ describe("Properties", () => {
 
     const warning = await screen.findByText(/Are you sure you want to delete Beach House\?/);
     expect(warning).toHaveTextContent(/permanently deletes its listings and their photos, tenant and lease records, mortgages, insurance policies and utility plans/);
-    expect(warning).toHaveTextContent(/Documents, transactions and signed leases stay/);
+    expect(warning).toHaveTextContent(/Documents and signed leases stay/);
+    expect(warning).toHaveTextContent(/A property with transactions or figures on a tax form can't be deleted/);
+  });
+
+  function refuseDeleteWith(transactionCount: number) {
+    const remove = vi.fn(() => ({
+      unwrap: () => Promise.reject({
+        status: 409,
+        data: { detail: { code: "property_has_tax_records", transaction_count: transactionCount } },
+      }),
+    }));
+    const update = vi.fn(() => ({ unwrap: () => Promise.resolve() }));
+    vi.mocked(useDeletePropertyMutation).mockReturnValue(
+      [remove, { isLoading: false }] as unknown as ReturnType<typeof useDeletePropertyMutation>,
+    );
+    vi.mocked(useUpdatePropertyMutation).mockReturnValue(
+      [update, { isLoading: false }] as unknown as ReturnType<typeof useUpdatePropertyMutation>,
+    );
+    return update;
+  }
+
+  it("says why a property with transactions stays, and deactivates it when asked", async () => {
+    const update = refuseDeleteWith(3);
+    const user = userEvent.setup();
+    renderWithProviders(<Properties />);
+
+    await user.click(screen.getAllByTitle("Remove")[0]!);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "I can't delete Beach House" });
+    expect(dialog).toHaveTextContent(/It has 3 transactions/);
+    await user.click(within(dialog).getByRole("button", { name: "Deactivate" }));
+
+    expect(update).toHaveBeenCalledWith({ id: "prop-1", data: { is_active: false } });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("stays open on Escape while the delete is in flight, so the answer can't land on another property", async () => {
+    vi.mocked(useDeletePropertyMutation).mockReturnValue(
+      [vi.fn(() => ({ unwrap: () => new Promise(() => undefined) })), { isLoading: true }] as unknown as ReturnType<typeof useDeletePropertyMutation>,
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<Properties />);
+
+    await user.click(screen.getAllByTitle("Remove")[0]!);
+    await user.keyboard("{Escape}");
+
+    expect(screen.getByRole("dialog")).toHaveTextContent(/delete Beach House/);
+  });
+
+  it("moves focus to the next property once the deleted one leaves the list", async () => {
+    vi.mocked(useDeletePropertyMutation).mockReturnValue(
+      [vi.fn(() => ({ unwrap: () => Promise.resolve() })), { isLoading: false }] as unknown as ReturnType<typeof useDeletePropertyMutation>,
+    );
+    const user = userEvent.setup();
+    const view = renderWithProviders(<Properties />);
+
+    await user.click(screen.getAllByTitle("Remove")[0]!);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    vi.mocked(useGetPropertiesQuery).mockReturnValue({
+      data: [mockProperties[1]],
+      isLoading: false,
+    } as unknown as ReturnType<typeof useGetPropertiesQuery>);
+    view.rerender(
+      <Provider store={store}>
+        <BrowserRouter>
+          <Properties />
+        </BrowserRouter>
+      </Provider>,
+    );
+
+    await waitFor(() => expect(screen.getByTitle("Remove")).toHaveFocus());
+  });
+
+  it("blames the tax form for a property with no transactions, and still offers to deactivate it", async () => {
+    refuseDeleteWith(0);
+    const user = userEvent.setup();
+    renderWithProviders(<Properties />);
+
+    await user.click(screen.getAllByTitle("Remove")[0]!);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "I can't delete Beach House" });
+    expect(dialog).toHaveTextContent(/It has figures on a tax form/);
+    expect(within(dialog).getByRole("button", { name: "Deactivate" })).toBeInTheDocument();
+  });
+
+  it("only explains when the property with transactions is already inactive", async () => {
+    refuseDeleteWith(1);
+    const user = userEvent.setup();
+    renderWithProviders(<Properties />);
+
+    await user.click(screen.getAllByTitle("Remove")[1]!);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "I can't delete Mountain Cabin" });
+    expect(dialog).toHaveTextContent(/already deactivated/);
+    expect(within(dialog).queryByRole("button", { name: "Deactivate" })).not.toBeInTheDocument();
   });
 
   it("shows improved empty state message when no properties", () => {

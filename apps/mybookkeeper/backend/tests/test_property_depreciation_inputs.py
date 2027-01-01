@@ -216,7 +216,7 @@ class TestUnfiledReturnsGoStale:
         assert unfiled.needs_recompute is True
 
     @pytest.mark.asyncio
-    async def test_deactivating_a_rental_flags_unfiled_returns(
+    async def test_deactivating_a_rental_changes_no_tax_figure_so_flags_nothing(
         self, db: AsyncSession, test_user: User, test_org: Organization,
     ) -> None:
         prop = _rental(test_org, test_user)
@@ -227,7 +227,7 @@ class TestUnfiledReturnsGoStale:
         await _update(db, test_org, test_user, prop, {"is_active": False})
         await db.refresh(unfiled)
 
-        assert unfiled.needs_recompute is True
+        assert unfiled.needs_recompute is False
 
     @pytest.mark.asyncio
     async def test_a_rename_leaves_returns_alone(

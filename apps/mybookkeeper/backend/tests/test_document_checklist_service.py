@@ -517,3 +517,32 @@ class TestDocumentChecklistRoute:
         assert "document_ids" in item
         assert isinstance(item["document_ids"], list)
         assert item["status"] in ("received", "missing")
+
+
+@pytest.mark.asyncio
+async def test_a_deactivated_property_is_listed_for_the_years_it_has_transactions(
+    db: AsyncSession, owner: User, org: Organization,
+) -> None:
+    sold = Property(
+        id=uuid.uuid4(), organization_id=org.id, user_id=owner.id, name="Sold Condo",
+        type=PropertyType.LONG_TERM, is_active=False,
+    )
+    db.add(sold)
+    await db.flush()
+    db.add(Transaction(
+        id=uuid.uuid4(), organization_id=org.id, user_id=owner.id, property_id=sold.id,
+        transaction_date=date(2025, 3, 1), tax_year=2025, amount=Decimal("900.00"),
+        transaction_type="income", category="rental_revenue", status="approved",
+    ))
+    returns = {
+        year: TaxReturn(id=uuid.uuid4(), organization_id=org.id, tax_year=year, filing_status="single")
+        for year in (2025, 2026)
+    }
+    db.add_all(returns.values())
+    await db.commit()
+
+    in_year = await document_checklist_service.get_checklist(org.id, returns[2025].id)
+    after = await document_checklist_service.get_checklist(org.id, returns[2026].id)
+
+    assert [i.property_name for i in in_year.items if i.category == "property_insurance"] == ["Sold Condo"]
+    assert [i for i in after.items if i.category == "property_insurance"] == []
