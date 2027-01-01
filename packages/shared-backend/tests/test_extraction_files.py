@@ -17,7 +17,7 @@ from pathlib import Path
 import openpyxl
 import pytest
 
-from platform_shared.extraction import files
+from platform_shared.extraction import DocumentTooLongError, files
 
 
 class TestDetectFileType:
@@ -44,9 +44,9 @@ class TestDetectFileType:
 
 
 class TestSpreadsheetCsv:
-    async def test_csv_respects_max_chars(self) -> None:
-        out = await files.extract_text_from_spreadsheet(b"a,b,c\n1,2,3\n", "x.csv", max_chars=5)
-        assert out == "a,b,c"
+    async def test_csv_over_the_cap_is_refused_not_cut(self) -> None:
+        with pytest.raises(DocumentTooLongError):
+            await files.extract_text_from_spreadsheet(b"a,b,c\n1,2,3\n", "x.csv", max_chars=5)
 
     async def test_csv_under_cap_returns_all(self) -> None:
         out = await files.extract_text_from_spreadsheet(b"a,b", "x.csv", max_chars=999)
@@ -64,14 +64,14 @@ XLS_FIXTURE = Path(__file__).parent / "fixtures" / "legacy_ledger.xls"
 class TestSpreadsheetXls:
     async def test_legacy_xls_cells_extracted(self) -> None:
         out = await files.extract_text_from_spreadsheet(
-            XLS_FIXTURE.read_bytes(), "legacy.xls", max_chars=10,
+            XLS_FIXTURE.read_bytes(), "legacy.xls", max_chars=999,
         )
         assert out.splitlines()[:5] == [
             "Sheet: Ledger", "vendor\tamount", "Acme\t42", "Bob's Hardware\t19.5", "Sheet: Empty",
         ]
 
     async def test_xls_detected_by_content_when_filename_missing(self) -> None:
-        out = await files.extract_text_from_spreadsheet(XLS_FIXTURE.read_bytes(), "", max_chars=10)
+        out = await files.extract_text_from_spreadsheet(XLS_FIXTURE.read_bytes(), "", max_chars=999)
         assert "Acme\t42" in out
 
 
@@ -103,12 +103,25 @@ class TestSpreadsheetXlsx:
         buf = io.BytesIO()
         wb.save(buf)
 
-        out = await files.extract_text_from_spreadsheet(buf.getvalue(), "x.xlsx", max_chars=10)
-        # XLSX branch does NOT apply max_chars (pre-extraction behaviour —
-        # only the 500-row cap applies); the sheet title + rows survive.
+        out = await files.extract_text_from_spreadsheet(buf.getvalue(), "x.xlsx", max_chars=999)
         assert "Sheet: S1" in out
         assert "vendor\tamount" in out
         assert "Acme\t42" in out
+
+    async def test_every_sheet_is_read_and_the_cap_is_exact(self) -> None:
+        wb = openpyxl.Workbook()
+        first = wb.active
+        for i in range(600):
+            first.append([f"row {i}"])
+        wb.create_sheet("Later").append(["last"])
+        buf = io.BytesIO()
+        wb.save(buf)
+
+        out = await files.extract_text_from_spreadsheet(buf.getvalue(), "x.xlsx", max_chars=100_000)
+        assert out.endswith("row 599\nSheet: Later\nlast")
+        assert await files.extract_text_from_spreadsheet(buf.getvalue(), "x.xlsx", max_chars=len(out)) == out
+        with pytest.raises(DocumentTooLongError):
+            await files.extract_text_from_spreadsheet(buf.getvalue(), "x.xlsx", max_chars=len(out) - 1)
 
 
 class TestExtractZipFiles:
@@ -175,7 +188,7 @@ class TestParsersRunOffTheEventLoop:
         loop_thread = threading.get_ident()
         seen: list[int] = []
 
-        def _record(_content: bytes) -> str:
+        def _record(_content: bytes, *_args: object) -> str:
             seen.append(threading.get_ident())
             return "text"
 

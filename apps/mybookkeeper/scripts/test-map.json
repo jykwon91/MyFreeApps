@@ -421,6 +421,7 @@
         "test_tax_fields_on_rescope.py",
         "test_email_extraction_retry.py",
         "test_pdf_unreadable_text_reply.py",
+        "test_long_document_not_cut.py",
         "test_claude_service_legacy_mapping.py",
         "test_document_draft_reader.py",
         "test_upload_processor_retries.py",

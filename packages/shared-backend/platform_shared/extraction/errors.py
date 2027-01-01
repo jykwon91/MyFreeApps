@@ -81,6 +81,20 @@ class ExtractionTruncatedError(ExtractionParseError):
     """
 
 
+class DocumentTooLongError(ExtractionTruncatedError):
+    """Raised when a document has more text than a caller sends in one request.
+
+    Raised instead of sending the first part: a document read in part looks
+    fully read, with everything past the cut missing. Subclasses
+    ExtractionTruncatedError because the remedy is the same: the document has
+    to be split, and trying it again won't help.
+    """
+
+    def __init__(self, max_chars: int) -> None:
+        super().__init__(f"The document's text is over the {max_chars} character limit", error_type="input_too_long")
+        self.max_chars = max_chars
+
+
 class ResearchRefusedError(ExtractionError):
     """Raised when the model declined the request (``stop_reason: "refusal"``).
 
