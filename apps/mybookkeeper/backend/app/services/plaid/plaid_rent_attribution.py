@@ -3,9 +3,9 @@
 A bank row carries no payer field, only the bank's description, so the payer
 name is read out of it (``bank_payer_name_parser``) and handed to attribution:
 a learned alias or an exact tenant name files it as that tenant's rent on their
-property; a near match or an unknown sender goes to the rent review queue. A
-payment an email proposed first is filed once the bank names the same payer
-(``confirm_emailed_rent``).
+property; a near match or an unknown sender goes to the rent review queue. Income
+an email brought in first counts once the bank reports it, and is filed if the
+bank names the same payer (``confirm_emailed_income``).
 
 Runs after every sync over every synced income row not yet read, so rows a
 sync added before this existed are triaged on the next sync too. Attribution
@@ -24,7 +24,7 @@ from app.models.transactions.transaction import Transaction
 from app.repositories.transactions import plaid_transaction_repo
 from app.services.transactions.attribution_helpers import get_tenant_roster
 from app.services.transactions.attribution_service import (
-    confirm_held_rent_by_bank,
+    confirm_income_by_bank,
     maybe_attribute_payment,
 )
 from app.services.transactions.bank_payer_name_parser import parse_payer_name
@@ -58,16 +58,13 @@ async def attribute_untriaged_income(db: AsyncSession, *, organization_id: uuid.
     return attributed
 
 
-async def confirm_emailed_rent(
-    db: AsyncSession, row: Transaction, bank_texts: Sequence[str | None],
+async def confirm_emailed_income(
+    db: AsyncSession, row: Transaction, bank_texts: Sequence[str | None], *, bank_row_counted: bool = False,
 ) -> None:
-    """``row`` was just tied to a bank row that says ``bank_texts``. Only a payer
-    the bank itself names, the same one the row holds, counts."""
-    held = " ".join((row.payer_name or "").lower().split())
-    if not held:
-        return
-    for text in bank_texts:
-        payer = parse_payer_name(text)
-        if payer and payer.lower() == held:
-            await confirm_held_rent_by_bank(db, txn=row, organization_id=row.organization_id)
-            return
+    """``row`` was just tied to a bank row that says ``bank_texts``, and which was
+    itself counted until it was folded into ``row`` if ``bank_row_counted``."""
+    await confirm_income_by_bank(
+        db, txn=row, organization_id=row.organization_id,
+        bank_payer=next((payer for payer in map(parse_payer_name, bank_texts) if payer), None),
+        bank_row_counted=bank_row_counted,
+    )

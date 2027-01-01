@@ -1,10 +1,12 @@
-"""Rent read from an email is only proposed; rent the bank reports files itself.
+"""Income read from an email is only proposed; income the bank reports files itself.
 
 An email says who paid in words its sender chose, so a payer name or remembered
 alias there puts the tenant on a Payment Review card and nothing more: the
 payment is not approved, not on the tenant's ledger, not receipted, and no
 alias is learned. The bank's own description of a synced payment still files it.
-An email's address also never creates a property.
+No emailed income, body or attachment, is approved until the host or the bank
+says so, and none takes a counted row's place. An email's address also never
+creates a property.
 """
 from __future__ import annotations
 
@@ -250,16 +252,184 @@ def _row(org: Organization, user: User, **extra: object) -> Transaction:
     )
 
 
+def _payout(**extra: object) -> dict:
+    result = _zelle("x")
+    result["data"][0].update(vendor="Airbnb", payer_name=None, channel="airbnb", description="Airbnb payout", **extra)
+    return result
+
+
+def _airbnb_listings(*houses: Property) -> object:
+    return patch(
+        "app.services.transactions.airbnb_payout_attribution.listing_repo.list_by_channel",
+        AsyncMock(return_value=[SimpleNamespace(property_id=h.id, title="Cozy", id=uuid.uuid4()) for h in houses]),
+    )
+
+
+async def _house(db: AsyncSession, org: Organization, user: User) -> Property:
+    house = Property(
+        id=uuid.uuid4(), organization_id=org.id, user_id=user.id, name="Example St",
+        address="100 Example St, Houston TX",
+    )
+    db.add(house)
+    await db.commit()
+    return house
+
+
+async def _live(db: AsyncSession, org: Organization) -> list[Transaction]:
+    return [row for row in await _all(db, Transaction, org) if row.deleted_at is None]
+
+
 @pytest.mark.parametrize("attachment", [False, True], ids=["body", "attachment"])
-async def test_a_trusted_payment_matching_no_tenant_stays_approved(
-    db: AsyncSession, test_user: User, test_org: Organization, attachment: bool,
+@pytest.mark.parametrize("sender", ["alerts@zellepay.com", "someone@example.com"], ids=["trusted", "unknown"])
+@pytest.mark.parametrize("kind", ["unknown_payer", "payout", "no_payer"])
+async def test_no_emailed_income_is_approved_on_its_own(
+    db: AsyncSession, test_user: User, test_org: Organization, kind: str, sender: str, attachment: bool,
 ) -> None:
     await _tenant(db, test_org, test_user, "Alex Sample")
+    house = await _house(db, test_org, test_user)
+    result = {
+        "unknown_payer": _zelle("Jane Stranger"), "payout": _payout(), "no_payer": _zelle("x", payer_name=None),
+    }[kind]
 
-    await _email(db, test_org, test_user, _zelle("Jane Stranger"), attachment=attachment)
+    with _airbnb_listings(house):
+        await _email(db, test_org, test_user, result, sender=sender, attachment=attachment)
 
     [row] = await _all(db, Transaction, test_org)
-    assert row.status == "approved"
+    assert (row.status, row.property_id) == ("unverified", None)
+
+
+async def test_an_emailed_expense_attachment_is_still_booked(
+    db: AsyncSession, test_user: User, test_org: Organization,
+) -> None:
+    bill = _zelle("x", payer_name=None, transaction_type="expense", category="maintenance", tags=["maintenance"])
+    bill["data"][0]["vendor"] = "Example Plumbing"
+
+    await _email(db, test_org, test_user, bill, sender="someone@example.com", attachment=True)
+
+    [row] = await _all(db, Transaction, test_org)
+    assert (row.transaction_type, row.status) == ("expense", "approved")
+
+
+@pytest.mark.parametrize("attachment", [False, True], ids=["body", "attachment"])
+@pytest.mark.parametrize("bank_first", [False, True], ids=["email_first", "bank_first"])
+async def test_a_payout_the_bank_reports_counts_and_is_filed_to_its_property(
+    db: AsyncSession, test_user: User, test_org: Organization, bank_first: bool, attachment: bool,
+) -> None:
+    item = await _connection(db, test_org, test_user)
+    house = await _house(db, test_org, test_user)
+    bank = _batch([_income("a1", "AIRBNB PAYMENTS")])
+
+    with _airbnb_listings(house):
+        if bank_first:
+            await _sync(db, item, bank)
+        await _email(
+            db, test_org, test_user, _payout(date="2026-11-15"), sender="someone@example.com", attachment=attachment,
+        )
+        await _sync(db, item, _batch() if bank_first else bank)
+
+    [row] = await _live(db, test_org)
+    assert (row.status, row.external_id, row.property_id) == ("approved", "a1", house.id)
+    assert [c.status for c in await _all(db, RentAttributionReviewQueue, test_org)] == ["confirmed"]
+
+
+async def test_a_payout_the_bank_reports_counts_while_its_property_is_still_asked(
+    db: AsyncSession, test_user: User, test_org: Organization,
+) -> None:
+    item = await _connection(db, test_org, test_user)
+    with _airbnb_listings():
+        await _email(db, test_org, test_user, _payout(), attachment=True)
+        await _sync(db, item, _batch([_income("a1", "AIRBNB PAYMENTS")]))
+
+    [row] = await _live(db, test_org)
+    assert (row.status, row.property_id) == ("approved", None)
+    assert [c.status for c in await _all(db, RentAttributionReviewQueue, test_org)] == ["pending"]
+
+
+@pytest.mark.parametrize("bank_first", [False, True], ids=["email_first", "bank_first"])
+@pytest.mark.parametrize("payer", ["Jane Stranger", "Alex Samples"], ids=["unknown", "near"])
+async def test_bank_money_counts_whoever_sent_it(
+    db: AsyncSession, test_user: User, test_org: Organization, payer: str, bank_first: bool,
+) -> None:
+    item = await _connection(db, test_org, test_user)
+    await _tenant(db, test_org, test_user, "Alex Sample")
+    bank = _batch([_income("p1", f"Zelle payment from {payer.upper()} 10000000001")])
+
+    if bank_first:
+        await _sync(db, item, bank)
+    await _email(db, test_org, test_user, _zelle(payer, date="2026-11-12"), sender="someone@example.com", attachment=True)
+    await _sync(db, item, _batch() if bank_first else bank)
+
+    [row] = await _live(db, test_org)
+    assert (row.status, row.external_id, row.applicant_id) == ("approved", "p1", None)
+    open_cards = [c for c in await _all(db, RentAttributionReviewQueue, test_org) if c.status == "pending"]
+    assert [c.transaction_id for c in open_cards] == [row.id]
+    assert await _all(db, PendingRentReceipt, test_org) == []
+
+
+async def test_rent_emailed_without_a_payer_is_filed_by_the_name_the_bank_gives(
+    db: AsyncSession, test_user: User, test_org: Organization,
+) -> None:
+    item = await _connection(db, test_org, test_user)
+    tenant = await _tenant(db, test_org, test_user, "Alex Sample")
+    name = "Zelle payment from ALEX SAMPLE 10000000001"
+    await _email(db, test_org, test_user, _zelle("x", payer_name=None, description=name), attachment=True)
+
+    await _sync(db, item, _batch([_income("z1", name)]))
+
+    [row] = await _live(db, test_org)
+    assert (row.status, row.applicant_id, row.payer_name) == ("approved", tenant.id, "Alex Sample")
+
+
+async def test_a_card_the_host_rejected_is_not_reopened_by_the_bank(
+    db: AsyncSession, test_user: User, test_org: Organization,
+) -> None:
+    item = await _connection(db, test_org, test_user)
+    await _tenant(db, test_org, test_user, "Alex Sample")
+    await _email(db, test_org, test_user, _zelle("Alex Sample"))
+    [card] = await _all(db, RentAttributionReviewQueue, test_org)
+    card.status = "rejected"
+    await db.commit()
+
+    await _sync(db, item, _batch([_bank(16, "z1")]))
+
+    [row] = await _live(db, test_org)
+    assert (row.status, row.applicant_id) == ("unverified", None)
+
+
+@pytest.mark.parametrize("attachment", [False, True], ids=["body", "attachment"])
+async def test_an_email_cannot_take_a_counted_bank_payment_s_place(
+    db: AsyncSession, test_user: User, test_org: Organization, attachment: bool,
+) -> None:
+    item = await _connection(db, test_org, test_user)
+    house = await _house(db, test_org, test_user)
+    await _sync(db, item, _batch([_income("b1", "ACME PAYROLL")]))
+    emailed = _zelle("x", payer_name=None, address=house.address, date="2026-11-14")
+    emailed["data"][0]["vendor"] = "Somebody Else"
+
+    await _email(db, test_org, test_user, emailed, sender="someone@example.com", attachment=attachment)
+
+    rows = {row.external_id: row for row in await _live(db, test_org)}
+    assert rows["b1"].status == "approved"
+    assert rows[None].status == "needs_review"
+
+
+async def test_an_emailed_expense_cannot_take_counted_income_s_place(
+    db: AsyncSession, test_user: User, test_org: Organization,
+) -> None:
+    item = await _connection(db, test_org, test_user)
+    house = await _house(db, test_org, test_user)
+    await _sync(db, item, _batch([_income("b1", "ACME PAYROLL")]))
+    bill = _zelle(
+        "x", payer_name=None, address=house.address, transaction_type="expense",
+        category="maintenance", tags=["maintenance"],
+    )
+    bill["data"][0]["vendor"] = "Example Plumbing"
+
+    await _email(db, test_org, test_user, bill, sender="someone@example.com", attachment=True)
+
+    rows = {row.external_id: row for row in await _live(db, test_org)}
+    assert (rows["b1"].transaction_type, rows["b1"].status) == ("income", "approved")
+    assert (rows[None].transaction_type, rows[None].status) == ("expense", "needs_review")
 
 
 async def test_weekly_rent_emailed_then_reported_by_the_bank_is_all_filed(
@@ -307,7 +477,10 @@ async def test_an_emailed_handle_cannot_pick_between_tenants_who_share_a_payer(
     await _sync(db, item, _batch([_income("h1", "Zelle payment from DEVON EXAMPLE 99881")]))
 
     [row] = await _all(db, Transaction, test_org)
-    assert (row.status, row.applicant_id) == ("unverified", None)
+    # The bank reported the money, so it counts; whose it is stays the host's to say.
+    assert (row.status, row.applicant_id) == ("approved", None)
+    [card] = await _all(db, RentAttributionReviewQueue, test_org)
+    assert card.status == "pending"
     assert await _all(db, PendingRentReceipt, test_org) == []
 
 

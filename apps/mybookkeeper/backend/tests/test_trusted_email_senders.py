@@ -3,7 +3,8 @@
 The dashboard sums only ``status='approved'`` transactions. Email-body
 extractions land as ``unverified`` so the user reviews them — except when
 the sender domain is on the trusted payment allowlist (Airbnb, Zelle,
-etc.), in which case they auto-approve.
+etc.), in which case an expense auto-approves. Income never does: the From
+header is the sender's claim (``test_email_rent_needs_confirmation``).
 """
 from __future__ import annotations
 
@@ -104,14 +105,16 @@ async def _seed_org_user(db: AsyncSession) -> tuple[uuid.UUID, uuid.UUID]:
     return org.id, user.id
 
 
-def _make_extraction_result(amount: str = "150.00", vendor: str = "Airbnb") -> ExtractionResult:
+def _make_extraction_result(
+    amount: str = "150.00", vendor: str = "Airbnb", tag: str = "rental_revenue",
+) -> ExtractionResult:
     data: ExtractionData = {
         "vendor": vendor,
         "amount": amount,
         "date": "2025-06-15",
         "document_type": "invoice",
         "confidence": "high",
-        "tags": ["rental_revenue"],
+        "tags": [tag],
     }
     return {
         "data": [data],
@@ -126,15 +129,15 @@ class TestEmailBodyApprovalGate:
     """End-to-end: save_email_extraction honors the trusted-sender gate."""
 
     @pytest.mark.asyncio
-    async def test_trusted_sender_body_creates_approved_transaction(
+    async def test_trusted_sender_body_expense_is_approved(
         self, db: AsyncSession
     ) -> None:
         org_id, user_id = await _seed_org_user(db)
 
         outcome = await save_email_extraction(
             message_id=f"msg-{uuid.uuid4().hex}",
-            subject="Reservation confirmed",
-            result=_make_extraction_result(amount="425.00", vendor="Airbnb"),
+            subject="Service fee",
+            result=_make_extraction_result(amount="425.00", vendor="Airbnb", tag="maintenance"),
             source_att=None,  # body-only → would normally be "unverified"
             organization_id=org_id,
             user_id=user_id,
@@ -151,7 +154,7 @@ class TestEmailBodyApprovalGate:
         assert txn.amount == Decimal("425.00")
 
     @pytest.mark.asyncio
-    async def test_trusted_subdomain_also_approved(
+    async def test_trusted_subdomain_expense_also_approved(
         self, db: AsyncSession
     ) -> None:
         org_id, user_id = await _seed_org_user(db)
@@ -159,7 +162,7 @@ class TestEmailBodyApprovalGate:
         await save_email_extraction(
             message_id=f"msg-{uuid.uuid4().hex}",
             subject="Payment sent",
-            result=_make_extraction_result(amount="700.00", vendor="Zelle"),
+            result=_make_extraction_result(amount="700.00", vendor="Zelle", tag="maintenance"),
             source_att=None,
             organization_id=org_id,
             user_id=user_id,

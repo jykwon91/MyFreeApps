@@ -19,9 +19,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.attribution_review_statuses import REVIEW_CONFIRMED, REVIEW_PENDING
 from app.core.tax_total_inputs import tax_total_inputs
-from app.core.transaction_statuses import COUNTED_STATUS, UNVERIFIED_STATUS
+from app.core.transaction_statuses import COUNTED_STATUS, REVIEWABLE_STATUSES, UNVERIFIED_STATUS
 from app.db.session import AsyncSessionLocal, unit_of_work
 from app.models.applicants.applicant import Applicant
+from app.models.transactions.rent_attribution_review_queue import RentAttributionReviewQueue
 from app.models.transactions.transaction import Transaction
 from app.repositories import attribution_repo, payer_alias_repo
 from app.repositories import transaction_repo as txn_repo
@@ -71,9 +72,9 @@ async def maybe_attribute_payment(
 
     Mutates ``txn`` in-place on an exact or alias match of a payer the bank named
     (``payer_confirmed_by_bank``). A payer read from an email is only proposed,
-    and an approved row pointing at a tenant drops to unverified. Writes to the
-    review queue for that and for fuzzy / unmatched / Airbnb cases. All writes are
-    flushed into the caller's session; the caller owns the commit.
+    and its row never stays approved. Writes to the review queue for that and for
+    fuzzy / unmatched / Airbnb cases. All writes are flushed into the caller's
+    session; the caller owns the commit.
 
     This function is idempotent — it silently skips if the transaction already
     has an ``applicant_id`` set. An attribution that changes what the row adds to
@@ -152,9 +153,9 @@ async def _attribute_payment(
         await _file_as_tenant_rent(db, txn, match, organization_id=organization_id, user_id=user_id)
         return
 
-    # An email's payer name is whatever its sender wrote: the tenant it points
-    # at is only proposed, and the payment counts nowhere until the host says so.
-    if not payer_confirmed_by_bank and match.confidence != "unmatched" and txn.status == COUNTED_STATUS:
+    # An email's payer name is whatever its sender wrote: the tenant it points at is
+    # only proposed, and the payment counts nowhere until the host or the bank says so.
+    if not payer_confirmed_by_bank and txn.status == COUNTED_STATUS:
         txn.status = UNVERIFIED_STATUS
 
     proposed_applicant_id = match.applicant.id if match.applicant is not None else None
@@ -208,18 +209,58 @@ async def _file_as_tenant_rent(
     )
 
 
-async def confirm_held_rent_by_bank(
-    db: AsyncSession, *, txn: Transaction, organization_id: uuid.UUID,
+async def confirm_income_by_bank(
+    db: AsyncSession,
+    *,
+    txn: Transaction,
+    organization_id: uuid.UUID,
+    bank_payer: str | None,
+    bank_row_counted: bool,
 ) -> None:
-    """File a payment an email proposed, now that the bank names the same payer.
+    """Count income an email brought in, now that the bank reports the same money.
 
-    Only a row still held on an open card, and only when the match is certain.
-    A tenant with leases at two houses on the date stays on the card.
+    Whose it is still takes proof: it is filed only under a tenant the bank itself
+    names and who is a certain match, or under a payout's certain property. Anything
+    less stays on its Payment Review card, as the bank's own row would.
+    ``bank_row_counted`` says a counted bank row was folded into ``txn``, whose
+    money then stays counted whatever the email left to review.
     """
-    if not is_awaiting_payer_proof(txn) or txn.applicant_id is not None or not txn.payer_name:
+    if txn.transaction_type != "income" or txn.status not in REVIEWABLE_STATUSES:
         return
     card = await attribution_repo.get_by_transaction_id(db, txn.id, organization_id)
-    if card is None or card.status != REVIEW_PENDING:
+    card_answered = card is not None and card.status != REVIEW_PENDING
+    if not bank_row_counted and (card_answered or not is_awaiting_payer_proof(txn)):
+        return
+    old_tax_inputs = tax_total_inputs(txn)
+    txn.status = COUNTED_STATUS
+    if txn.applicant_id is None and not card_answered:
+        await _file_by_bank_payer(db, txn, card, bank_payer=bank_payer, organization_id=organization_id)
+    await tax_return_repo.flag_unfiled_if_totals_moved(db, txn, old_tax_inputs)
+
+
+async def _file_by_bank_payer(
+    db: AsyncSession,
+    txn: Transaction,
+    card: RentAttributionReviewQueue | None,
+    *,
+    bank_payer: str | None,
+    organization_id: uuid.UUID,
+) -> None:
+    if card is None:
+        if bank_payer and not txn.payer_name:
+            await _attribute_payment(
+                db, txn=txn, payer_name=bank_payer, organization_id=organization_id, user_id=txn.user_id,
+                payer_confirmed_by_bank=True, is_airbnb_payout=False, payer_handle=None, candidates=None,
+            )
+        return
+    if not txn.payer_name:
+        # Only a payout is queued without a payer.
+        await attribute_airbnb_payout(
+            db, txn=txn, organization_id=organization_id, user_id=txn.user_id, open_card=card,
+        )
+        return
+    normalize = payer_alias_repo.normalize_payer_name
+    if bank_payer is None or normalize(bank_payer) != normalize(txn.payer_name):
         return
     roster = await get_tenant_roster(db, organization_id=organization_id, user_id=txn.user_id)
     # No handle: the row's came from the email, and must not pick between tenants.
@@ -229,14 +270,13 @@ async def confirm_held_rent_by_bank(
     )
     if not match.is_certain:
         return
+    # A tenant with leases at two houses on the date stays on the card.
     if not is_placed(txn) and len(await houses_holding_date(
         db, match.applicant, organization_id, txn.transaction_date,
     )) >= 2:
         return
-    old_tax_inputs = tax_total_inputs(txn)
     await _file_as_tenant_rent(db, txn, match, organization_id=organization_id, user_id=txn.user_id)
     await attribution_repo.resolve(db, card, REVIEW_CONFIRMED)
-    await tax_return_repo.flag_unfiled_if_totals_moved(db, txn, old_tax_inputs)
 
 
 # ---------------------------------------------------------------------------

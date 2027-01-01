@@ -1,10 +1,10 @@
-"""Allowlist of sender domains whose email-body extractions can be auto-approved.
+"""Allowlist of sender domains whose email-body expenses can be auto-approved.
 
 Email-body extractions normally land as ``unverified`` so the user reviews
-them before they affect dashboard totals. For payment platforms whose
-emails are unambiguous structured receipts (Airbnb, Zelle, VRBO, etc.),
-that review step is friction without value — the sender domain is itself
-strong evidence the transaction is real.
+them before they affect dashboard totals. An expense from a payment platform
+that sends structured receipts (Airbnb, Zelle, VRBO, etc.) skips that step.
+Income never does: the domain is read from the From header, which is the
+sender's claim, not proof of who sent it.
 """
 from __future__ import annotations
 
