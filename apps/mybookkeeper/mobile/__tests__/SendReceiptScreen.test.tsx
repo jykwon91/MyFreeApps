@@ -23,6 +23,7 @@ import { store } from "../src/lib/store";
 import { fakeDownloads, fakeFiles, resetFakeFiles } from "@platform/mobile/test-support/fakeFileSystem";
 import { holdWrites } from "../test-support/holdWrites";
 import { aReceipt, cachedReceiptPages, type FakeReceiptServer, startReceiptServer } from "../test-support/receiptsServer";
+import { pinToday } from "../test-support/pinToday";
 
 const mockPreventRemove = { active: false };
 jest.mock("expo-router", () => ({
@@ -101,6 +102,8 @@ async function loadReceiptsList() {
     await store.dispatch(rentReceiptsApi.endpoints.listPendingReceiptPages.initiate());
   });
 }
+
+pinToday();
 
 beforeEach(() => {
   session.tokenStore.set("token");

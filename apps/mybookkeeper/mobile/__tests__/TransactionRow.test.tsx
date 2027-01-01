@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import TransactionRow from "../src/features/transactions/TransactionRow";
 import { aTransaction } from "../test-support/transactionsServer";
+import { pinToday } from "../test-support/pinToday";
 
 const LONG_VENDOR = "Northwest Plumbing and Heating Supply Company";
 
@@ -13,6 +14,8 @@ async function showRow(): Promise<void> {
 function details() {
   return screen.getByText(/^Mar 14 · /);
 }
+
+pinToday();
 
 describe("TransactionRow text size", () => {
   it("keeps the name and details to one line each, the name beside the amount, at the default text size", async () => {
