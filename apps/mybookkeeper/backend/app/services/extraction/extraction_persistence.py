@@ -2,11 +2,14 @@
 import logging
 import re
 import uuid
+from dataclasses import replace
 from typing import cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.parsers import safe_date, safe_decimal
+from app.core.tags import TRANSACTION_TYPE_INCOME
+from app.core.transaction_statuses import COUNTED_STATUS, UNVERIFIED_STATUS
 from app.core.trusted_email_senders import is_trusted_sender
 from app.mappers.booking_statement_mapper import build_booking_statement_from_line_item
 from app.mappers.document_type_mapper import has_recordable_expense, normalize_document_type
@@ -145,6 +148,8 @@ async def save_email_extraction(
         property_id = await resolve_property_id(
             data.get("address"), None, organization_id, db,
             user_id=user_id, tags=doc_tags,
+            # An email's address only picks a property already on file.
+            allow_create=False,
             account_number=data.get("account_number"),
             sender_domain=sender_domain_from_email(sender_email),
         )
@@ -246,12 +251,15 @@ async def save_email_extraction(
                 activity_id=filing.activity_id,
             )
 
-            # Email body extractions (no PDF attachment) are less reliable —
-            # mark transactions as "unverified" so users review them. Two
-            # exemptions land the transaction directly on the dashboard:
-            #   - Trusted payment senders (Airbnb, Zelle, etc.): unambiguous
-            #     structured receipts; the review step is friction without
-            #     value.
+            # Income is never booked on an email's word, body or attachment:
+            # anyone can send one, and the From header is the sender's claim. It
+            # waits for the host, or for the bank to report the same money
+            # (``attribution_service.confirm_income_by_bank``).
+            #
+            # Expenses in an email body (no PDF attachment) are less reliable —
+            # mark them "unverified" so users review them. Two exemptions land
+            # the expense directly on the dashboard:
+            #   - Trusted payment senders (Airbnb, Zelle, etc.).
             #   - Utility / recurring-service bills (Constellation, CenterPoint,
             #     City of Houston Water, AT&T, etc.): a "bill ready" / "Auto Pay"
             #     notification with a stated amount IS the record of that
@@ -259,13 +267,23 @@ async def save_email_extraction(
             #     analytics totals (status=="approved" filter) — the exact
             #     silent-drop the user reported. These are recurring, low-
             #     ambiguity charges, so surface them.
-            if (
+            if txn.transaction_type == TRANSACTION_TYPE_INCOME or (
                 is_email_body
-                and txn
-                and not (sender_email and is_trusted_sender(sender_email))
+                and not is_trusted_sender(sender_email)
                 and category != "utilities"
             ):
-                txn.status = "unverified"
+                txn.status = UNVERIFIED_STATUS
+
+            replaced = decision.existing_transaction if decision.action == "replace" else None
+            if replaced and replaced.status == COUNTED_STATUS and (
+                txn.status != COUNTED_STATUS or txn.transaction_type != replaced.transaction_type
+            ):
+                # A row still waiting, or money going the other way, must not take
+                # a counted row's place.
+                decision = replace(
+                    decision, action="review",
+                    reason="Same amount as a transaction already counted, which an email can't replace",
+                )
 
             surviving = await resolve_and_link(
                 db, decision, txn, doc.id, ext_record.id if ext_record else None,
@@ -283,6 +301,7 @@ async def save_email_extraction(
                         payer_name=payer_name if isinstance(payer_name, str) else None,
                         organization_id=organization_id,
                         user_id=user_id,
+                        payer_confirmed_by_bank=False,
                         is_airbnb_payout=is_airbnb_payout,
                         payer_handle=payer_handle if isinstance(payer_handle, str) else None,
                     )

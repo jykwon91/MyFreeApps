@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.plaid_constants import PLAID_COPY_MATCH_WINDOW_DAYS_P2P
 from app.core.tax_total_inputs import tax_total_inputs
+from app.core.transaction_statuses import COUNTED_STATUS
 from app.mappers import plaid_transaction_mapper
 from app.models.financial_accounts.financial_account import FinancialAccount
 from app.models.transactions.transaction import Transaction
@@ -36,6 +37,7 @@ from app.repositories.transactions import plaid_copy_repo, transaction_repo
 from app.schemas.plaid.wire.plaid_wire_transaction import PlaidWireTransaction
 from app.schemas.transactions.bank_row_classification import BankRowClassification
 from app.schemas.transactions.duplicate import DuplicateMergeFieldSource
+from app.services.plaid import plaid_rent_attribution
 from app.services.plaid.plaid_copy_matcher import copy_pairs, is_bill, only_copy
 from app.services.transactions.duplicate_absorb import absorb_duplicates
 from app.services.transactions.merge_conflict_error import MergeConflictError
@@ -81,6 +83,9 @@ async def link_existing_copy(
         account_id=account.id,
     )
     await transaction_repo.update(db, copy)
+    await plaid_rent_attribution.confirm_emailed_income(
+        db, copy, (plaid_transaction_mapper.description_for(txn), txn.name),
+    )
     return copy
 
 
@@ -107,7 +112,7 @@ async def _merge_pair(db: AsyncSession, *, synced: Transaction, on_file: Transac
         return False
     old_tax_inputs, synced_tax_inputs = tax_total_inputs(on_file), tax_total_inputs(synced)
     plaid_id, external_category, account_id = synced.external_id, synced.external_category, synced.account_id
-    paid_on = synced.transaction_date
+    paid_on, synced_counted = synced.transaction_date, synced.status == COUNTED_STATUS
     paying_a_bill = is_bill(on_file)
     # A property only the bank row has, or one a person filed on it, is kept.
     take_synced_placement = (
@@ -139,6 +144,9 @@ async def _merge_pair(db: AsyncSession, *, synced: Transaction, on_file: Transac
         )
     await transaction_repo.update(db, on_file)
     await tax_return_repo.flag_unfiled_if_totals_moved(db, on_file, old_tax_inputs)
+    await plaid_rent_attribution.confirm_emailed_income(
+        db, on_file, (synced.vendor, synced.description), bank_row_counted=synced_counted,
+    )
     # The removed copy no longer counts, which moves the totals on its own.
     await tax_return_repo.flag_unfiled_if_totals_moved(db, synced, synced_tax_inputs)
     return True

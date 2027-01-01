@@ -114,6 +114,7 @@ async def test_res_code_resolves_property_auto(db: AsyncSession):
             organization_id=org_id,
             user_id=user_id,
             is_airbnb_payout=True,
+            payer_confirmed_by_bank=False,
         )
 
     refreshed = (
@@ -144,6 +145,7 @@ async def test_title_in_description_proposes_property(db: AsyncSession):
             organization_id=org_id,
             user_id=user_id,
             is_airbnb_payout=True,
+            payer_confirmed_by_bank=False,
         )
 
     refreshed = (
@@ -176,6 +178,7 @@ async def test_no_signal_queues_unmatched(db: AsyncSession):
             organization_id=org_id,
             user_id=user_id,
             is_airbnb_payout=True,
+            payer_confirmed_by_bank=False,
         )
 
     review = await _review_for(db, txn.id)
@@ -205,6 +208,7 @@ async def test_res_code_without_statement_falls_through_to_unmatched(db: AsyncSe
             organization_id=org_id,
             user_id=user_id,
             is_airbnb_payout=True,
+            payer_confirmed_by_bank=False,
         )
 
     review = await _review_for(db, txn.id)
@@ -231,6 +235,7 @@ async def test_res_code_statement_without_property_falls_through(db: AsyncSessio
             organization_id=org_id,
             user_id=user_id,
             is_airbnb_payout=True,
+            payer_confirmed_by_bank=False,
         )
 
     refreshed = (
@@ -264,6 +269,7 @@ async def test_res_code_outranks_single_listing(db: AsyncSession):
             organization_id=org_id,
             user_id=user_id,
             is_airbnb_payout=True,
+            payer_confirmed_by_bank=False,
         )
 
     refreshed = (
@@ -298,6 +304,7 @@ async def test_a_personal_payout_auto_attributed_becomes_rental_rent(db: AsyncSe
             organization_id=org_id,
             user_id=user_id,
             is_airbnb_payout=True,
+            payer_confirmed_by_bank=False,
         )
     await db.flush()
 

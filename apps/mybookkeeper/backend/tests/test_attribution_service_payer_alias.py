@@ -83,6 +83,7 @@ async def test_alias_pass0_auto_attributes_despite_name_mismatch(db: AsyncSessio
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Devon Example",
             organization_id=org_id, user_id=user_id,
+            payer_confirmed_by_bank=True,
         )
 
     assert txn.applicant_id == parker.id
@@ -121,6 +122,7 @@ async def test_alias_to_missing_applicant_falls_through(db: AsyncSession):
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Devon Example",
             organization_id=org_id, user_id=user_id,
+            payer_confirmed_by_bank=True,
         )
 
     # Not attributed; no receipt; queued for review (no name candidates).
@@ -159,6 +161,7 @@ async def test_alias_ambiguous_name_to_two_tenants_queues_review(
         await maybe_attribute_payment(
             db, txn=txn, payer_name="Devon Example",
             organization_id=org_id, user_id=user_id,
+            payer_confirmed_by_bank=True,
         )
 
     # The warning names the transaction, never the payer.
@@ -203,6 +206,7 @@ async def test_alias_handle_disambiguates_two_same_name_payers(db: AsyncSession)
         await maybe_attribute_payment(
             db, txn=txn, payer_name="John Smith", payer_handle="john.b@x.com",
             organization_id=org_id, user_id=user_id,
+            payer_confirmed_by_bank=True,
         )
 
     assert txn.applicant_id == tenant_b.id

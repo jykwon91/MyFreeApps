@@ -85,6 +85,7 @@ async def _attribute(
     with patch(RECEIPT, new_callable=AsyncMock):
         await maybe_attribute_payment(
             db, txn=txn, payer_name=payer, organization_id=org, user_id=user,
+            payer_confirmed_by_bank=True,
         )
     return txn
 

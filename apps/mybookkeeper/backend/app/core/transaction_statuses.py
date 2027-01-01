@@ -3,6 +3,11 @@
 REVIEWABLE_STATUSES = ("pending", "needs_review", "unverified")
 
 COUNTED_STATUS = "approved"
+# Read from an email and not yet confirmed: counts in no money figure and as no rent paid.
+UNVERIFIED_STATUS = "unverified"
+NEEDS_REVIEW_STATUS = "needs_review"
+# Starts the review reason dedup gives a second payment of one amount from one payer.
+SAME_PAYER_REVIEW_REASON_PREFIX = "Same payer ("
 
 # A copy folded into another row by a duplicate merge: soft-deleted, recoverable.
 DUPLICATE_STATUS = "duplicate"

@@ -7,7 +7,7 @@ export default function AttributionReview() {
     <div className="p-4 sm:p-8 space-y-6">
       <SectionHeader
         title="Payment Review"
-        subtitle="Review unmatched or fuzzy-matched rent payments and link them to your tenants."
+        subtitle="Confirm who sent each rent payment and link it to your tenants."
       />
       <AttributionReviewPanel />
       <PersonalTransferSenders />

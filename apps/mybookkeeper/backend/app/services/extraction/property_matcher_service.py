@@ -155,6 +155,7 @@ async def resolve_property_id(
     tags: list[str] | None = None,
     account_number: str | None = None,
     sender_domain: str | None = None,
+    allow_create: bool = True,
 ) -> uuid.UUID | None:
     has_account_key = bool(account_number and sender_domain)
 
@@ -208,7 +209,7 @@ async def resolve_property_id(
     if not has_address:
         return None
 
-    if not user_id:
+    if not user_id or not allow_create:
         return None
 
     # 4) Auto-create-if-property-tag. GUARD: a utility notification that carries

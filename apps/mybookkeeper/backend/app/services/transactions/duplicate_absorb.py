@@ -1,12 +1,17 @@
 """Fold duplicate rows into the one that survives — shared by merge and "keep this one"."""
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.attribution_review_statuses import REVIEW_CONFIRMED
+from app.core.transaction_statuses import COUNTED_STATUS
 from app.models.transactions.transaction import Transaction
 from app.repositories import transaction_repo
 from app.repositories.leases import pending_rent_receipt_repo
 from app.repositories.transactions import attribution_repo
+from app.services.transactions.awaiting_payer_proof import is_awaiting_payer_proof
 from app.services.transactions.category_tax_fields import settle_tax_relevant, tax_vote
 from app.services.transactions.duplicate_carry_over import carry_over_fields
+from app.services.transactions.personal_transfer_status import set_status
+from app.services.transactions.rent_payment_rules import file_as_rent
 from app.services.transactions.row_invariants import enforce_row_invariants
 
 
@@ -27,7 +32,23 @@ async def absorb_duplicates(db: AsyncSession, survivor: Transaction, removed: li
     personal survivor takes no tax flag from a rental copy.
     """
     survivor_vote = tax_vote(survivor)
+    # A copy already approved with its tenant vouches for a row still waiting on an email's word.
+    vouched = survivor.applicant_id is None and is_awaiting_payer_proof(survivor) and any(
+        txn.applicant_id is not None and txn.status == COUNTED_STATUS for txn in removed
+    )
     carry_over_fields(survivor, removed)
+    if vouched:
+        # Through set_status and before the vote is read: a personal transfer
+        # stays one, and the row is filed as the rent its copy was.
+        set_status(survivor, COUNTED_STATUS)
+        file_as_rent(survivor)
+        survivor_vote = tax_vote(survivor)
+        await attribution_repo.resolve_pending_for_transaction(
+            db,
+            transaction_id=survivor.id,
+            organization_id=survivor.organization_id,
+            status=REVIEW_CONFIRMED,
+        )
     settle_tax_relevant(survivor, survivor_vote)
     enforce_row_invariants(survivor)
     for txn in removed:
