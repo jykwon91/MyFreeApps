@@ -104,3 +104,36 @@ async def test_the_total_is_cleared_once_the_only_rental_is_deleted(workspace: W
 
     forms = await _computed(workspace, return_id, "schedule_e")
     assert forms == {"Total (all properties)": {"line_26": Decimal("0.00")}}
+
+
+async def _enter_by_hand(ws: Workspace, return_id: uuid.UUID, form: str, field_id: str, amount: Decimal) -> None:
+    async with ws.sessions.begin() as db:
+        [field] = [
+            f for instance in await tax_return_repo.get_form_instances(db, return_id, form)
+            if instance.property_id == ws.old_house
+            for f in instance.fields if f.field_id == field_id
+        ]
+        field.value_numeric = amount
+        field.is_overridden = True
+
+
+async def test_what_a_person_entered_on_a_deleted_rentals_forms_stays(workspace: Workspace) -> None:
+    """It stays out of the total, like the rest of the deleted rental."""
+    return_id = await _seed(workspace)
+    await tax_recompute_service.recompute(workspace.org_id, return_id)
+    labels = set(await _computed(workspace, return_id, "form_4562"))
+    await _enter_by_hand(workspace, return_id, "schedule_e", "line_3", Decimal("8500.00"))
+    await _enter_by_hand(workspace, return_id, "form_4562", "depreciation_amount", Decimal("7000.00"))
+    ctx = RequestContext(
+        organization_id=workspace.org_id, user_id=workspace.user_id, org_role=OrgRole.OWNER,
+    )
+    assert await property_service.delete_property(ctx, workspace.old_house)
+
+    for _ in range(2):
+        await tax_recompute_service.recompute(workspace.org_id, return_id)
+
+    [deleted] = labels - {"102 Example"}
+    schedule_e = await _computed(workspace, return_id, "schedule_e")
+    assert schedule_e[deleted] == {"line_3": Decimal("8500.00")}
+    assert schedule_e["Total (all properties)"] == {"line_26": _KEPT_RENT - Decimal("10000.00")}
+    assert (await _computed(workspace, return_id, "form_4562"))[deleted] == {"depreciation_amount": Decimal("7000.00")}
