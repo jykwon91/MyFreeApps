@@ -9,6 +9,7 @@ module.exports = {
   preset: "jest-expo",
   resolver: "<rootDir>/../../../packages/shared-mobile/jest/resolver.js",
   setupFiles: [
+    "react-native-gesture-handler/jestSetup.js",
     "<rootDir>/../../../packages/shared-mobile/jest/animationFrame.js",
     "<rootDir>/../../../packages/shared-mobile/jest/reanimated.js",
     "<rootDir>/../../../packages/shared-mobile/jest/keyboardController.js",
@@ -16,6 +17,7 @@ module.exports = {
     "<rootDir>/../../../packages/shared-mobile/jest/errorReporting.js",
     "<rootDir>/../../../packages/shared-mobile/jest/safeAreaInsets.js",
     "<rootDir>/../../../packages/shared-mobile/jest/webview.js",
+    "<rootDir>/__tests__/support/mockOutboxDb.ts",
   ],
   setupFilesAfterEnv: [
     "<rootDir>/../../../packages/shared-mobile/test-support/flushTimersAfterEach.ts",

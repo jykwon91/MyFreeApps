@@ -1,8 +1,7 @@
-import { outboxAccountKey } from "@myquicklist/api-client/utils/outboxAccountKey";
-import { onAccountLeft, reportClientError, type MobileSession } from "@platform/mobile";
+import { outboxAccountKey } from "@platform/core/utils/outboxAccountKey";
+import { errorName, onAccountLeft, reportClientError, type MobileSession } from "@platform/mobile";
 import { randomUUID } from "expo-crypto";
 import { SHARED_INBOX_ERROR } from "../../constants/sharedInbox";
-import { errorName } from "../../utils/errorName";
 import { clearSharedInbox, ensureSharedInboxOwner } from "./importSharedInbox";
 import { openSharedInbox } from "./sharedInbox";
 

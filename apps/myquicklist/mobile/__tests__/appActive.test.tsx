@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react-native";
 import { AppState } from "react-native";
 import { useAppActive } from "../src/hooks/useAppActive";
-import { isForeground } from "../src/utils/isForeground";
+import { isForeground } from "@platform/mobile";
 
 function startIn(state: string): void {
   Object.defineProperty(AppState, "currentState", { value: state, configurable: true });

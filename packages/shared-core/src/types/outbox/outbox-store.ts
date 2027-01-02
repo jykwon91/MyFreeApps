@@ -14,4 +14,6 @@ export interface OutboxStore {
   remove: (clientId: string) => Promise<boolean>;
   /** Drops every row the account has waiting: on signing out. */
   clearAccount: (accountId: string) => Promise<void>;
+  /** The file every row of every account keeps (a photo), for sweeping files no row points to. */
+  fileUris: () => Promise<string[]>;
 }

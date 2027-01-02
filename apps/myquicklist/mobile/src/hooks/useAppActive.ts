@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
-import { isForeground } from "../utils/isForeground";
+import { isForeground } from "@platform/mobile";
 
 /** Whether the app is in the foreground, so polling and the keyboard wait while it isn't. */
 export function useAppActive(): boolean {

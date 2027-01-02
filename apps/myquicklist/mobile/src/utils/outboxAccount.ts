@@ -1,4 +1,4 @@
-import { outboxAccountKey } from "@myquicklist/api-client/utils/outboxAccountKey";
+import { outboxAccountKey } from "@platform/core/utils/outboxAccountKey";
 import { session } from "../lib/session";
 
 /** The signed-in account as the outbox keys its rows, or null when no one is signed in. */

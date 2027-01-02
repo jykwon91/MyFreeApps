@@ -13,11 +13,13 @@ export interface MemoryDropBox {
   undeletable: Set<string>;
   /** Fails deleting the owner-id file. */
   ownerUndeletable: boolean;
+  /** Fails listing the files (the container can't be read). */
+  listFails: boolean;
   log: string[];
 }
 
 export function memoryDropBox(): MemoryDropBox {
-  return { ownerFile: null, files: new Map(), modified: new Map(), unreadable: new Set(), undeletable: new Set(), ownerUndeletable: false, log: [] };
+  return { ownerFile: null, files: new Map(), modified: new Map(), unreadable: new Set(), undeletable: new Set(), ownerUndeletable: false, listFails: false, log: [] };
 }
 
 /** The owner-id file as the app writes it. */
@@ -37,7 +39,10 @@ export function memorySharedInbox(box: MemoryDropBox): SharedInboxStorage {
       box.log.push("delete owner");
       box.ownerFile = null;
     },
-    listFiles: async () => [...box.files.keys()].map((name) => ({ name, modifiedAt: box.modified.get(name) ?? null })),
+    listFiles: async () => {
+      if (box.listFails) throw new Error("container unreadable");
+      return [...box.files.keys()].map((name) => ({ name, modifiedAt: box.modified.get(name) ?? null }));
+    },
     readFile: async (name, maxBytes) => {
       if (box.unreadable.has(name)) throw new Error("locked");
       const text = box.files.get(name) ?? "";

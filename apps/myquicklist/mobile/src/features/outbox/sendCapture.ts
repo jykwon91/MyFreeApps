@@ -1,8 +1,8 @@
 import { entriesApi } from "@myquicklist/api-client/store/entriesApi";
 import type { Entry } from "@myquicklist/api-client/types/entry/entry";
-import { apiErrorParts } from "@myquicklist/api-client/utils/apiErrorParts";
+import { apiErrorParts } from "@platform/core/utils/apiErrorParts";
 import { entryPayloadOf } from "@myquicklist/api-client/utils/entryOutbox";
-import { outboxRetryAfterMs } from "@myquicklist/api-client/utils/outboxRetryAfterMs";
+import { outboxRetryAfterMs } from "@platform/core/utils/outboxRetryAfterMs";
 import { SEND_OUTCOME } from "@platform/core/constants/outbox";
 import type { OutboxRow } from "@platform/core/types/outbox/outbox-row";
 import type { SendOutcome } from "@platform/core/types/outbox/send-outcome";

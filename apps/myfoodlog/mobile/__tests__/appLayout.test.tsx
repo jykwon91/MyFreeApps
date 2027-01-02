@@ -2,8 +2,11 @@ import { useToast } from "@platform/mobile";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import { Pressable, Text } from "react-native";
+import { Provider } from "react-redux";
 import AppLayout from "../app/(app)/_layout";
+import { makeStore } from "../src/lib/store";
 
+jest.mock("../src/lib/session", () => jest.requireActual("./support/mockSession").MOCK_SESSION);
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 
 function Sender() {
@@ -17,7 +20,7 @@ function Sender() {
 
 describe("the signed-in layout", () => {
   it("lets every screen in it show a toast", async () => {
-    await renderRouter({ "(app)/_layout": AppLayout, "(app)/index": Sender }, { initialUrl: "/" });
+    await renderRouter({ "(app)/_layout": () => <Provider store={makeStore()}><AppLayout /></Provider>, "(app)/index": Sender }, { initialUrl: "/" });
     await fireEvent.press(screen.getByText("Send"));
     expect(screen.getByRole("alert", { name: "Saved." })).toBeTruthy();
   });

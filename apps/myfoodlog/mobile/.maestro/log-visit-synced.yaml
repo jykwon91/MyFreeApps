@@ -1,0 +1,14 @@
+# After log-visit-offline.yaml: with the scratch backend running again, the visit syncs by itself and leaves the waiting list.
+#
+# maestro test apps/myfoodlog/mobile/.maestro/log-visit-synced.yaml
+appId: org.myfreeapps.myfoodlog
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    notVisible: "Waiting to sync"
+    timeout: 60000
+- assertVisible: "Recent visits"
+- assertVisible: "Sample Corner Cafe"
+- assertNotVisible:
+    id: now-sync-banner

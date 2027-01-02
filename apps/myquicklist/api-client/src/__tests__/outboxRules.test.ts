@@ -1,38 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { apiErrorParts } from "../utils/apiErrorParts";
 import { queuedChip } from "../utils/chipLabel";
-import { outboxRetryAfterMs } from "../utils/outboxRetryAfterMs";
 import { clientIdOfUnsaved, unsavedIdOf } from "../utils/unsavedId";
 import { withOutboxRows } from "../utils/withOutboxRows";
 import { entryOf } from "./fixtures/quickListFixtures";
-
-describe("outboxRetryAfterMs", () => {
-  const NOW = Date.parse("2026-12-28T12:00:00Z");
-
-  it("reads seconds and HTTP dates as milliseconds", () => {
-    expect(outboxRetryAfterMs("30", NOW)).toBe(30_000);
-    expect(outboxRetryAfterMs("Mon, 28 Dec 2026 12:01:00 GMT", NOW)).toBe(60_000);
-  });
-
-  it("never waits more than an hour, whatever the server asks", () => {
-    expect(outboxRetryAfterMs("86400", NOW)).toBe(3_600_000);
-    expect(outboxRetryAfterMs("Tue, 29 Dec 2026 12:00:00 GMT", NOW)).toBe(3_600_000);
-  });
-
-  it("is null without a readable header", () => {
-    expect(outboxRetryAfterMs(undefined, NOW)).toBeNull();
-    expect(outboxRetryAfterMs("soon", NOW)).toBeNull();
-  });
-});
-
-describe("apiErrorParts", () => {
-  it("reads the status and Retry-After of an RTK Query error, and nothing from anything else", () => {
-    expect(apiErrorParts({ status: 429, data: {}, retryAfter: "30" })).toEqual({ status: 429, retryAfter: "30" });
-    expect(apiErrorParts({ status: undefined, data: "Network Error" })).toEqual({ status: undefined, retryAfter: undefined });
-    expect(apiErrorParts(new Error("boom"))).toEqual({ status: undefined, retryAfter: undefined });
-    expect(apiErrorParts(null)).toEqual({ status: undefined, retryAfter: undefined });
-  });
-});
 
 describe("queuedChip", () => {
   it("says the note is on the phone, in a neutral tone, offering nothing", () => {

@@ -121,6 +121,15 @@ describe("the outbox's SQLite store", () => {
     expect((await store.list(BOB)).map((saved) => saved.client_id)).toEqual(["b"]);
   });
 
+  it("lists the files every account's rows keep, and none for rows without one", async () => {
+    const store = await open();
+    await store.add(row("a", { file_uri: "file:///docs/a.jpg" }));
+    await store.add(row("b", { account_id: BOB, file_uri: "file:///docs/b.jpg" }));
+    await store.add(row("c", { account_id: BOB, file_uri: null }));
+
+    expect((await store.fileUris()).sort()).toEqual(["file:///docs/a.jpg", "file:///docs/b.jpg"]);
+  });
+
   it("records the table's layout as user_version 2 in WAL mode, and opening again changes nothing", async () => {
     const store = await open();
     await store.add(row("a"));

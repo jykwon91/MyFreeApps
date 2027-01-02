@@ -35,3 +35,5 @@ resetCacheOnAccountChange(session, () => store.dispatch(baseApi.util.resetApiSta
 
 export type AppStore = ReturnType<typeof makeStore>;
 export type RootState = ReturnType<typeof store.getState>;
+
+export type AppDispatch = AppStore["dispatch"];

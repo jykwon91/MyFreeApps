@@ -1,4 +1,4 @@
-import { useToast } from "@platform/mobile";
+import { isForeground, useToast } from "@platform/mobile";
 import { ENTRY_COPY } from "@myquicklist/api-client/constants/copy";
 import { useDeleteEntryMutation } from "@myquicklist/api-client/store/entriesApi";
 import { clientIdOfUnsaved } from "@myquicklist/api-client/utils/unsavedId";
@@ -7,7 +7,6 @@ import { AppState } from "react-native";
 import { useOutbox } from "../features/outbox/useOutbox";
 import type { DeferredDelete } from "../types/DeferredDelete";
 import { errorHaptic } from "../utils/haptics";
-import { isForeground } from "../utils/isForeground";
 
 const NONE: ReadonlySet<string> = new Set();
 
