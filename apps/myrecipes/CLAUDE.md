@@ -254,8 +254,7 @@ the repo root run `npm ci --prefix infra/eas-cli --ignore-scripts`, then
    Access tokens, as `jykwon91`). A required reviewer goes on `mobile-release` only.
 4. `$EAS credentials --platform ios`, once, interactively: create or reuse the distribution certificate and
    provisioning profile, and add an App Store Connect API key. Apple credentials live in EAS only.
-5. In App Store Connect create the app (bundle id `org.myfreeapps.myrecipes`, team `68C2M8JL6K`; see the
-   private listing draft for name candidates: "MyRecipes" alone is very likely taken), then put its Apple ID
+5. In App Store Connect create the app (bundle id `org.myfreeapps.myrecipes`, team `68C2M8JL6K`), then put its Apple ID
    (digits only) in `eas.json` as `submit.production.ios.ascAppId` (and under `submit.testflight` if used) in a
    PR. The release workflow refuses to build without it.
 6. Run "Release MyRecipes app" (Actions > Run workflow) for the first store build; don't build it on the
