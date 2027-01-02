@@ -22,7 +22,7 @@ from app.repositories.recipe import recipe_repository, recipe_version_repository
 from app.repositories.user import user_repo
 from app.schemas.user.user_base import UserCreate
 from app.services.recipe import review_sample_mapper
-from app.services.user import account_service, review_user_manager
+from app.services.user import account_deletion_service, review_user_manager
 
 
 async def _create_user(db: AsyncSession, email: str, password: str) -> User:
@@ -50,7 +50,7 @@ service = ReviewUserService(
         find_user_by_email_ci=user_repo.get_by_email_ci,
         create_user=_create_user,
         seed_sample_data=_seed_sample_recipes,
-        prepare_deletion=account_service.prepare_deletion,
+        prepare_deletion=account_deletion_service.prepare_deletion,
     ),
 )
 

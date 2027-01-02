@@ -206,7 +206,7 @@ longer needed (this removes its recipes, versions, cook logs, sessions, error re
 user's `myrecipes:user:<id>` bucket in `daily_usage_counters` (`services/recipe/daily_cap_service.py`),
 charged in the route after the request is accepted (a rejected upload is not charged) and not given back
 when Claude fails. A spent day answers 429 with a message. Old counter days are pruned at startup, and
-account deletion removes the user's counters (`account_service.prepare_deletion`).
+account deletion removes the user's counters (`account_deletion_service.prepare_deletion`).
 
 ## Tech Debt Policy
 

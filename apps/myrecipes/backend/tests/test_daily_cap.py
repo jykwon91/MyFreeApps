@@ -15,7 +15,7 @@ from app.core.daily_cap_messages import DAILY_CAP_REACHED_DETAIL
 from app.db.session import unit_of_work
 from app.services.recipe import daily_cap_service
 from app.services.recipe import discovery_service as ds
-from app.services.user import account_service
+from app.services.user import account_deletion_service
 from recipe_photo_helpers import GOOD_RECIPE, mock_extraction, photo_files
 from test_recipe_discovery import _GOOD_DETAIL, _GOOD_RESULTS, _mock_research
 
@@ -122,7 +122,7 @@ async def test_prepare_deletion_removes_the_users_counters(user_factory, as_user
     assert await _usage(user_id) == 1
 
     async with unit_of_work() as db:
-        await account_service.prepare_deletion(db, type("U", (), {"id": user_id})())
+        await account_deletion_service.prepare_deletion(db, type("U", (), {"id": user_id})())
     assert await _usage(user_id) == 0
 
 

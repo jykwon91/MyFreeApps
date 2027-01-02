@@ -31,13 +31,8 @@ _AUTH_SHELL_FILES = (
 )
 
 # Source rewrites applied before comparing, by file: what one app adds on top of the shared shell.
-_APP_SPECIFIC_SOURCE: dict[str, tuple[tuple[str, str], ...]] = {
-    # MyLanguageTutor deletes its conversations with the account; MyRecipes has nothing extra to delete.
-    "app/api/account.py": (
-        ("account_deletion_service, account_service", "account_service"),
-        ("        prepare_deletion=account_deletion_service.prepare_deletion,\n", ""),
-    ),
-}
+# None today: each app's account-deletion hook is its own `account_deletion_service`.
+_APP_SPECIFIC_SOURCE: dict[str, tuple[tuple[str, str], ...]] = {}
 
 
 def _tree(app: str, display_name: str, relative_path: str) -> str:
