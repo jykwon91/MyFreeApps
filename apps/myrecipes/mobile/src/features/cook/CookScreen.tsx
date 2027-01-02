@@ -10,7 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useErrorSinceOpening } from "@myrecipes/api-client/hooks/useErrorSinceOpening";
 import { COOK_COPY_MESSAGES } from "../../constants/cook";
 import type { OpenedCookRecipe } from "../../types/OpenedCookRecipe";
-import { isSomeoneElsesRecipe } from "../../utils/isSomeoneElsesRecipe";
+import { recipeAccess } from "../../utils/recipeAccess";
 import { hasCookSteps } from "../../utils/hasCookSteps";
 import { isNoResponse } from "@platform/core/utils/isNoResponse";
 import { isNotFoundError } from "@myrecipes/api-client/utils/isNotFoundError";
@@ -30,8 +30,10 @@ export default function CookScreen() {
   const { currentData: recipe, error, isError, refetch } = useGetRecipeQuery(id);
   const hasFailed = useErrorSinceOpening(error, isError);
   const version = recipe?.latest_version;
-  const isSomeoneElses = isSomeoneElsesRecipe(recipe);
-  const cookable = version && hasCookSteps(version) && !isSomeoneElses ? version : null;
+  const access = recipeAccess(recipe);
+  const isSomeoneElses = access === "not_found";
+  // Steps show only once the recipe has said it is the user's own.
+  const cookable = version && hasCookSteps(version) && access === "own" ? version : null;
   const isOffline = !recipe && hasFailed && isNoResponse(error);
   // Copies are one person's, and a cold start can get here before the stored session has said whose.
   const email = useSignedInEmail();

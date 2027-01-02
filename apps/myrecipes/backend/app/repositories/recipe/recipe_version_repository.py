@@ -9,9 +9,11 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.recipe.recipe import Recipe
 from app.models.recipe.recipe_ingredient import RecipeIngredient
 from app.models.recipe.recipe_step import RecipeStep
 from app.models.recipe.recipe_version import RecipeVersion
+from app.repositories.recipe.recipe_repository import readable_by
 
 
 async def get_by_id(
@@ -51,34 +53,44 @@ async def list_by_recipe(
     return list(result.scalars().all())
 
 
-async def list_by_recipe_public(
-    db: AsyncSession, recipe_id: uuid.UUID,
+async def list_readable_by_recipe(
+    db: AsyncSession, recipe_id: uuid.UUID, viewer_id: uuid.UUID | None,
 ) -> list[RecipeVersion]:
-    """All versions of a recipe, oldest first — NO tenant filter.
+    """All versions of a recipe the viewer may read, oldest first.
 
-    Public read companion to :func:`list_by_recipe`. Every version of a recipe
-    is owned by that recipe's owner, so scoping by ``recipe_id`` alone is
-    sufficient and lets non-owners browse the timeline. Caller is responsible
-    for confirming the recipe itself is public (non-deleted) first.
+    Read companion to :func:`list_by_recipe`: joins the recipe so a version of a private
+    (someone else's) or soft-deleted recipe is never returned, whatever the caller checked.
     """
     result = await db.execute(
         select(RecipeVersion)
-        .where(RecipeVersion.recipe_id == recipe_id)
+        .join(Recipe, Recipe.id == RecipeVersion.recipe_id)
+        .where(
+            RecipeVersion.recipe_id == recipe_id,
+            Recipe.deleted_at.is_(None),
+            readable_by(viewer_id),
+        )
         .order_by(RecipeVersion.version_number.asc())
     )
     return list(result.scalars().all())
 
 
-async def get_by_id_public(
-    db: AsyncSession, version_id: uuid.UUID,
+async def get_readable_by_id(
+    db: AsyncSession, version_id: uuid.UUID, recipe_id: uuid.UUID, viewer_id: uuid.UUID | None,
 ) -> RecipeVersion | None:
-    """Return a version by id with NO tenant filter.
+    """A version of ``recipe_id`` the viewer may read, or None.
 
-    Public read companion to :func:`get_by_id`. Caller confirms the parent
-    recipe is public and that ``recipe_id`` matches before returning it.
+    Read companion to :func:`get_by_id`: None when the version belongs to another recipe, or
+    the recipe is private (someone else's) or soft-deleted.
     """
     result = await db.execute(
-        select(RecipeVersion).where(RecipeVersion.id == version_id)
+        select(RecipeVersion)
+        .join(Recipe, Recipe.id == RecipeVersion.recipe_id)
+        .where(
+            RecipeVersion.id == version_id,
+            RecipeVersion.recipe_id == recipe_id,
+            Recipe.deleted_at.is_(None),
+            readable_by(viewer_id),
+        )
     )
     return result.scalar_one_or_none()
 

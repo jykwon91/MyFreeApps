@@ -80,10 +80,15 @@ describe("RecipeCard", () => {
     expect(screen.getByText("Shared")).toBeInTheDocument();
   });
 
-  it("shows no shared mark on a private recipe or on someone else's public one", () => {
+  it("marks the owner's private recipes as private, in a list that also holds public ones", () => {
     renderCard(makeRecipe({ is_owner: true, visibility: "private" }));
+    expect(screen.getByText("Private")).toBeInTheDocument();
     expect(screen.queryByText("Shared")).toBeNull();
+  });
+
+  it("shows no mark on someone else's public recipe", () => {
     renderCard(makeRecipe({ is_owner: false, visibility: "public" }));
     expect(screen.queryByText("Shared")).toBeNull();
+    expect(screen.queryByText("Private")).toBeNull();
   });
 });

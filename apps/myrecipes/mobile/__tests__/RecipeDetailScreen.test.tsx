@@ -83,6 +83,7 @@ const SOUP = {
   description: "A weeknight soup that keeps going past two lines on purpose.",
   source: "Grandma",
   owner_display_name: "Sam",
+  is_owner: true,
   latest_version: VERSION,
 };
 
@@ -284,6 +285,15 @@ describe("RecipeDetailScreen", () => {
     expect(screen.queryByRole("button", { name: "Start cooking" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Tweak this recipe" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Version history" })).toBeNull();
+  });
+
+  it("shows none of a recipe that doesn't say it is the user's own", async () => {
+    const { is_owner: _omitted, ...unsaid } = SOUP;
+    reply = { status: 200, data: unsaid };
+    await show();
+
+    expect(await screen.findByRole("header", { name: "Recipe not found" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start cooking" })).toBeNull();
   });
 
   it("offers the version history, which opens once for a double tap", async () => {

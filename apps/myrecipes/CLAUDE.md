@@ -59,11 +59,17 @@ recipe              one per user-owned recipe; soft-deleted (deleted_at)
 - A recipe is **private by default** (`recipe.visibility`: `private` | `public`, a `String(16)` with a CHECK
   constraint; the frontend and api-client union `RecipeVisibility` moves with those strings). The owner makes one
   public with the "Share publicly" switch (create form, edit dialog/sheet; `visibility` on `POST`/`PATCH /recipes`).
-  Every non-owner read (list, detail, versions, version, diff, anonymous included) returns only public recipes;
-  a private recipe answers a non-owner with the same 404 as a missing one, so its existence never leaks.
+  A read returns a public recipe or the viewer's own (`recipe_repository.readable_by`): the list (so a signed-in
+  viewer also sees their own private ones; anonymous sees public only), detail, versions, one version and diff. The
+  version repository joins the recipe and applies the same condition itself, so a caller can't skip the check.
+  A private recipe answers a non-owner with the same 404 as a missing one, so its existence never leaks.
   Cook logs are owner-only whatever the visibility. Migration 0013 set every recipe that existed to `public` so
-  nothing already shared changed; new ones start private. The website lists and opens shared recipes; the phone
-  lists only the signed-in user's own and treats a link to someone else's recipe as not found (`isSomeoneElsesRecipe`).
+  nothing already shared changed, except the review account's, which it set private; new ones start private. It is
+  NOT safely reversible: code from before it has no visibility filter, so reverting or `alembic downgrade 0012`
+  would expose every private recipe. Before rolling back, set every recipe public on purpose or keep the new code.
+  The website lists and opens shared recipes; the phone lists only the signed-in user's own and shows a recipe
+  (or its versions, history, diff, cook screen) only once it has loaded with `is_owner === true`, else not found
+  (`recipeAccess`, `useOwnRecipeAccess`).
 - A **tweak** = `POST /recipes/{id}/versions`: copies a base version forward,
   applies edits, bumps `version_number`. Carry each ingredient's `lineage_key`
   from the base so the diff engine tracks changes vs. add/remove.

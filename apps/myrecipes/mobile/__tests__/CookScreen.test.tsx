@@ -185,7 +185,7 @@ const VERSION = {
     { id: "s2", position: 1, instruction: "Simmer it." },
   ],
 };
-const SOUP = { id: "r1", title: "Tomato soup", owner_display_name: "Sam", latest_version: VERSION };
+const SOUP = { id: "r1", title: "Tomato soup", owner_display_name: "Sam", is_owner: true, latest_version: VERSION };
 
 type Reply = { status: number; data: unknown } | "offline";
 let reply: Reply;
@@ -548,6 +548,15 @@ describe("CookScreen", () => {
 
   it("says not found for someone else's shared recipe, and offers none of its steps", async () => {
     reply = { status: 200, data: { ...SOUP, is_owner: false, visibility: "public" } };
+    store = makeStore();
+    await mount();
+    expect(await screen.findByText("Recipe not found")).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "Ingredients" })).toBeNull();
+  });
+
+  it("offers none of the steps of a recipe that doesn't say it is the user's own", async () => {
+    const { is_owner: _omitted, ...unsaid } = SOUP;
+    reply = { status: 200, data: unsaid };
     store = makeStore();
     await mount();
     expect(await screen.findByText("Recipe not found")).toBeTruthy();

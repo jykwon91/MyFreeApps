@@ -69,9 +69,18 @@ def _library_conditions(search: str | None) -> list[ColumnElement[bool]]:
     return conditions
 
 
-def _public_conditions(search: str | None) -> list[ColumnElement[bool]]:
-    """What anyone, signed out included, may read: public recipes only."""
-    return [Recipe.visibility == VISIBILITY_PUBLIC, *_library_conditions(search)]
+def readable_by(viewer_id: uuid.UUID | None) -> ColumnElement[bool]:
+    """What a viewer may read: a public recipe, or one they own. Anonymous: public only."""
+    readable: ColumnElement[bool] = Recipe.visibility == VISIBILITY_PUBLIC
+    if viewer_id is not None:
+        readable = or_(readable, Recipe.user_id == viewer_id)
+    return readable
+
+
+def _readable_conditions(
+    viewer_id: uuid.UUID | None, search: str | None,
+) -> list[ColumnElement[bool]]:
+    return [readable_by(viewer_id), *_library_conditions(search)]
 
 
 def _owned_conditions(user_id: uuid.UUID, search: str | None) -> list[ColumnElement[bool]]:
@@ -129,29 +138,32 @@ async def count_by_user(
     return await _count(db, _owned_conditions(user_id, search))
 
 
-async def list_public(
+async def list_readable(
     db: AsyncSession,
+    viewer_id: uuid.UUID | None,
     *,
     search: str | None = None,
     limit: int = DEFAULT_RECIPE_PAGE_SIZE,
     after: RecipeListCursor | None = None,
 ) -> list[Recipe]:
-    """One page of every non-deleted PUBLIC recipe, most-recently-updated first.
+    """One page of the non-deleted recipes the viewer may read, most-recently-updated first.
 
-    Public read: deliberately NOT tenant-scoped — anyone may browse the
-    public library; private recipes never appear. Dedicated function (never a ``user_id=None`` overload of
-    :func:`list_by_user`) so a tenant-scoped write path can never accidentally
-    fall through to an unscoped query.
+    Every public recipe plus the viewer's own private ones (anonymous: public only), so
+    the website list matches :func:`get_readable_by_id`. Deliberately NOT tenant-scoped.
+    Dedicated function (never a ``user_id=None`` overload of :func:`list_by_user`) so a
+    tenant-scoped write path can never fall through to an unscoped query.
 
     Optional ``search``: case-insensitive substring on ``title`` (bind param).
     ``after`` starts the page past that row's sort key; None starts at the top.
     """
-    return await _list_page(db, _public_conditions(search), limit=limit, after=after)
+    return await _list_page(db, _readable_conditions(viewer_id, search), limit=limit, after=after)
 
 
-async def count_public(db: AsyncSession, *, search: str | None = None) -> int:
-    """How many rows ``list_public`` matches across all pages."""
-    return await _count(db, _public_conditions(search))
+async def count_readable(
+    db: AsyncSession, viewer_id: uuid.UUID | None, *, search: str | None = None,
+) -> int:
+    """How many rows ``list_readable`` matches across all pages."""
+    return await _count(db, _readable_conditions(viewer_id, search))
 
 
 async def get_readable_by_id(
@@ -163,14 +175,11 @@ async def get_readable_by_id(
     else's private recipe returns ``None`` (the route maps all three to an
     identical 404, so a private recipe's existence never leaks).
     """
-    readable = Recipe.visibility == VISIBILITY_PUBLIC
-    if viewer_id is not None:
-        readable = or_(readable, Recipe.user_id == viewer_id)
     result = await db.execute(
         select(Recipe).where(
             Recipe.id == recipe_id,
             Recipe.deleted_at.is_(None),
-            readable,
+            readable_by(viewer_id),
         )
     )
     return result.scalar_one_or_none()

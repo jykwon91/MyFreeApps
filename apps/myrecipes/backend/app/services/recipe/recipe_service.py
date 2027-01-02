@@ -164,7 +164,7 @@ async def get_public_recipe_detail(
     recipe = await recipe_repository.get_readable_by_id(db, recipe_id, viewer_id)
     if recipe is None:
         return None
-    versions = await recipe_version_repository.list_by_recipe_public(db, recipe.id)
+    versions = await recipe_version_repository.list_readable_by_recipe(db, recipe.id, viewer_id)
     return await _build_detail(db, recipe, versions, viewer_id)
 
 
@@ -211,7 +211,7 @@ async def list_public_versions(
     recipe = await recipe_repository.get_readable_by_id(db, recipe_id, viewer_id)
     if recipe is None:
         return None
-    versions = await recipe_version_repository.list_by_recipe_public(db, recipe_id)
+    versions = await recipe_version_repository.list_readable_by_recipe(db, recipe_id, viewer_id)
     is_owner = viewer_id is not None and viewer_id == recipe.user_id
 
     if is_owner:
@@ -253,8 +253,8 @@ async def get_public_version(
     recipe = await recipe_repository.get_readable_by_id(db, recipe_id, viewer_id)
     if recipe is None:
         return None
-    version = await recipe_version_repository.get_by_id_public(db, version_id)
-    if version is None or version.recipe_id != recipe_id:
+    version = await recipe_version_repository.get_readable_by_id(db, version_id, recipe_id, viewer_id)
+    if version is None:
         return None
     ingredients = await recipe_version_repository.get_ingredients(db, version.id)
     steps = await recipe_version_repository.get_steps(db, version.id)
@@ -385,17 +385,21 @@ async def diff_public_versions(
     recipe = await recipe_repository.get_readable_by_id(db, recipe_id, viewer_id)
     if recipe is None:
         return None
-    to_version = await recipe_version_repository.get_by_id_public(db, version_id)
-    if to_version is None or to_version.recipe_id != recipe_id:
+    to_version = await recipe_version_repository.get_readable_by_id(
+        db, version_id, recipe_id, viewer_id,
+    )
+    if to_version is None:
         return None
 
     if against_id is not None:
-        from_version = await recipe_version_repository.get_by_id_public(db, against_id)
-        if from_version is None or from_version.recipe_id != recipe_id:
+        from_version = await recipe_version_repository.get_readable_by_id(
+            db, against_id, recipe_id, viewer_id,
+        )
+        if from_version is None:
             raise InvalidBaseVersionError("against version is not a version of this recipe")
     elif to_version.parent_version_id is not None:
-        from_version = await recipe_version_repository.get_by_id_public(
-            db, to_version.parent_version_id
+        from_version = await recipe_version_repository.get_readable_by_id(
+            db, to_version.parent_version_id, recipe_id, viewer_id,
         )
     else:
         from_version = None  # v1 — nothing precedes it; everything is "added".

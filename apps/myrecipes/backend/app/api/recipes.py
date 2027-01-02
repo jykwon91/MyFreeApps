@@ -111,7 +111,8 @@ async def list_recipes(
         description="The previous page's next_cursor; omit for the first page.",
     ),
 ) -> RecipeListPage:
-    """One page of recipes. Public — no auth required.
+    """One page of recipes. No auth required: signed out sees public recipes; signed in
+    also sees their own private ones.
 
     Response shape: ``{"items": [RecipeSummary...], "total": int, "has_more": bool,
     "next_cursor": str | null}``, where ``total`` counts every matching row across

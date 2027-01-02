@@ -1,5 +1,5 @@
 import { COMPARE_VERSION_COUNT } from "@myrecipes/api-client/constants/versions";
-import { useGetRecipeQuery, useListVersionsQuery } from "@myrecipes/api-client/store/recipesApi";
+import { useListVersionsQuery } from "@myrecipes/api-client/store/recipesApi";
 import type { VersionSummary } from "@myrecipes/api-client/types/recipe/version";
 import { newestFirst } from "@myrecipes/api-client/utils/newestFirst";
 import { orderForCompare } from "@myrecipes/api-client/utils/orderForCompare";
@@ -11,7 +11,7 @@ import { FlatList, View } from "react-native";
 import { VERSION_HISTORY_MESSAGES as MESSAGES, VERSION_LIST_ENTRY_POINT } from "../../constants/versions";
 import { useErrorSinceOpening } from "@myrecipes/api-client/hooks/useErrorSinceOpening";
 import { useOpenOnce } from "../../hooks/useOpenOnce";
-import { isSomeoneElsesRecipe } from "../../utils/isSomeoneElsesRecipe";
+import { useOwnRecipeAccess } from "../../hooks/useOwnRecipeAccess";
 import { isNotFoundError } from "@myrecipes/api-client/utils/isNotFoundError";
 import CompareBar from "./CompareBar";
 import VersionListSkeleton from "./VersionListSkeleton";
@@ -27,19 +27,20 @@ export default function VersionHistoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   // Asked for again on opening: a tweak since the list was cached adds a version.
   const { currentData, error, isError, refetch } = useListVersionsQuery(id, { refetchOnMountOrArgChange: true });
-  // Usually cached from the recipe this was opened from.
-  const recipe = useGetRecipeQuery(id).currentData;
+  // Nothing shows until the recipe has loaded and is the user's own. Usually cached from the recipe
+  // this was opened from.
+  const { access, retry: retryRecipe } = useOwnRecipeAccess(id);
   const { dismissError, isErrorDismissed, refreshControl } = useRefresh(refetch, error);
   const [isComparing, setIsComparing] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
 
-  const versions = currentData ? newestFirst(currentData) : [];
+  const versions = currentData && access === "own" ? newestFirst(currentData) : [];
   const latestId = versions[0]?.id;
   const hasFailed = useErrorSinceOpening(error, isError);
-  const isGone = (hasFailed && isNotFoundError(error)) || isSomeoneElsesRecipe(recipe);
-  const isLoadFailed = hasFailed && !isGone && !currentData;
+  const isGone = (hasFailed && isNotFoundError(error)) || access === "not_found";
+  const isLoadFailed = !isGone && ((hasFailed && !currentData) || access === "failed");
   // The list is only offered for a recipe with two or more versions, so the Compare bar holds its place while loading.
-  const isLoading = !currentData && !hasFailed;
+  const isLoading = (!currentData && !hasFailed) || access === "loading";
   useAnnouncement(isGone ? MESSAGES.notFoundHeading : isLoadFailed ? MESSAGES.loadFailedHeading : undefined);
 
   const openDiff = useOpenOnce((versionId: string, against?: string) => {
@@ -76,7 +77,7 @@ export default function VersionHistoryScreen() {
     if (isLoadFailed) {
       return (
         <EmptyState
-          action={{ label: MESSAGES.tryAgain, onPress: () => refetch() }}
+          action={{ label: MESSAGES.tryAgain, onPress: () => { retryRecipe(); void refetch(); } }}
           body={MESSAGES.loadFailedBody}
           heading={MESSAGES.loadFailedHeading}
         />

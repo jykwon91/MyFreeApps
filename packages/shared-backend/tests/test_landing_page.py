@@ -215,3 +215,8 @@ def test_myrecipes_pages_say_recipes_are_private_until_shared() -> None:
         "The MyRecipes privacy policy must say recipes are private and become public only through Share publicly."
     )
     assert "Share publicly" in pages["support"], "The MyRecipes support page must explain Share publicly."
+    # Recipes that existed when visibility was added stayed public; both pages must say so.
+    for name, text in pages.items():
+        assert "Recipes saved before this change stay shared until you turn the switch off." in " ".join(text.split()), (
+            f"myrecipes/{name} must say recipes saved before the change stay shared until the owner turns the switch off."
+        )

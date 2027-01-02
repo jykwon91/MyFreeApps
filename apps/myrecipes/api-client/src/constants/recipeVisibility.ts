@@ -8,6 +8,7 @@ export const RECIPE_VISIBILITY_MESSAGES = {
   label: "Share publicly",
   privateNote: "Only you can see this recipe.",
   sharedBadge: "Shared",
+  privateBadge: "Private",
   publicNote: "Anyone can read this recipe, signed out too, with your display name on it. Your cook notes stay private.",
 } as const;
 

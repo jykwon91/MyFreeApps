@@ -61,9 +61,13 @@ export default function RecipeCard({ recipe }: Props) {
         </div>
       )}
 
-      {recipe.is_owner && recipe.visibility === "public" ? (
+      {recipe.is_owner ? (
         <div>
-          <Badge label={RECIPE_VISIBILITY_MESSAGES.sharedBadge} color="green" />
+          {recipe.visibility === "public" ? (
+            <Badge label={RECIPE_VISIBILITY_MESSAGES.sharedBadge} color="green" />
+          ) : (
+            <Badge label={RECIPE_VISIBILITY_MESSAGES.privateBadge} color="gray" />
+          )}
         </div>
       ) : null}
 

@@ -106,8 +106,32 @@ class TestPrivateRecipe:
             mine = (await authed.get("/recipes", params={"owner": "me", "search": title})).json()
             assert [r["id"] for r in mine["items"]] == [recipe["id"]]
             assert mine["items"][0]["visibility"] == "private"
+            # The default list is "what I may read": the owner's own private recipe is in it.
             everyone = (await authed.get("/recipes", params={"search": title})).json()
-            assert everyone["total"] == 0
+            assert [r["id"] for r in everyone["items"]] == [recipe["id"]]
+
+    @pytest.mark.asyncio
+    async def test_the_default_list_is_public_plus_the_viewers_own_private(
+        self, user_factory, as_user, client: AsyncClient,
+    ) -> None:
+        me, them = await user_factory(), await user_factory()
+        mine_private = await _create(as_user, me)
+        mine_public = await _create(as_user, me, visibility="public")
+        their_private = await _create(as_user, them)
+        their_public = await _create(as_user, them, visibility="public")
+        ids = {mine_private["id"], mine_public["id"], their_private["id"], their_public["id"]}
+
+        async with await as_user(me) as authed:
+            default = (await authed.get("/recipes", params={"limit": 100})).json()
+            owner_me = (await authed.get("/recipes", params={"limit": 100, "owner": "me"})).json()
+        assert {r["id"] for r in default["items"]} & ids == {
+            mine_private["id"], mine_public["id"], their_public["id"],
+        }
+        assert {r["id"] for r in owner_me["items"]} & ids == {mine_private["id"], mine_public["id"]}
+        assert default["total"] == len(default["items"])
+
+        anon = (await client.get("/recipes", params={"limit": 100})).json()
+        assert {r["id"] for r in anon["items"]} & ids == {mine_public["id"], their_public["id"]}
 
     @pytest.mark.asyncio
     async def test_a_non_owner_cannot_change_it(self, user_factory, as_user) -> None:
