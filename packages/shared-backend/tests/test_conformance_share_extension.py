@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.conformance_support import _PHONE_APP_MOBILE_DIRS, _REPO_ROOT
+from tests.conformance_support import _PHONE_APP_MOBILE_DIRS, _REPO_ROOT, _WIDGET_SHARE_COPIES
 
 _MOBILES = [
     mobile
@@ -99,6 +99,10 @@ class TestSwiftConstantsEqualTheTypeScriptReader:
     def test_version(self, mobile: Path) -> None:
         assert _swift_literal(self._constants(mobile), "captureVersion") == _ts_block(self._inbox_ts(mobile), "SHARED_CAPTURE_VERSION")["V1"]
 
+    def test_pending_cap_is_the_importers_per_run_cap(self, mobile: Path) -> None:
+        # One import run can always take every waiting file, so a full drop box drains in a single run.
+        assert _swift_literal(self._constants(mobile), "pendingFilesMax") == _ts_numeric(self._inbox_ts(mobile), "SHARED_INBOX_MAX_FILES_PER_RUN")
+
     def test_text_limit_is_the_servers(self, mobile: Path) -> None:
         limits = (mobile.parent / "api-client" / "src" / "constants" / "entryLimits.ts").read_text(encoding="utf-8")
         assert _swift_literal(self._constants(mobile), "textMaxUTF16") == _ts_numeric(limits, "ENTRY_TEXT_MAX_LENGTH")
@@ -141,7 +145,9 @@ class TestEntitlementsAndPlists:
         assert "keychain-access-groups" not in config
         widget = mobile / "targets" / "widget" / "expo-target.config.js"
         if widget.is_file():
-            assert "entitlements" not in widget.read_text(encoding="utf-8"), "the widget holds no data: no App Group."
+            text = widget.read_text(encoding="utf-8")
+            assert re.search(rf'"{re.escape(_APP_GROUP_KEY)}":\s*\["{re.escape(group)}"\]', text), "the Jot control writes into the drop box."
+            assert "keychain-access-groups" not in text, "the widget holds no tokens."
 
     def test_share_bundle_id_is_the_apps_with_a_suffix(self, mobile: Path) -> None:
         config = (_share(mobile) / "expo-target.config.js").read_text(encoding="utf-8")
@@ -207,7 +213,7 @@ class TestTheExtensionKeepsItsPromises:
     def test_notes_are_written_to_tmp_then_renamed_with_complete_protection_and_no_backup(self, mobile: Path) -> None:
         writer = _swift(mobile)["InboxWriter.swift"]
         assert "completeFileProtection" in writer
-        assert "FileProtectionType.complete" in writer
+        assert "case .complete: return .completeFileProtection" in writer
         assert "isExcludedFromBackup = true" in writer
         assert "container.tmp" in writer and "moveItem" in writer
 
@@ -285,6 +291,98 @@ class TestTheExtensionEndsCleanly:
     def test_vision_runs_off_the_main_actor_on_its_own_queue(self, mobile: Path) -> None:
         reader = _without_comments(_swift(mobile)["PhotoTextReader.swift"])
         assert "DispatchQueue(label:" in reader and "queue.async" in reader
+
+
+# The drop box code the widget's Jot control compiles too. Each is a byte-identical copy of the Share extension's file, so
+# the two can't read or write notes differently; edit the share copy and copy it over.
+_WIDGET_COPIES = _WIDGET_SHARE_COPIES
+_WIDGET_NEVER = ("network", "keychain", "logging", "force unwrap or cast", "own-website link")
+
+
+def _widget(mobile: Path) -> Path:
+    return mobile / "targets" / "widget"
+
+
+def _widget_swift(mobile: Path, name: str) -> str:
+    return (_widget(mobile) / name).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("mobile", _MOBILES, ids=_IDS)
+class TestTheWidgetsJotControlWritesTheSameNote:
+    """The Jot control's intent saves a note from Control Center or the Lock Screen without opening the app, through the
+    same code as the Share extension. A drift in that code is a note the app drops or a cleaning the app doesn't do."""
+
+    @pytest.mark.parametrize("name", _WIDGET_COPIES)
+    def test_the_drop_box_code_is_the_share_extensions_byte_for_byte(self, mobile: Path, name: str) -> None:
+        assert _widget_swift(mobile, name) == _swift(mobile)[name], f"targets/widget/{name} differs from targets/share/{name}: copy the share file over it."
+
+    def test_the_widget_has_its_own_privacy_manifest_for_the_apis_that_code_calls(self, mobile: Path) -> None:
+        manifest = plistlib.loads((_widget(mobile) / "PrivacyInfo.xcprivacy").read_bytes())
+        assert manifest == plistlib.loads((_share(mobile) / "PrivacyInfo.xcprivacy").read_bytes())
+        assert manifest["NSPrivacyTracking"] is False and manifest["NSPrivacyCollectedDataTypes"] == []
+
+    def test_a_full_drop_box_refuses_a_new_note_in_both_writers(self, mobile: Path) -> None:
+        writer = _without_comments(_swift(mobile)["InboxWriter.swift"])
+        check = writer.index("ShareConstants.pendingFilesMax")
+        assert writer.index("fileExists(atPath: destination.path)") < check < writer.index("data.write("), "count pending files before writing, but never refuse a retry of a note already there."
+        assert "throw ShareError.inboxFull" in writer
+        assert "catch ShareError.inboxFull" in _without_comments(_widget_swift(mobile, "JotTextIntent.swift"))
+        assert "ShareCopy.inboxFull" in _without_comments(_swift(mobile)["ShareModel.swift"])
+        assert _swift_literal(_swift(mobile)["ShareCopy.swift"], "inboxFull") == _swift_literal(_widget_swift(mobile, "WidgetCopy.swift"), "jotInboxFull")
+
+    def test_directories_are_created_with_a_protection_that_works_on_a_locked_phone(self, mobile: Path) -> None:
+        writer = _without_comments(_swift(mobile)["InboxWriter.swift"])
+        assert "attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]" in writer
+
+    def test_the_two_controls_have_distinct_names_and_descriptions(self, mobile: Path) -> None:
+        copy = _widget_swift(mobile, "WidgetCopy.swift")
+        names = {key: _swift_literal(copy, key) for key in ("jotControlName", "openLabel", "controlDescription", "openControlDescription")}
+        assert len(set(names.values())) == 4, names
+        assert "ControlWidgetConfiguration" in _widget_swift(mobile, "JotControl.swift") and "WidgetCopy.jotControlName" in _widget_swift(mobile, "JotControl.swift")
+        assert "WidgetCopy.openLabel" in _widget_swift(mobile, "OpenControl.swift")
+
+    def test_the_intent_never_opens_the_app_and_is_allowed_on_a_locked_phone(self, mobile: Path) -> None:
+        intent = _without_comments(_widget_swift(mobile, "JotTextIntent.swift"))
+        assert "static let openAppWhenRun = false" in intent
+        assert "authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed" in intent
+        assert "OpenURLIntent" not in intent and "OpensIntent" not in intent
+
+    def test_the_intent_writes_a_new_file_the_phone_can_create_while_locked(self, mobile: Path) -> None:
+        intent = _without_comments(_widget_swift(mobile, "JotTextIntent.swift"))
+        # `complete` protection can't create a file while the phone is locked; completeUnlessOpen can, and the file is
+        # unreadable again once it is closed.
+        assert "InboxWriter(container: container, protection: .completeUnlessOpen)" in intent
+        writer = _without_comments(_swift(mobile)["InboxWriter.swift"])
+        assert "var protection: Protection = .complete" in writer, "the Share extension's notes stay `complete`."
+
+    def test_the_intent_only_writes_and_never_reads_a_note(self, mobile: Path) -> None:
+        intent = _without_comments(_widget_swift(mobile, "JotTextIntent.swift"))
+        assert not re.search(r"contentsOfDirectory|Data\(contentsOf|String\(contentsOf|enumerator\(|\.v1\b", intent), (
+            "the intent may write one new note and read the owner-id file, never list or read a note."
+        )
+
+    def test_the_intent_checks_who_is_signed_in_before_asking_and_before_writing(self, mobile: Path) -> None:
+        intent = _without_comments(_widget_swift(mobile, "JotTextIntent.swift"))
+        assert intent.index("readOwner()") < intent.index("$note.requestValue(") < intent.rindex("readOwner()") < intent.index("InboxWriter(")
+        assert "var note: String?" in intent, "a required parameter makes the system ask before the intent can check the owner."
+
+    def test_the_intent_cleans_and_caps_the_note_like_the_share_extension(self, mobile: Path) -> None:
+        intent = _without_comments(_widget_swift(mobile, "JotTextIntent.swift"))
+        assert "TextSanitizer.noteText(from: words)" in intent
+        assert "text.utf16.count <= ShareConstants.textMaxUTF16" in intent
+        assert not re.search(r"\b(?:text|note|words)\.count\b", intent)
+
+    @pytest.mark.parametrize("what", _WIDGET_NEVER)
+    def test_the_intent_never_does(self, mobile: Path, what: str) -> None:
+        source = _without_comments(_widget_swift(mobile, "JotTextIntent.swift"))
+        assert not _FORBIDDEN[what].search(source), f"the Jot intent must never use {what}."
+
+    def test_the_controls_run_the_right_intents(self, mobile: Path) -> None:
+        assert "ControlWidgetButton(action: JotTextIntent())" in _widget_swift(mobile, "JotControl.swift")
+        assert "ControlWidgetButton(action: OpenCaptureIntent())" in _widget_swift(mobile, "OpenControl.swift")
+        bundle = _widget_swift(mobile, "QuickListWidgets.swift")
+        assert "JotControl()" in bundle and "OpenControl()" in bundle
+        assert "#available(iOS 18.0, *)" in bundle and _widget_swift(mobile, "JotTextIntent.swift").count("@available(iOS 18.0, *)") >= 1
 
 
 def _without_comments(source: str) -> str:

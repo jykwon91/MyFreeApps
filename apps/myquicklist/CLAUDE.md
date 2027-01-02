@@ -323,8 +323,10 @@ owner's team, the same as MyBookkeeper's). `mobile/targets/widget/` is a SwiftUI
   `AppIntentConfiguration`): the "Jot it down…" bar plus three buttons, a list named in the widget's settings
   (free text, default Groceries, a literal in `QuickLinksIntent.swift` that must equal `WidgetCopy.defaultList`),
   Lists and Search. **Lock Screen:** accessoryCircular, Rectangular and Inline, all open Capture.
-  **Control Center / Action button:** `JotControl`, iOS 18 and later (`#available`), opens Capture.
-- A widget holds no user data (no counts, no note text) and never opens the website; it only opens
+  **Control Center / Lock Screen controls / Action button** (iOS 18 and later, `#available`): `JotControl` types a
+  note without opening the app (below); `OpenControl` ("Open QuickList", `OpenCaptureIntent`) opens Capture. iOS 17
+  has no controls: its Home and Lock Screen widgets are taps that open Capture, as on 18.
+- A widget shows no user data (no counts, no note text) and never opens the website; it only opens
   `myquicklist://` links. `mobile/app/+native-intent.ts` (via `src/utils/routeForSystemPath.ts`) is the only
   place a link becomes a route: `capture` -> `/?focus=1`, `lists` -> `/lists`,
   `lists?name=<list name>` and `lists?search=1` -> `/lists?focus=search`. Anything else, `delete-account` and every
@@ -337,7 +339,7 @@ owner's team, the same as MyBookkeeper's). `mobile/targets/widget/` is a SwiftUI
   `test_conformance_phone_apps.py` reads every URL in `targets/widget/**/*.swift` against `src/constants/widgetLinks.ts`.
   CI runs `expo prebuild --platform ios --no-install` (`_mobile-checks.yml`), which proves the targets generate into the
   Xcode project; it does not compile the Swift, so build it as below. `WidgetLink.swift` is the only file that builds
-  URLs, the Control Center control runs `JotNoteIntent` (an `OpenURLIntent` result), and the Swift default list must
+  URLs, `OpenControl` runs `OpenCaptureIntent` (an `OpenURLIntent` result), and the Swift default list must
   equal `WidgetCopy.defaultList` (the conformance test checks all three).
   Root `package.json` overrides `glob` to `^15.0.5` for `@bacons/apple-targets@5.0.0` (and its `@xmldom/xmldom` and
   `uuid` under `@bacons/xcode`): the copies it pulls in have advisories, and the dependency review refuses them.
@@ -350,6 +352,61 @@ build with its JS embedded, which is what cold-start tests need). Long-press the
 for the widgets; Edit Widget sets the list. Links: `xcrun simctl openurl <UDID> myquicklist://capture`
 (also `lists`, `lists?name=Groceries`, `lists?search=1`, `delete-account` to see it land on Capture), on a
 killed app (`simctl terminate`) and a running one. Jest: `routeForSystemPath.test.ts`, `widgetLinks.test.tsx`.
+
+**Type from the control (iOS 18+, no app launch).** `JotControl` is a `ControlWidgetButton` running `JotTextIntent`
+(`targets/widget/`), so Control Center, the Lock Screen's two bottom slots and the Action button can save a note
+without the app opening:
+
+- The intent has `openAppWhenRun = false`, and a `String?` parameter `note` (in the parameter summary: iOS 18's
+  `requestValue` does nothing otherwise). It reads `owner-id` first (`InboxContainer.readOwner()`); signed out it says
+  "Open QuickList and sign in once." and writes nothing, and the text prompt never appears. Then it calls
+  `$note.requestValue(...)`: the system's text / dictation prompt, the one Shortcuts' "Ask for Input" shows. Words go
+  through `TextSanitizer.noteText` (control characters out, ends trimmed, U+FEFF included); empty says "There was
+  nothing to save."; over 10,000 UTF-16 units says so and saves nothing (the Share extension cuts, but a control
+  can't show a counter first, so a silent cut would lose words). It re-reads `owner-id` after the prompt, and writes
+  one file through `InboxWriter` (inbox/tmp, then a rename into inbox/v1, excluded from backup, `client_id`,
+  `captured_at`, `ownerId`): the same file the app already imports on the next open or foreground, so nothing in
+  JavaScript changed. The answer is "Saved to QuickList". It holds no token and makes no network call.
+- **Locked phone.** `authenticationPolicy` is `.alwaysAllowed` (`IntentAuthenticationPolicy`: "allows the app intent to
+  run at any time, including when the device is locked"; the other cases, `requiresAuthentication` and
+  `requiresLocalDeviceAuthentication`, would make a Lock Screen control ask for Face ID first). That is safe here
+  because the intent only writes a NEW note and never reads, lists or shows one. The one file is written with
+  `completeUnlessOpen` protection, not the Share extension's `complete`: `complete` can't create a file while the
+  phone is locked, and `completeUnlessOpen` can (the file is unreadable again once closed, until the phone is
+  unlocked). `InboxWriter.Protection` carries the choice; the Share extension keeps `complete`. The `inbox`, `tmp`
+  and `v1` directories are created with `completeUntilFirstUserAuthentication` (they hold only random file names), so
+  a Jot while locked works even when it is the first write ever and neither the app nor the Share extension has made
+  them; the notes inside keep their own protection. Unverified on a locked device (the simulator doesn't enforce data
+  protection): it is on the real-phone checklist.
+- **A flood can't fill the phone or block the owner.** Both writers (same byte-identical `InboxWriter`) refuse a new note
+  when `inbox/v1` already holds `ShareConstants.pendingFilesMax` = 200 files (equal to the importer's
+  `SHARED_INBOX_MAX_FILES_PER_RUN`; a conformance test holds them equal), saying "QuickList has notes waiting; open it
+  to sync." (the Share editor keeps the text so it can be copied; the intent returns that dialog). A retry of a note
+  already waiting is never refused. The importer takes the oldest 200 files per run, so one run can drain a full box,
+  and a flooded box never stops the owner's own notes: they queue behind at most 200 files and import in order. At the
+  outbox's own limit (`OUTBOX_LIMIT` = 500 notes not yet synced) the importer stops and every file waits, and the
+  writers' 200-file cap then refuses more, with the same dialog, until a signal lets the outbox drain.
+- The widget target now has the App Group `group.org.myfreeapps.myquicklist` (`targets/widget/expo-target.config.js`)
+  and a `PrivacyInfo.xcprivacy` (file timestamps, C617.1). Seven drop box files in `targets/widget/` are
+  byte-identical copies of the Share extension's (`InboxContainer`, `InboxWriter`, `ShareConstants`, `ShareError`,
+  `SharedCapture`, `SharedInboxOwner`, `TextSanitizer`); `test_conformance_share_extension.py` fails when they differ,
+  so edit the share file and copy it over. The same test holds the intent to its promises (never opens the app,
+  never reads a note, no network, keychain or logging, UTF-16 cap, owner checked before the prompt and before the write).
+- The Home and Lock Screen widgets stay taps that open Capture (`widgetURL`/`Link`). A widget's `Button(intent:)` runs
+  its intent in the background with no screen to host the text prompt; no documented way to show one was found and it was
+  not tried, so none is used: only a control, Shortcuts, Siri and the Action button present the prompt.
+- Older than iOS 18: there is no control, so nothing falls back; the Home and Lock Screen widgets still open Capture.
+- The widget target needs the App Group in its provisioning profile: see "Operator steps (the widget's App Group)" below.
+- Two controls ship together, named so the gallery tells them apart: "Jot a note (type here)" (`JotControl`, the text
+  prompt) and "Open QuickList to write" (`OpenControl`). If a control tap turns out not to show the prompt on a real
+  phone, the second one is the working fallback.
+- **The result dialog may not show from a control.** Shortcuts shows "Saved to QuickList"; a control may run the intent
+  and show nothing (or only a brief confirmation). Don't rely on the dialog: the note is in the drop box either way.
+- Verify on a real iPhone (a simulator has no Control Center or Lock Screen controls), each of: a Control Center tap, a
+  Lock Screen slot, the Action button, each with the phone locked and unlocked. Dictate and type; the result dialog; a
+  first-ever Jot while locked on a fresh install (no inbox directories yet); VoiceOver and a large Dynamic Type size;
+  then open QuickList and see the note under "Just captured". The Shortcuts app on the simulator runs the same
+  intent ("Jot a note"), which is how it was checked on the simulator.
 
 **Native-release steps (the 1.1 store build).** Adding the widget changes the fingerprint, so the OTA workflow
 refuses JS updates for 1.0 builds from the moment this is on main, and publishes again once the 1.1 binary is the
@@ -381,8 +438,8 @@ in `Info.plist` is an explicit dictionary (text, one web URL, 5 images), never `
   this phone, then share again." and writes nothing. It writes `inbox/tmp/<client_id>.json`, then renames it into
   `inbox/v1/`, with `NSFileProtectionComplete` and excluded from backup. A failed write shows "Couldn't save this
   note." with Copy and Done, text kept.
-- **App Group `group.org.myfreeapps.myquicklist`** is on the app (`ios.entitlements` in `app.json`) and the Share
-  extension (`targets/share/expo-target.config.js`) only: not the widget, and no keychain sharing.
+- **App Group `group.org.myfreeapps.myquicklist`** is on the app (`ios.entitlements` in `app.json`), the Share
+  extension (`targets/share/expo-target.config.js`) and the widget (for the Jot control), and there is no keychain sharing.
   `test_conformance_share_extension.py` holds the Swift constants (group, paths, version, 10,000 UTF-16 cap, note
   fields) equal to `constants/sharedInbox.ts` / `parseSharedCapture.ts`, the privacy manifest equal to the APIs
   the Swift calls, and bans network, keychain, logging, force unwraps and image writes in `targets/share/`.
@@ -403,7 +460,7 @@ appears under "Just captured" and the file goes. Signed out, nothing is written.
 **Operator steps (before the release that carries the Share extension).**
 
 1. In the Apple Developer portal, register the identifier `org.myfreeapps.myquicklist.share` and the App Group
-   `group.org.myfreeapps.myquicklist`, and add the App Group to both `org.myfreeapps.myquicklist` and the share
+   `group.org.myfreeapps.myquicklist`, and add the App Group to `org.myfreeapps.myquicklist`, the share
    identifier.
 2. Interactively, `$EAS credentials --platform ios`: select the main bundle id `org.myfreeapps.myquicklist` and
    regenerate its provisioning profile (it now carries the App Group capability), then do the widget and share bundle
@@ -411,6 +468,15 @@ appears under "Just captured" and the file goes. Signed out, nothing is written.
 3. Then run "Release MyQuickList app". The App Store Connect review notes should say: "To test sharing, sign in with
    the review account, open Safari or Photos, tap Share, choose QuickList, and tap Save; the note appears under
    'Just captured' the next time the app opens."
+
+**Operator steps (the widget's App Group, for the Jot control; after the share-extension steps above).**
+
+1. In the Apple Developer portal, open the identifier `org.myfreeapps.myquicklist.widget`, enable App Groups, tick
+   `group.org.myfreeapps.myquicklist`, and save.
+2. Run `eas credentials --platform ios` in Terminal.app (with `scripts/operator/eas-credentials.sh` once that script
+   exists; until then the command as written): production profile, the widget target
+   (`org.myfreeapps.myquicklist.widget`), generate a NEW provisioning profile. The release passes `--freeze-credentials`, so
+   without the new profile the build fails at signing.
 
 ## Review account (App Store review)
 

@@ -51,3 +51,15 @@ _PHONE_APP_MOBILE_DIRS = [("apps", app, "mobile") for app in _PHONE_APPS] + [("i
 
 # Where POST /errors is wired: the canonical app first, then every other app that takes it, and the scaffold.
 _SCAFFOLD_BACKEND = ("infra", "templates", "scaffold", "backend")
+
+
+# The drop box files a phone app's widget target keeps as byte-identical copies of its Share extension's.
+_WIDGET_SHARE_COPIES = [
+    "InboxContainer.swift",
+    "InboxWriter.swift",
+    "ShareConstants.swift",
+    "ShareError.swift",
+    "SharedCapture.swift",
+    "SharedInboxOwner.swift",
+    "TextSanitizer.swift",
+]

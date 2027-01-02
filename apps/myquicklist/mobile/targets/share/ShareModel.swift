@@ -9,6 +9,7 @@ final class ShareModel: ObservableObject {
   @Published var text = ""
   @Published private(set) var wasCut = false
   @Published private(set) var saveFailed = false
+  @Published private(set) var failureMessage = ShareCopy.cannotSave
   @Published private(set) var focusesEditor = false
 
   private let items: [NSExtensionItem]
@@ -79,7 +80,8 @@ final class ShareModel: ObservableObject {
       try InboxWriter(container: container).write(capture)
     } catch {
       saveFailed = true
-      AccessibilityNotification.Announcement(ShareCopy.cannotSave).post()
+      failureMessage = (error as? ShareError) == .inboxFull ? ShareCopy.inboxFull : ShareCopy.cannotSave
+      AccessibilityNotification.Announcement(failureMessage).post()
       return
     }
     phase = .saved
