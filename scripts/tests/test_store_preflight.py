@@ -136,9 +136,74 @@ def test_each_check_fails_when_its_thing_is_missing(repo: Path, name: str, mutat
     assert run(repo)[name].status == preflight.FAIL
 
 
-def test_the_first_store_version_warns_below_one(repo: Path) -> None:
+def test_a_first_build_below_one_only_warns(repo: Path) -> None:
     edit_expo(lambda e: e.update(version="0.0.1"))(repo)
+    edit_eas(lambda d: d.pop("submit"))(repo)
     assert run(repo)["version"].status == preflight.WARN
+
+
+def test_a_zero_version_fails_once_the_app_exists_in_app_store_connect(repo: Path) -> None:
+    edit_expo(lambda e: e.update(version="0.0.1"))(repo)
+    result = run(repo)["version"]
+    assert result.status == preflight.FAIL
+    assert "closes a version train" in result.detail
+
+
+def test_a_zero_version_only_warns_when_the_app_is_not_a_release_app(repo: Path) -> None:
+    edit_expo(lambda e: e.update(version="0.0.1"))(repo)
+    replace(f"apps/{SLUG}/app.yaml", "mobile: true\n")(repo)
+    assert run(repo)["version"].status == preflight.WARN
+
+
+@pytest.mark.parametrize(
+    ("version", "last", "expected"),
+    [("1.10.0", "1.9.0", preflight.PASS), ("1.9.0", "1.10.0", preflight.FAIL), ("1.0.0", "1.0.0", preflight.FAIL), ("1.0.1", "1.0", preflight.PASS), ("1.1", "1.1.0", preflight.FAIL)],
+)
+def test_the_version_must_be_strictly_higher_than_the_last_store_version(repo: Path, version: str, last: str, expected: str) -> None:
+    edit_expo(lambda e: e.update(version=version))(repo)
+    ctx = preflight.Context(repo, SLUG, False, None, last)
+    results = {r.name: r for r in preflight.run_checks(ctx)}
+    assert results["version vs --last-store-version"].status == expected
+
+
+def test_an_unreadable_last_store_version_fails(repo: Path) -> None:
+    ctx = preflight.Context(repo, SLUG, False, None, "latest")
+    assert {r.name: r for r in preflight.run_checks(ctx)}["version vs --last-store-version"].status == preflight.FAIL
+
+
+def install_fake_eas(repo: Path, output: str, code: int = 0) -> None:
+    eas = repo / preflight.EAS
+    eas.parent.mkdir(parents=True)
+    eas.write_text(f"#!/bin/sh\ncat <<'JSON'\n{output}\nJSON\nexit {code}\n")
+    eas.chmod(0o755)
+
+
+def online_versions(repo: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, "preflight.Result"]:
+    monkeypatch.setattr(preflight, "_online", lambda url: preflight.Result(preflight.PASS, f"online {url}", "HTTP 200"))
+    return run(repo, online=True)
+
+
+def test_online_reads_the_last_store_build_through_the_locked_eas(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    install_fake_eas(repo, '[{"appVersion": "1.9.0"}]')
+    edit_expo(lambda e: e.update(version="1.10.0"))(repo)
+    assert online_versions(repo, monkeypatch)["version vs last finished store build"].status == preflight.PASS
+
+
+def test_online_fails_a_version_not_above_the_last_store_build(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    install_fake_eas(repo, '[{"appVersion": "1.0.0"}]')
+    assert online_versions(repo, monkeypatch)["version vs last finished store build"].status == preflight.FAIL
+
+
+@pytest.mark.parametrize("output", ["not json", "[]", '[{"id": "x"}]'])
+def test_online_warns_when_the_store_build_cannot_be_read(repo: Path, monkeypatch: pytest.MonkeyPatch, output: str) -> None:
+    install_fake_eas(repo, output)
+    assert online_versions(repo, monkeypatch)["version vs last store build"].status == preflight.WARN
+
+
+def test_online_warns_when_the_locked_eas_is_not_installed(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    result = online_versions(repo, monkeypatch)["version vs last store build"]
+    assert result.status == preflight.WARN
+    assert "npm ci --prefix infra/eas-cli" in result.detail
 
 
 @pytest.mark.parametrize(

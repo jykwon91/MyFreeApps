@@ -32,7 +32,7 @@ git fetch --quiet origin main || die "git fetch origin main failed; check the ne
 behind="$(git rev-list --count HEAD..origin/main)"
 ahead="$(git rev-list --count origin/main..HEAD)"
 [ "$behind" -eq 0 ] || die "main is $behind commit(s) behind origin/main (an old checkout lacks the newest native targets). Run: git pull --ff-only"
-[ "$ahead" -eq 0 ] || die "main has $ahead commit(s) that origin/main does not. Credentials must match what CI builds: push or discard them first."
+[ "$ahead" -eq 0 ] || die "main has $ahead commit(s) that origin/main does not. Credentials must match what CI builds: run 'git push' (or discard them) first."
 [ -d "$mobile" ] || die "$mobile does not exist on main"
 
 eas="$root/infra/eas-cli/node_modules/.bin/eas"
@@ -45,7 +45,7 @@ if [ -d "$mobile/targets" ] && [ ! -d node_modules ]; then
 fi
 
 app_json="$mobile/app.json"
-bundle="$(grep -o '"bundleIdentifier": *"[^"]*"' "$app_json" | head -1 | sed 's/.*: *"\(.*\)"/\1/')"
+bundle="$(grep -o '"bundleIdentifier": *"[^"]*"' "$app_json" | head -1 | sed 's/.*: *"\(.*\)"/\1/' || true)"
 [ -n "$bundle" ] || die "$app_json has no ios.bundleIdentifier"
 
 bundles="$bundle"

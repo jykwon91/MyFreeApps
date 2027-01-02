@@ -145,3 +145,35 @@ def test_an_app_without_native_targets_skips_the_root_install(tmp_path: Path) ->
     assert code == 0, out
     assert "npm ci\n" not in log
     assert "org.example.demoapp.widget" not in out
+
+
+def test_refuses_when_ahead_of_origin_and_says_to_push(tmp_path: Path) -> None:
+    repo = commit_checkout(tmp_path)
+    write(repo / "local.txt", "x")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "local")
+    code, out, log = run(repo, tmp_path, tty=True)
+    assert code == 1
+    assert "1 commit(s) that origin/main does not" in out
+    assert "git push" in out
+    assert log == ""
+
+
+def test_refuses_in_a_linked_worktree(tmp_path: Path) -> None:
+    repo = commit_checkout(tmp_path)
+    linked = tmp_path / "linked"
+    git(repo, "worktree", "add", "-q", "-b", "feature/x", str(linked))
+    code, out, log = run(linked, tmp_path, tty=True)
+    assert code == 1
+    assert "linked worktree" in out
+    assert log == ""
+
+
+def test_a_missing_bundle_identifier_gets_the_friendly_message(tmp_path: Path) -> None:
+    repo = commit_checkout(tmp_path)
+    write(repo / "apps" / SLUG / "mobile" / "app.json", '{"expo": {"ios": {}}}')
+    git(repo, "commit", "-q", "-am", "no bundle id")
+    git(repo, "push", "-q", "origin", "main")
+    code, out, _log = run(repo, tmp_path, tty=True)
+    assert code == 1
+    assert "has no ios.bundleIdentifier" in out

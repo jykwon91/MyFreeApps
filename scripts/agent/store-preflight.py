@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Store-submission preflight: the things that cost a round trip with Apple, checked before the first submit.
 
-    scripts/agent/store-preflight.py <app-slug> [--online] [--listing PATH] [--root DIR]
+    scripts/agent/store-preflight.py <app-slug> [--online] [--listing PATH] [--last-store-version X] [--root DIR]
 
 Reads the repo (and, with --online, the public privacy and support URLs) and prints a PASS/FAIL/WARN table.
 Exits 1 when any check FAILs, 0 otherwise. Nothing here reads or prints a secret. What a script can't see
@@ -16,6 +16,7 @@ import argparse
 import json
 import re
 import struct
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -31,6 +32,9 @@ ICON_SIZE = 1024
 ALPHA_COLOR_TYPES = (4, 6)
 SITE = "https://myfreeapps.org"
 HTTP_TIMEOUT_SECONDS = 15
+EAS = Path("infra") / "eas-cli" / "node_modules" / ".bin" / "eas"
+EAS_TIMEOUT_SECONDS = 120
+CLOSED_TRAIN = "Apple closes a version train once approved; use >= 1.0.0 and higher than the approved version"
 
 # Plugins that make iOS ask for a permission, with the options that hold the text the user reads.
 # The first option is required; the rest are checked when present. `false` (as in microphonePermission: false) turns a prompt off.
@@ -65,8 +69,9 @@ Check = Callable[["Context"], list[Result]]
 
 
 class Context:
-    def __init__(self, root: Path, slug: str, online: bool, listing: Optional[Path]) -> None:
+    def __init__(self, root: Path, slug: str, online: bool, listing: Optional[Path], last_store_version: Optional[str] = None) -> None:
         self.root, self.slug, self.online, self.listing = root, slug, online, listing
+        self.last_store_version = last_store_version
         self.app = root / "apps" / slug
         self.mobile = self.app / "mobile"
 
@@ -123,14 +128,71 @@ def check_app_json(ctx: Context) -> list[Result]:
     results = []
     bundle = (ctx.expo.get("ios") or {}).get("bundleIdentifier")
     results.append(Result(PASS if bundle else FAIL, "ios.bundleIdentifier", bundle or "not set"))
-    version = ctx.expo.get("version")
-    if not isinstance(version, str) or not VERSION.match(version):
-        results.append(Result(FAIL, "version", f"{version!r} is not like 1.0.0"))
-    elif version.startswith("0."):
-        results.append(Result(WARN, "version", f"{version}: the first store version is normally 1.0.0"))
-    else:
-        results.append(Result(PASS, "version", version))
+    results.extend(check_version(ctx))
     return results + check_icon(ctx)
+
+
+def parse_version(text: object) -> Optional[tuple[int, ...]]:
+    """1.10.0 as (1, 10, 0), padded to three parts so 1.10 == 1.10.0 and 1.10 > 1.9; None if it isn't a version."""
+    if not isinstance(text, str) or not VERSION.match(text):
+        return None
+    parts = tuple(int(part) for part in text.split("."))
+    return parts + (0,) * (3 - len(parts))
+
+
+def app_exists_in_store_connect(ctx: Context) -> bool:
+    """A release app whose eas.json already names its App Store Connect app has had (or will reuse) a version train."""
+    release = re.search(r"^mobile_release:\s*true\s*$", _read(ctx.app / "app.yaml") or "", re.MULTILINE) is not None
+    return release and _asc_app_id(ctx) is not None
+
+
+def check_version(ctx: Context) -> list[Result]:
+    text = ctx.expo.get("version")
+    version = parse_version(text)
+    if version is None:
+        return [Result(FAIL, "version", f"{text!r} is not like 1.0.0")]
+    results = []
+    if version[0] == 0:
+        if app_exists_in_store_connect(ctx):
+            results.append(Result(FAIL, "version", f"{text}: {CLOSED_TRAIN}"))
+        else:
+            results.append(Result(WARN, "version", f"{text}: the first store version is normally 1.0.0"))
+    else:
+        results.append(Result(PASS, "version", str(text)))
+    if ctx.last_store_version is not None:
+        results.append(_newer_than(text, version, ctx.last_store_version, "--last-store-version"))
+    if ctx.online:
+        store, problem = store_build_version(ctx)
+        if store is None:
+            results.append(Result(WARN, "version vs last store build", f"not checked: {problem}"))
+        else:
+            results.append(_newer_than(text, version, store, "last finished store build"))
+    return results
+
+
+def _newer_than(text: object, version: tuple[int, ...], last: str, source: str) -> Result:
+    name = f"version vs {source}"
+    previous = parse_version(last)
+    if previous is None:
+        return Result(FAIL, name, f"{last!r} is not like 1.0.0")
+    if version > previous:
+        return Result(PASS, name, f"{text} is higher than {last}")
+    return Result(FAIL, name, f"{text} is not higher than {last}: {CLOSED_TRAIN}")
+
+
+def store_build_version(ctx: Context) -> tuple[Optional[str], str]:
+    """The newest finished iOS store build's appVersion from the locked eas-cli, or (None, why not)."""
+    eas = ctx.root / EAS
+    if not eas.is_file():
+        return None, "the locked eas-cli is not installed (run: npm ci --prefix infra/eas-cli --ignore-scripts)"
+    command = [str(eas), "build:list", "--platform", "ios", "--status", "finished", "--limit", "1", "--json", "--non-interactive"]
+    try:
+        done = subprocess.run(command, cwd=ctx.mobile, capture_output=True, text=True, timeout=EAS_TIMEOUT_SECONDS)
+        builds = json.loads(done.stdout)
+        version = builds[0]["appVersion"]
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError, KeyError, TypeError):
+        return None, "eas build:list did not return a finished build (not signed in to EAS, or none yet)"
+    return (version, "") if isinstance(version, str) else (None, "the build has no appVersion")
 
 
 def check_icon(ctx: Context) -> list[Result]:
@@ -151,12 +213,21 @@ def check_eas_json(ctx: Context) -> list[Result]:
     if eas is None:
         return [Result(FAIL, "eas.json", f"apps/{ctx.slug}/mobile/eas.json missing or unreadable")]
     has_profile = "production" in (eas.get("build") or {})
-    asc = ((((eas.get("submit") or {}).get("production") or {}).get("ios")) or {}).get("ascAppId")
-    asc_ok = isinstance(asc, str) and not NOT_SET.match(asc) and asc.isdigit()
+    asc = _raw_asc_app_id(eas)
+    asc_ok = _asc_app_id(ctx) is not None
     return [
         Result(PASS if has_profile else FAIL, "eas.json build.production", "present" if has_profile else "no production profile"),
         Result(PASS if asc_ok else FAIL, "eas.json submit.production.ios.ascAppId", asc if asc_ok else f"{asc!r}: set the app's Apple ID (digits) after creating the app in App Store Connect"),
     ]
+
+
+def _raw_asc_app_id(eas: dict) -> object:
+    return ((((eas.get("submit") or {}).get("production") or {}).get("ios")) or {}).get("ascAppId")
+
+
+def _asc_app_id(ctx: Context) -> Optional[str]:
+    asc = _raw_asc_app_id(ctx.json_file(ctx.mobile / "eas.json") or {})
+    return asc if isinstance(asc, str) and not NOT_SET.match(asc) and asc.isdigit() else None
 
 
 def _plugin_entries(ctx: Context) -> list[tuple[str, Optional[dict]]]:
@@ -239,11 +310,9 @@ def check_backend(ctx: Context) -> list[Result]:
     backend = ctx.app / "backend"
     cli = _read(backend / "app" / "cli" / "__init__.py") or ""
     wired = "add_review_commands" in cli and "platform_shared.cli.review_user_commands" in cli
-    cap = any(
-        marker in (_read(path) or "")
-        for path in (backend / "app").rglob("*.py") if (backend / "app").is_dir()
-        for marker in ("review_user_daily_cap", "user_daily_cap_service")
-    )
+    cap_markers = ("review_user_daily_cap", "user_daily_cap_service")
+    sources = (backend / "app").rglob("*.py") if (backend / "app").is_dir() else ()
+    cap = any(marker in (_read(path) or "") for path in sources for marker in cap_markers)
     return [
         _result(wired, "review-account CLI", "platform_shared review commands wired in app/cli" if wired else "app/cli does not register platform_shared add_review_commands"),
         _result(cap, "review-account daily cap", "review_user_daily_cap / user_daily_cap_service used" if cap else "no review_user_daily_cap or user_daily_cap_service in the backend"),
@@ -277,7 +346,7 @@ def _online(url: str) -> Result:
 
 def check_listing(ctx: Context) -> list[Result]:
     if ctx.listing is None:
-        return [Result(WARN, "store listing draft", "not checked: pass --listing PATH to the draft in the private plans directory")]
+        return [Result(WARN, "store listing draft", "not checked: pass --listing PATH to the draft (kept outside the repo)")]
     text = _read(ctx.listing)
     ok = text is not None and bool(text.strip())
     return [_result(ok, "store listing draft", str(ctx.listing) if ok else f"{ctx.listing} is missing or empty")]
@@ -316,10 +385,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Check an app's repo for what App Store review asks for.")
     parser.add_argument("slug")
     parser.add_argument("--online", action="store_true", help="also request the public privacy and support URLs")
-    parser.add_argument("--listing", type=Path, help="the store listing draft (kept in the private plans directory)")
+    parser.add_argument("--listing", type=Path, help="the store listing draft (kept outside the repo)")
+    parser.add_argument("--last-store-version", help="the version of the last build uploaded to App Store Connect; fails unless app.json's is higher")
     parser.add_argument("--root", type=Path, default=REPO, help="repo root (tests pass a fixture)")
     args = parser.parse_args(argv)
-    results = run_checks(Context(args.root, args.slug, args.online, args.listing))
+    results = run_checks(Context(args.root, args.slug, args.online, args.listing, args.last_store_version))
     print(render(results))
     print("\nNot checked here: see \"Before the first App Store submission\" in CLAUDE.md.")
     return 1 if any(r.status == FAIL for r in results) else 0
