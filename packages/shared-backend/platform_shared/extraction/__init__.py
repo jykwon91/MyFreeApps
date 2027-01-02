@@ -10,6 +10,7 @@
   web-research API (Claude + server-side web_search / web_fetch),
   returning a JSON payload plus the sources behind it.
 - ``find_json`` — pull the JSON payload out of a text response.
+- ``THINKING_DISABLED`` — the ``thinking`` setting that turns thinking off.
 - ``ExtractionNotConfiguredError`` / ``ExtractionError`` /
   ``ExtractionParseError`` / ``ExtractionTruncatedError`` /
   ``DocumentTooLongError`` /
@@ -56,6 +57,7 @@ from platform_shared.extraction.research import (
     WebSource,
 )
 from platform_shared.extraction.service import ExtractionResponse, ExtractionService
+from platform_shared.extraction.thinking import THINKING_DISABLED
 
 __all__ = [
     "ExtractionService",
@@ -64,6 +66,7 @@ __all__ = [
     "ResearchResponse",
     "WebSource",
     "find_json",
+    "THINKING_DISABLED",
     "create_with_backoff",
     "stream_with_backoff",
     "ThrottleState",

@@ -62,6 +62,8 @@ async def test_a_confident_reply_sorts_the_entry_into_that_list(
 
     sent = claude.requests[0]
     assert sent["model"] == CATEGORIZER_MODEL
+    # Thinking would spend the small max_tokens and cut the answer off.
+    assert sent["thinking"] == {"type": "disabled"}
     assert "oat milk and eggs" in claude.user_text()
     prompt = claude.system_prompt()
     assert str(groceries.id) in prompt

@@ -47,7 +47,7 @@ from platform_shared.extraction.errors import (
 from platform_shared.extraction.json_extract import find_json
 
 if TYPE_CHECKING:
-    from anthropic.types import Message
+    from anthropic.types import Message, ThinkingConfigParam
 
 logger = logging.getLogger(__name__)
 
@@ -126,6 +126,7 @@ class ExtractionService:
         on_rate_limit: OnRateLimit | None = None,
         max_wait_seconds: float | None = None,
         max_retries: int | None = None,
+        thinking: ThinkingConfigParam | None = None,
     ) -> ExtractionResponse:
         """Extract structured data from a plain-text document.
 
@@ -134,6 +135,9 @@ class ExtractionService:
         ``max_retries`` overrides the SDK's own retries (2 by default, each
         after a sleep) for this call; ``None`` keeps the SDK default. A caller
         with its own retry schedule passes 0 so one call is one request.
+        ``thinking`` is sent as the request's ``thinking``; ``None`` leaves it
+        out, so the model's default applies. Thinking counts toward
+        ``max_tokens``.
 
         Raises:
             ExtractionError: the Anthropic call failed; ``kind`` / ``is_transient``
@@ -142,6 +146,9 @@ class ExtractionService:
                 (ExtractionTruncatedError: it was cut off at ``max_tokens``).
         """
         self._require_ready()
+        optional: dict[str, Any] = {}
+        if thinking is not None:
+            optional["thinking"] = thinking
         message = await self._create(
             max_retries=max_retries,
             on_rate_limit=on_rate_limit,
@@ -150,6 +157,7 @@ class ExtractionService:
             max_tokens=max_tokens,
             system=[{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}],
             messages=[{"role": "user", "content": f"Document:\n{text}"}],
+            **optional,
         )
         return _parse_message(message)
 
