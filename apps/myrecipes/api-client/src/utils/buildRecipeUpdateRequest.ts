@@ -7,5 +7,6 @@ export function buildRecipeUpdateRequest(values: RecipeMetaValues): RecipeUpdate
     title: values.title.trim(),
     description: values.description.trim() || null,
     source: values.source.trim() || null,
+    visibility: values.visibility,
   };
 }

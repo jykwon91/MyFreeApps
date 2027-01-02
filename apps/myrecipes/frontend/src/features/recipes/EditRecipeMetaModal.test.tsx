@@ -14,13 +14,13 @@ import { DISCARD_MESSAGES } from "@platform/core/constants/discard";
 import type { RecipeDetailResponse } from "@myrecipes/api-client/types/recipe/recipe";
 import EditRecipeMetaModal from "@/features/recipes/EditRecipeMetaModal";
 
-const { updateRecipe, unwrap } = vi.hoisted(() => {
+const { updateRecipe, unwrap, saving } = vi.hoisted(() => {
   const unwrap = vi.fn();
-  return { unwrap, updateRecipe: vi.fn(() => ({ unwrap })) };
+  return { unwrap, updateRecipe: vi.fn(() => ({ unwrap })), saving: { isLoading: false } };
 });
 
 vi.mock("@myrecipes/api-client/store/recipesApi", () => ({
-  useUpdateRecipeMutation: () => [updateRecipe, { isLoading: false }],
+  useUpdateRecipeMutation: () => [updateRecipe, { isLoading: saving.isLoading }],
 }));
 
 function recipeOf(overrides: Partial<RecipeDetailResponse>): RecipeDetailResponse {
@@ -29,6 +29,7 @@ function recipeOf(overrides: Partial<RecipeDetailResponse>): RecipeDetailRespons
     title: "Tomato soup",
     description: "Weeknight soup",
     source: "Grandma",
+    visibility: "private",
     ...overrides,
   } as RecipeDetailResponse;
 }
@@ -59,6 +60,7 @@ function discardQuestion() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  saving.isLoading = false;
   unwrap.mockResolvedValue(recipeOf({}));
 });
 
@@ -124,9 +126,47 @@ describe("EditRecipeMetaModal", () => {
 
     expect(updateRecipe).toHaveBeenCalledWith({
       recipeId: "r1",
-      body: { title: "Tomato soup!", description: "Weeknight soup", source: "Grandma" },
+      body: { title: "Tomato soup!", description: "Weeknight soup", source: "Grandma", visibility: "private" },
     });
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(discardQuestion()).toBeNull();
+  });
+
+  it("starts the share switch from the recipe's visibility", () => {
+    renderModal(recipeOf({ visibility: "public" }), true);
+    expect(screen.getByRole("switch", { name: "Share publicly" })).toBeChecked();
+    expect(screen.getByText(/Anyone can read this recipe/)).toBeInTheDocument();
+  });
+
+  it("saves a recipe as public after the switch is turned on, and closes", async () => {
+    const onClose = vi.fn();
+    renderModal(recipeOf({}), true, onClose);
+    expect(screen.getByRole("switch", { name: "Share publicly" })).not.toBeChecked();
+    expect(screen.getByText("Only you can see this recipe.")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("switch", { name: "Share publicly" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(updateRecipe).toHaveBeenCalledWith({
+      recipeId: "r1",
+      body: { title: "Tomato soup", description: "Weeknight soup", source: "Grandma", visibility: "public" },
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks before Cancel throws away a flipped switch", async () => {
+    renderModal(recipeOf({}), true);
+    await userEvent.click(screen.getByRole("switch", { name: "Share publicly" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(discardQuestion()).toBeInTheDocument();
+  });
+
+  it("locks the switch while the save is in flight", async () => {
+    saving.isLoading = true;
+    renderModal(recipeOf({}), true);
+    const toggle = screen.getByRole("switch", { name: "Share publicly" });
+    expect(toggle).toHaveAttribute("aria-busy", "true");
+    await userEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
   });
 });

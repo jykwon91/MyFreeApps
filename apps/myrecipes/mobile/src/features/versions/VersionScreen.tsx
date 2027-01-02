@@ -5,6 +5,7 @@ import { ScrollView, View } from "react-native";
 import { VERSIONS_BACK_TITLE } from "../../constants/backTitles";
 import { VERSION_VIEW_MESSAGES as MESSAGES } from "../../constants/versions";
 import { useErrorSinceOpening } from "@myrecipes/api-client/hooks/useErrorSinceOpening";
+import { isSomeoneElsesRecipe } from "../../utils/isSomeoneElsesRecipe";
 import { goBackOrOpenRecipe } from "../../utils/goBackOrOpenRecipe";
 import { isNotFoundError } from "@myrecipes/api-client/utils/isNotFoundError";
 import VersionContent from "./VersionContent";
@@ -34,7 +35,7 @@ export default function VersionScreen() {
   const { dismissError, isErrorDismissed, refreshControl } = useRefresh(refetch, error);
 
   const hasFailed = useErrorSinceOpening(error, isError);
-  const isGone = hasFailed && isNotFoundError(error);
+  const isGone = (hasFailed && isNotFoundError(error)) || isSomeoneElsesRecipe(recipe);
   const isLoadFailed = hasFailed && !isGone && !version;
   useAnnouncement(isGone ? MESSAGES.notFoundHeading : isLoadFailed ? MESSAGES.loadFailedHeading : undefined);
 

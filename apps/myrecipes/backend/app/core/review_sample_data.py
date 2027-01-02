@@ -1,7 +1,7 @@
 """Neutral sample data for a review account: two made-up recipes.
 
-Fixed ids, so running ``create-review-user`` again adds nothing. Recipes are readable by everyone in
-this app, so the content is plain and invented.
+Fixed ids, so running ``create-review-user`` again adds nothing. They are stored private (a recipe's
+default), so only the review account reads them; the content is plain and invented all the same.
 """
 import uuid
 from dataclasses import dataclass

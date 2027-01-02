@@ -56,6 +56,7 @@ class TestExportIncludesRecipeData:
         recipe = body["recipes"][0]
         assert recipe["title"] == "Chocolate Chip Cookies"
         assert recipe["source"] == "grandma"
+        assert recipe["visibility"] == "private"
         assert [v["version_number"] for v in recipe["versions"]] == [1, 2]
         v1, v2 = recipe["versions"]
         assert [i["name"] for i in v1["ingredients"]] == ["flour", "salt"]
@@ -132,7 +133,7 @@ class TestExportIncludesRecipeData:
             gone = await _create_recipe(authed, title="Deleted One")
             await _create_recipe(authed, title="Kept One")
             assert (await authed.delete(f"/recipes/{gone['id']}")).status_code == 204
-            listing = await authed.get("/recipes")
+            listing = await authed.get("/recipes", params={"owner": "me"})
             detail = await authed.get(f"/recipes/{gone['id']}")
 
         assert listing.status_code == 200, listing.text

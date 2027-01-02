@@ -12,7 +12,7 @@ import { recipeMetaProblems } from "../utils/recipeMetaProblems";
 import { recipeMetaValues } from "../utils/recipeMetaValues";
 
 function meta(patch: Partial<RecipeMetaValues> = {}): RecipeMetaValues {
-  return { title: "Soup", description: "", source: "", ...patch };
+  return { title: "Soup", description: "", source: "", visibility: "private", ...patch };
 }
 
 describe("recipeMetaProblems", () => {
@@ -56,16 +56,23 @@ describe("buildRecipeUpdateRequest", () => {
       title: "Soup",
       description: null,
       source: "Gran",
+      visibility: "private",
     });
+  });
+
+  it("sends the share choice, so an edit can make a recipe public or private again", () => {
+    expect(buildRecipeUpdateRequest(meta({ visibility: "public" })).visibility).toBe("public");
+    expect(buildRecipeUpdateRequest(meta({ visibility: "private" })).visibility).toBe("private");
   });
 });
 
 describe("recipeMetaValues", () => {
   it("starts from what's saved, with a missing description or source as blank", () => {
-    expect(recipeMetaValues({ title: "Soup", description: null, source: "Gran" })).toEqual({
+    expect(recipeMetaValues({ title: "Soup", description: null, source: "Gran", visibility: "public" })).toEqual({
       title: "Soup",
       description: "",
       source: "Gran",
+      visibility: "public",
     });
   });
 });

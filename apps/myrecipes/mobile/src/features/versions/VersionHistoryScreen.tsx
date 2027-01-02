@@ -1,5 +1,5 @@
 import { COMPARE_VERSION_COUNT } from "@myrecipes/api-client/constants/versions";
-import { useListVersionsQuery } from "@myrecipes/api-client/store/recipesApi";
+import { useGetRecipeQuery, useListVersionsQuery } from "@myrecipes/api-client/store/recipesApi";
 import type { VersionSummary } from "@myrecipes/api-client/types/recipe/version";
 import { newestFirst } from "@myrecipes/api-client/utils/newestFirst";
 import { orderForCompare } from "@myrecipes/api-client/utils/orderForCompare";
@@ -11,6 +11,7 @@ import { FlatList, View } from "react-native";
 import { VERSION_HISTORY_MESSAGES as MESSAGES, VERSION_LIST_ENTRY_POINT } from "../../constants/versions";
 import { useErrorSinceOpening } from "@myrecipes/api-client/hooks/useErrorSinceOpening";
 import { useOpenOnce } from "../../hooks/useOpenOnce";
+import { isSomeoneElsesRecipe } from "../../utils/isSomeoneElsesRecipe";
 import { isNotFoundError } from "@myrecipes/api-client/utils/isNotFoundError";
 import CompareBar from "./CompareBar";
 import VersionListSkeleton from "./VersionListSkeleton";
@@ -26,6 +27,8 @@ export default function VersionHistoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   // Asked for again on opening: a tweak since the list was cached adds a version.
   const { currentData, error, isError, refetch } = useListVersionsQuery(id, { refetchOnMountOrArgChange: true });
+  // Usually cached from the recipe this was opened from.
+  const recipe = useGetRecipeQuery(id).currentData;
   const { dismissError, isErrorDismissed, refreshControl } = useRefresh(refetch, error);
   const [isComparing, setIsComparing] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -33,7 +36,7 @@ export default function VersionHistoryScreen() {
   const versions = currentData ? newestFirst(currentData) : [];
   const latestId = versions[0]?.id;
   const hasFailed = useErrorSinceOpening(error, isError);
-  const isGone = hasFailed && isNotFoundError(error);
+  const isGone = (hasFailed && isNotFoundError(error)) || isSomeoneElsesRecipe(recipe);
   const isLoadFailed = hasFailed && !isGone && !currentData;
   // The list is only offered for a recipe with two or more versions, so the Compare bar holds its place while loading.
   const isLoading = !currentData && !hasFailed;

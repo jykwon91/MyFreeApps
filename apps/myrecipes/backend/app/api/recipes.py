@@ -4,7 +4,8 @@ MyRecipes uses **public-read / auth-write** routing (mirrors MyGamingAssistant;
 see apps/myrecipes/CLAUDE.md and apps/mygamingassistant/CLAUDE.md → Authentication
 Model). This module exports two routers:
 
-    ``public_router`` — no auth dependency; anyone may browse the library:
+    ``public_router`` — no auth dependency; anyone may read a PUBLIC recipe (the owner
+    also reads their own private ones; anything else is a 404, as if it did not exist):
         GET /recipes                                  list (summaries)
         GET /recipes/{id}                             detail (summary + latest version)
         GET /recipes/{id}/versions                    timeline (version summaries)
@@ -30,8 +31,9 @@ Security shape:
   ``owner_display_name``. Cook-log rollups are owner-private (null for non-owners).
 - Cook logs are PRIVATE (owner-only) — all ``/cooks`` endpoints are auth-gated
   and tenant-scoped; another user's cooks yield 404 (no existence leak).
-- Public reads use the service's dedicated public functions, which are NOT
-  tenant-scoped; every WRITE keeps threading ``user.id`` (cross-tenant -> 404).
+- A recipe is 'private' until its owner makes it 'public'. Reads use the service's
+  dedicated read functions, which are NOT tenant-scoped but only return a public
+  recipe or the viewer's own; every WRITE keeps threading ``user.id`` (cross-tenant -> 404).
 """
 from __future__ import annotations
 
@@ -169,8 +171,10 @@ async def get_version(
     recipe_id: uuid.UUID,
     version_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(current_user_optional),
 ) -> VersionResponse:
-    version = await recipe_service.get_public_version(db, recipe_id, version_id)
+    viewer_id = viewer.id if viewer is not None else None
+    version = await recipe_service.get_public_version(db, viewer_id, recipe_id, version_id)
     if version is None:
         raise HTTPException(status_code=404, detail=_VERSION_NOT_FOUND)
     return version
@@ -181,13 +185,15 @@ async def diff_version(
     recipe_id: uuid.UUID,
     version_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(current_user_optional),
     against: uuid.UUID | None = Query(
         default=None,
         description="Version to compare against. Defaults to this version's parent.",
     ),
 ) -> DiffResponse:
+    viewer_id = viewer.id if viewer is not None else None
     try:
-        diff = await recipe_service.diff_public_versions(db, recipe_id, version_id, against)
+        diff = await recipe_service.diff_public_versions(db, viewer_id, recipe_id, version_id, against)
     except InvalidBaseVersionError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if diff is None:

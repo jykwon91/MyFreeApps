@@ -52,6 +52,7 @@ const SOUP: RecipeDetailResponse = {
   version_count: 1,
   latest_version_number: 1,
   is_owner: true,
+  visibility: "private",
   owner_display_name: "Sam",
   best_rating: null,
   last_cooked_at: null,
@@ -129,9 +130,19 @@ describe("who can manage a recipe", () => {
     expect(remove.props.accessibilityHint).toBe(MESSAGES.deleteHint);
   });
 
-  it("offers neither to someone else", async () => {
-    await show({ ...SOUP, is_owner: false });
+  it("says someone else's shared recipe wasn't found, with nothing to manage and none of its content", async () => {
+    sent = serve({ "GET /recipes/r1": () => reply(200, { ...SOUP, is_owner: false, visibility: "public" }) });
+    store = makeStore();
+    await render(
+      <Provider store={store}>
+        <ToastProvider bottomOffset={0}>
+          <RecipeDetailScreen />
+        </ToastProvider>
+      </Provider>,
+    );
 
+    expect(await screen.findByText("Recipe not found")).toBeTruthy();
+    expect(screen.queryByText("Simmer.")).toBeNull();
     expect(screen.queryByRole("button", { name: MESSAGES.edit })).toBeNull();
     expect(screen.queryByRole("button", { name: SHARED.deleteConfirm })).toBeNull();
   });
@@ -175,10 +186,48 @@ describe("editing a recipe's details", () => {
     await fireEvent.press(saveButton());
 
     await waitFor(() => expect(patches()).toHaveLength(1));
-    expect(patches()[0].body).toEqual({ title: "Roast tomato soup", description: null, source: "Gran" });
+    expect(patches()[0].body).toEqual({ title: "Roast tomato soup", description: null, source: "Gran", visibility: "private" });
     expect(await screen.findByRole("alert", { name: SHARED.updated })).toBeTruthy();
     expect(screen.queryByRole("header", { name: SHARED.editTitle })).toBeNull();
     expect(screen.getByRole("header", { name: "Roast tomato soup" })).toBeTruthy();
+  });
+
+  it("shares the recipe when Share publicly is switched on, and says so", async () => {
+    const shared = { ...SOUP, visibility: "public" as const };
+    await show(SOUP, { "PATCH /recipes/r1": () => reply(200, shared) });
+    await openEdit();
+
+    const share = screen.getByRole("switch", { name: "Share publicly" });
+    expect(share.props.accessibilityState.checked).toBe(false);
+    await fireEvent.press(share);
+    await fireEvent.press(saveButton());
+
+    await waitFor(() => expect(patches()).toHaveLength(1));
+    expect(patches()[0].body).toMatchObject({ visibility: "public" });
+    expect(await screen.findByRole("alert", { name: "Recipe is now shared publicly." })).toBeTruthy();
+  });
+
+  it("starts the switch on for a shared recipe, and turning it off makes the recipe private", async () => {
+    await show({ ...SOUP, visibility: "public" }, { "PATCH /recipes/r1": () => reply(200, SOUP) });
+    await openEdit();
+
+    expect(screen.getByRole("switch", { name: "Share publicly" }).props.accessibilityState.checked).toBe(true);
+    await fireEvent.press(screen.getByRole("switch", { name: "Share publicly" }));
+    await fireEvent.press(saveButton());
+
+    await waitFor(() => expect(patches()).toHaveLength(1));
+    expect(patches()[0].body).toMatchObject({ visibility: "private" });
+    expect(await screen.findByRole("alert", { name: "Recipe is now private." })).toBeTruthy();
+  });
+
+  it("locks the switch while the save is in flight", async () => {
+    const patch = held();
+    await show(SOUP, { "PATCH /recipes/r1": patch.route });
+    await openEdit();
+    await fireEvent.press(saveButton());
+
+    expect(screen.getByRole("switch", { name: "Share publicly" }).props.accessibilityState.disabled).toBe(true);
+    await patch.answer(reply(200, SOUP));
   });
 
   it("shows the save in flight on its button, and holds both buttons and the fields", async () => {
@@ -365,6 +414,7 @@ describe("deleting a recipe", () => {
     ["already deleted", () => reply(404, { detail: "Not Found" })],
   ])("never says the recipe is not found while it leaves after it was %s", async (_name, answer) => {
     const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    announce.mockClear();
     let deleted = false;
     await show(SOUP, {
       "GET /recipes/r1": () => (deleted ? reply(404, { detail: "Not Found" }) : reply(200, SOUP)),

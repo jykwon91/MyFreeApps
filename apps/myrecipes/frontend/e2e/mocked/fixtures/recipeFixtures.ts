@@ -76,6 +76,7 @@ export function summaryOf(id: string, title: string, overrides: Partial<RecipeSu
     best_rating: null,
     last_cooked_at: null,
     is_owner: true,
+    visibility: "private",
     owner_display_name: TEST_USER.display_name,
     ...overrides,
   };
@@ -129,6 +130,7 @@ export function detailFromCreateRequest(id: string, body: RecipeCreateRequest): 
     title: body.title,
     description: body.description ?? null,
     source: body.source ?? null,
+    visibility: body.visibility ?? "private",
     latest_version: versionFromRequest(id, 1, body),
   });
 }

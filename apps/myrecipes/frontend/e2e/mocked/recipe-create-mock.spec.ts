@@ -63,6 +63,7 @@ test("fills, reorders and creates a recipe, then lands on it", async ({ page }) 
       title: "Tomato soup",
       description: "Weeknight soup",
       source: "Grandma",
+      visibility: "private",
       servings: "4",
       prep_minutes: 10,
       cook_minutes: 25,
@@ -73,6 +74,25 @@ test("fills, reorders and creates a recipe, then lands on it", async ({ page }) 
       steps: [{ instruction: "Open the cans." }, { instruction: "Simmer." }],
     },
   ]);
+});
+
+test("the Share publicly switch starts off and a recipe is created public once it is on", async ({ page }) => {
+  await stubSignedInShell(page);
+  const posted = await stubRecipeCreate(page, CREATED_ID);
+
+  await page.goto("/recipes/new");
+  const share = page.getByRole("switch", { name: "Share publicly" });
+  await expect(share).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByText("Only you can see this recipe.")).toBeVisible();
+
+  await fillRequired(page);
+  await share.click();
+  await expect(share).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText(/Anyone can read this recipe/)).toBeVisible();
+  await page.getByRole("button", { name: "Create recipe" }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/recipes/${CREATED_ID}$`));
+  expect(posted).toEqual([expect.objectContaining({ visibility: "public" })]);
 });
 
 test("an amount it can't read, or one with no ingredient, stops the save instead of being dropped", async ({ page }) => {

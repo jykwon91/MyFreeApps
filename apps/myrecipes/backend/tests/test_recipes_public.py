@@ -47,6 +47,7 @@ def _payload(title: str, **overrides: Any) -> dict:
     payload = {
         "title": title,
         "description": "A public recipe",
+        "visibility": "public",
         "source": "cookbook",
         "servings": "4",
         "prep_minutes": 10,

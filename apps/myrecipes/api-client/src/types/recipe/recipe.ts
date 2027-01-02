@@ -1,3 +1,4 @@
+import type { RecipeVisibility } from "./recipe-visibility";
 import type { VersionResponse } from "./version";
 
 /**
@@ -25,6 +26,8 @@ export interface RecipeSummary {
   last_cooked_at: string | null;
   /** True when the current viewer owns this recipe (drives write affordances). */
   is_owner: boolean;
+  /** "private" until the owner shares it; only "public" recipes are readable by anyone else. */
+  visibility: RecipeVisibility;
   /** Display name of the owner, for "by {name}" attribution. Empty when unknown. */
   owner_display_name: string;
 }

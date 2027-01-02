@@ -1,4 +1,6 @@
 routes:
+  # Signed in only, and only the user's own recipes: the phone never lists or opens anyone else's, shared
+  # or not. The website also lists recipes other people have shared, and opens those.
   /:
     screen: (tabs)/index
   # Signed in only, as on the website. Opening a result pushes discover/[id], which the website
@@ -11,6 +13,7 @@ routes:
   /login:
     screen: sign-in
   # The owner's cook log and its "I made it" dialog (a sheet) are on the recipe screen, as on the website.
+  # Only the user's own recipes open: a link to someone else's shared recipe says it wasn't found.
   /recipes/:id:
     screen: recipes/[id]
   # Owner only, opened from the recipe's "Tweak this recipe" button, as on the website.

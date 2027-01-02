@@ -42,6 +42,9 @@ import { recipeWriteErrorMessage } from "@myrecipes/api-client/utils/recipeWrite
 import { tweakFormIsDirty } from "@myrecipes/api-client/utils/tweakFormIsDirty";
 import { recipeContentProblems } from "@myrecipes/api-client/utils/recipeContentProblems";
 import { tweakFormProblem } from "@myrecipes/api-client/utils/tweakFormProblem";
+import { DEFAULT_RECIPE_VISIBILITY } from "@myrecipes/api-client/constants/recipeVisibility";
+import ShareRecipeField from "@/features/recipes/ShareRecipeField";
+import type { RecipeVisibility } from "@myrecipes/api-client/types/recipe/recipe-visibility";
 import type { DraftSeed } from "@myrecipes/api-client/types/recipe/draft-seed";
 import type { RecipeFormProblems } from "@myrecipes/api-client/types/recipe/recipe-form-problems";
 import type { RecipeExtractionDraft } from "@myrecipes/api-client/types/recipe/extraction";
@@ -100,6 +103,7 @@ export default function RecipeEditorForm(props: Props) {
   const [title, setTitle] = useState(draft?.title ?? "");
   const [description, setDescription] = useState(draft?.description ?? "");
   const [source, setSource] = useState(draft?.source ?? "");
+  const [visibility, setVisibility] = useState<RecipeVisibility>(DEFAULT_RECIPE_VISIBILITY);
   const [servings, setServings] = useState(draft?.servings ?? base?.servings ?? "");
   const [prep, setPrep] = useState(formatRecipeNumber(draft?.prep_minutes ?? base?.prep_minutes, decimalSeparator));
   const [cook, setCook] = useState(formatRecipeNumber(draft?.cook_minutes ?? base?.cook_minutes, decimalSeparator));
@@ -120,6 +124,7 @@ export default function RecipeEditorForm(props: Props) {
     title,
     description,
     source,
+    visibility,
     servings,
     prepMinutes: prep,
     cookMinutes: cook,
@@ -272,6 +277,7 @@ export default function RecipeEditorForm(props: Props) {
                 />
               )}
             </ProblemFormField>
+            <ShareRecipeField value={visibility} onChange={setVisibility} isLoading={isSubmitting} />
           </section>
         )}
 

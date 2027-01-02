@@ -276,16 +276,18 @@ describe("RecipeDetailScreen", () => {
     expect(mockPush).toHaveBeenCalledTimes(2);
   });
 
-  it("doesn't offer a tweak on someone else's recipe", async () => {
-    reply = { status: 200, data: { ...SOUP, is_owner: false } };
+  it("says someone else's shared recipe wasn't found, and shows none of it", async () => {
+    reply = { status: 200, data: { ...SOUP, is_owner: false, visibility: "public" } };
     await show();
 
-    await screen.findByRole("button", { name: "Start cooking" });
+    expect(await screen.findByRole("header", { name: "Recipe not found" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start cooking" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Tweak this recipe" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Version history" })).toBeNull();
   });
 
-  it("offers everyone the version history, which opens once for a double tap", async () => {
-    reply = { status: 200, data: { ...SOUP, is_owner: false, version_count: 3 } };
+  it("offers the version history, which opens once for a double tap", async () => {
+    reply = { status: 200, data: { ...SOUP, version_count: 3 } };
     await show();
 
     const history = await screen.findByRole("button", { name: "Version history" });

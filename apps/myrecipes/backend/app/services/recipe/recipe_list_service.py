@@ -1,6 +1,6 @@
 """Recipe list service: one page of the recipe library with its rollups, a true total and the next page's cursor.
 
-Public read (not tenant-scoped) unless ``owner_me``, which scopes to the viewer.
+Public read (not tenant-scoped, public recipes only) unless ``owner_me``, which scopes to the viewer's own.
 Split from ``recipe_service`` so the list's paging lives on its own.
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ async def list_public_recipes(
     ``viewer_id`` is the OPTIONAL current user. When ``owner_me`` is set the
     result is scoped to the viewer's recipes (the route rejects anonymous
     ``owner=me`` with 401 before we get here). Otherwise every non-deleted
-    recipe is paged. ``total`` is a COUNT with the same filters as the page,
+    public recipe is paged. ``total`` is a COUNT with the same filters as the page,
     so a client can show how many there are.
 
     ``cursor`` is a ``next_cursor`` from an earlier page; the page starts after
@@ -92,6 +92,7 @@ async def list_public_recipes(
                 version_count=version_count,
                 latest_version_number=latest_number,
                 is_owner=is_owner,
+                visibility=r.visibility,
                 owner_display_name=names.get(r.user_id, ""),
                 best_rating=best_rating,
                 last_cooked_at=last_cooked,

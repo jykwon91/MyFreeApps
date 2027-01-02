@@ -16,6 +16,7 @@ import { firstRecipeFormProblem } from "../utils/firstRecipeFormProblem";
 import { moveRow } from "../utils/moveRow";
 import { formatRecipeNumber } from "../utils/formatRecipeNumber";
 import { parseRecipeNumber } from "../utils/parseRecipeNumber";
+import { recipeFormHasText } from "../utils/recipeFormHasText";
 import { recipeFormProblems } from "../utils/recipeFormProblems";
 
 const EN = ".";
@@ -30,6 +31,7 @@ function form(patch: Partial<RecipeFormValues> = {}): RecipeFormValues {
     title: "Soup",
     description: "",
     source: "",
+    visibility: "private",
     servings: "",
     prepMinutes: "",
     cookMinutes: "",
@@ -60,6 +62,7 @@ describe("buildRecipeCreateRequest", () => {
     );
     expect(request).toEqual({
       title: "Tomato soup",
+      visibility: "private",
       description: null,
       source: "Grandma",
       servings: "4",
@@ -264,5 +267,16 @@ describe("moveRow", () => {
     expect(moveRow(rows, "a", -1)).toBe(rows);
     expect(moveRow(rows, "c", 1)).toBe(rows);
     expect(moveRow(rows, "missing", 1)).toBe(rows);
+  });
+});
+
+describe("a new recipe's visibility", () => {
+  it("is private unless the form says otherwise, and goes in the request either way", () => {
+    expect(buildRecipeCreateRequest(form(), ".").visibility).toBe("private");
+    expect(buildRecipeCreateRequest(form({ visibility: "public" }), ".").visibility).toBe("public");
+  });
+
+  it("is not text, so a blank form with only the switch untouched is not dirty", () => {
+    expect(recipeFormHasText(form({ title: "", ingredients: [], steps: [] }))).toBe(false);
   });
 });

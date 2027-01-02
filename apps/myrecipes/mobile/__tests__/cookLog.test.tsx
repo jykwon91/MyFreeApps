@@ -44,6 +44,7 @@ const SOUP: RecipeDetailResponse = {
   version_count: 2,
   latest_version_number: 2,
   is_owner: true,
+  visibility: "private",
   owner_display_name: "Sam",
   best_rating: null,
   last_cooked_at: null,
@@ -101,7 +102,7 @@ function held() {
   };
 }
 
-async function show(routes: Parameters<typeof serve>[0] = {}, recipe: RecipeDetailResponse = SOUP) {
+async function show(routes: Parameters<typeof serve>[0] = {}, recipe: RecipeDetailResponse = SOUP, ready = "Simmer.") {
   sent = serve({
     "GET /recipes/r1": () => reply(200, recipe),
     "GET /recipes/r1/versions": () => reply(200, VERSIONS),
@@ -116,7 +117,7 @@ async function show(routes: Parameters<typeof serve>[0] = {}, recipe: RecipeDeta
       </ToastProvider>
     </Provider>,
   );
-  await screen.findByText("Simmer.");
+  await screen.findByText(ready);
 }
 
 async function openLog() {
@@ -201,8 +202,8 @@ describe("the cook log on the recipe screen", () => {
     expect(screen.getByTestId("cook-c1")).toBeTruthy();
   });
 
-  it("isn't shown on someone else's recipe, and isn't asked for", async () => {
-    await show({}, { ...SOUP, is_owner: false, best_rating: null, last_cooked_at: null });
+  it("isn't shown on someone else's recipe, which isn't shown either, and isn't asked for", async () => {
+    await show({}, { ...SOUP, is_owner: false, best_rating: null, last_cooked_at: null }, "Recipe not found");
 
     expect(screen.queryByRole("button", { name: SHARED.madeIt })).toBeNull();
     expect(screen.queryByRole("header", { name: SHARED.historyTitle })).toBeNull();

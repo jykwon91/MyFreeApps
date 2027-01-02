@@ -16,6 +16,7 @@ const RECIPE: RecipeSummary = {
   best_rating: 4,
   last_cooked_at: "2026-11-11T12:00:00Z",
   is_owner: true,
+  visibility: "private",
   owner_display_name: "Sam",
 };
 

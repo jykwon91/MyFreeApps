@@ -546,6 +546,14 @@ describe("CookScreen", () => {
     expect(await screen.findByText("Recipe not found")).toBeTruthy();
   });
 
+  it("says not found for someone else's shared recipe, and offers none of its steps", async () => {
+    reply = { status: 200, data: { ...SOUP, is_owner: false, visibility: "public" } };
+    store = makeStore();
+    await mount();
+    expect(await screen.findByText("Recipe not found")).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "Ingredients" })).toBeNull();
+  });
+
   it("explains a recipe with nothing to cook", async () => {
     reply = { status: 200, data: { ...SOUP, latest_version: { ...VERSION, steps: [] } } };
     store = makeStore();

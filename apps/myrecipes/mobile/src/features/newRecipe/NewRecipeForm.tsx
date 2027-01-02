@@ -25,6 +25,7 @@ export default function NewRecipeForm({ seed, onChooseAgain }: NewRecipeFormProp
         disabled={locked}
         focusTitle={seed != null && seed.draft.title.trim() === ""}
         onEdit={form.edit}
+        onShareChange={form.share}
         problems={form.problems}
         values={form.values}
       />

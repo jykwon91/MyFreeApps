@@ -4,19 +4,22 @@ import {
   RECIPE_SOURCE_MAX_LENGTH,
   RECIPE_TITLE_MAX_LENGTH,
 } from "@myrecipes/api-client/constants/recipeForm";
+import ShareRecipeField from "@/features/recipes/ShareRecipeField";
+import type { RecipeMetaTextField } from "@myrecipes/api-client/types/recipe/recipe-meta-text-field";
 import type { RecipeMetaValues } from "@myrecipes/api-client/types/recipe/recipe-meta-values";
 
 interface Props {
   values: RecipeMetaValues;
   isLoading: boolean;
-  onEdit: (field: keyof RecipeMetaValues, text: string) => void;
+  onEdit: (field: RecipeMetaTextField, text: string) => void;
+  onShareChange: (next: RecipeMetaValues["visibility"]) => void;
   onSubmit: () => void;
   onCancel: () => void;
 }
 
 /** The title / description / source fields. */
-export default function EditRecipeMetaForm({ values, isLoading, onEdit, onSubmit, onCancel }: Props) {
-  const { title, description, source } = values;
+export default function EditRecipeMetaForm({ values, isLoading, onEdit, onShareChange, onSubmit, onCancel }: Props) {
+  const { title, description, source, visibility } = values;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -68,6 +71,8 @@ export default function EditRecipeMetaForm({ values, isLoading, onEdit, onSubmit
           />
         )}
       </FormField>
+
+      <ShareRecipeField value={visibility} onChange={onShareChange} isLoading={isLoading} />
 
       <div className="flex justify-end gap-2 pt-2">
         <Button

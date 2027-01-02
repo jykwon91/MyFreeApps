@@ -7,6 +7,8 @@ import { ScrollView, View } from "react-native";
 import { VERSION_DIFF_MESSAGES as MESSAGES } from "../../constants/versions";
 import { useErrorSinceOpening } from "@myrecipes/api-client/hooks/useErrorSinceOpening";
 import { isDiffRetryable } from "@myrecipes/api-client/utils/isDiffRetryable";
+import { isSomeoneElsesRecipe } from "../../utils/isSomeoneElsesRecipe";
+import { RECIPE_NOT_FOUND_COPY } from "@myrecipes/api-client/constants/recipeNotFoundCopy";
 import { diffBackTitle } from "../../utils/diffBackTitle";
 import { goBackOrOpenRecipe } from "../../utils/goBackOrOpenRecipe";
 import VersionDiffContent from "./VersionDiffContent";
@@ -24,7 +26,8 @@ export default function VersionDiffScreen() {
     { refetchOnMountOrArgChange: true },
   );
   // Only for whether "Tweak this recipe" shows, which is the owner's. Usually cached from the recipe.
-  const isOwner = useGetRecipeQuery(params.id).currentData?.is_owner ?? false;
+  const recipe = useGetRecipeQuery(params.id).currentData;
+  const isOwner = recipe?.is_owner ?? false;
   const { dismissError, isErrorDismissed, refreshControl } = useRefresh(refetch, error);
 
   const hasFailed = useErrorSinceOpening(error, isError);
@@ -34,6 +37,15 @@ export default function VersionDiffScreen() {
   useAnnouncement(isLoadFailed ? VERSION_COPY.loadFailedHeading : undefined);
 
   function renderBody() {
+    if (isSomeoneElsesRecipe(recipe)) {
+      return (
+        <EmptyState
+          action={{ label: MESSAGES.goBack, onPress: () => goBackOrOpenRecipe(params.id) }}
+          body={RECIPE_NOT_FOUND_COPY.body}
+          heading={RECIPE_NOT_FOUND_COPY.heading}
+        />
+      );
+    }
     if (diff) return <VersionDiffContent diff={diff} isOwner={isOwner} recipeId={params.id} />;
     if (isLoadFailed) {
       return (

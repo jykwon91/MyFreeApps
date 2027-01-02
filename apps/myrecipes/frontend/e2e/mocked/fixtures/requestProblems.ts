@@ -4,7 +4,8 @@
  * CookLogCreateRequest, VersionCreateRequest with IngredientInput and StepInput),
  * all extra="forbid". Each returns null when the body is accepted.
  */
-const UPDATE_FIELDS = ["title", "description", "source"];
+const UPDATE_FIELDS = ["title", "description", "source", "visibility"];
+const VISIBILITIES = ["private", "public"];
 const COOK_FIELDS = ["cooked_at", "rating", "outcome_notes"];
 const VERSION_FIELDS = ["base_version_id", "change_note", "servings", "prep_minutes", "cook_minutes", "ingredients", "steps"];
 const INGREDIENT_FIELDS = ["name", "quantity", "unit", "note", "lineage_key"];
@@ -47,6 +48,7 @@ export function updateProblem(body: Fields): string | null {
   const extra = extraField(body, UPDATE_FIELDS);
   if (extra) return extra;
   if (typeof body.title === "string" && body.title.length === 0) return "title must not be empty";
+  if ("visibility" in body && !VISIBILITIES.includes(body.visibility as string)) return "visibility must be private or public";
   if (tooLong(body.title, TITLE_MAX) || tooLong(body.description, DESCRIPTION_MAX) || tooLong(body.source, SOURCE_MAX)) {
     return "value too long";
   }

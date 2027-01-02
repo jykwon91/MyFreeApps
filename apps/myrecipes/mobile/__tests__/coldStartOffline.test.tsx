@@ -46,7 +46,7 @@ function noConnection(): never {
 
 // One app launch per file, as the session reads what is stored once.
 describe("a cold start without a connection", () => {
-  it("lists the recipes saved for cooking even when the list fails before the session is read", async () => {
+  it("lists the recipes saved for cooking once the session is read, when the list then fails for want of a connection", async () => {
     storeSession();
     resetFakeFiles();
     new File("doc:/cook-copies", "r1.json").writeSync(JSON.stringify(COPY));
@@ -54,11 +54,13 @@ describe("a cold start without a connection", () => {
 
     await renderApp("/");
 
-    expect(await screen.findByText("Can't load recipes")).toBeTruthy();
+    // Whose recipes to list isn't known until the session is read, so nothing is asked for meanwhile.
+    expect(await screen.findByText("Can't open your account yet")).toBeTruthy();
     expect(session.getState().status).toBe("unreadable");
     unlock();
     await act(() => session.retryRestore());
 
+    expect(await screen.findByText("Can't load recipes")).toBeTruthy();
     expect(await screen.findByRole("header", { name: COOK_COPY_MESSAGES.savedHeading })).toBeTruthy();
     expect(screen.getByRole("button", { name: COOK_COPY_MESSAGES.cookTitle(COPY.title) })).toBeTruthy();
   });

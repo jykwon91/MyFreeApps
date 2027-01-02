@@ -7,12 +7,12 @@ import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
 import { AccessibilityInfo, AppState } from "react-native";
 import type { AppStateStatus } from "react-native";
 import { Provider } from "react-redux";
-import { RECIPES_MINE_EMPTY_COPY } from "@myrecipes/api-client/constants/recipesListCopy";
 import { RECIPES_PAGE_SIZE } from "@myrecipes/api-client/constants/recipesPaging";
 import type { VersionResponse } from "@myrecipes/api-client/types/recipe/version";
 import { saveCookCopy } from "../src/features/cook/cookCopies";
 import RecipesScreen from "../src/features/recipes/RecipesScreen";
 import { makeStore, store as appStore } from "../src/lib/store";
+import { recipeCardLabel } from "../src/utils/recipeCardLabel";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -36,13 +36,14 @@ const SOUP = {
   description: "Weeknight soup",
   version_count: 3,
   latest_version_number: 3,
-  is_owner: false,
+  is_owner: true,
+  visibility: "private",
   best_rating: null,
   last_cooked_at: null,
   owner_display_name: "Sam",
 };
 
-const MINE = { ...SOUP, id: "r2", title: "Pancakes", is_owner: true };
+const SHARED_ONE = { ...SOUP, id: "r2", title: "Pancakes", visibility: "public" };
 
 /** One GET /recipes page holding `items`, out of `total` matching recipes (all of them by default); `nextCursor` null on the last page. */
 function pageOf<T>(items: T[], total = items.length, nextCursor: string | null = null) {
@@ -93,7 +94,7 @@ const adapter: AxiosAdapter = async (config) => {
   return { status, data, statusText: "", headers: {}, config };
 };
 
-async function show(state: SessionState = SIGNED_OUT) {
+async function show(state: SessionState = SIGNED_IN) {
   const { session, become } = fakeSession(state);
   store = makeStore();
   await render(
@@ -134,7 +135,7 @@ afterEach(() => {
 
 describe("RecipesScreen", () => {
   it("reloads the list when the app comes back to the foreground, as the website does on focus", async () => {
-    const { session } = fakeSession(SIGNED_OUT);
+    const { session } = fakeSession(SIGNED_IN);
     store = appStore;
     await render(
       <Provider store={appStore}>
@@ -170,7 +171,7 @@ describe("RecipesScreen", () => {
 
   it("reads a card as one element and opens the recipe", async () => {
     await show();
-    const card = await screen.findByRole("button", { name: "Tomato soup, v3, 3 versions, by Sam" });
+    const card = await screen.findByRole("button", { name: recipeCardLabel(SOUP as never) });
 
     await fireEvent.press(card);
     expect(mockPush).toHaveBeenCalledWith({
@@ -199,7 +200,7 @@ describe("RecipesScreen", () => {
     expect(requests).toHaveLength(0);
 
     await waitFor(() => expect(requests).toHaveLength(1));
-    expect(requests[0]?.params).toEqual({ search: "soup", limit: RECIPES_PAGE_SIZE });
+    expect(requests[0]?.params).toEqual({ search: "soup", owner: "me", limit: RECIPES_PAGE_SIZE });
     await waitFor(() => expect(announce).toHaveBeenCalledWith("1 recipe"));
   });
 
@@ -217,91 +218,62 @@ describe("RecipesScreen", () => {
     expect(screen.getByLabelText("Search recipes by title").props.value).toBe("");
   });
 
-  it("offers My recipes only when signed in", async () => {
+  it("lists only the signed-in user's own recipes: every request asks for owner=me, and there is no filter to turn off", async () => {
     await show();
     await screen.findByText("Tomato soup");
+
+    expect(requests.length).toBeGreaterThan(0);
+    expect(requests.every((request) => request.params?.owner === "me")).toBe(true);
     expect(screen.queryByRole("checkbox", { name: "My recipes" })).toBeNull();
   });
 
-  it("sends owner=me when My recipes is on, and drops it when off", async () => {
-    respond = (config) => ({ status: 200, data: pageOf(config.params?.owner ? [MINE] : [SOUP]) });
-    await show(SIGNED_IN);
+  it("keeps asking for the user's own recipes while the search changes", async () => {
+    await show();
     await screen.findByText("Tomato soup");
-    const toggle = screen.getByRole("checkbox", { name: "My recipes" });
-    expect(toggle.props.accessibilityState).toMatchObject({ checked: false });
     requests.length = 0;
-
-    await fireEvent.press(toggle);
-    await waitFor(() => expect(requests).toHaveLength(1));
-    expect(requests[0]?.params).toEqual({ owner: "me", limit: RECIPES_PAGE_SIZE });
-    expect(await screen.findByText("Pancakes")).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "My recipes" }).props.accessibilityState).toMatchObject({
-      checked: true,
-    });
-
-    await fireEvent.press(screen.getByRole("checkbox", { name: "My recipes" }));
-    // Back to the list that was asked for without owner, so its own rows return.
-    expect(await screen.findByText("Tomato soup")).toBeTruthy();
-    expect(screen.queryByText("Pancakes")).toBeNull();
-  });
-
-  it("keeps the filter on while the search changes", async () => {
-    respond = (config) => ({
-      status: 200,
-      data: pageOf(config.params?.search ? [] : config.params?.owner ? [MINE] : [SOUP]),
-    });
-    await show(SIGNED_IN);
-    await screen.findByText("Tomato soup");
-    await fireEvent.press(screen.getByRole("checkbox", { name: "My recipes" }));
-    await waitFor(() => expect(requests.at(-1)?.params).toEqual({ owner: "me", limit: RECIPES_PAGE_SIZE }));
 
     await typeSearch("soup");
-    await waitFor(() =>
-      expect(requests.at(-1)?.params).toEqual({ search: "soup", owner: "me", limit: RECIPES_PAGE_SIZE }),
-    );
-
+    await waitFor(() => expect(requests.at(-1)?.params).toEqual({ search: "soup", owner: "me", limit: RECIPES_PAGE_SIZE }));
     await typeSearch("");
-    expect(await screen.findByText("Pancakes")).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "My recipes" }).props.accessibilityState).toMatchObject({
-      checked: true,
-    });
+    expect(await screen.findByText("Tomato soup")).toBeTruthy();
+    expect(requests.every((request) => request.params?.owner === "me")).toBe(true);
   });
 
-  it("starts unfiltered for the next account after signing out", async () => {
-    respond = (config) => ({ status: 200, data: pageOf(config.params?.owner ? [MINE] : [SOUP]) });
+  it("marks a recipe the user has shared, and only that one", async () => {
+    respond = () => ({ status: 200, data: pageOf([SOUP, SHARED_ONE]) });
+    await show();
+
+    expect(await screen.findByText("Shared")).toBeTruthy();
+    expect(screen.getAllByText("Shared")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: recipeCardLabel(SHARED_ONE as never) })).toBeTruthy();
+  });
+
+  it("offers sign-in instead of any recipes when signed out, and asks the server for nothing", async () => {
+    await show(SIGNED_OUT);
+
+    expect(await screen.findByText("Sign in to see your recipes")).toBeTruthy();
+    expect(screen.queryByText("Tomato soup")).toBeNull();
+    expect(requests).toHaveLength(0);
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    expect(mockPush).toHaveBeenCalledWith("/sign-in");
+  });
+
+  it("drops the rows on signing out, and the next account starts from its own list", async () => {
     const become = await show(SIGNED_IN);
     await screen.findByText("Tomato soup");
-    await fireEvent.press(screen.getByRole("checkbox", { name: "My recipes" }));
-    await screen.findByText("Pancakes");
 
     await become(SIGNED_OUT);
-    expect(screen.queryByRole("checkbox", { name: "My recipes" })).toBeNull();
-    expect(await screen.findByText("Tomato soup")).toBeTruthy();
+    expect(await screen.findByText("Sign in to see your recipes")).toBeTruthy();
+    expect(screen.queryByText("Tomato soup")).toBeNull();
 
-    requests.length = 0;
-    await become(SIGNED_IN);
-    expect(screen.getByRole("checkbox", { name: "My recipes" }).props.accessibilityState).toMatchObject({
-      checked: false,
+    // The app's store forgets the account's data on a change of account (resetCacheOnAccountChange).
+    await act(async () => {
+      store.dispatch(baseApi.util.resetApiState());
     });
-    expect(await screen.findByText("Tomato soup")).toBeTruthy();
-    expect(screen.queryByText("Pancakes")).toBeNull();
-    expect(requests.some((request) => request.params?.owner === "me")).toBe(false);
-  });
-
-  it("says so when the filter leaves nothing, and offers all recipes", async () => {
-    respond = (config) => ({ status: 200, data: pageOf(config.params?.owner ? [] : [SOUP]) });
-    await show(SIGNED_IN);
-    await screen.findByText("Tomato soup");
-
-    await fireEvent.press(screen.getByRole("checkbox", { name: "My recipes" }));
-    expect(await screen.findByText(RECIPES_MINE_EMPTY_COPY.heading)).toBeTruthy();
-    expect(screen.queryByText("No recipes yet")).toBeNull();
-
-    await fireEvent.press(screen.getByRole("button", { name: RECIPES_MINE_EMPTY_COPY.actionLabel }));
-    expect(await screen.findByText("Tomato soup")).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "My recipes" }).props.accessibilityState).toMatchObject({
-      checked: false,
-    });
+    respond = () => ({ status: 200, data: pageOf([SHARED_ONE]) });
+    await become({ status: "signedIn", email: "other@example.com", sessionId: "s2" });
+    expect(await screen.findByText("Pancakes")).toBeTruthy();
+    expect(screen.queryByText("Tomato soup")).toBeNull();
   });
 
   it("recovers from a failed first load with Try again, and hides the status code", async () => {
@@ -487,7 +459,7 @@ describe("RecipesScreen", () => {
       await typeSearch("Recipe 3");
 
       await waitFor(() => expect(requests).toHaveLength(1));
-      expect(requests[0]?.params).toEqual({ search: "Recipe 3", limit: RECIPES_PAGE_SIZE });
+      expect(requests[0]?.params).toEqual({ search: "Recipe 3", owner: "me", limit: RECIPES_PAGE_SIZE });
       await waitFor(() => expect(listedTitles()).toEqual(["Recipe 3"]));
       expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
     });
