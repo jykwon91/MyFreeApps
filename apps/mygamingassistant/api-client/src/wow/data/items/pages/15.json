@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":15,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":15,"shardCount":64,
 "items":[
 [911,"Ironwood Treebranch","uncommon","two_hand","Mace",25,20,null,[45,69,3.4],{"stamina":2,"strength":8},null,0,0,0],
 [1679,"Korg Bat","uncommon","two_hand","Mace",36,31,null,[71,107,3.6],{"stamina":5,"strength":12},null,0,0,0],
@@ -116,6 +116,8 @@
 [227023,"Treads of The Five Thunders","epic","feet","Mail",60,0,266,null,{"intellect":12,"mp5":4,"spell_power":13,"stamina":13,"strength":12},["shaman"],0,0,0],
 [227087,"Knight-Lieutenant's Chain Grips","rare","hands","Mail",66,60,242,null,{"agility":9,"attack_power":20,"stamina":24,"strength":9},["hunter"],0,0,0],
 [227151,"Knight-Captain's Lamellar Chestplate","rare","chest","Plate",68,60,706,null,{"healing":46,"intellect":17,"mp5":5,"stamina":27},["paladin"],0,0,0],
+[231567,"General's Chain Legplates","epic","legs","Mail",71,60,446,null,{"agility":17,"attack_power":36,"crit_rating":14,"intellect":12,"stamina":40,"strength":18},["hunter"],0,0,0],
+[231631,"Warlord's Satin Mantle","epic","shoulder","Cloth",74,60,145,null,{"healing":30,"intellect":20,"spell_power":16,"stamina":33},["priest"],0,0,0],
 [231695,"Field Marshal's Dragonhide Helm","epic","head","Leather",74,60,209,null,{"crit_rating":14,"intellect":20,"spell_power":23,"spirit":7,"stamina":46},["druid"],0,0,0],
 [240079,"Waywatcher Leggings","epic","legs","Leather",98,60,320,null,{"agility":12,"defense":19,"expertise_rating":10,"haste_rating":20,"stamina":42,"strength":21},["druid"],0,0,0],
 [240143,"Heretic Shoulderpads","epic","shoulder","Cloth",98,60,110,null,{"crit_rating":14,"haste_rating":20,"hit_rating":10,"intellect":13,"spell_power":40,"spirit":18,"stamina":12},["warlock"],0,0,0],
@@ -168,6 +170,8 @@
 [282639,"Emogg's \"Crusher\"","rare","one_hand","Axe",21,16,null,[25,48,2.6],{"stamina":2,"strength":4},null,0,0,0],
 [283471,"Fellicent's Bindings","uncommon","wrist","Cloth",14,9,12,null,{"stamina":2},null,0,0,0],
 [286991,"Roused Nature Footwraps","rare","feet","Leather",32,27,73,null,{"healing":13,"spell_damage":4,"spirit":9,"stamina":6},null,0,0,0],
+[288847,"Nightslayer Chestpiece","epic","chest","Leather",30,1,112,null,{"agility":14,"crit_rating":7,"fire_resistance":5,"stamina":10,"strength":5},["rogue"],0,0,0],
+[288911,"Striker's Mark","epic","ranged","Bow",30,1,null,[32,61,2.5],{"attack_power":10,"hit_rating":4},null,0,0,0],
 [289295,"Sulfuras, Hand of Ragnaros","legendary","two_hand","Mace",45,1,null,null,{"fire_resistance":19,"stamina":8,"strength":8},null,1,0,0]
 ],
 "facts":{
@@ -287,6 +291,8 @@
 "227023":{"bind":1,"buy":148196},
 "227087":{"bind":1,"buy":50804},
 "227151":{"bind":1,"buy":70845},
+"231567":{"bind":1,"buy":173333},
+"231631":{"bind":1,"buy":102188},
 "231695":{"bind":1,"buy":124055},
 "240079":{"bind":1,"buy":662918},
 "240143":{"bind":1,"buy":358118},
@@ -339,5 +345,7 @@
 "282639":{"bind":1,"buy":12946},
 "283471":{"bind":2,"buy":947},
 "286991":{"bind":2},
+"288847":{"bind":2,"buy":215686},
+"288911":{"bind":2,"buy":378731},
 "289295":{"bind":1,"buy":1663117}
 }}

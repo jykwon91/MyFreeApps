@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":28,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":28,"shardCount":64,
 "items":[
 [1116,"Ring of Pure Silver","uncommon","finger",null,31,0,null,null,{"spirit":6,"stamina":1},null,0,0,0],
 [1436,"Frontier Britches","uncommon","legs","Leather",17,0,64,null,{"agility":3,"strength":3},null,0,0,0],
@@ -119,6 +119,7 @@
 [226972,"Soulforge Legplates","rare","legs","Plate",66,0,601,null,{"intellect":19,"spell_power":11,"stamina":17,"strength":17},["paladin"],0,0,0],
 [227036,"Legs of The Five Thunders","rare","legs","Mail",66,0,339,null,{"intellect":17,"spell_power":11,"spirit":16,"stamina":17,"strength":10},["shaman"],0,0,0],
 [227100,"Knight-Lieutenant's Dreadweave Handwraps","rare","hands","Cloth",66,60,58,null,{"intellect":4,"spell_power":21,"stamina":21},["warlock"],0,0,0],
+[227164,"Blood Guard's Mail Sabatons","rare","feet","Mail",66,60,266,null,{"intellect":12,"spell_power":15,"stamina":21},["shaman"],0,0,0],
 [227804,"Dire Warbear Woolies","epic","legs","Leather",65,60,273,null,{"agility":10,"defense":12,"hit_rating":10,"stamina":33},null,0,0,0],
 [231580,"Field Marshal's Chain Helm","epic","head","Mail",74,60,432,null,{"agility":34,"crit_rating":14,"intellect":12,"stamina":42},["hunter"],0,0,0],
 [234588,"Grand Marshal's Aegis","epic","off_hand","Shield",80,60,3000,null,{"stamina":35,"strength":10},null,0,0,0],
@@ -164,7 +165,7 @@
 [279900,"Deepgrave Trousers","uncommon","legs","Leather",17,1,64,null,{"agility":3,"spirit":3},null,0,0,0],
 [280028,"Heartflame Gauntlets","rare","hands","Plate",63,58,410,null,{"crit_rating":14,"holy_spell_damage":18,"intellect":14},null,0,0,0],
 [280604,"Rage of the Storm","rare","two_hand","Mace",40,1,null,[102,154,3.6],{"stamina":15,"strength":16},null,0,0,0],
-[280924,"Crown of Conviction","epic","head","Cloth",68,60,85,null,{"hit_rating":12,"intellect":17,"nature_resistance":10,"spell_power":27,"stamina":21},["priest"],0,0,0],
+[280924,"Crown of Conviction","epic","head","Cloth",70,60,87,null,{"hit_rating":13,"intellect":18,"nature_resistance":10,"spell_power":28,"stamina":21},["priest"],0,0,0],
 [280988,"Grovekeeper Armor","epic","chest","Leather",72,60,215,null,{"agility":13,"defense":8,"nature_resistance":10,"stamina":29,"strength":18},["druid"],0,0,0],
 [281308,"Jameson's Backup Sword","uncommon","two_hand","Sword",42,0,null,[72,109,2.9],{"spirit":11,"strength":11},null,0,0,0],
 [281628,"Blade of Bandarion","rare","one_hand","Sword",52,0,null,[48,90,2.0],{"stamina":11,"strength":5},["paladin"],0,0,0],
@@ -177,7 +178,9 @@
 [286556,"Winds of Tanaris","rare","trinket",null,53,48,null,null,{"attack_power":16,"nature_resistance":12},null,0,0,0],
 [286748,"Bristlebark Bow","uncommon","ranged","Bow",12,7,null,[9,17,2.6],{"agility":1},null,0,0,0],
 [287004,"Touch of the Depths","rare","ranged","Wand",40,35,null,[49,92,1.9],{"frost_spell_damage":5,"intellect":5},null,0,0,0],
-[287068,"Excavated Dagger","rare","thrown","Thrown",33,28,null,[24,45,1.8],{"agility":4,"strength":4},null,0,0,0]
+[287068,"Excavated Dagger","rare","thrown","Thrown",33,28,null,[24,45,1.8],{"agility":4,"strength":4},null,0,0,0],
+[288860,"Cenarion Helm","epic","head","Leather",30,1,91,null,{"fire_resistance":5,"intellect":14,"spell_power":6,"spirit":6,"stamina":13},["druid"],0,0,0],
+[288924,"Seal of the Archmagus","epic","finger",null,30,1,null,null,{"arcane_resistance":3,"fire_resistance":3,"frost_resistance":3,"intellect":5,"mp5":1,"nature_resistance":3,"shadow_resistance":3,"spirit":5,"stamina":5},null,0,0,0]
 ],
 "facts":{
 "1116":{"bind":1,"buy":5000},
@@ -299,6 +302,7 @@
 "226972":{"bind":1,"buy":238463},
 "227036":{"bind":1,"buy":500000},
 "227100":{"bind":1,"buy":34236},
+"227164":{"bind":1,"buy":73757},
 "227804":{"bind":1,"buy":212293},
 "231580":{"bind":1,"buy":145586},
 "234588":{"bind":1,"buy":553036},
@@ -344,7 +348,7 @@
 "279900":{"bind":1},
 "280028":{"bind":1,"buy":88833},
 "280604":{"bind":1},
-"280924":{"bind":1,"buy":125102},
+"280924":{"bind":1,"buy":159667},
 "280988":{"bind":1,"buy":217138},
 "281308":{"bind":1},
 "281628":{"bind":1},
@@ -357,5 +361,7 @@
 "286556":{"bind":1,"buy":38400},
 "286748":{"bind":2},
 "287004":{"bind":2},
-"287068":{"bind":2,"buy":26906}
+"287068":{"bind":2,"buy":26906},
+"288860":{"bind":2,"buy":174746},
+"288924":{"bind":2,"buy":98595}
 }}

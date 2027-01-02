@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":0,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":0,"shardCount":64,
 "items":[
 [832,"Silver Defias Belt","uncommon","waist","Mail",15,10,81,null,{"stamina":2,"strength":2},null,0,0,0],
 [1280,"Cloaked Hood","uncommon","head","Leather",38,33,86,null,{"agility":10,"stamina":10},null,0,0,0],
@@ -117,7 +117,12 @@
 [226880,"Chest of Heroism","epic","chest","Plate",60,0,684,null,{"agility":13,"hit_rating":10,"stamina":26,"strength":21},["warrior"],0,0,0],
 [226944,"Sorcerer's Chest","epic","chest","Cloth",60,0,93,null,{"intellect":25,"spell_penetration":5,"spell_power":16,"spirit":9,"stamina":14},["mage"],0,0,0],
 [227008,"Cord of The Five Thunders","rare","waist","Mail",65,0,214,null,{"crit_rating":14,"intellect":14,"spell_power":11,"stamina":10},["shaman"],0,0,0],
+[227072,"Knight-Captain's Chain Legguards","rare","legs","Mail",68,60,348,null,{"agility":16,"crit_rating":28,"intellect":6,"stamina":20},["hunter"],0,0,0],
+[227136,"Lieutenant Commander's Satin Epaulets","rare","shoulder","Cloth",71,60,115,null,{"intellect":12,"mp5":6,"spell_power":16,"stamina":21},["priest"],0,0,0],
+[227200,"Knight-Captain's Dragonhide Legguards","rare","legs","Leather",68,60,165,null,{"healing":46,"intellect":16,"spirit":15,"stamina":29},["druid"],0,0,0],
+[231552,"General's Leather Treads","epic","feet","Leather",71,60,186,null,{"agility":22,"stamina":37},["rogue"],0,0,0],
 [231616,"Field Marshal's Satin Crown","epic","head","Cloth",74,60,162,null,{"intellect":28,"mp5":4,"spell_power":33,"stamina":45},["priest"],0,0,0],
+[231680,"General's Dragonhide Pants","epic","legs","Leather",71,60,216,null,{"crit_rating":14,"intellect":14,"spell_power":27,"spirit":10,"stamina":45},["druid"],0,0,0],
 [234560,"High Warlord's Crossbow","epic","ranged","Crossbow",80,60,null,[127,191,3.3],{"ranged_attack_power":36,"stamina":11},null,0,0,0],
 [237824,"Outrider's Chain Leggings","epic","legs","Mail",78,60,432,null,{"agility":35,"crit_rating":28,"hit_rating":10,"stamina":26},null,0,0,0],
 [239552,"Duskwraith Mantle","epic","shoulder","Leather",98,60,206,null,{"agility":22,"defense":12,"expertise_rating":10,"hit_rating":10,"stamina":31,"strength":11},["rogue"],0,0,0],
@@ -169,7 +174,8 @@
 [281600,"Wail of Death","uncommon","ranged","Wand",61,56,null,[68,127,1.8],{"spirit":4,"stamina":6},null,0,0,0],
 [282048,"Ragged Dark Iron Cuffs","uncommon","wrist","Leather",59,54,67,null,{"agility":9,"fire_resistance":5,"stamina":7},null,0,0,0],
 [282560,"Earth-Infused Rockguards","rare","shoulder","Mail",47,42,213,null,{"intellect":10,"spell_power":8,"stamina":13},null,0,0,0],
-[287040,"Dinosaur Hide Belt","rare","waist","Leather",61,56,97,null,{"agility":12,"stamina":18},null,0,0,0]
+[287040,"Dinosaur Hide Belt","rare","waist","Leather",61,56,97,null,{"agility":12,"stamina":18},null,0,0,0],
+[288832,"Felheart Bracers","epic","wrist","Cloth",30,1,23,null,{"intellect":5,"spell_power":6,"spirit":4,"stamina":9},["warlock"],0,0,0]
 ],
 "facts":{
 "832":{"bind":2,"buy":1015},
@@ -289,7 +295,12 @@
 "226880":{"bind":1,"buy":1000000},
 "226944":{"bind":1,"buy":1000000},
 "227008":{"bind":1,"buy":95912},
+"227072":{"bind":1,"buy":109575},
+"227136":{"bind":1,"buy":64355},
+"227200":{"bind":1,"buy":91983},
+"231552":{"bind":1,"buy":104823},
 "231616":{"bind":1,"buy":102198},
+"231680":{"bind":1,"buy":147067},
 "234560":{"bind":1,"buy":648090},
 "237824":{"bind":1,"buy":250460},
 "239552":{"bind":1,"buy":422975},
@@ -341,5 +352,6 @@
 "281600":{"bind":2,"buy":43281},
 "282048":{"bind":2,"buy":3515},
 "282560":{"bind":1,"buy":7248},
-"287040":{"bind":2}
+"287040":{"bind":2},
+"288832":{"bind":2,"buy":87589}
 }}

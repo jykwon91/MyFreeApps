@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":33,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":33,"shardCount":64,
 "items":[
 [865,"Leaden Mace","uncommon","one_hand","Mace",31,26,null,[32,61,2.9],{},null,0,0,0],
 [1121,"Feet of the Lynx","rare","feet","Leather",24,19,63,null,{"agility":8,"strength":3},null,0,0,0],
@@ -116,6 +116,7 @@
 [227105,"Champion's Silk Cowl","rare","head","Cloth",71,60,141,null,{"crit_rating":14,"intellect":18,"spell_power":21,"spirit":6,"stamina":29},["mage"],0,0,0],
 [227169,"Blood Guard's Mail Gloves","rare","hands","Mail",66,60,242,null,{"crit_rating":14,"healing":29,"intellect":9,"stamina":23},["shaman"],0,0,0],
 [227809,"Studded Timbermaw Brawlers","epic","hands","Leather",65,60,123,null,{"agility":10,"stamina":14,"strength":20},null,0,1,0],
+[231585,"Marshal's Dreadweave Boots","epic","feet","Cloth",71,60,135,null,{"intellect":13,"spell_power":26,"stamina":33},["warlock"],0,0,0],
 [231649,"Field Marshal's Lamellar Breastplate","epic","chest","Plate",74,60,835,null,{"crit_rating":14,"intellect":14,"spell_power":23,"stamina":39,"strength":22},["paladin"],0,0,0],
 [234017,"Signet Ring of the Bronze Dragonflight","epic","finger",null,60,60,null,null,{"hit_rating":10,"stamina":8,"strength":18},null,0,0,0],
 [239521,"Lightbreaker Waistguard","epic","waist","Plate",98,60,613,null,{"agility":10,"block_value":15,"defense":14,"expertise_rating":10,"stamina":32,"strength":20},["warrior"],0,0,0],
@@ -173,6 +174,7 @@
 [286753,"Snarlsnout Shooter","uncommon","ranged","Gun",12,7,null,[8,17,2.5],{"strength":1},null,0,0,0],
 [287009,"Twilight Enforcer's Legs","rare","legs","Leather",44,39,115,null,{"attack_power":33,"shadow_resistance":10,"stamina":12},null,0,0,0],
 [287073,"Orwin's Axe","uncommon","thrown","Thrown",43,1,null,[31,59,2.0],{"stamina":4,"strength":4},null,0,0,0],
+[288865,"Earthfury Gauntlets","epic","hands","Leather",30,1,70,null,{"crit_rating":7,"fire_resistance":3,"intellect":6,"spell_power":5,"spirit":8,"stamina":7},["shaman"],0,0,0],
 [288929,"Band of Sulfuras","epic","finger",null,30,1,null,null,{"intellect":10,"spirit":4,"stamina":6},null,0,0,0]
 ],
 "facts":{
@@ -292,6 +294,7 @@
 "227105":{"bind":1,"buy":65784},
 "227169":{"bind":1,"buy":50789},
 "227809":{"bind":1,"buy":105684},
+"231585":{"bind":1,"buy":86351},
 "231649":{"bind":1,"buy":133270},
 "234017":{"bind":1},
 "239521":{"bind":1,"buy":251673},
@@ -349,5 +352,6 @@
 "286753":{"bind":2},
 "287009":{"bind":2},
 "287073":{"bind":1,"buy":53932},
+"288865":{"bind":2,"buy":128905},
 "288929":{"bind":2,"buy":319412}
 }}

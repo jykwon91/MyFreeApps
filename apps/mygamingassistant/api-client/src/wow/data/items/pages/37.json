@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":37,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":37,"shardCount":64,
 "items":[
 [1189,"Overseer's Ring","uncommon","finger",null,20,15,null,null,{"strength":3},null,0,0,0],
 [1317,"Hardened Root Staff","uncommon","two_hand","Staff",27,0,null,null,{"spirit":9,"strength":1},null,1,0,1],
@@ -108,6 +108,8 @@
 [223077,"Sergeant Major's Mail Sabatons","rare","feet","Mail",51,50,210,null,{"intellect":8,"stamina":9,"strength":9},["hunter","shaman"],0,0,0],
 [226789,"Feralheart Girdle","rare","waist","Leather",65,0,102,null,{"agility":10,"hit_rating":7,"intellect":11,"stamina":11,"strength":10},["druid"],0,0,0],
 [226981,"Soulforge Crown","epic","head","Plate",60,0,556,null,{"crit_rating":14,"healing":33,"intellect":17,"spell_damage":11,"spirit":16,"stamina":16},["paladin"],0,0,0],
+[227045,"Lieutenant Commander's Plate Shoulders","rare","shoulder","Plate",71,60,552,null,{"crit_rating":14,"stamina":27,"strength":17},["warrior"],0,0,0],
+[227109,"Knight-Captain's Silk Legguards","rare","legs","Cloth",68,60,144,null,{"crit_rating":14,"intellect":17,"spell_power":21,"spirit":5,"stamina":27},["mage"],0,0,0],
 [227173,"Lieutenant Commander's Dragonhide Headguard","rare","head","Leather",71,60,288,null,{"agility":16,"crit_rating":14,"intellect":12,"stamina":24,"strength":16},["druid"],0,0,0],
 [231589,"General's Dreadweave Gloves","epic","hands","Cloth",71,60,68,null,{"intellect":6,"spell_power":30,"stamina":30},["warlock"],0,0,0],
 [231653,"Warlord's Mail Hauberk","epic","chest","Mail",74,60,470,null,{"crit_rating":14,"hit_rating":10,"intellect":13,"stamina":52,"strength":22},["shaman"],0,0,0],
@@ -165,7 +167,8 @@
 [284261,"Magically Fortified Legguards","rare","legs","Plate",61,56,557,null,{"defense":6,"spell_power":16,"stamina":27},null,0,0,0],
 [285093,"Ripscaled Cuffs","uncommon","wrist","Leather",41,36,49,null,{"agility":6,"stamina":6},null,0,0,0],
 [287013,"Krol'dok Warplate Legplates","rare","legs","Plate",46,41,429,null,{"defense":8,"stamina":19,"strength":8},null,0,0,0],
-[287077,"Demonbane Knife","uncommon","thrown","Thrown",59,1,null,[40,74,1.8],{"attack_power":6,"spirit":4},null,0,1,0]
+[287077,"Demonbane Knife","uncommon","thrown","Thrown",59,1,null,[40,74,1.8],{"attack_power":6,"spirit":4},null,0,1,0],
+[288869,"Earthfury Legguards","epic","legs","Leather",30,1,98,null,{"intellect":9,"mp5":3,"shadow_resistance":5,"spell_power":6,"spirit":10,"stamina":9},["shaman"],0,0,0]
 ],
 "facts":{
 "1189":{"bind":2,"buy":2500},
@@ -276,6 +279,8 @@
 "223077":{"bind":1,"buy":70973},
 "226789":{"bind":1,"buy":76734},
 "226981":{"bind":1,"buy":170568},
+"227045":{"bind":1,"buy":63883},
+"227109":{"bind":1,"buy":76019},
 "227173":{"bind":1,"buy":77804},
 "231589":{"bind":1,"buy":54437},
 "231653":{"bind":1,"buy":193406},
@@ -333,5 +338,6 @@
 "284261":{"bind":1,"buy":34546},
 "285093":{"bind":2,"buy":3515},
 "287013":{"bind":2},
-"287077":{"bind":1,"buy":143156}
+"287077":{"bind":1,"buy":143156},
+"288869":{"bind":2,"buy":261730}
 }}

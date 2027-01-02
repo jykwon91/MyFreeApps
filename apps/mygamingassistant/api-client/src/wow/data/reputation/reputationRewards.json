@@ -1,5 +1,5 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)",
-"clientBuild":"1.60.1.71427",
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)",
+"clientBuild":"1.60.1.71542",
 "attribution":"Item and faction data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.",
 "ranks":["Hated","Hostile","Unfriendly","Neutral","Friendly","Honored","Revered","Exalted"],
 "columns":["id","name","quality","faction","rank","itemClass","itemSubclass","inventoryType","classes","side","buy","bop","skillLine","skill","teaches"],
@@ -342,6 +342,7 @@
 [271920,"Seal of the Expedition",3,2799,"Honored",4,0,2,null,"alliance",14601,true,null,null,null],
 [271921,"Expeditionary's Cape",3,2799,"Honored",4,1,16,null,"alliance",51644,true,null,null,null],
 [271922,"Expeditionary's Cape",3,2799,"Honored",4,1,16,null,"alliance",25625,true,null,null,null],
+[271923,"Expeditionary's Cape",3,2799,"Honored",4,1,16,null,"alliance",11069,true,null,null,null],
 [271924,"Rebels' Rugged Reaper",3,2799,"Revered",2,1,17,null,"alliance",371479,true,null,null,null],
 [271925,"Rebels' Rugged Reaper",3,2799,"Revered",2,1,17,null,"alliance",218257,true,null,null,null],
 [271926,"Rebels' Rugged Reaper",3,2799,"Revered",2,1,17,null,"alliance",108301,true,null,null,null],
@@ -391,6 +392,7 @@
 [272075,"Darkspear Warding Pendant",3,2798,"Honored",4,0,2,null,"horde",14601,true,null,null,null],
 [272076,"Darkspear Raider's Cloak",3,2798,"Honored",4,1,16,null,"horde",51644,true,null,null,null],
 [272077,"Darkspear Raider's Cloak",3,2798,"Honored",4,1,16,null,"horde",25625,true,null,null,null],
+[272078,"Darkspear Raider's Cloak",3,2798,"Honored",4,1,16,null,"horde",11069,true,null,null,null],
 [272079,"Darkspear Raider's Reaper",3,2798,"Revered",2,1,17,null,"horde",371479,true,null,null,null],
 [272080,"Darkspear Raider's Reaper",3,2798,"Revered",2,1,17,null,"horde",218257,true,null,null,null],
 [272081,"Darkspear Raider's Reaper",3,2798,"Revered",2,1,17,null,"horde",108301,true,null,null,null],
@@ -568,6 +570,6 @@
 [280347,"Shadowgale Squirrel",1,2758,"Revered",15,2,0,null,null,5000,true,null,null,null],
 [280363,"Nightclaw Mantle",2,2758,"Exalted",4,5,3,null,null,816,true,null,null,null],
 [280449,"Skyborne Tabard",1,2586,"Exalted",4,0,19,null,"alliance",50000,true,null,null,null],
-[280579,"Gray Warden Saber Mount",4,2819,"Exalted",15,5,0,null,null,2000000,false,null,1,null],
+[280579,"Gray Warden Saber Mount",4,2819,"Exalted",15,5,0,null,null,2000000,true,null,1,null],
 [285327,"Kirin Tor Tabard",1,2740,"Exalted",4,0,19,null,"alliance",250000,true,null,null,null]
 ]}

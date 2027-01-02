@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":10,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":10,"shardCount":64,
 "items":[
 [1930,"Stonemason Cloak","uncommon","back",null,18,13,16,null,{"stamina":3},null,0,0,0],
 [1994,"Ebonclaw Reaver","uncommon","one_hand","Axe",46,41,null,[34,64,1.8],{},null,0,0,0],
@@ -118,7 +118,10 @@
 [226826,"Darkmantle Spaulders","rare","shoulder","Leather",65,0,136,null,{"agility":23,"hit_rating":6,"stamina":10},["rogue"],0,0,0],
 [226954,"Virtuous Cord","rare","waist","Cloth",65,0,52,null,{"intellect":14,"spell_power":11,"spirit":14,"stamina":10},["priest"],0,0,0],
 [227018,"Girdle of The Five Thunders","rare","waist","Mail",65,0,214,null,{"hit_rating":10,"intellect":11,"spell_power":8,"stamina":11,"strength":10},["shaman"],0,0,0],
+[227082,"Blood Guard's Chain Sabatons","rare","feet","Mail",66,60,266,null,{"agility":10,"attack_power":22,"stamina":29,"strength":10},["hunter"],0,0,0],
+[227146,"Knight-Lieutenant's Lamellar Sabatons","rare","feet","Plate",66,60,472,null,{"crit_rating":14,"spell_power":12,"stamina":18,"strength":12},["paladin"],0,0,0],
 [231562,"Field Marshal's Chain Greathelm","epic","head","Mail",74,60,432,null,{"agility":17,"attack_power":36,"crit_rating":14,"intellect":12,"stamina":42,"strength":18},["hunter"],0,0,0],
+[231626,"Marshal's Satin Legguards","epic","legs","Cloth",71,60,165,null,{"healing":39,"intellect":21,"spell_power":20,"spirit":9,"stamina":45},["priest"],0,0,0],
 [231690,"Field Marshal's Dragonhide Chestpiece","epic","chest","Leather",74,60,260,null,{"agility":14,"crit_rating":14,"hit_rating":10,"intellect":9,"stamina":46,"strength":20},["druid"],0,0,0],
 [234570,"Grand Marshal's Polearm","epic","two_hand","Polearm",80,60,null,[218,328,3.4],{"agility":27,"crit_rating":28,"stamina":47},null,0,0,0],
 [239562,"Duskwraith Breastplate","epic","chest","Leather",98,60,275,null,{"agility":49,"crit_rating":14,"haste_rating":10,"hit_rating":10,"stamina":17,"strength":32},["rogue"],0,0,0],
@@ -155,6 +158,8 @@
 [278474,"Legplates of Mourning","epic","legs","Plate",70,60,693,null,{"healing":40,"intellect":26,"mp5":8,"spell_damage":13,"stamina":15},null,0,0,0],
 [278538,"Oath of Elune","epic","neck",null,65,60,null,null,{"defense":5,"dodge_rating":12,"stamina":18,"strength":8},null,0,0,0],
 [278666,"Crystalstring Hornbow","epic","ranged","Bow",70,60,null,[76,141,2.7],{"attack_power":14,"hit_rating":11,"stamina":6},null,0,0,0],
+[278922,"Legion Commander Mantle","epic","shoulder","Cloth",72,60,83,null,{"healing":48,"intellect":19,"spell_damage":16,"stamina":15},null,0,0,0],
+[278986,"Defiance Waistcord","epic","waist","Cloth",72,60,62,null,{"crit_rating":14,"healing":33,"intellect":12,"spell_damage":11,"spirit":19,"stamina":11},null,0,0,0],
 [279498,"Locket of Forbidden Love","epic","neck",null,75,60,null,null,{"agility":10,"crit_rating":21,"expertise_rating":10,"stamina":10},null,0,0,0],
 [279882,"Rusted Troll War Belt","uncommon","waist","Mail",42,1,134,null,{"attack_power":12,"intellect":9,"stamina":4},null,0,0,0],
 [280010,"Gargantuan Wristguards","rare","wrist","Plate",63,58,287,null,{"attack_power":20,"hit_rating":8,"spirit":5,"stamina":11},null,0,0,0],
@@ -164,7 +169,9 @@
 [284042,"Eluvi'tor","epic","main_hand","Sword",52,55,null,[40,75,1.5],{"spirit":8},null,0,0,0],
 [285066,"Ooze Rummagers","rare","hands","Cloth",59,54,52,null,{"spirit":17,"stamina":17},null,0,0,0],
 [286730,"Pristine Orcish Dagger","uncommon","one_hand","Dagger",12,0,null,[10,20,2.4],{"agility":1},null,0,0,0],
-[286986,"Abandoned Leggings","rare","legs","Cloth",31,26,42,null,{"spell_penetration":4,"spirit":6,"stamina":8},null,0,0,0]
+[286986,"Abandoned Leggings","rare","legs","Cloth",31,26,42,null,{"spell_penetration":4,"spirit":6,"stamina":8},null,0,0,0],
+[288842,"Pants of Prophecy","epic","legs","Cloth",30,1,45,null,{"healing":11,"intellect":12,"mp5":3,"shadow_resistance":5,"spirit":10,"stamina":9},["priest"],0,0,0],
+[288906,"Staff of Dominance","epic","two_hand","Staff",30,1,null,null,{"crit_rating":7,"intellect":17,"spirit":7,"stamina":8},null,1,0,1]
 ],
 "facts":{
 "1930":{"bind":2,"buy":2044},
@@ -285,7 +292,10 @@
 "226826":{"bind":1,"buy":125091},
 "226954":{"bind":1,"buy":65363},
 "227018":{"bind":1,"buy":92398},
+"227082":{"bind":1,"buy":75422},
+"227146":{"bind":1,"buy":50069},
 "231562":{"bind":1,"buy":145586},
+"231626":{"bind":1,"buy":118130},
 "231690":{"bind":1,"buy":166014},
 "234570":{"bind":1,"buy":1080149},
 "239562":{"bind":1,"buy":826164},
@@ -322,6 +332,8 @@
 "278474":{"bind":1,"buy":228151},
 "278538":{"bind":1,"buy":17364},
 "278666":{"bind":1,"buy":152349},
+"278922":{"bind":1,"buy":23152},
+"278986":{"bind":1,"buy":16311},
 "279498":{"bind":1,"buy":65585},
 "279882":{"bind":1},
 "280010":{"bind":1,"buy":89481},
@@ -331,5 +343,7 @@
 "284042":{"bind":1,"buy":233983},
 "285066":{"bind":1,"buy":54007},
 "286730":{"bind":1},
-"286986":{"bind":2}
+"286986":{"bind":2},
+"288842":{"bind":2,"buy":186432},
+"288906":{"bind":2,"buy":693232}
 }}

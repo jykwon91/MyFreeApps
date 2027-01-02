@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":30,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":30,"shardCount":64,
 "items":[
 [862,"Runed Ring","rare","finger",null,50,45,null,null,{"spell_power":7},null,0,0,0],
 [1310,"Smith's Trousers","uncommon","legs","Leather",20,0,68,null,{"agility":4,"strength":4},null,0,0,0],
@@ -112,7 +112,12 @@
 [226910,"Deathmist Leggings","rare","legs","Cloth",66,0,81,null,{"hit_rating":10,"intellect":18,"spell_power":15,"stamina":21},["warlock"],0,0,0],
 [226974,"Soulforge Warboots","epic","feet","Plate",60,0,470,null,{"intellect":12,"mp5":4,"spell_power":13,"stamina":13,"strength":12},["paladin"],0,0,0],
 [227038,"Gloves of The Five Thunders","epic","hands","Mail",55,0,223,null,{"intellect":14,"mp5":4,"spell_power":12,"stamina":12,"strength":9},["shaman"],0,0,0],
+[227102,"Lieutenant Commander's Silk Mantle","rare","shoulder","Cloth",71,60,135,null,{"crit_rating":14,"intellect":11,"spell_power":15,"spirit":4,"stamina":21},["mage"],0,0,0],
+[227166,"Champion's Mail Epaulets","rare","shoulder","Mail",71,60,311,null,{"crit_rating":14,"healing":29,"intellect":10,"mp5":2,"stamina":24},["shaman"],0,0,0],
 [228190,"Knowledge of the Timbermaw","epic","waist","Cloth",65,60,56,null,{"hit_rating":10,"intellect":22,"spell_power":25},null,0,0,0],
+[231582,"Field Marshal's Dreadweave Robe","epic","chest","Cloth",74,60,153,null,{"intellect":24,"spell_power":32,"stamina":45},["warlock"],0,0,0],
+[231646,"Marshal's Lamellar Greaves","epic","feet","Plate",71,60,552,null,{"healing":22,"intellect":16,"spell_power":11,"stamina":43},["paladin"],0,0,0],
+[234590,"Grand Marshal's Tome of Restoration","epic","held_in_off_hand",null,80,60,null,null,{"healing":29,"intellect":14,"spell_power":15,"stamina":23},null,0,0,0],
 [239518,"Lightbreaker Tassets","epic","legs","Plate",98,60,954,null,{"agility":10,"crit_rating":28,"haste_rating":20,"stamina":23,"strength":50},["warrior"],0,0,0],
 [239582,"Girdle of Revelation","epic","waist","Cloth",98,60,82,null,{"crit_rating":14,"intellect":22,"shadow_spell_damage":47,"stamina":17},["priest"],0,0,0],
 [240030,"Inquisition Breastplate","epic","chest","Plate",98,60,1090,null,{"crit_rating":28,"expertise_rating":10,"haste_rating":20,"stamina":20,"strength":51},["paladin"],0,0,0],
@@ -166,6 +171,7 @@
 [286750,"Wisesight Wand","uncommon","ranged","Wand",12,7,null,[10,20,1.7],{"intellect":1},null,0,0,0],
 [287006,"Resurged Axe","rare","one_hand","Axe",40,35,null,null,{"intellect":7,"spell_damage":4},null,1,1,0],
 [287070,"Skypierce Javelin","rare","thrown","Thrown",45,40,null,[55,104,2.9],{"crit_rating":7,"strength":3},null,0,0,0],
+[288862,"Cenarion Spaulders","epic","shoulder","Leather",30,1,84,null,{"healing":9,"intellect":10,"mp5":2,"shadow_resistance":3,"spirit":5,"stamina":6},["druid"],0,0,0],
 [288926,"Choker of the Fire Lord","epic","neck",null,30,1,null,null,{"intellect":3,"spell_power":15,"stamina":3},null,0,0,0]
 ],
 "facts":{
@@ -281,7 +287,12 @@
 "226910":{"bind":1,"buy":131812},
 "226974":{"bind":1,"buy":178892},
 "227038":{"bind":1,"buy":500000},
+"227102":{"bind":1,"buy":64821},
+"227166":{"bind":1,"buy":98058},
 "228190":{"bind":1,"buy":86382},
+"231582":{"bind":1,"buy":132325},
+"231646":{"bind":1,"buy":86028},
+"234590":{"bind":1,"buy":351948},
 "239518":{"bind":1,"buy":532102},
 "239582":{"bind":1,"buy":254585},
 "240030":{"bind":1,"buy":618837},
@@ -335,5 +346,6 @@
 "286750":{"bind":2},
 "287006":{"bind":2},
 "287070":{"bind":2,"buy":73133},
+"288862":{"bind":2,"buy":159298},
 "288926":{"bind":2,"buy":356542}
 }}

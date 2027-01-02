@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":36,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":36,"shardCount":64,
 "items":[
 [868,"Ardent Custodian","epic","main_hand","Mace",43,38,null,[48,90,2.1],{"defense":5},null,0,0,0],
 [2020,"Hollowfang Blade","uncommon","one_hand","Dagger",18,13,null,[8,17,1.4],{"strength":2},null,0,0,0],
@@ -106,6 +106,10 @@
 [226852,"Darkmantle Chest","epic","chest","Leather",60,0,185,null,{"agility":31,"hit_rating":20,"stamina":15},["rogue"],0,0,0],
 [226980,"Soulforge Leggings","rare","legs","Plate",66,0,601,null,{"healing":31,"intellect":16,"spell_damage":10,"spirit":18,"stamina":15},["paladin"],0,0,0],
 [227044,"Lieutenant Commander's Plate Helm","rare","head","Plate",71,60,598,null,{"crit_rating":14,"hit_rating":10,"stamina":36,"strength":21},["warrior"],0,0,0],
+[227108,"Knight-Captain's Silk Tunic","rare","chest","Cloth",68,60,156,null,{"crit_rating":14,"intellect":17,"spell_power":21,"spirit":5,"stamina":27},["mage"],0,0,0],
+[227172,"Lieutenant Commander's Dragonhide Shoulders","rare","shoulder","Leather",71,60,216,null,{"agility":6,"crit_rating":14,"intellect":12,"stamina":18,"strength":12},["druid"],0,0,0],
+[231588,"General's Dreadweave Pants","epic","legs","Cloth",71,60,135,null,{"intellect":19,"spell_power":37,"stamina":42},["warlock"],0,0,0],
+[231652,"Marshal's Lamellar Sabatons","epic","feet","Plate",71,60,552,null,{"intellect":14,"spell_power":13,"stamina":31,"strength":18},["paladin"],0,0,0],
 [234020,"Signet Ring of the Bronze Dragonflight","epic","finger",null,65,60,null,null,{"hit_rating":10,"intellect":8,"spell_power":22,"stamina":7},null,0,0,0],
 [235044,"Goo-Covered Demonic Gauntlet","epic","hands","Leather",71,60,173,null,{"intellect":15,"spirit":10,"stamina":30},null,0,0,0],
 [239524,"Lightbreaker Pauldrons","epic","shoulder","Plate",98,60,818,null,{"block_value":15,"defense":13,"expertise_rating":10,"haste_rating":10,"stamina":33,"strength":23},["warrior"],0,0,0],
@@ -144,6 +148,7 @@
 [278308,"Moonsplitter Cord","epic","waist","Leather",65,60,111,null,{"agility":24,"crit_rating":14,"hit_rating":10,"intellect":13},null,0,0,0],
 [278436,"Leggings of Borrowed Flesh","epic","legs","Mail",68,60,380,null,{"agility":32,"crit_rating":14,"intellect":21,"ranged_attack_power":24},null,0,0,0],
 [278500,"Convergence Plate","epic","chest","Plate",75,60,846,null,{"expertise_rating":12,"holy_spell_damage":24,"intellect":16,"stamina":23,"strength":26},null,0,0,0],
+[278948,"Destructive Bindings","epic","wrist","Leather",72,60,94,null,{"agility":11,"haste_rating":11,"hit_rating":11,"stamina":11,"strength":12},null,0,0,0],
 [279268,"Rime-encrusted Boots","epic","feet","Cloth",65,60,69,null,{"frost_spell_damage":20,"spirit":18,"stamina":21},null,0,0,0],
 [279844,"Striking Staff","rare","two_hand","Staff",36,1,null,[77,117,3.1],{"intellect":14,"stamina":6,"strength":9},null,0,0,0],
 [279908,"Crystal-Infused Cleaver","rare","one_hand","Axe",62,1,null,[71,133,2.5],{"crit_rating":7,"spirit":9,"strength":6},null,0,0,0],
@@ -156,7 +161,8 @@
 [284708,"Demonstrike Emblem","uncommon","neck",null,42,37,null,null,{"agility":6,"attack_power":8},null,0,1,0],
 [285348,"Alliance Outrunner Healing Rod","rare","held_in_off_hand",null,26,21,null,null,{"healing":12,"spell_damage":4},null,0,1,0],
 [287012,"Krol'dok Warplate Gauntlets","rare","hands","Plate",45,40,300,null,{"parry_rating":15,"stamina":9},null,0,0,0],
-[287076,"Noggle's Razorblade","uncommon","thrown","Thrown",58,1,null,[41,77,1.9],{"agility":7,"strength":2},null,0,0,0]
+[287076,"Noggle's Razorblade","uncommon","thrown","Thrown",58,1,null,[41,77,1.9],{"agility":7,"strength":2},null,0,0,0],
+[288868,"Earthfury Helmet","epic","head","Leather",30,1,91,null,{"fire_resistance":5,"healing":11,"intellect":11,"mp5":3,"spirit":6,"stamina":12},["shaman"],0,0,0]
 ],
 "facts":{
 "868":{"bind":2,"buy":107664},
@@ -265,6 +271,10 @@
 "226852":{"bind":1,"buy":1000000},
 "226980":{"bind":1,"buy":228151},
 "227044":{"bind":1,"buy":63647},
+"227108":{"bind":1,"buy":76291},
+"227172":{"bind":1,"buy":78099},
+"231588":{"bind":1,"buy":110961},
+"231652":{"bind":1,"buy":86028},
 "234020":{"bind":1},
 "235044":{"bind":1},
 "239524":{"bind":1,"buy":364556},
@@ -303,6 +313,7 @@
 "278308":{"bind":1,"buy":77590},
 "278436":{"bind":1,"buy":100708},
 "278500":{"bind":1,"buy":90369},
+"278948":{"bind":1,"buy":15272},
 "279268":{"bind":2,"buy":85794,"crafted":[["tailoring",300,1306542,"Rime-encrusted Boots",[[274030,2,"Malleable Essence of Nature"],[14342,2,"Mooncloth"],[14048,7,"Bolt of Runecloth"]],"item","Pattern: Rime-encrusted Boots"]]},
 "279844":{"bind":1},
 "279908":{"bind":1,"buy":271159},
@@ -315,5 +326,6 @@
 "284708":{"bind":2,"buy":6855},
 "285348":{"bind":1,"buy":55260},
 "287012":{"bind":2},
-"287076":{"bind":1,"buy":136339}
+"287076":{"bind":1,"buy":136339},
+"288868":{"bind":2,"buy":195557}
 }}

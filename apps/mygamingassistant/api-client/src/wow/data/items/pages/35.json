@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":35,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":35,"shardCount":64,
 "items":[
 [867,"Gloves of Holy Might","epic","hands","Leather",42,37,86,null,{"attack_power":10,"crit_rating":14},null,0,0,0],
 [1315,"Lei of Lilies","epic","neck",null,51,46,null,null,{"spirit":15,"stamina":10},null,0,0,0],
@@ -109,7 +109,10 @@
 [226851,"Darkmantle Boots","epic","feet","Leather",60,0,127,null,{"agility":24,"stamina":10},["rogue"],0,0,0],
 [226979,"Soulforge Epaulets","rare","shoulder","Plate",65,0,507,null,{"healing":22,"intellect":13,"spell_damage":7,"spirit":12,"stamina":12},["paladin"],0,0,0],
 [227043,"Champion's Plate Helm","rare","head","Plate",71,60,598,null,{"crit_rating":14,"hit_rating":10,"stamina":36,"strength":21},["warrior"],0,0,0],
+[227107,"Legionnaire's Silk Legguards","rare","legs","Cloth",68,60,144,null,{"crit_rating":14,"intellect":17,"spell_power":21,"spirit":5,"stamina":27},["mage"],0,0,0],
 [227171,"Legionnaire's Mail Chestguard","rare","chest","Mail",68,60,398,null,{"crit_rating":14,"healing":37,"intellect":18,"stamina":27},["shaman"],0,0,0],
+[231587,"Marshal's Dreadweave Leggings","epic","legs","Cloth",71,60,135,null,{"intellect":19,"spell_power":37,"stamina":42},["warlock"],0,0,0],
+[231651,"Field Marshal's Lamellar Shoulders","epic","shoulder","Plate",74,60,626,null,{"intellect":15,"spell_power":12,"stamina":30,"strength":21},["paladin"],0,0,0],
 [234019,"Signet Ring of the Bronze Dragonflight","epic","finger",null,60,60,null,null,{"healing":26,"intellect":7,"mp5":3,"spell_power":14,"stamina":6},null,0,0,0],
 [239523,"Lightbreaker Sabatons","epic","feet","Plate",98,60,749,null,{"block_value":15,"defense":15,"expertise_rating":10,"haste_rating":10,"stamina":32,"strength":17},["warrior"],0,0,0],
 [239587,"Leggings of Revelation","epic","legs","Cloth",98,60,128,null,{"crit_rating":28,"healing":72,"intellect":20,"spell_power":36,"spirit":19,"stamina":17},["priest"],0,0,0],
@@ -166,6 +169,7 @@
 [286755,"Helm Splitter","uncommon","one_hand","Sword",13,8,null,[11,22,2.4],{"strength":1},null,0,0,0],
 [287011,"Guise of Battle","rare","head","Mail",45,40,222,null,{"agility":17,"intellect":10,"stamina":12},null,0,0,0],
 [287075,"Belgrom's Revenge","uncommon","thrown","Thrown",55,1,null,[33,62,1.6],{"attack_power":14},null,0,0,0],
+[288867,"Earthfury Vestments","epic","chest","Leather",30,1,112,null,{"crit_rating":7,"fire_resistance":5,"healing":11,"intellect":13,"spirit":6,"stamina":8},["shaman"],0,0,0],
 [288931,"Ring of Spell Power","epic","finger",null,30,1,null,null,{"spell_power":16},null,0,0,0]
 ],
 "facts":{
@@ -278,7 +282,10 @@
 "226851":{"bind":1,"buy":500000},
 "226979":{"bind":1,"buy":162038},
 "227043":{"bind":1,"buy":66027},
+"227107":{"bind":1,"buy":73572},
 "227171":{"bind":1,"buy":107525},
+"231587":{"bind":1,"buy":113479},
+"231651":{"bind":1,"buy":93787},
 "234019":{"bind":1},
 "239523":{"bind":1,"buy":365865},
 "239587":{"bind":1,"buy":537874},
@@ -335,5 +342,6 @@
 "286755":{"bind":2},
 "287011":{"bind":2},
 "287075":{"bind":1,"buy":118380},
+"288867":{"bind":2,"buy":259783},
 "288931":{"bind":2,"buy":365815}
 }}

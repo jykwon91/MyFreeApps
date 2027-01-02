@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":5,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":5,"shardCount":64,
 "items":[
 [1925,"Defias Rapier","uncommon","main_hand","Sword",16,11,null,[9,17,1.6],{"agility":2},null,0,0,0],
 [2245,"Helm of Narv","epic","head","Mail",59,54,309,null,{"agility":18,"attack_power":22,"stamina":32},null,0,0,0],
@@ -112,8 +112,12 @@
 [226949,"Virtuous Bracers","rare","wrist","Cloth",65,0,40,null,{"healing":18,"intellect":9,"spell_damage":6,"spirit":11,"stamina":8},["priest"],0,0,0],
 [227013,"Crown of The Five Thunders","epic","head","Mail",60,0,314,null,{"crit_rating":14,"healing":33,"intellect":17,"spell_damage":11,"spirit":16,"stamina":16},["shaman"],0,0,0],
 [227077,"Knight-Lieutenant's Chain Vices","rare","hands","Mail",66,60,242,null,{"agility":18,"stamina":24},["hunter"],0,0,0],
+[227141,"Knight-Captain's Satin Robe","rare","chest","Cloth",68,60,156,null,{"intellect":15,"mp5":6,"spell_power":21,"stamina":29},["priest"],0,0,0],
 [227205,"Champion's Dragonhide Headdress","rare","head","Leather",71,60,158,null,{"healing":40,"intellect":19,"spirit":15,"stamina":30},["druid"],0,0,0],
 [228165,"Dragonslayer's Javelin","epic","thrown","Thrown",70,60,null,[84,157,2.6],{"attack_power":12,"crit_rating":7,"stamina":4},null,0,1,0],
+[231557,"Field Marshal's Chain Pauldrons","epic","shoulder","Mail",74,60,403,null,{"agility":13,"attack_power":28,"hit_rating":10,"intellect":10,"stamina":31,"strength":13},["hunter"],0,0,0],
+[231621,"Field Marshal's Satin Epaulets","epic","shoulder","Cloth",74,60,145,null,{"intellect":20,"spell_power":25,"stamina":33},["priest"],0,0,0],
+[231685,"General's Dragonhide Leggings","epic","legs","Leather",71,60,216,null,{"agility":15,"crit_rating":14,"hit_rating":10,"intellect":9,"stamina":45,"strength":20},["druid"],0,0,0],
 [234437,"Signet Ring of the Bronze Dragonflight","epic","finger",null,75,60,null,null,{"intellect":8,"spell_power":29,"stamina":8},["priest","warlock","druid"],0,0,0],
 [234565,"Grand Marshal's Claymore","epic","two_hand","Sword",80,60,null,[250,376,3.9],{"crit_rating":14,"stamina":61,"strength":27},null,0,0,0],
 [239557,"Duskwraith Gauntlets","epic","hands","Leather",98,60,172,null,{"agility":35,"crit_rating":14,"haste_rating":20,"hit_rating":10,"stamina":7,"strength":15},["rogue"],0,0,0],
@@ -153,6 +157,7 @@
 [278405,"Despair's End","epic","held_in_off_hand",null,70,60,null,null,{"healing":33,"intellect":13,"spell_damage":11,"stamina":15},null,0,0,0],
 [278469,"Premier High Warlord's Barricade","epic","off_hand","Shield",68,60,2575,null,{"healing":18,"intellect":12,"spell_damage":6,"stamina":19},null,0,0,0],
 [278661,"Hexcalibur","epic","two_hand","Sword",70,60,null,null,{"holy_spell_damage":13,"intellect":16,"stamina":20,"strength":28},null,1,0,0],
+[278917,"Drape of the Black March","epic","back",null,72,60,55,null,{"crit_rating":21,"healing":26,"intellect":6,"spell_damage":9,"stamina":8},null,0,0,0],
 [278981,"Signet of Darkhallow","epic","finger",null,72,60,null,null,{"hit_rating":12,"intellect":9,"spell_penetration":3,"spell_power":16,"stamina":9},null,0,0,0],
 [279493,"Chillhowl's Dominion","epic","hands","Plate",75,60,529,null,{"defense":6,"stamina":12,"strength":24},null,0,0,0],
 [279877,"Blight Gloves","uncommon","hands","Cloth",24,1,24,null,{"nature_resistance":4,"spell_power":5},null,0,0,0],
@@ -168,7 +173,9 @@
 [286533,"Cheetah Hide Grips","uncommon","hands","Leather",15,10,43,null,{"agility":3},null,0,0,0],
 [286597,"Calm Air Band","uncommon","finger",null,60,55,null,null,{"healing":19,"spell_damage":6,"spirit":11},null,0,0,0],
 [286981,"Death Bindings","rare","wrist","Mail",21,16,82,null,{"spirit":2,"strength":5},null,0,0,0],
-[287045,"Ancient Mattock","rare","one_hand","Axe",61,56,null,[73,136,2.6],{"spirit":8,"stamina":8},null,0,0,0]
+[287045,"Ancient Mattock","rare","one_hand","Axe",61,56,null,[73,136,2.6],{"spirit":8,"stamina":8},null,0,0,0],
+[288837,"Felheart Robes","epic","chest","Cloth",30,1,51,null,{"fire_resistance":5,"hit_rating":5,"intellect":10,"spell_power":6,"stamina":15},["warlock"],0,0,0],
+[288901,"Spinal Reaper","epic","two_hand","Axe",30,1,null,[85,128,3.4],{"attack_power":15},null,0,0,0]
 ],
 "facts":{
 "1925":{"bind":2,"buy":3938},
@@ -283,8 +290,12 @@
 "226949":{"bind":1,"buy":64195},
 "227013":{"bind":1,"buy":142680},
 "227077":{"bind":1,"buy":50804},
+"227141":{"bind":1,"buy":75747},
 "227205":{"bind":1,"buy":77190},
 "228165":{"bind":1,"buy":317424},
+"231557":{"bind":1,"buy":147880},
+"231621":{"bind":1,"buy":102927},
+"231685":{"bind":1,"buy":147067},
 "234437":{"bind":1},
 "234565":{"bind":1,"buy":1080149},
 "239557":{"bind":1,"buy":313292},
@@ -324,6 +335,7 @@
 "278405":{"bind":1,"buy":139243},
 "278469":{"bind":1},
 "278661":{"bind":1,"buy":65655},
+"278917":{"bind":1,"buy":67676},
 "278981":{"bind":1,"buy":172948},
 "279493":{"bind":1,"buy":48974},
 "279877":{"bind":1,"buy":2948},
@@ -339,5 +351,7 @@
 "286533":{"bind":2,"buy":2043},
 "286597":{"bind":2,"buy":8658},
 "286981":{"bind":2},
-"287045":{"bind":2}
+"287045":{"bind":2},
+"288837":{"bind":2,"buy":178450},
+"288901":{"bind":2,"buy":895337}
 }}

@@ -12,10 +12,10 @@ import { FACTION } from "@mygamingassistant/api-client/wow/types/worldMap";
 
 /**
  * Item pages whose "How to get it" is empty. Each fix to the item-page data lowers it; it only goes up when a
- * refresh adds items no source table lists yet (build 71346 added 397 Forever items, 387 of them with no source).
+ * refresh adds items no source table lists yet (build 71346 added 397 Forever items, 387 of them with no source; build 71542 left 61 more without one).
  * A page lists another faction's vendors and quests too, so one faction's view counts every source.
  */
-const ITEMS_WITH_NO_SOURCE_RATCHET = 4124;
+const ITEMS_WITH_NO_SOURCE_RATCHET = 4185;
 
 async function shardPages(shard: number): Promise<ItemPage[]> {
   const forever = shardLoader(FOREVER_ITEM_SHARDS, shard);

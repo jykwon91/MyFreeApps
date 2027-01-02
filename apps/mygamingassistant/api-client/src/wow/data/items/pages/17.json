@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":17,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":17,"shardCount":64,
 "items":[
 [1169,"Blackskull Shield","epic","off_hand","Shield",46,41,1895,null,{"expertise_rating":10,"stamina":5},null,0,1,0],
 [1297,"Robes of the Shadowcaster","uncommon","chest","Cloth",31,26,44,null,{"intellect":1,"spirit":11},null,0,0,0],
@@ -114,8 +114,10 @@
 [226897,"Beastmaster's Wrists","rare","wrist","Mail",65,0,167,null,{"agility":16,"intellect":5,"stamina":7},["hunter"],0,0,0],
 [226961,"Virtuous Wrists","rare","wrist","Cloth",65,0,40,null,{"intellect":8,"mp5":2,"spell_power":9,"spirit":8,"stamina":8},["priest"],0,0,0],
 [227089,"Knight-Captain's Chain Armor","rare","chest","Mail",68,60,398,null,{"agility":10,"attack_power":20,"crit_rating":28,"stamina":20,"strength":9},["hunter"],0,0,0],
+[227153,"Knight-Lieutenant's Lamellar Greaves","rare","feet","Plate",66,60,472,null,{"healing":29,"intellect":12,"mp5":5,"stamina":18},["paladin"],0,0,0],
 [231569,"General's Chain Grips","epic","hands","Mail",71,60,323,null,{"agility":10,"attack_power":22,"crit_rating":14,"intellect":4,"stamina":30,"strength":10},["hunter"],0,0,0],
 [231633,"General's Satin Handwraps","epic","hands","Cloth",71,60,118,null,{"healing":29,"intellect":13,"spell_power":15,"stamina":31},["priest"],0,0,0],
+[231697,"Marshal's Dragonhide Pants","epic","legs","Leather",71,60,216,null,{"crit_rating":14,"intellect":14,"spell_power":27,"spirit":10,"stamina":45},["druid"],0,0,0],
 [235473,"Grand Marshal's Barricade","epic","off_hand","Shield",80,60,3000,null,{"healing":20,"intellect":10,"spell_power":24,"stamina":26},null,0,0,0],
 [240081,"Waywatcher Gauntlets","epic","hands","Leather",98,60,282,null,{"agility":12,"defense":14,"expertise_rating":20,"stamina":26,"strength":14},["druid"],0,0,0],
 [240145,"Heretic Bindings","epic","wrist","Cloth",98,60,64,null,{"haste_rating":20,"hit_rating":10,"intellect":13,"spell_power":26,"spirit":13,"stamina":12},["warlock"],0,0,0],
@@ -167,7 +169,7 @@
 [280081,"Sad-Sack Sandals","rare","feet","Cloth",57,52,56,null,{"crit_rating":7,"stamina":13},null,0,0,0],
 [280209,"Gloves of Stolen Divinity","epic","hands","Leather",72,60,134,null,{"agility":22,"crit_rating":14,"stamina":12,"strength":13},null,0,0,0],
 [280913,"Handguards of Conviction","epic","hands","Cloth",70,60,67,null,{"healing":26,"intellect":14,"mp5":5,"nature_resistance":8,"spell_damage":9,"spirit":13,"stamina":16},["priest"],0,0,0],
-[280977,"Grovekeeper Cover","epic","head","Leather",68,60,167,null,{"healing":33,"intellect":18,"mp5":5,"nature_resistance":10,"spell_damage":11,"spirit":16,"stamina":21},["druid"],0,0,0],
+[280977,"Grovekeeper Cover","epic","head","Leather",70,60,171,null,{"healing":34,"intellect":18,"mp5":5,"nature_resistance":10,"spell_damage":11,"spirit":17,"stamina":21},["druid"],0,0,0],
 [281297,"Royal Dagger","uncommon","main_hand","Dagger",25,0,null,null,{"intellect":4},null,1,0,1],
 [282705,"Ruul's Secondstone","rare","finger",null,41,36,null,null,{"spell_damage":9,"spirit":9},null,0,0,0],
 [283473,"Batwing Bindings","uncommon","wrist","Leather",13,8,28,null,{"agility":1},null,0,0,0],
@@ -175,6 +177,8 @@
 [285329,"Raptor Hide Cloak","rare","back",null,21,16,19,null,{"spirit":3,"stamina":4},null,0,0,0],
 [286609,"Krellack's Carapace","uncommon","off_hand","Shield",58,53,1776,null,{"defense":7,"spirit":6},null,0,0,0],
 [286993,"Suffused Bindings","rare","waist","Mail",32,27,126,null,{"intellect":4,"spell_power":6,"stamina":9},null,0,0,0],
+[288849,"Nightslayer Pants","epic","legs","Leather",30,1,98,null,{"agility":16,"crit_rating":7,"shadow_resistance":5,"stamina":7,"strength":5},["rogue"],0,0,0],
+[288913,"Blastershot Launcher","epic","ranged","Gun",30,1,null,[34,64,2.6],{"crit_rating":6,"stamina":3},null,0,0,0],
 [289297,"Anathema","epic","two_hand","Staff",40,1,null,null,{"intellect":18,"mp5":4,"shadow_resistance":12,"shadow_spell_damage":40,"stamina":13},["priest"],1,0,0]
 ],
 "facts":{
@@ -292,8 +296,10 @@
 "226897":{"bind":1,"buy":250000},
 "226961":{"bind":1,"buy":250000},
 "227089":{"bind":1,"buy":109168},
+"227153":{"bind":1,"buy":50069},
 "231569":{"bind":1,"buy":81655},
 "231633":{"bind":1,"buy":58435},
+"231697":{"bind":1,"buy":142360},
 "235473":{"bind":1,"buy":553036},
 "240081":{"bind":1,"buy":336204},
 "240145":{"bind":1,"buy":267039},
@@ -345,7 +351,7 @@
 "280081":{"bind":1,"buy":73755},
 "280209":{"bind":1,"buy":61742},
 "280913":{"bind":1,"buy":86203},
-"280977":{"bind":1,"buy":152625},
+"280977":{"bind":1,"buy":194795},
 "281297":{"bind":1},
 "282705":{"bind":1,"buy":3350},
 "283473":{"bind":2,"buy":947},
@@ -353,5 +359,7 @@
 "285329":{"bind":1,"buy":21192},
 "286609":{"bind":2,"buy":6541},
 "286993":{"bind":2},
+"288849":{"bind":2,"buy":217330},
+"288913":{"bind":2,"buy":412860},
 "289297":{"bind":2}
 }}

@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":1,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":1,"shardCount":64,
 "items":[
 [833,"Lifestone","epic","trinket",null,56,51,null,null,{},null,0,1,0],
 [897,"Madwolf Bracers","uncommon","wrist","Leather",29,24,40,null,{"agility":5,"stamina":2},null,0,0,0],
@@ -102,8 +102,12 @@
 [226881,"Beastmaster's Treads","epic","feet","Mail",60,0,266,null,{"agility":24,"intellect":7,"stamina":13},["hunter"],0,0,0],
 [226945,"Virtuous Robe","epic","chest","Cloth",60,0,93,null,{"crit_rating":14,"healing":37,"intellect":16,"spell_damage":12,"spirit":15,"stamina":16},["priest"],0,0,0],
 [227009,"Bracers of The Five Thunders","rare","wrist","Mail",65,0,167,null,{"healing":18,"intellect":9,"spell_damage":6,"spirit":11,"stamina":8},["shaman"],0,0,0],
+[227073,"Legionnaire's Chain Legguards","rare","legs","Mail",68,60,348,null,{"agility":16,"crit_rating":28,"intellect":6,"stamina":20},["hunter"],0,0,0],
+[227137,"Knight-Captain's Satin Leggings","rare","legs","Cloth",68,60,144,null,{"intellect":15,"mp5":6,"spell_power":21,"stamina":29},["priest"],0,0,0],
+[227201,"Lieutenant Commander's Dragonhide Pauldrons","rare","shoulder","Leather",71,60,146,null,{"healing":31,"intellect":13,"spirit":14,"stamina":21},["druid"],0,0,0],
 [231553,"Warlord's Leather Helm","epic","head","Leather",74,60,229,null,{"agility":27,"crit_rating":14,"hit_rating":10,"stamina":46},["rogue"],0,0,0],
 [231617,"Marshal's Satin Grips","epic","hands","Cloth",71,60,118,null,{"intellect":13,"spell_power":23,"stamina":31},["priest"],0,0,0],
+[231681,"Warlord's Dragonhide Spaulders","epic","shoulder","Leather",74,60,215,null,{"crit_rating":14,"intellect":14,"spell_power":23,"stamina":30},["druid"],0,0,0],
 [234561,"High Warlord's Street Sweeper","epic","ranged","Gun",80,60,null,[127,191,3.3],{"ranged_attack_power":36,"stamina":11},null,0,0,0],
 [237825,"Sentinel's Plate Legguards","epic","legs","Plate",78,60,768,null,{"crit_rating":28,"hit_rating":10,"stamina":39,"strength":27},null,0,0,0],
 [239553,"Duskwraith Treads","epic","feet","Leather",98,60,189,null,{"agility":19,"defense":15,"expertise_rating":10,"hit_rating":10,"stamina":34,"strength":10},["rogue"],0,0,0],
@@ -159,7 +163,8 @@
 [284097,"Everstaring Abomination Eye","rare","neck",null,60,55,null,null,{"hit_rating":10,"spirit":6,"stamina":13},null,0,0,0],
 [284161,"Treads of Rotting Flesh","uncommon","feet","Cloth",59,54,52,null,{"intellect":14,"nature_resistance":5,"stamina":7},null,0,0,0],
 [286977,"Sword of the Fallen","rare","two_hand","Sword",23,18,null,[55,83,3.5],{"intellect":9,"strength":6},null,0,0,0],
-[287041,"Time-Forgotten Bindings","rare","wrist","Mail",60,55,155,null,{"hit_rating":10,"spirit":5,"stamina":13},null,0,0,0]
+[287041,"Time-Forgotten Bindings","rare","wrist","Mail",60,55,155,null,{"hit_rating":10,"spirit":5,"stamina":13},null,0,0,0],
+[288833,"Felheart Gloves","epic","hands","Cloth",30,1,32,null,{"crit_rating":7,"fire_resistance":3,"intellect":8,"spell_power":5,"spirit":4,"stamina":9},["warlock"],0,0,0]
 ],
 "facts":{
 "833":{"bind":2,"buy":112000},
@@ -264,8 +269,12 @@
 "226881":{"bind":1,"buy":154281},
 "226945":{"bind":1,"buy":128666},
 "227009":{"bind":1,"buy":96255},
+"227073":{"bind":1,"buy":107117},
+"227137":{"bind":1,"buy":75483},
+"227201":{"bind":1,"buy":78099},
 "231553":{"bind":1,"buy":122700},
 "231617":{"bind":1,"buy":54431},
+"231681":{"bind":1,"buy":127243},
 "234561":{"bind":1,"buy":648090},
 "237825":{"bind":1,"buy":166347},
 "239553":{"bind":1,"buy":424611},
@@ -321,5 +330,6 @@
 "284097":{"bind":1,"buy":25030},
 "284161":{"bind":2,"buy":2309},
 "286977":{"bind":2},
-"287041":{"bind":2}
+"287041":{"bind":2},
+"288833":{"bind":2,"buy":87918}
 }}

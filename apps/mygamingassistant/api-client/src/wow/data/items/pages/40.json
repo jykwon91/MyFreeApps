@@ -1,4 +1,4 @@
-{"source":"wago.tools DB2 wowf 1.60.1.71427 with hotfixes, plus the Forever client hotfix cache (build 71427, 15,867 records)","clientBuild":"1.60.1.71427","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":40,"shardCount":64,
+{"source":"wago.tools DB2 wowf 1.60.1.71542 with hotfixes, plus the Forever client hotfix cache (build 71542, 15,930 records)","clientBuild":"1.60.1.71542","attribution":"Item data from the WoW Forever client via wago.tools. Game data © Blizzard Entertainment.","columns":["id","name","quality","slot","itemType","itemLevel","requiredLevel","armor","weapon","stats","classes","damageUnknown","otherEffects","spellPowerUnknown"],"craftedColumns":["profession","skill","spell","recipe","reagents","learn","learnItem"],"shard":40,"shardCount":64,
 "items":[
 [744,"Thunderbrew's Boot Flask","uncommon","trinket",null,44,0,null,null,{"spirit":8},null,0,0,0],
 [872,"Rockslicer","rare","two_hand","Axe",23,18,null,[52,78,3.3],{"nature_resistance":7,"strength":7},null,0,0,0],
@@ -111,8 +111,12 @@
 [220904,"Stone Guard's Dreadweave Vest","rare","chest","Cloth",53,50,116,null,{"crit_rating":14,"intellect":11,"spell_power":12,"stamina":14},["priest","mage","warlock"],0,0,0],
 [226792,"Feralheart Cap","epic","head","Leather",60,0,150,null,{"agility":16,"crit_rating":14,"intellect":14,"stamina":17,"strength":17},["druid"],0,0,0],
 [226984,"Soulforge Embrace","epic","chest","Plate",60,0,684,null,{"healing":37,"intellect":16,"spell_damage":12,"spirit":15,"stamina":23},["paladin"],0,0,0],
+[227048,"Legionnaire's Plate Leggings","rare","legs","Plate",68,60,618,null,{"crit_rating":28,"stamina":26,"strength":12},["warrior"],0,0,0],
+[227112,"Knight-Lieutenant's Silk Walkers","rare","feet","Cloth",66,60,104,null,{"intellect":10,"spell_power":21,"stamina":23},["mage"],0,0,0],
 [227176,"Knight-Captain's Dragonhide Chestpiece","rare","chest","Leather",68,60,218,null,{"agility":14,"crit_rating":14,"hit_rating":10,"intellect":13,"stamina":23,"strength":14},["druid"],0,0,0],
 [227816,"Argent Elite Boots","epic","feet","Cloth",65,60,179,null,{"defense":12,"hit_rating":10,"stamina":21},null,0,0,0],
+[231592,"Warlord's Dreadweave Mantle","epic","shoulder","Cloth",74,60,115,null,{"intellect":17,"spell_power":25,"stamina":36},["warlock"],0,0,0],
+[231656,"General's Mail Greaves","epic","feet","Mail",71,60,311,null,{"hit_rating":10,"intellect":12,"stamina":30,"strength":17},["shaman"],0,0,0],
 [234024,"Signet Ring of the Bronze Dragonflight","epic","finger",null,70,60,null,null,{"hit_rating":10,"intellect":8,"spell_power":25,"stamina":8},null,0,0,0],
 [240040,"Inquisition Headpiece","epic","head","Plate",98,60,886,null,{"crit_rating":28,"haste_rating":20,"healing":71,"intellect":19,"spell_power":35,"stamina":19},["paladin"],0,0,0],
 [240104,"Soulcrusher Faceguard","epic","head","Mail",98,60,496,null,{"defense":21,"hit_rating":10,"intellect":14,"spell_power":28,"stamina":41,"strength":17},["shaman"],0,0,0],
@@ -124,7 +128,7 @@
 [252584,"Stalker's Mail Gauntlets","rare","hands","Mail",55,50,205,null,{"agility":14,"intellect":9,"spirit":6,"stamina":9},null,0,0,0],
 [263016,"Scout Ranger's Leggings","uncommon","legs","Leather",14,9,60,null,{"stamina":3},null,0,0,0],
 [263336,"Windsong Bangles","uncommon","wrist","Cloth",13,0,11,null,{"spell_power":1},null,0,0,0],
-[266152,"Bough of the World Tree","epic","two_hand","Staff",65,60,null,null,{"intellect":38,"spirit":15,"stamina":10},["priest","shaman","druid"],1,0,1],
+[266152,"Bough of the World Tree","epic","two_hand","Staff",70,60,null,null,{"intellect":39,"spirit":16,"stamina":11},["priest","shaman","druid"],1,0,1],
 [270056,"Stromgarde Librarian Leggings","uncommon","legs","Cloth",37,0,43,null,{"intellect":9,"spell_power":9,"stamina":6},null,0,0,0],
 [270120,"Boots of Requite","rare","feet","Mail",55,0,225,null,{"agility":14,"intellect":12,"spirit":11},null,0,0,0],
 [271208,"Grip of Fear","rare","hands","Mail",22,17,119,null,{"intellect":6,"strength":6},null,0,0,0],
@@ -156,7 +160,7 @@
 [279848,"Construct Cloak","uncommon","back",null,36,1,24,null,{"spirit":5,"strength":5},null,0,0,0],
 [279912,"Faintly Glowing Orb","rare","held_in_off_hand",null,62,1,null,null,{"spell_power":11,"spirit":8,"stamina":13},null,0,0,0],
 [280872,"Grimstitch Pants","epic","legs","Leather",72,60,188,null,{"agility":22,"hit_rating":17,"nature_resistance":10,"stamina":23,"strength":19},["rogue"],0,0,0],
-[280936,"Justice Headpiece","epic","head","Plate",68,60,626,null,{"healing":40,"intellect":21,"nature_resistance":10,"spell_damage":13,"spirit":14,"stamina":21},["paladin"],0,0,0],
+[280936,"Justice Headpiece","epic","head","Plate",70,60,643,null,{"healing":41,"intellect":21,"nature_resistance":10,"spell_damage":14,"spirit":15,"stamina":22},["paladin"],0,0,0],
 [281000,"Grovekeeper Vest","epic","chest","Leather",72,60,215,null,{"hit_rating":13,"intellect":19,"nature_resistance":10,"spell_power":19,"spirit":17,"stamina":22},["druid"],0,0,0],
 [281256,"Repurposed Hair Band","uncommon","wrist","Cloth",20,0,15,null,{"intellect":2,"spirit":2},null,0,0,0],
 [281320,"Rune-Etched Ring","rare","finger",null,32,0,null,null,{"stamina":10},null,0,0,0],
@@ -164,7 +168,8 @@
 [282088,"Heart of Smoldar","uncommon","held_in_off_hand",null,52,47,null,null,{"healing":16,"spell_damage":5,"stamina":8},null,0,0,0],
 [284712,"Hyena Hide Helm","uncommon","head","Leather",36,31,84,null,{"strength":10},null,0,0,0],
 [286568,"Blisterpaw Bones","uncommon","neck",null,45,40,null,null,{},null,0,2,0],
-[287016,"Shadow-Seer Orb","rare","held_in_off_hand",null,45,40,null,null,{"shadow_spell_damage":13,"stamina":9},null,0,0,0]
+[287016,"Shadow-Seer Orb","rare","held_in_off_hand",null,45,40,null,null,{"shadow_spell_damage":13,"stamina":9},null,0,0,0],
+[288872,"Giantstalker's Helmet","epic","head","Leather",30,1,91,null,{"agility":11,"crit_rating":7,"fire_resistance":5,"intellect":7,"spirit":4,"stamina":11},["hunter"],0,0,0]
 ],
 "facts":{
 "744":{"bind":1,"buy":40000},
@@ -278,8 +283,12 @@
 "220904":{"bind":1,"buy":69182},
 "226792":{"bind":1,"buy":120984},
 "226984":{"bind":1,"buy":230412},
+"227048":{"bind":1,"buy":70875},
+"227112":{"bind":1,"buy":49329},
 "227176":{"bind":1,"buy":91653},
 "227816":{"bind":1,"buy":133026},
+"231592":{"bind":1,"buy":95255},
+"231656":{"bind":1,"buy":123976},
 "234024":{"bind":1},
 "240040":{"bind":1,"buy":386129},
 "240104":{"bind":1,"buy":574748},
@@ -323,7 +332,7 @@
 "279848":{"bind":1},
 "279912":{"bind":1,"buy":110076},
 "280872":{"bind":1,"buy":214789},
-"280936":{"bind":1,"buy":211947},
+"280936":{"bind":1,"buy":270507},
 "281000":{"bind":1,"buy":210874},
 "281256":{"bind":1},
 "281320":{"bind":1},
@@ -331,5 +340,6 @@
 "282088":{"bind":2,"buy":22690},
 "284712":{"bind":2,"buy":12333},
 "286568":{"bind":2,"buy":32156},
-"287016":{"bind":2}
+"287016":{"bind":2},
+"288872":{"bind":2,"buy":203796}
 }}
