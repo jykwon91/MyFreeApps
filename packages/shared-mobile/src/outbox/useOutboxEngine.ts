@@ -152,8 +152,8 @@ export function useOutboxEngine<S>(options: OutboxEngineOptions<S>): OutboxEngin
           attach(store);
           refresh();
           // What the app takes in first (notes shared to the phone), so this very drain sends it.
-          const beforeDrain = config.beforeDrain?.(store) ?? Promise.resolve();
-          void beforeDrain
+          void Promise.resolve()
+            .then(() => config.beforeDrain?.(store))
             .catch((error: unknown) => {
               reportClientError({ description: `Couldn't take in the ${config.noun} waiting to be sent`, code: errorName(error) });
             })

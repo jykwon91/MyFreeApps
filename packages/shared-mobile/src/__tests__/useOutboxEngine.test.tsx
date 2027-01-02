@@ -113,6 +113,21 @@ describe("useOutboxEngine", () => {
     expect(reported).toHaveBeenCalledWith(expect.objectContaining({ description: "Couldn't take in the notes waiting to be sent" }));
   });
 
+  it("still drains, and reports it, when beforeDrain throws before it returns a promise", async () => {
+    const send = jest.fn((): Promise<SendOutcome<string>> => Promise.resolve({ kind: "sent", result: "ok" }));
+    const store = memoryOutboxStore(memoryOutboxRows());
+    await store.add(row("waiting"));
+    const reported = jest.spyOn(errorReporter, "reportClientError").mockImplementation(() => undefined);
+    const beforeDrain = (): Promise<void> => {
+      throw new Error("sync failure");
+    };
+
+    await renderHook(() => useOutboxEngine(options({ openStore: () => Promise.resolve(store), senders: { note: send }, beforeDrain })));
+
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(reported).toHaveBeenCalledWith(expect.objectContaining({ description: "Couldn't take in the notes waiting to be sent" }));
+  });
+
   it("does no housekeeping on a store that would not open", async () => {
     const onStoreOpened = jest.fn();
     const { result } = await renderHook(() => useOutboxEngine(options({ openStore: () => Promise.reject(new Error("no disk")), onStoreOpened })));
