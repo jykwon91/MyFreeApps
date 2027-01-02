@@ -6,9 +6,18 @@ import { View } from "react-native";
 import { PLACES_COPY } from "../../constants/places";
 import { SEARCH_DEBOUNCE_MS, SEARCH_MIN_LENGTH } from "../../constants/search";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { MAP_COPY } from "../../constants/map";
 import type { PlacesFilter } from "../../types/PlacesFilter";
+import type { PlacesView } from "../../types/PlacesView";
+import { isMapAvailable } from "../../utils/isMapAvailable";
 import PlaceListing from "./PlaceListing";
+import PlacesMap from "./PlacesMap";
 import PlaceSearchResults from "./PlaceSearchResults";
+
+const VIEWS = [
+  { value: "list", label: MAP_COPY.viewList },
+  { value: "map", label: MAP_COPY.viewMap },
+] as const;
 
 const FILTERS = [
   { value: "all", label: PLACES_COPY.filterAll },
@@ -18,12 +27,13 @@ const FILTERS = [
 
 /**
  * The second tab: the owner's places (all, or the go-back and skip lists), and a search over their dishes, notes and
- * place names that asks the server as they type, once they pause.
+ * place names that asks the server as they type, once they pause. On an iPhone the places can also be seen on a map.
  */
 export default function PlacesScreen() {
   const { spacing } = useTheme();
   const [filter, setFilter] = useState<PlacesFilter>("all");
   const [query, setQuery] = useState("");
+  const [view, setView] = useState<PlacesView>("list");
   const [isLovedOnly, setIsLovedOnly] = useState(false);
   const settled = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS);
   const isSearching = settled.length >= SEARCH_MIN_LENGTH;
@@ -49,7 +59,8 @@ export default function PlacesScreen() {
       ) : (
         <>
           <SegmentedControl accessibilityLabel={PLACES_COPY.filtersLabel} onChange={setFilter} segments={FILTERS} value={filter} />
-          <PlaceListing filter={filter} />
+          {isMapAvailable() ? <SegmentedControl accessibilityLabel={MAP_COPY.viewLabel} onChange={setView} segments={VIEWS} value={view} /> : null}
+          {isMapAvailable() && view === "map" ? <PlacesMap filter={filter} /> : <PlaceListing filter={filter} />}
         </>
       )}
     </KeyboardAwareScroll>

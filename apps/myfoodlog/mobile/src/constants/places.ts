@@ -55,4 +55,5 @@ export const VISIT_CARD_COPY = {
   retryPhotos: "Try again",
   wouldReturnYes: "Would go back",
   wouldReturnNo: "Would skip",
+  finish: "Add dishes or notes",
 } as const;

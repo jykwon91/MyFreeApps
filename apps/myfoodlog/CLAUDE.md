@@ -220,17 +220,53 @@ hashes `mobile/targets/` (native extension targets) into the native fingerprint 
 change there needs a new binary. A new native module, plugin option or permission string changes the
 fingerprint: ship it with a store build, never over the air.
 
-**Speech and privacy.** The app's rule is that a voice memo's audio never leaves the phone. The
-`speechRecognitionPermission` string is frozen in the binary and is worded accordingly (on the iPhone when it
-can, otherwise Apple's speech service; MyFoodLog never receives the audio), but the plugin does not enforce
-on-device recognition: that is a per-call option. The voice feature must pass `requiresOnDeviceRecognition: true`
-from one constant, with a test that fails if a call site omits it.
+**Finish this visit and voice.** `app/(app)/finish-visit.tsx` adds to a visit already saved: dishes (typed or spoken),
+notes and Would you go back?. It opens from a tapped reminder or from "Add dishes or notes" on a visit on Now, and finds
+the visit among the latest by its own `client_id` (a visit still waiting to sync isn't there yet). A voice memo
+(`useDishVoice`, `VoiceMemo`) shows the words as they are heard, stops by itself at 60 s, and on Done sends only the
+transcript and the place name to `POST /visits/extract-dishes`. What comes back is added to the form as editable
+suggestions: nothing is saved until Save (`PATCH /visits/{id}` for notes and would-return, `POST /dishes` per dish). Offline,
+or when the server can't extract, the words go into Notes instead. The request, response and error-code types and the
+`extractDishes` endpoint are the backend PR's (`dishExtractionApi`, `extractionErrorCodeOf`), copied unchanged so the later
+rebase is clean: `extractFailureMessage` routes on the code (`daily_cap_reached` "used up", `extraction_rate_limited`
+"wait a few minutes", anything else "couldn't pick out the dishes"). The server's `would_return` is a reaction, answered on the
+form as: loved is yes, skip is no, fine leaves Would you go back? unanswered for the owner to choose (`wouldReturnOf`).
+Never a guess.
+
+**Speech and privacy.** A voice memo's audio never leaves the phone and is never kept; the words are never logged or
+stored beyond the form. Recognition is on-device everywhere: `dishRecognitionOptions` is the only place that builds the
+recognizer's options and takes `requiresOnDeviceRecognition` from `REQUIRES_ON_DEVICE_RECOGNITION` (`constants/voice.ts`),
+and `ExpoSpeechRecognitionModule.start` has one call site (`useDishVoice`); `__tests__/dishVoice.test.tsx` fails if either
+changes. A phone that can't recognize on the device gets no voice button, never a network fallback. The
+`speechRecognitionPermission` string is frozen in the binary, so it says what is true: the iPhone does it on the phone
+itself and the audio never leaves it.
+
+**Reminders (the nudge).** Logging a visit sets ONE reminder (`services/nudge`): on an iPhone with Always location, a
+150 m geofence round the restaurant (its record's position, never the phone's) whose exit schedules a local notification
+at least 10 minutes after leaving and 45 after logging, once per visit, none from 22:00 to 08:00 (held until 08:00);
+without Always, a position for the place, or on Android, a timed notification 90 minutes after logging. That timed
+notification is also set whenever a geofence is, as a backstop (a geofence is lost to a restart or a force-quit, and Always
+can be taken away); an exit replaces it with one timed from leaving, worked out then so quiet hours are the phone's current
+zone, and a backstop that has already gone off is the visit's one reminder. A new visit
+replaces the last reminder, so at most one geofence exists; it is removed on exit, after 12 hours, when the visit is
+finished or opened, when reminders are turned off, and whenever the signed-in account goes
+(`useClearReminderWhenAccountLeft`: sign-out, an expired session, deletion, another account), not only from the Sign out
+button. Changes to the reminder run one at a time, so two quick saves never schedule two notifications. The lock-screen text never names
+the restaurant. When-In-Use is asked at Find places; notifications and Always are asked once, after the first confirmed
+visit, behind an in-app explanation, the Always part only at the first visit that has a saved position (a visit typed in by hand
+asks for notifications alone and doesn't use up the Always question); turning the setting off and on asks again. The phone keeps only the visit's id and
+times (secure store, readable after first unlock so the background task works with the phone locked), never a position. `useNudgeSetting` (More) turns reminders off; a place's own switch
+(`never_nudge`) is on its page and on Finish this visit. `services/nudge/nudgeTask.ts` defines the geofence task and is
+imported first by the app's entry file `mobile/index.js` (`package.json` `main`, then `expo-router/entry`), so it is
+defined when the JavaScript loads and a background launch finds it.
 
 **iOS first.** Android has no background location (`isAndroidBackgroundLocationEnabled` is false), so a
-geofence nudge works on iOS only. `react-native-maps` uses Apple Maps on iOS; Android would need a Google Maps
-API key, so any map view is guarded by platform and Android renders a list-only fallback (the Places tab is a
-placeholder until then). The unneeded `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` permissions that
-expo-file-system adds are removed through `android.blockedPermissions` in `mobile/app.json`.
+geofence nudge works on iOS only (Android gets the timed reminder). The Places tab has a List and Map switch on iOS:
+`react-native-maps` uses Apple Maps there, with a pin per saved place that has a position (green go back, red skip, grey
+neither; a tap opens the place) and a one-shot Center on me that reads the position once under the existing When-In-Use
+permission and keeps nothing. Android would need a Google Maps API key, so it has the list only (`isMapAvailable`). The
+unneeded `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` permissions that expo-file-system adds are removed through
+`android.blockedPermissions` in `mobile/app.json`.
 
 The phone release workflows (`mobile_release: true`) work as MyQuickList's: see `apps/myquicklist/CLAUDE.md`
 ("Phone releases") for the operator setup. The EAS project is linked in `app.json`; the store build needs

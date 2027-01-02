@@ -6,6 +6,7 @@ import { RefreshControl, Text, View } from "react-native";
 import SectionHeading from "../../components/SectionHeading";
 import { PLACE_DETAIL_COPY } from "../../constants/places";
 import { candidateDetail } from "../../utils/candidateDetail";
+import NeverNudgeRow from "../nudge/NeverNudgeRow";
 import PlaceDetailSkeleton from "./PlaceDetailSkeleton";
 import PlaceListState from "./PlaceListState";
 import PlaceVisits from "./PlaceVisits";
@@ -40,6 +41,7 @@ export default function PlaceDetailScreen({ placeId }: { placeId: string }) {
               <SectionHeading>{PLACE_DETAIL_COPY.listHeading}</SectionHeading>
               <PlaceListState place={place.data} />
             </View>
+            <NeverNudgeRow placeId={placeId} />
             <View style={{ gap: spacing.md }}>
               <SectionHeading>{PLACE_DETAIL_COPY.visitsHeading}</SectionHeading>
               <PlaceVisits placeId={placeId} />

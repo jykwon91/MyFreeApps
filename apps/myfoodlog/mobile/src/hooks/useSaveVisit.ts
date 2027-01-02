@@ -1,11 +1,14 @@
 import { ENQUEUE_RESULT } from "@myfoodlog/api-client/constants/outbox";
 import { browserTimeZone } from "@platform/core/utils/browserTimeZone";
-import { useToast } from "@platform/mobile";
+import { errorName, useToast } from "@platform/mobile";
 import { useState } from "react";
 import { LOG_VISIT_COPY } from "../constants/logVisit";
 import { useOutbox } from "../features/outbox/useOutbox";
+import { registerVisitNudge } from "../services/nudge/nudgeService";
+import type { NudgeInput } from "../types/NudgeInput";
 import type { VisitDraft } from "../types/VisitDraft";
 import { draftToSubmission } from "../utils/draftToSubmission";
+import { nudgeInputOf } from "../utils/nudgeInputOf";
 import { signedInAccount } from "../utils/outboxAccount";
 
 const FALLBACK_TIME_ZONE = "UTC";
@@ -16,6 +19,11 @@ interface SaveVisitOptions {
   visitClientId: string;
   visitedAt: string;
   onSaved: () => void;
+}
+
+function setUpReminder(input: NudgeInput | null): void {
+  if (input === null) return;
+  registerVisitNudge(input).catch((error: unknown) => console.warn("Couldn't set a reminder for this visit", errorName(error)));
 }
 
 /**
@@ -43,6 +51,8 @@ export function useSaveVisit({ draft, visitClientId, visitedAt, onSaved }: SaveV
         return;
       }
       showToast(isOnline ? LOG_VISIT_COPY.savedOnline : LOG_VISIT_COPY.savedOffline, "success");
+      // After the save is safe: a reminder that can't be set must never cost the owner a visit.
+      setUpReminder(nudgeInputOf(draft, visitClientId, new Date()));
       onSaved();
     } catch {
       showToast(LOG_VISIT_COPY.storeUnavailable, "error");

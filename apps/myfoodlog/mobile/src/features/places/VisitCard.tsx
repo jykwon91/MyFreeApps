@@ -13,12 +13,14 @@ interface VisitCardProps {
   onRefresh: () => void;
   /** Names the place (a tap opens it): for a list of visits across places. On a place's own screen it would only repeat the title. */
   showPlace: boolean;
+  /** Offers Finish this visit (add dishes by voice, notes, would-return): for visits among the latest, which that screen finds. */
+  canFinish?: boolean;
 }
 
 const PHOTO_SIZE = 96;
 
 /** One visit: when, how it went, what was eaten, the notes and the photos. It arrives with its place name, dishes and photos. */
-export default function VisitCard({ visit, showPlace, onRefresh }: VisitCardProps) {
+export default function VisitCard({ visit, showPlace, onRefresh, canFinish = false }: VisitCardProps) {
   const { colors, spacing, radius, fontSize } = useTheme();
   const router = useRouter();
   const photos = visit.media.filter((photo) => photo.thumb_url !== null);
@@ -40,6 +42,16 @@ export default function VisitCard({ visit, showPlace, onRefresh }: VisitCardProp
       ))}
       {visit.notes === null ? null : <Text style={{ color: colors.foreground, fontSize: fontSize.sm }}>{visit.notes}</Text>}
       {visit.would_return === null ? null : <Text style={muted}>{visit.would_return ? VISIT_CARD_COPY.wouldReturnYes : VISIT_CARD_COPY.wouldReturnNo}</Text>}
+      {canFinish ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: "/finish-visit", params: { clientId: visit.client_id } })}
+          style={{ minHeight: MIN_TOUCH_TARGET, justifyContent: "center", alignSelf: "flex-start" }}
+          testID={TEST_IDS.finishVisitButton(visit.id)}
+        >
+          <Text style={{ color: colors.primary, fontSize: fontSize.sm, fontWeight: "500" }}>{VISIT_CARD_COPY.finish}</Text>
+        </Pressable>
+      ) : null}
       {photos.length === 0 ? null : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {photos.map((photo, index) => (

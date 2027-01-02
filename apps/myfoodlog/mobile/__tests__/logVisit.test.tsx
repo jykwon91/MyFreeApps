@@ -7,6 +7,7 @@ import * as Location from "expo-location";
 import { Alert, type AlertButton } from "react-native";
 import { TEST_IDS } from "../src/constants/testIds";
 import LogVisitScreen from "../src/features/logVisit/LogVisitScreen";
+import { registerVisitNudge } from "../src/services/nudge/nudgeService";
 import { renderScreen, resetScreenStore } from "./support/renderScreen";
 
 jest.mock("expo-router", () => ({
@@ -21,6 +22,7 @@ jest.mock("expo-location", () => ({
   getCurrentPositionAsync: jest.fn(),
 }));
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
+jest.mock("../src/services/nudge/nudgeService", () => ({ registerVisitNudge: jest.fn().mockResolvedValue("geofence") }));
 jest.mock("../src/lib/session", () => jest.requireActual("./support/mockSession").MOCK_SESSION);
 
 // A character count is for the eye: it is hidden from screen readers, which hear the field's own limit.
@@ -239,6 +241,46 @@ describe("Find places", () => {
     const everything = JSON.stringify([...sent.filter((request) => request.route !== "GET /places/nearby"), ...data.rows.values()]);
     expect(everything).not.toContain("10.1234567");
     expect(everything).not.toContain("20.7654321");
+  });
+
+  it("sets the reminder from the restaurant's own position and never from the phone's fix, and only once the visit is saved", async () => {
+    jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue({ granted: true, canAskAgain: true } as Location.LocationPermissionResponse);
+    jest.mocked(Location.getCurrentPositionAsync).mockResolvedValue({ coords: { latitude: 10.1234567, longitude: 20.7654321 } } as Location.LocationObject);
+    await renderScreen(<LogVisitScreen />, memoryOutboxStore(data));
+    await fireEvent.press(screen.getByTestId(TEST_IDS.findPlaces));
+    await fireEvent.press(await screen.findByText("Sample Noodle House"));
+    expect(registerVisitNudge).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId(TEST_IDS.saveVisit));
+
+    await waitFor(() => expect(registerVisitNudge).toHaveBeenCalledTimes(1));
+    const [input] = jest.mocked(registerVisitNudge).mock.calls[0];
+    expect(input).toMatchObject({ placeCoordinates: { latitude: 10.123, longitude: 20.456 }, neverNudge: false });
+    await waitFor(() => expect(sent.some((request) => request.route === "POST /visits")).toBe(true));
+    expect(input.visitClientId).toBe(sent.find((request) => request.route === "POST /visits")?.body.client_id);
+    expect(JSON.stringify(input)).not.toContain("10.1234567");
+    expect(JSON.stringify(input)).not.toContain("20.7654321");
+  });
+
+  it("sets the reminder with no position for a place typed in, which has none", async () => {
+    await renderScreen(<LogVisitScreen />, memoryOutboxStore(data));
+    await addPlaceYourself("Corner Cafe");
+
+    await fireEvent.press(screen.getByTestId(TEST_IDS.saveVisit));
+
+    await waitFor(() => expect(registerVisitNudge).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(registerVisitNudge).mock.calls[0][0]).toMatchObject({ placeCoordinates: null });
+  });
+
+  it("still saves the visit when the reminder can't be set", async () => {
+    jest.mocked(registerVisitNudge).mockRejectedValueOnce(new Error("notifications unavailable"));
+    await renderScreen(<LogVisitScreen />, memoryOutboxStore(data));
+    await addPlaceYourself("Corner Cafe");
+
+    await fireEvent.press(screen.getByTestId(TEST_IDS.saveVisit));
+
+    await waitFor(() => expect(sent.some((request) => request.route === "POST /visits")).toBe(true));
+    expect(screen.getByRole("alert", { name: "Visit saved." })).toBeTruthy();
   });
 
   it("says so, and offers the manual route, when location is off", async () => {

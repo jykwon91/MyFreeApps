@@ -113,3 +113,20 @@ describe("saving a visit", () => {
     places.unsubscribe();
   });
 });
+
+describe("finishing a visit", () => {
+  it("sends only the fields changed to PATCH /visits/{id}, and reloads the visit and place lists", async () => {
+    serveWith((request) => (request.method === "PATCH" ? { status: 200, data: { id: "v1" } } : { status: 200, data: EMPTY_PAGE }));
+    const store = makeFoodLogStore();
+    const places = store.dispatch(placesApi.endpoints.listPlaces.initiate({}));
+    await places;
+    const before = requestsSeen().filter((request) => request.url === "/places").length;
+
+    await store.dispatch(visitsApi.endpoints.updateVisit.initiate({ visitId: "v1", changes: { would_return: true } })).unwrap();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(requestsSeen().find((request) => request.method === "PATCH")).toMatchObject({ url: "/visits/v1", data: { would_return: true } });
+    expect(requestsSeen().filter((request) => request.url === "/places").length).toBeGreaterThan(before);
+    places.unsubscribe();
+  });
+});

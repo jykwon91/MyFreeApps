@@ -9,7 +9,7 @@ import { makeStore } from "../src/lib/store";
 jest.mock("../src/lib/session", () => jest.requireActual("./support/mockSession").MOCK_SESSION);
 jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("react-native/Libraries/Utilities/useColorScheme", () => ({ __esModule: true, default: jest.fn() }));
-jest.mock("expo-router", () => ({ Stack: jest.fn(() => null) }));
+jest.mock("expo-router", () => ({ Stack: jest.fn(() => null), useRouter: () => ({ push: jest.fn() }) }));
 
 describe("the signed-in layout header", () => {
   it.each([

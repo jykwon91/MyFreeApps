@@ -1,4 +1,4 @@
-import { AppVersion, askChoice, LoadingButton, useSignedInEmail, useSignOutThisPhone, useTheme, useToast } from "@platform/mobile";
+import { AppVersion, askChoice, errorName, LoadingButton, SwitchRow, useSignedInEmail, useSignOutThisPhone, useTheme, useToast } from "@platform/mobile";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Text } from "react-native";
@@ -6,6 +6,9 @@ import { DELETE_ACCOUNT_COPY } from "../../constants/deleteAccount";
 import { MORE_COPY } from "../../constants/more";
 import { OUTBOX_COPY } from "../../constants/outbox";
 import { TEST_IDS } from "../../constants/testIds";
+import { NUDGE_COPY } from "../../constants/nudge";
+import { useNudgeSetting } from "../../hooks/useNudgeSetting";
+import { canWatchForLeaving, clearNudgeForSignOut } from "../../services/nudge/nudgeService";
 import { useExportMyData } from "../../hooks/useExportMyData";
 import { signOutConfirmBody } from "../../utils/signOutConfirmBody";
 import { useOutbox } from "../outbox/useOutbox";
@@ -25,6 +28,7 @@ export default function MoreScreen() {
   const { rows: unsynced, clearAccount, isStoreUnavailable } = useOutbox();
   const signOutThisPhone = useSignOutThisPhone(({ message, variant }) => showToast(message, variant));
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const nudges = useNudgeSetting();
 
   // `isUnchecked`: the confirm said the phone's visits couldn't be checked, and the user chose to sign out anyway.
   async function signOut(isUnchecked: boolean): Promise<void> {
@@ -39,6 +43,7 @@ export default function MoreScreen() {
           return;
         }
       }
+      await clearNudgeForSignOut().catch((error: unknown) => console.warn("Couldn't clear the reminder", errorName(error)));
       await signOutThisPhone();
     } finally {
       setIsSigningOut(false);
@@ -59,6 +64,16 @@ export default function MoreScreen() {
         {MORE_COPY.account}
       </Text>
       {email ? <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{MORE_COPY.signedInAs(email)}</Text> : null}
+      <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: fontSize.lg, fontWeight: "600" }}>
+        {NUDGE_COPY.settingsHeading}
+      </Text>
+      <SwitchRow
+        disabled={nudges.isOn === null || nudges.isSaving}
+        label={NUDGE_COPY.settingLabel}
+        note={canWatchForLeaving() ? NUDGE_COPY.settingNoteIos : NUDGE_COPY.settingNoteTimed}
+        onValueChange={(next) => void nudges.change(next)}
+        value={nudges.isOn ?? false}
+      />
       <LoadingButton isLoading={isSigningOut} loadingText={MORE_COPY.signingOut} onPress={confirmSignOut} testID={TEST_IDS.signOut} variant="secondary">
         {MORE_COPY.signOut}
       </LoadingButton>

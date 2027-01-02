@@ -1,6 +1,7 @@
 import { PLACE_LIST_TAG, SEARCH_TAG, VISIT_LIST_TAG } from "../constants/apiTags";
 import { FIRST_PAGE_CURSOR, RECENT_VISITS_LIMIT, VISITS_PAGE_SIZE } from "../constants/paging";
 import type { ListVisitsArgs } from "../types/visit/list-visits-args";
+import type { UpdateVisitArgs } from "../types/visit/update-visit-args";
 import type { Visit } from "../types/visit/visit";
 import type { VisitCreateRequest } from "../types/visit/visit-create-request";
 import type { VisitListPage } from "../types/visit/visit-list-page";
@@ -34,7 +35,12 @@ export const visitsApi = foodLogApi.injectEndpoints({
       query: (body) => ({ url: "/visits", method: "POST", data: body }),
       invalidatesTags: [VISIT_LIST_TAG, PLACE_LIST_TAG, SEARCH_TAG],
     }),
+    /** PATCH /visits/{id}: only what is sent changes. A would_return moves the place between the go-back and skip lists. */
+    updateVisit: build.mutation<Visit, UpdateVisitArgs>({
+      query: ({ visitId, changes }) => ({ url: `/visits/${visitId}`, method: "PATCH", data: changes }),
+      invalidatesTags: [VISIT_LIST_TAG, PLACE_LIST_TAG, SEARCH_TAG],
+    }),
   }),
 });
 
-export const { useListVisitsInfiniteQuery, useGetRecentVisitsQuery } = visitsApi;
+export const { useListVisitsInfiniteQuery, useGetRecentVisitsQuery, useUpdateVisitMutation } = visitsApi;

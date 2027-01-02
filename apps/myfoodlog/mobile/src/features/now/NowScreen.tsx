@@ -53,7 +53,7 @@ export default function NowScreen() {
           {recent.isLoading ? <RecentVisitsSkeleton /> : null}
           {recent.isError && !recent.isFetching ? <SectionError message={NOW_COPY.recentFailed} onRetry={() => recent.refetch()} retryLabel={NOW_COPY.retry} retryingLabel={NOW_COPY.retrying} /> : null}
           {visits.map((visit) => (
-            <VisitCard key={visit.id} onRefresh={() => void recent.refetch()} showPlace visit={visit} />
+            <VisitCard canFinish key={visit.id} onRefresh={() => void recent.refetch()} showPlace visit={visit} />
           ))}
         </View>
       ) : null}
