@@ -12,6 +12,7 @@ lockout, HIBP, Turnstile, audit) is inherited from platform_shared.
 """
 
 from platform_shared.core.settings import BaseAppSettings
+from pydantic import Field
 
 
 class Settings(BaseAppSettings):
@@ -39,6 +40,12 @@ class Settings(BaseAppSettings):
     # to Anthropic's vision target (~1568px long edge) before the API call.
     # Matches the 15 MB limit surfaced in the frontend dropzone copy.
     max_photo_upload_bytes: int = 15 * 1024 * 1024  # 15 MB
+
+    # Daily cap on Claude calls per user (photo import, discovery search, reading a result),
+    # counted in the database. Review accounts (``review_account`` rows, made only by the
+    # CLI) get the lower cap. Both must be at least 1.
+    daily_ai_cap: int = Field(default=100, ge=1)
+    review_user_daily_cap: int = Field(default=25, ge=1)
 
     # ------------------------------------------------------------------
     # Test-only helpers — never set in production.

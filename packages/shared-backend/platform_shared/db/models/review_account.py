@@ -7,12 +7,13 @@ or capped as a reviewer. The row goes with its user (ON DELETE CASCADE).
 
 Opt-in, like ``DailyUsageCounter`` and ``OperatorSeed``: not exported from
 ``platform_shared.db.models``. A single-user store app imports it in its own ``app.models`` package and
-creates the table in its own Alembic migration. The table assumes the app's user table is ``user``.
+creates the table in its own Alembic migration. The foreign key points at ``user.id``; an app whose user table
+has another name (``users``) calls ``retarget_user_foreign_key`` once, right after importing the model.
 """
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, func
+from sqlalchemy import DateTime, ForeignKey, ForeignKeyConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,3 +36,20 @@ class ReviewAccount(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_now, server_default=func.now(), onupdate=_now,
     )
+
+
+def retarget_user_foreign_key(user_table: str) -> None:
+    """Point the marker's foreign key at ``<user_table>.id`` instead of ``user.id``.
+
+    For an app whose user table is not called ``user``. Call it once, in the app's ``models`` package right
+    after importing ``ReviewAccount``, before the metadata is used: the app's migration then creates the same
+    constraint, so the models still match the migrations.
+    """
+    table = ReviewAccount.__table__
+    column = table.c.user_id
+    for constraint in [c for c in table.constraints if isinstance(c, ForeignKeyConstraint)]:
+        for foreign_key in constraint.elements:
+            column.foreign_keys.discard(foreign_key)
+            table.foreign_keys.discard(foreign_key)
+        table.constraints.discard(constraint)
+    table.append_constraint(ForeignKeyConstraint(["user_id"], [f"{user_table}.id"], ondelete="CASCADE"))

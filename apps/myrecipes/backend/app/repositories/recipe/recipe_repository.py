@@ -163,6 +163,12 @@ async def get_public_by_id(db: AsyncSession, recipe_id: uuid.UUID) -> Recipe | N
     return result.scalar_one_or_none()
 
 
+async def exists_by_id(db: AsyncSession, recipe_id: uuid.UUID) -> bool:
+    """Whether a recipe row with this id exists, soft-deleted or not, whoever owns it."""
+    result = await db.execute(select(Recipe.id).where(Recipe.id == recipe_id))
+    return result.first() is not None
+
+
 async def create(db: AsyncSession, recipe: Recipe) -> Recipe:
     db.add(recipe)
     await db.flush()

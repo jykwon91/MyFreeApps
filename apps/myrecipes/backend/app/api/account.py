@@ -39,6 +39,7 @@ router.include_router(
         verify_totp_step_up=_verify_totp_late_lookup,
         # Lambda for late lookup so tests patching `unit_of_work` take effect.
         unit_of_work_factory=lambda: unit_of_work(),
+        prepare_deletion=account_service.prepare_deletion,
     )
 )
 

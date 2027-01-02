@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MyRecipes privacy policy — MyFreeApps</title>
+    <meta
+      name="description"
+      content="What MyRecipes stores, what other people can see, who else receives data, and how to export or delete your data."
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="doc-header">
+      <a class="doc-home" href="/">
+        <img class="brand-mark" src="/favicon.svg" alt="" width="32" height="32" />
+        MyFreeApps
+      </a>
+      <nav class="doc-nav" aria-label="MyRecipes pages">
+        <a href="/myrecipes/privacy/" aria-current="page">Privacy policy</a>
+        <a href="/myrecipes/support/">Support</a>
+      </nav>
+    </header>
+
+    <main class="doc">
+      <h1>MyRecipes privacy policy</h1>
+      <p class="doc-meta">Effective January 1, 2027</p>
+
+      <p>
+        MyRecipes is an app for saving recipes and improving them version by version. Anyone can
+        create an account. This page says what the app stores, what other people can see, who
+        else receives any of it, and how to get your data out or deleted.
+      </p>
+
+      <h2 id="public">What other people can see</h2>
+      <p>
+        <strong>Recipes are public.</strong> Every recipe you save, including its earlier
+        versions, ingredients, steps, description and source, can be read by anyone who opens
+        the app or the website, signed in or not, together with the display name on your
+        account. Do not put anything in a recipe that you want to keep private. Deleting a
+        recipe removes it from view, and deleting your account removes all of your recipes for
+        good.
+      </p>
+      <p>
+        Your cook logs (the date, rating and notes you add when you cook a version) are visible
+        only to you.
+      </p>
+
+      <h2 id="stored">What the app stores</h2>
+      <ul>
+        <li>Your account: email address, display name, and a one-way hash of your password (never the password itself).</li>
+        <li>Your recipes, their versions (ingredients, steps, notes on what changed) and your cook logs.</li>
+        <li>If you turn on two-step sign-in, its secret and recovery codes, stored encrypted.</li>
+        <li>
+          A record of sign-in activity (time, network address and device type) used to protect
+          the account.
+        </li>
+        <li>
+          Error reports sent by the app when something breaks: the app version, the screen, and
+          the error message and stack. The phone app sends these to the app's own server, which
+          removes obvious secrets such as email addresses and tokens; they are kept for 30
+          days.
+        </li>
+      </ul>
+      <p>
+        Your data is stored on the operator's server in the United States.
+      </p>
+      <p>
+        On your phone, the sign-in session is kept in the phone's secure storage. The app asks
+        for your photos or camera only when you choose to import a recipe from a picture, for
+        notifications only to tell you a cooking timer is done (these are scheduled on the
+        phone, with no push service), and for Face ID only to confirm it is you before you
+        change your sign-in security. Face ID is handled by the phone: the app never receives
+        your face data.
+      </p>
+
+      <h2 id="shared">Who else receives data</h2>
+      <p>The app uses a few services to work. We do not sell your data, show ads, or track you.</p>
+      <ul>
+        <li>
+          <strong>Anthropic (the Claude API).</strong> When you import a recipe from a photo, the
+          photo you picked is sent to Claude, which reads the recipe out of it. When you search
+          for recipes on the web, your search words are sent to Claude, which searches the web
+          and summarizes what it finds; when you open a result, its address and title are sent
+          so Claude can read that page. The photo and the search results are not stored by the
+          app: they are shown to you, and only what you choose to save becomes a recipe. They
+          are used for that purpose only.
+        </li>
+        <li>
+          <strong>Websites you search.</strong> To show a result's thumbnail, the app's server
+          fetches the picture from that site. The request does not carry your account or your
+          search.
+        </li>
+        <li>
+          <strong>Cloudflare Turnstile.</strong> A captcha on the create-account and
+          forgot-password screens, shown in the phone app inside a small embedded web view. It
+          receives what a captcha normally sees, such as your network address and browser or
+          device details.
+        </li>
+        <li>
+          <strong>Sentry.</strong> Receives error reports from the server (not from the phone
+          app). The server is set up to leave out request bodies (so recipe text), cookies and
+          user identity.
+        </li>
+        <li>
+          <strong>An email delivery service.</strong> Sends account emails such as password
+          reset and email verification. It receives your address and the message.
+        </li>
+        <li>
+          <strong>Apple and Expo.</strong> Apple distributes the app. Expo's update service
+          (EAS Update) delivers app updates over the air: the app checks it when it opens.
+          That request carries technical details such as the app's version, platform and
+          update channel. It does not include your recipes.
+        </li>
+      </ul>
+      <p>
+        The app has no advertising or analytics. The only reporting is the error reporting
+        described above.
+      </p>
+
+      <h2 id="control">Export and delete your data</h2>
+      <ul>
+        <li>
+          <strong>Export.</strong> In the app, open Settings, then Security, and use the
+          data export. It saves a JSON file of your profile, recipes with all versions, and cook logs. It leaves
+          out your password hash and two-step secrets.
+        </li>
+        <li>
+          <strong>Delete.</strong> In the app, open Settings, then Delete account. Deleting the
+          account permanently removes your account, recipes, versions, cook logs and sign-in
+          sessions, and blanks your content in the change history. A record that the account
+          was deleted is kept. You can also do this on the website, or email us from your
+          account's address (see the <a href="/myrecipes/support/">Support page</a>).
+        </li>
+      </ul>
+
+      <h2 id="changes">Changes</h2>
+      <p>
+        If this policy changes, this page is updated and the effective date above changes with
+        it.
+      </p>
+
+      <h2 id="contact">Contact</h2>
+      <p>
+        Questions about this policy: see the <a href="/myrecipes/support/">Support page</a>.
+      </p>
+    </main>
+
+    <footer class="footer">
+      <p><a href="/">MyFreeApps</a> — a small set of apps, built and hosted by one person.</p>
+    </footer>
+  </body>
+</html>

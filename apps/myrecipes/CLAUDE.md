@@ -166,6 +166,7 @@ the "Seed VPS env files" workflow: `gh workflow run seed-env.yml -f app=myrecipe
 | `SENTRY_DSN` | Yes (prod) | Boot fails loud if missing in production |
 | `EMAIL_BACKEND` + SMTP_* | Yes (prod) | Verification + reset emails; `console` only in dev/CI |
 | `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Recommended (prod) | CAPTCHA on register + forgot-password; site key is a build arg baked into the bundle |
+| `DAILY_AI_CAP` / `REVIEW_USER_DAILY_CAP` | No (100 / 25) | Per-user daily cap on Claude calls (photo import, discovery search, reading a result), counted in the database; review accounts get the lower one. Both at least 1 |
 
 **Routing:**
 - Domain: `myrecipes.myfreeapps.org`
@@ -173,6 +174,39 @@ the "Seed VPS env files" workflow: `gh workflow run seed-env.yml -f app=myrecipe
 - Docker Caddy owns `/api/*` -> backend proxy, SPA fallback, security headers
 
 **Health check:** `curl http://127.0.0.1:8100/health`
+
+## Review account (App Store review)
+
+Apple's reviewers sign in with a throwaway non-superuser account made by the CLI on the server. It is
+verified, has no 2FA, gets two neutral sample recipes (`core/review_sample_data.py`, fixed ids, so running
+create again adds nothing) and the lower `REVIEW_USER_DAILY_CAP`. Recipes are public in this app, so the
+sample recipes (author name "App Review") are visible to everyone until the account is deleted. Every
+command refuses `SEED_ADMIN_EMAIL` and any superuser, and acts only on accounts `create-review-user` made
+(they have a `review_account` row), never on an ordinary user. The commands, the `review_account` table and
+the daily-cap rule are the shared `platform_shared` ones (`review_user_service`, `cli.review_user_commands`,
+`user_daily_cap_service`); this app supplies its user manager, sample recipes and account deletion
+(`services/user/review_user_service.py`). This app's user table is `users`, so `app/models/__init__.py`
+calls `retarget_user_foreign_key("users")` to point the marker's foreign key at it (migration 0012 creates
+the same constraint). Run the commands from the DigitalOcean console, in `/srv/myfreeapps/apps/myrecipes`:
+
+```bash
+docker compose exec api python -m app.cli create-review-user --email <an address you control>
+docker compose exec api python -m app.cli disable-review-user --email <same address>   # after approval
+docker compose exec api python -m app.cli enable-review-user --email <same address>    # if it was switched off
+docker compose exec api python -m app.cli delete-review-user --email <same address>    # afterwards
+```
+
+`create-review-user` asks for the password at a hidden prompt, twice (at least 12 characters, not
+breached). Type it there and enter it ONLY in App Store Connect's review fields: never in chat, git, an
+argument or an env var. To change it, delete the account and create it again. Five failed sign-ins
+lock the account (`LOCKOUT_THRESHOLD`). Disable it once the app is approved, delete it when it is no
+longer needed (this removes its recipes, versions, cook logs, sessions, error reports and daily counter).
+
+**Daily cap.** Photo import, discovery search and reading a discovery result each spend one unit of the
+user's `myrecipes:user:<id>` bucket in `daily_usage_counters` (`services/recipe/daily_cap_service.py`),
+charged in the route after the request is accepted (a rejected upload is not charged) and not given back
+when Claude fails. A spent day answers 429 with a message. Old counter days are pruned at startup, and
+account deletion removes the user's counters (`account_service.prepare_deletion`).
 
 ## Tech Debt Policy
 

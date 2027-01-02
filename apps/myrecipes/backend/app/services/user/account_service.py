@@ -1,12 +1,15 @@
 """MyRecipes account-management services.
 
-Account deletion needs no service here: every user-owned table references
-``users.id`` with ``ON DELETE CASCADE``.
+prepare_deletion: passed to the shared account-deletion routes (``DELETE /users/me``, the admin delete,
+the review CLI). Every user-owned table references ``users.id`` with ``ON DELETE CASCADE``, so deleting the
+user row removes them. The daily Claude-call counters are keyed by a string holding the user id, so no
+foreign key reaches them and they are deleted here.
 
 build_export: assembles a full per-user data export (profile, recipes with
 all versions/ingredients/steps, cook logs, and the error reports sent while
 signed in, without their stacks), soft-deleted rows included.
 """
+import logging
 from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +25,19 @@ from app.repositories.recipe import (
     recipe_repository,
     recipe_version_repository,
 )
+from app.services.recipe import daily_cap_service
 from app.services.user import export_mappers
+
+logger = logging.getLogger(__name__)
+
+
+async def prepare_deletion(db: AsyncSession, user: User) -> None:
+    """Delete the app-owned data no foreign key reaches; every domain table cascades from the user row.
+
+    Nothing to do after the commit, so it returns None.
+    """
+    await daily_cap_service.delete_for_user(db, user.id)
+    logger.info("prepare_deletion: daily counters removed, domain rows cascade with the user user_id=%s", user.id)
 
 
 async def build_export(db: AsyncSession, user: User) -> dict:

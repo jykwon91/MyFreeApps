@@ -24,6 +24,7 @@ from platform_shared.core.logging_safety import install_crlf_safe_logging
 from platform_shared.api.admin_router import build_admin_router
 from platform_shared.api.transparency_router import build_transparency_router
 from platform_shared.api.users_router import build_users_router
+from platform_shared.services.daily_usage_prune_service import build_daily_usage_prune_hook
 from platform_shared.services.seed_admin_service import build_seed_admin_hook
 from platform_shared.core.request_audit_middleware import RequestAuditMiddleware
 
@@ -49,6 +50,7 @@ from app.models.user.user import User
 from app.schemas.user.user_base import UserCreate, UserRead, UserUpdate  # noqa: F401
 from app.services.storage.bucket_initializer import ensure_bucket
 from app.services.system.admin_user_service_factory import shared_admin_user_service
+from app.services.user import account_service
 
 STARTUP_TIMESTAMP = datetime.now(timezone.utc).isoformat()
 
@@ -67,6 +69,7 @@ lifespan = create_app_lifespan(
     settings=settings,
     audit_config=AUDIT_CONFIG,
     prune_client_errors=client_errors.prune_on_startup,
+    prune_daily_usage=build_daily_usage_prune_hook(unit_of_work_factory=unit_of_work),
     init_sentry=init_sentry,
     bucket_init=ensure_bucket,
     # Photo import and discovery are optional add-ons: no key = 503 on those
@@ -165,6 +168,7 @@ app.include_router(
         user_read=UserRead,
         user_update=UserUpdate,
         current_strict_superuser=current_strict_superuser,
+        prepare_deletion=account_service.prepare_deletion,
     ),
     prefix="/users",
     tags=["users"],

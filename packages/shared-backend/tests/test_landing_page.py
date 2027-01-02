@@ -21,6 +21,8 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
+import pytest
+
 # tests/ -> shared-backend/ -> packages/ -> repo/
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _CADDYFILE = _REPO_ROOT / "infra" / "Caddyfile"
@@ -142,7 +144,8 @@ def test_landing_page_files_exist() -> None:
     )
 
 
-_SUPPORT_PAGE = _PUBLIC_DIR / "myquicklist" / "support" / "index.html"
+_STORE_APPS = ("myquicklist", "myrecipes")
+_SUPPORT_PAGES = [_PUBLIC_DIR / app / "support" / "index.html" for app in _STORE_APPS]
 _SUPPORT_EMAIL = "mybookkeeper6@gmail.com"
 
 
@@ -165,34 +168,35 @@ def test_internal_links_resolve_to_files() -> None:
     assert not dead, f"Internal links with no file behind them: {dead}"
 
 
-def test_landing_page_links_the_myquicklist_store_pages() -> None:
+@pytest.mark.parametrize("app", _STORE_APPS)
+def test_landing_page_links_the_store_pages(app: str) -> None:
     hrefs = _scan_page().hrefs
-    assert "/myquicklist/privacy/" in hrefs and "/myquicklist/support/" in hrefs, (
-        "The landing page must link the MyQuickList privacy policy and support pages: "
+    assert f"/{app}/privacy/" in hrefs and f"/{app}/support/" in hrefs, (
+        f"The landing page must link the {app} privacy policy and support pages: "
         "the App Store listing points at them."
     )
 
 
-def test_myquicklist_support_address_is_defined_once() -> None:
-    # The privacy policy points at the Support page for contact, so changing the
-    # address is one edit. Any other page naming it would drift.
+def test_the_support_address_is_defined_once_per_store_app() -> None:
+    # Each privacy policy points at its app's Support page for contact, so changing the
+    # address is one edit per app. Any other page naming it would drift.
     holders = [
         page.relative_to(_REPO_ROOT).as_posix()
         for page in sorted(_PUBLIC_DIR.rglob("*.html"))
         if page != _PUBLIC_DIR / "jason" / "index.html"
         and "mailto:" in page.read_text(encoding="utf-8")
     ]
-    support = _SUPPORT_PAGE.relative_to(_REPO_ROOT).as_posix()
-    assert holders == [support], (
-        f"The MyQuickList contact address must be a mailto: link only in {support}; "
-        f"found mailto: links in {holders}."
+    supports = sorted(page.relative_to(_REPO_ROOT).as_posix() for page in _SUPPORT_PAGES)
+    assert holders == supports, (
+        f"A contact address must be a mailto: link only in {supports}; found mailto: links in {holders}."
     )
-    assert f"mailto:{_SUPPORT_EMAIL}" in _SUPPORT_PAGE.read_text(encoding="utf-8"), (
-        f"{support} must link mailto:{_SUPPORT_EMAIL}, the support address."
-    )
+    for page in _SUPPORT_PAGES:
+        assert f"mailto:{_SUPPORT_EMAIL}" in page.read_text(encoding="utf-8"), (
+            f"{page.relative_to(_REPO_ROOT).as_posix()} must link mailto:{_SUPPORT_EMAIL}, the support address."
+        )
     elsewhere = [
         page.relative_to(_REPO_ROOT).as_posix()
         for page in sorted(_PUBLIC_DIR.rglob("*.html"))
-        if page != _SUPPORT_PAGE and _SUPPORT_EMAIL in page.read_text(encoding="utf-8")
+        if page not in _SUPPORT_PAGES and _SUPPORT_EMAIL in page.read_text(encoding="utf-8")
     ]
-    assert not elsewhere, f"{_SUPPORT_EMAIL} is defined in {support} only; also found in {elsewhere}."
+    assert not elsewhere, f"{_SUPPORT_EMAIL} is defined in {supports} only; also found in {elsewhere}."

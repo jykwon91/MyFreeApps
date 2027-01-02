@@ -48,6 +48,8 @@ from app.core.invalid_lineage_key_error import InvalidLineageKeyError
 from app.core.invalid_recipe_cursor_error import InvalidRecipeCursorError
 from app.core.photo_import_constants import MAX_PHOTO_PIXELS
 from app.core.recipe_list_constants import DEFAULT_RECIPE_PAGE_SIZE, MAX_RECIPE_PAGE_SIZE
+from app.core.daily_cap_messages import DAILY_CAP_REACHED_DETAIL
+from app.core.daily_cap_reached_error import DailyCapReachedError
 from app.core.rate_limit import check_photo_import_rate_limit
 from app.db.session import get_db
 from app.models.user.user import User
@@ -65,7 +67,7 @@ from app.schemas.recipe.version_schemas import (
     VersionResponse,
     VersionSummary,
 )
-from app.services.recipe import photo_extraction_service, recipe_list_service, recipe_service
+from app.services.recipe import daily_cap_service, photo_extraction_service, recipe_list_service, recipe_service
 from app.services.recipe.recipe_service import InvalidBaseVersionError
 
 # Public read-only routes — no auth required.
@@ -238,9 +240,12 @@ async def extract_recipe_photo(
             status_code=415, detail="Unsupported image type. Use JPEG, PNG, or WebP."
         )
     try:
+        await daily_cap_service.charge_or_raise(user.id)
         return await photo_extraction_service.extract_recipe_from_photo(
             content, file.content_type or ""
         )
+    except DailyCapReachedError as exc:
+        raise HTTPException(status_code=429, detail=DAILY_CAP_REACHED_DETAIL) from exc
     except photo_extraction_service.PhotoExtractionUnavailableError as exc:
         raise HTTPException(
             status_code=503, detail="Photo import is not available right now."
