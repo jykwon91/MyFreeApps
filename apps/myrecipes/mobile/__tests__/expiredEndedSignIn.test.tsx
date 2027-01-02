@@ -12,7 +12,7 @@ jest.mock("react-native-safe-area-context", () => jest.requireActual("react-nati
 jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-support/fakeFileSystem"));
 
 describe("a sign-in the server has ended by the time the list is asked for again", () => {
-  it("drops the waiting request, and lists the recipes as anyone sees them with no error", async () => {
+  it("drops the waiting request, and offers sign-in in place of the recipes with no error", async () => {
     const server = recipeListServer();
     await renderApp("/");
     await act(async () => {
@@ -25,10 +25,11 @@ describe("a sign-in the server has ended by the time the list is asked for again
     server.endSignIn();
     await act(async () => screen.getByTestId("recipe-list").props.refreshControl.props.onRefresh());
 
-    await waitFor(() => expect(server.listTokens().length).toBeGreaterThan(asked));
-    expect(session.getState()).toMatchObject({ status: "signedOut", endedByServer: true });
-    expect(server.listTokens().slice(asked)).toEqual([null]);
-    expect(await screen.findByText("Tomato soup")).toBeTruthy();
+    await waitFor(() => expect(session.getState()).toMatchObject({ status: "signedOut", endedByServer: true }));
+    // The phone lists only the signed-in user's own recipes, so nothing is asked for without a sign-in.
+    expect(server.listTokens().slice(asked)).not.toContain(null);
+    expect(await screen.findByText("Sign in to see your recipes")).toBeTruthy();
+    expect(screen.queryByText("Tomato soup")).toBeNull();
     expect(screen.queryByText(/Last cooked/)).toBeNull();
     expect(screen.queryByText("Can't load recipes")).toBeNull();
   });

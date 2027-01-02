@@ -1,7 +1,7 @@
 /** What editing a recipe's details and deleting it say, worded the same on web and phone. */
 export const RECIPE_MANAGE_MESSAGES = {
   editTitle: "Edit recipe details",
-  editIntro: "Change the title, description, or source. To change ingredients or steps, make a tweak instead.",
+  editIntro: "Change the title, description, source, or who can read it. To change ingredients or steps, make a tweak instead.",
   updated: "Recipe updated.",
   couldntCreate: "Couldn't create this recipe — please try again.",
   couldntUpdate: "Couldn't save those changes — please try again.",

@@ -15,6 +15,7 @@ import { useOpenOnce } from "../../hooks/useOpenOnce";
 import { cookHref } from "../../utils/cookHref";
 import { deleteRecipeCacheKey } from "../../utils/deleteRecipeCacheKey";
 import { isNotFoundError } from "@myrecipes/api-client/utils/isNotFoundError";
+import { recipeAccess } from "../../utils/recipeAccess";
 import { recipeBackTitle } from "../../utils/recipeBackTitle";
 import type { AppStore } from "../../lib/store";
 import { loadCookCopy } from "../cook/cookCopies";
@@ -44,7 +45,7 @@ export default function RecipeDetailScreen() {
 
   const hasFailedSinceOpening = useErrorSinceOpening(error, isError);
   const hasFailed = hasFailedSinceOpening && !isLeaving;
-  const isGone = hasFailed && isNotFoundError(error);
+  const isGone = (hasFailed && isNotFoundError(error)) || recipeAccess(recipe) === "not_found";
   const isLoadFailed = hasFailed && !isGone && !recipe;
   useEffect(() => {
     if (isGone) dispatch(forgetRecipe(params.id));

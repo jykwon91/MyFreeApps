@@ -16,7 +16,7 @@ export default function EditRecipeSheet({ recipe, onClose }: EditRecipeSheetProp
   return (
     <FormSheet failure={form.failure} hasUnsavedChanges={form.isDirty} isBusy={form.isSaving} isOpen onRequestClose={onClose} title={RECIPE_MANAGE_MESSAGES.editTitle}>
       <Text style={{ color: colors.mutedForeground, fontSize: fontSize.sm }}>{RECIPE_MANAGE_MESSAGES.editIntro}</Text>
-      <RecipeMetaFields disabled={form.isSaving} fields={fields} onEdit={form.edit} problems={form.problems} values={form.values} />
+      <RecipeMetaFields disabled={form.isSaving} fields={fields} onEdit={form.edit} onShareChange={form.share} problems={form.problems} values={form.values} />
       <LoadingButton isLoading={form.isSaving} loadingText={MESSAGES.saving} onPress={form.save}>
         {MESSAGES.save}
       </LoadingButton>

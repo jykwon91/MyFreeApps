@@ -529,6 +529,7 @@ describe("saving", () => {
       title: "Flan Napolitano",
       description: "A Mexican flan.",
       source: `Serious Eats (${DETAIL.url})`,
+      visibility: "private",
       servings: "8",
       prep_minutes: 20,
       cook_minutes: 60,

@@ -148,7 +148,7 @@ describe("tweakFormProblem", () => {
 describe("servings in a new recipe", () => {
   it("is reported once, from the shared content check", () => {
     const tooMany = "s".repeat(RECIPE_SERVINGS_MAX_LENGTH + 1);
-    const form = { ...values({ servings: tooMany }), title: "Soup", description: "", source: "" };
+    const form = { ...values({ servings: tooMany }), title: "Soup", description: "", source: "", visibility: "private" as const };
     expect(recipeFormProblems(form, ".").servings).toBe(tooLongProblem(tooMany, RECIPE_SERVINGS_MAX_LENGTH));
   });
 });

@@ -141,7 +141,9 @@ class TestReadRecipes:
         owner = await user_factory()
         attacker = await user_factory()
         async with await as_user(owner) as authed:
-            recipe_id = (await authed.post("/recipes", json=_recipe_payload())).json()["id"]
+            recipe_id = (
+                await authed.post("/recipes", json=_recipe_payload(visibility="public"))
+            ).json()["id"]
         async with await as_user(attacker) as authed:
             resp = await authed.get(f"/recipes/{recipe_id}")
         assert resp.status_code == 200

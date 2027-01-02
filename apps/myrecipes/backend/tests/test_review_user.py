@@ -125,6 +125,24 @@ async def test_the_review_account_signs_in_and_sees_its_recipes(http: AsyncClien
     assert sorted(item["title"] for item in mine.json()["items"]) == sorted(s.title for s in REVIEW_SAMPLE_RECIPES)
 
 
+async def test_the_sample_recipes_are_private_so_no_one_else_can_read_them(
+    http: AsyncClient, email: str,
+) -> None:
+    password = _password()
+    await review_user_service.create_review_user(email, password)
+    async with unit_of_work() as db:
+        rows = (await db.execute(select(Recipe.id, Recipe.visibility).where(Recipe.id.in_([s.recipe_id for s in REVIEW_SAMPLE_RECIPES])))).all()
+    assert {visibility for _, visibility in rows} == {"private"}
+    sample_id = REVIEW_SAMPLE_RECIPES[0].recipe_id
+
+    assert (await http.get(f"/recipes/{sample_id}")).status_code == 404
+    assert (await http.get("/recipes", params={"search": REVIEW_SAMPLE_RECIPES[0].title})).json()["total"] == 0
+
+    login = await http.post("/auth/jwt/login", data={"username": email, "password": password})
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    assert (await http.get(f"/recipes/{sample_id}", headers=headers)).status_code == 200
+
+
 async def test_an_existing_review_account_keeps_its_password(http: AsyncClient, email: str) -> None:
     password = _password()
     await review_user_service.create_review_user(email, password)

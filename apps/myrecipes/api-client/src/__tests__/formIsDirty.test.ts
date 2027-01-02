@@ -15,6 +15,7 @@ function blank(): RecipeFormValues {
     title: "",
     description: "",
     source: "",
+    visibility: "private",
     servings: "",
     prepMinutes: "",
     cookMinutes: "",

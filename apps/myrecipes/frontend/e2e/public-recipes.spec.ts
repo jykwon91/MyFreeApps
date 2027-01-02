@@ -121,6 +121,7 @@ test.describe("Seeded recipe — guest vs owner", () => {
     const created = await api.post("/api/recipes", {
       data: {
         title: SEEDED_TITLE,
+        visibility: "public",
         ingredients: [{ name: "salt" }],
         steps: [{ instruction: "Season to taste." }],
       },

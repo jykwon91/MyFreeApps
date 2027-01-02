@@ -328,6 +328,7 @@ describe("creating", () => {
       title: "Tomato soup",
       description: "Weeknight soup",
       source: "Grandma",
+      visibility: "private",
       servings: "4",
       prep_minutes: 10,
       cook_minutes: 25,
@@ -341,6 +342,22 @@ describe("creating", () => {
     // Leaving for the recipe isn't asked about, and the recipe is already there to show.
     expect(mockGuard.prevent).toBe(false);
     expect(store.getState().api.queries['getRecipe("r-new")']?.data).toEqual(CREATED);
+  });
+
+  it("starts private, says so, and creates a public recipe once Share publicly is turned on", async () => {
+    await show();
+    const share = screen.getByRole("switch", { name: "Share publicly" });
+    expect(share.props.accessibilityState.checked).toBe(false);
+    expect(screen.getByText("Only you can see this recipe.")).toBeTruthy();
+
+    await fillMinimalRecipe();
+    await fireEvent.press(share);
+    expect(screen.getByRole("switch", { name: "Share publicly" }).props.accessibilityState.checked).toBe(true);
+    expect(screen.getByText(/Anyone can read this recipe/)).toBeTruthy();
+    await press(MESSAGES.create);
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
+    expect(postedBody()).toMatchObject({ visibility: "public" });
   });
 
   it("reads amounts in the device's decimal separator, and says so in it", async () => {

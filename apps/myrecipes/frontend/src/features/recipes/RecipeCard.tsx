@@ -4,6 +4,7 @@ import { GitBranch } from "lucide-react";
 import { Badge, formatDate } from "@platform/ui";
 import StarRating from "@/features/recipes/StarRating";
 import { RECIPE_CARD_COPY } from "@myrecipes/api-client/constants/recipeCardCopy";
+import { RECIPE_VISIBILITY_MESSAGES } from "@myrecipes/api-client/constants/recipeVisibility";
 import { RECIPE_BYLINE } from "@myrecipes/api-client/constants/recipeByline";
 import type { RecipeSummary } from "@myrecipes/api-client/types/recipe/recipe";
 import { versionBadgeLabel } from "@myrecipes/api-client/utils/versionBadgeLabel";
@@ -59,6 +60,16 @@ export default function RecipeCard({ recipe }: Props) {
             : RECIPE_CARD_COPY.notCooked}
         </div>
       )}
+
+      {recipe.is_owner ? (
+        <div>
+          {recipe.visibility === "public" ? (
+            <Badge label={RECIPE_VISIBILITY_MESSAGES.sharedBadge} color="green" />
+          ) : (
+            <Badge label={RECIPE_VISIBILITY_MESSAGES.privateBadge} color="gray" />
+          )}
+        </div>
+      ) : null}
 
       {recipe.owner_display_name ? (
         <div className="text-xs text-muted-foreground/80">

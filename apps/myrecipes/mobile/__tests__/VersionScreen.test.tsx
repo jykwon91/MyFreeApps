@@ -75,6 +75,7 @@ const SOUP: RecipeDetailResponse = {
   version_count: 3,
   latest_version_number: 3,
   is_owner: true,
+  visibility: "private",
   owner_display_name: "Sam",
   best_rating: null,
   last_cooked_at: null,
@@ -255,17 +256,47 @@ describe("a version shown in full", () => {
     expect(screen.getByLabelText("Step 1. Simmer 10 minutes.")).toBeTruthy();
   });
 
-  it("doesn't offer I made it on someone else's recipe, or show its cooks", async () => {
+  it("says someone else's shared recipe wasn't found, offering none of its version", async () => {
     await show(
       { "GET /recipes/r1/versions": () => reply(200, [summary(V1, null, null), summary(V2, null, null), summary(V3, null, null)]) },
-      { ...SOUP, is_owner: false },
+      { ...SOUP, is_owner: false, visibility: "public" },
     );
-    await screen.findByRole("header", { name: "v1" });
-    await waitFor(() => expect(sent.some(({ route }) => route === "GET /recipes/r1")).toBe(true));
 
+    expect(await screen.findByRole("header", { name: "Version not found" })).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "v1" })).toBeNull();
     expect(screen.queryByRole("button", { name: SHARED.madeIt })).toBeNull();
-    expect(screen.getByTestId("version-meta").props.children).toBe(formatVersionDate(V1.created_at));
   });
+
+  it("says the same of a recipe that doesn't say it is the user's own", async () => {
+    const { is_owner: _omitted, ...unsaid } = SOUP;
+    await show({}, unsaid as unknown as RecipeDetailResponse);
+
+    expect(await screen.findByRole("header", { name: "Version not found" })).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "v1" })).toBeNull();
+  });
+
+  it("holds placeholders until the recipe says it is the user's own, even with the version loaded", async () => {
+    const recipe = held();
+    await show({ "GET /recipes/r1": recipe.route });
+    await waitFor(() => expect(sent.some(({ route }) => route === "GET /recipes/r1/versions/v1")).toBe(true));
+
+    expect(screen.queryByRole("header", { name: "v1" })).toBeNull();
+    expect(screen.getAllByTestId("version-skeleton-step", { includeHiddenElements: true }).length).toBeGreaterThan(0);
+    await recipe.answer(reply(200, SOUP));
+    expect(await screen.findByRole("header", { name: "v1" })).toBeTruthy();
+  });
+
+  it("says the version can't load when the recipe can't, and tries again", async () => {
+    let fail = true;
+    await show({ "GET /recipes/r1": () => (fail ? reply(500) : reply(200, SOUP)) });
+
+    expect(await screen.findByText(MESSAGES.loadFailedHeading)).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "v1" })).toBeNull();
+    fail = false;
+    await fireEvent.press(screen.getByRole("button", { name: MESSAGES.tryAgain }));
+    expect(await screen.findByRole("header", { name: "v1" })).toBeTruthy();
+  });
+
 });
 
 describe("logging a cook of an older version", () => {

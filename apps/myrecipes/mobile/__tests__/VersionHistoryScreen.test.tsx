@@ -1,6 +1,6 @@
 import api from "@platform/core/lib/api";
 import { baseApi } from "@platform/core/store/baseApi";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type { AxiosAdapter } from "axios";
 import { Provider } from "react-redux";
 import VersionHistoryScreen from "../src/features/versions/VersionHistoryScreen";
@@ -44,13 +44,20 @@ const OWNER_VERSIONS = [version(1, { cook_count: 0 }), version(2, { cook_count: 
 
 type Reply = { status: number; data: unknown } | "offline";
 let reply: Reply;
+// What the recipe itself answers: the screen shows nothing until it says the recipe is the user's own.
+let recipeReply: Reply;
+const RECIPE = { id: "r1", title: "Tomato soup", is_owner: true, visibility: "private" };
 let gate: Promise<void> = Promise.resolve();
+let recipeGate: Promise<void> = Promise.resolve();
 let store: ReturnType<typeof makeStore>;
 
 const adapter: AxiosAdapter = async (config) => {
   await gate;
-  if (reply === "offline") throw Object.assign(new Error("Network Error"), { config });
-  const { status, data } = reply;
+  const isVersions = /\/versions/.test(config.url ?? "");
+  if (!isVersions) await recipeGate;
+  const answer = isVersions ? reply : recipeReply;
+  if (answer === "offline") throw Object.assign(new Error("Network Error"), { config });
+  const { status, data } = answer;
   if (status >= 400) throw Object.assign(new Error("failed"), { response: { status, data }, config });
   return { status, data, statusText: "", headers: {}, config };
 };
@@ -62,6 +69,14 @@ function show() {
       <VersionHistoryScreen />
     </Provider>,
   );
+}
+
+function holdRecipeResponse(): () => void {
+  let open = () => {};
+  recipeGate = new Promise((resolve) => {
+    open = resolve;
+  });
+  return open;
 }
 
 function holdResponses(): () => void {
@@ -89,7 +104,9 @@ function rowIds(): string[] {
 beforeEach(() => {
   api.defaults.adapter = adapter;
   gate = Promise.resolve();
+  recipeGate = Promise.resolve();
   reply = { status: 200, data: VERSIONS };
+  recipeReply = { status: 200, data: RECIPE };
 });
 
 afterEach(async () => {
@@ -110,7 +127,7 @@ describe("VersionHistoryScreen", () => {
     expect(screen.getAllByText("latest")).toHaveLength(1);
   });
 
-  it("leaves out cooks and ratings for someone else's recipe, and shows them to the owner", async () => {
+  it("shows cooks and ratings only where the API sends them", async () => {
     await show();
     await screen.findByTestId("version-v3");
     expect(screen.getByText("Nov 3, 2026")).toBeTruthy();
@@ -224,6 +241,44 @@ describe("VersionHistoryScreen", () => {
     expect(await screen.findByText("Recipe not found")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Back to recipes" }));
     expect(mockReplace).toHaveBeenCalledWith("/");
+  });
+
+  it("shows none of the versions of someone else's recipe", async () => {
+    recipeReply = { status: 200, data: { ...RECIPE, is_owner: false, visibility: "public" } };
+    await show();
+
+    expect(await screen.findByText("Recipe not found")).toBeTruthy();
+    expect(screen.queryByTestId("version-v3")).toBeNull();
+  });
+
+  it("shows none of the versions of a recipe that doesn't say it is the user's own", async () => {
+    const { is_owner: _omitted, ...unsaid } = RECIPE;
+    recipeReply = { status: 200, data: unsaid };
+    await show();
+
+    expect(await screen.findByText("Recipe not found")).toBeTruthy();
+    expect(screen.queryByTestId("version-v3")).toBeNull();
+  });
+
+  it("holds placeholders until the recipe says it is the user's own, even with the versions loaded", async () => {
+    const open = holdRecipeResponse();
+    await show();
+    await waitFor(() => expect(screen.getByLabelText("Loading versions")).toBeTruthy());
+    expect(screen.queryByTestId("version-v3")).toBeNull();
+
+    await act(async () => open());
+    expect(await screen.findByTestId("version-v3")).toBeTruthy();
+  });
+
+  it("says the versions can't load when the recipe can't, and tries again", async () => {
+    recipeReply = "offline";
+    await show();
+
+    expect(await screen.findByText("Can't load versions")).toBeTruthy();
+    expect(screen.queryByTestId("version-v3")).toBeNull();
+    recipeReply = { status: 200, data: RECIPE };
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByTestId("version-v3")).toBeTruthy();
   });
 
   it("refreshes on a pull, and keeps the rows with a notice when that fails", async () => {

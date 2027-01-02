@@ -26,6 +26,7 @@ function makeRecipe(overrides: Partial<RecipeSummary> = {}): RecipeSummary {
     best_rating: 4,
     last_cooked_at: "2026-02-01T00:00:00Z",
     is_owner: true,
+    visibility: "private",
     owner_display_name: "Alice",
     ...overrides,
   };
@@ -72,5 +73,22 @@ describe("RecipeCard", () => {
   it("always shows the version count for everyone", () => {
     renderCard(makeRecipe({ is_owner: false, version_count: 2 }));
     expect(screen.getByText(/2 versions/i)).toBeInTheDocument();
+  });
+
+  it("marks only the owner's shared recipes as shared", () => {
+    renderCard(makeRecipe({ is_owner: true, visibility: "public" }));
+    expect(screen.getByText("Shared")).toBeInTheDocument();
+  });
+
+  it("marks the owner's private recipes as private, in a list that also holds public ones", () => {
+    renderCard(makeRecipe({ is_owner: true, visibility: "private" }));
+    expect(screen.getByText("Private")).toBeInTheDocument();
+    expect(screen.queryByText("Shared")).toBeNull();
+  });
+
+  it("shows no mark on someone else's public recipe", () => {
+    renderCard(makeRecipe({ is_owner: false, visibility: "public" }));
+    expect(screen.queryByText("Shared")).toBeNull();
+    expect(screen.queryByText("Private")).toBeNull();
   });
 });

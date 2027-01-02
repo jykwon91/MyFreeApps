@@ -200,3 +200,23 @@ def test_the_support_address_is_defined_once_per_store_app() -> None:
         if page not in _SUPPORT_PAGES and _SUPPORT_EMAIL in page.read_text(encoding="utf-8")
     ]
     assert not elsewhere, f"{_SUPPORT_EMAIL} is defined in {supports} only; also found in {elsewhere}."
+
+
+def test_myrecipes_pages_say_recipes_are_private_until_shared() -> None:
+    # A recipe is private until its owner turns on "Share publicly" (recipe.visibility), so no
+    # MyRecipes page may tell people their recipes are public, and the privacy policy must say who
+    # can see one and when.
+    pages = {name: (_PUBLIC_DIR / "myrecipes" / name / "index.html").read_text(encoding="utf-8") for name in ("privacy", "support")}
+    for name, text in pages.items():
+        assert "Recipes are public" not in text, f"myrecipes/{name} says recipes are public; they are private by default."
+        assert "Everyone who opens MyRecipes can read" not in text, f"myrecipes/{name} says everyone can read your recipes."
+    privacy = pages["privacy"]
+    assert "Your recipes are private" in privacy and "Share publicly" in privacy, (
+        "The MyRecipes privacy policy must say recipes are private and become public only through Share publicly."
+    )
+    assert "Share publicly" in pages["support"], "The MyRecipes support page must explain Share publicly."
+    # Recipes that existed when visibility was added stayed public; both pages must say so.
+    for name, text in pages.items():
+        assert "Recipes saved before this change stay shared until you turn the switch off." in " ".join(text.split()), (
+            f"myrecipes/{name} must say recipes saved before the change stay shared until the owner turns the switch off."
+        )

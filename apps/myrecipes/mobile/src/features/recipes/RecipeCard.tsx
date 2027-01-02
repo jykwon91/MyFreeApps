@@ -1,4 +1,5 @@
 import type { RecipeSummary } from "@myrecipes/api-client/types/recipe/recipe";
+import { RECIPE_VISIBILITY_MESSAGES } from "@myrecipes/api-client/constants/recipeVisibility";
 import { versionBadgeLabel } from "@myrecipes/api-client/utils/versionBadgeLabel";
 import { Chip, ClampedText, LARGE_TEXT_PREVIEW_LINES, ListRowTitle, MIN_TOUCH_TARGET, useTheme } from "@platform/mobile";
 import { Pressable, Text, View } from "react-native";
@@ -47,6 +48,11 @@ export default function RecipeCard({ recipe, onPress }: RecipeCardProps) {
           <Text style={{ color: colors.mutedForeground, fontSize: fontSize.xs }}>
             {lastCookedText(recipe.last_cooked_at)}
           </Text>
+        </View>
+      ) : null}
+      {recipe.is_owner && recipe.visibility === "public" ? (
+        <View style={{ flexDirection: "row" }}>
+          <Chip label={RECIPE_VISIBILITY_MESSAGES.sharedBadge} tone="success" />
         </View>
       ) : null}
       {owner ? (

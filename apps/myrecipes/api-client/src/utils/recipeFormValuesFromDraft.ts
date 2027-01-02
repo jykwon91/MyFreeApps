@@ -1,6 +1,7 @@
 import type { DecimalSeparator } from "@platform/core/types/text/decimal-separator";
 import type { RecipeExtractionDraft } from "../types/recipe/extraction";
 import type { RecipeFormValues } from "../types/recipe/recipe-form-values";
+import { DEFAULT_RECIPE_VISIBILITY } from "../constants/recipeVisibility";
 import { draftIngredientRows, draftStepRows } from "./draftFormRows";
 import { emptyIngredientRow, emptyStepRow } from "./emptyRecipeRows";
 import { formatRecipeNumber } from "./formatRecipeNumber";
@@ -20,6 +21,7 @@ export function recipeFormValuesFromDraft(
     title: draft.title,
     description: draft.description ?? "",
     source: draft.source ?? "",
+    visibility: DEFAULT_RECIPE_VISIBILITY,
     servings: draft.servings ?? "",
     prepMinutes: formatRecipeNumber(draft.prep_minutes, decimalSeparator),
     cookMinutes: formatRecipeNumber(draft.cook_minutes, decimalSeparator),

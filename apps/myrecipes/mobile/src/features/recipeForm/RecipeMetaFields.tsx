@@ -4,12 +4,13 @@ import {
   RECIPE_TITLE_MAX_LENGTH,
 } from "@myrecipes/api-client/constants/recipeForm";
 import { characterCount } from "@platform/core/utils/characterCount";
-import { FormField } from "@platform/mobile";
+import { RECIPE_VISIBILITY_MESSAGES } from "@myrecipes/api-client/constants/recipeVisibility";
+import { FormField, SwitchRow } from "@platform/mobile";
 import { NEW_RECIPE_MESSAGES as MESSAGES } from "../../constants/newRecipe";
 import type { RecipeMetaFieldsProps } from "../../types/RecipeMetaFieldsProps";
 
 /** A recipe's title, description and source, for creating a recipe and for editing its details. */
-export default function RecipeMetaFields({ values, problems, disabled, focusTitle, onEdit, fields }: RecipeMetaFieldsProps) {
+export default function RecipeMetaFields({ values, problems, disabled, focusTitle, onEdit, onShareChange, fields }: RecipeMetaFieldsProps) {
 
   return (
     <>
@@ -45,6 +46,13 @@ export default function RecipeMetaFields({ values, problems, disabled, focusTitl
         onChangeText={(text) => onEdit("source", text)}
         placeholder={MESSAGES.sourcePlaceholder}
         value={values.source}
+      />
+      <SwitchRow
+        disabled={disabled}
+        label={RECIPE_VISIBILITY_MESSAGES.label}
+        note={values.visibility === "public" ? RECIPE_VISIBILITY_MESSAGES.publicNote : RECIPE_VISIBILITY_MESSAGES.privateNote}
+        onValueChange={(on) => onShareChange(on ? "public" : "private")}
+        value={values.visibility === "public"}
       />
     </>
   );

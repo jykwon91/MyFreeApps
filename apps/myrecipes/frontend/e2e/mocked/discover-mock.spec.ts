@@ -230,6 +230,7 @@ test("saving hands the read recipe to the editor, which posts it with its source
       title: draft.title,
       description: draft.description,
       source: `Serious Eats (${NAPOLITANO.url})`,
+      visibility: "private",
       servings: draft.servings,
       prep_minutes: draft.prep_minutes,
       cook_minutes: draft.cook_minutes,

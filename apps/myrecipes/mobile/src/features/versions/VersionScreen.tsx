@@ -1,10 +1,11 @@
-import { useGetRecipeQuery, useGetVersionQuery, useListVersionsQuery } from "@myrecipes/api-client/store/recipesApi";
+import { useGetVersionQuery, useListVersionsQuery } from "@myrecipes/api-client/store/recipesApi";
 import { EmptyState, Toast, useAnnouncement, useRefresh, useTheme } from "@platform/mobile";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { ScrollView, View } from "react-native";
 import { VERSIONS_BACK_TITLE } from "../../constants/backTitles";
 import { VERSION_VIEW_MESSAGES as MESSAGES } from "../../constants/versions";
 import { useErrorSinceOpening } from "@myrecipes/api-client/hooks/useErrorSinceOpening";
+import { useOwnRecipeAccess } from "../../hooks/useOwnRecipeAccess";
 import { goBackOrOpenRecipe } from "../../utils/goBackOrOpenRecipe";
 import { isNotFoundError } from "@myrecipes/api-client/utils/isNotFoundError";
 import VersionContent from "./VersionContent";
@@ -21,9 +22,10 @@ export default function VersionScreen() {
     { recipeId: params.id, versionId: params.vid },
     { refetchOnMountOrArgChange: true },
   );
-  // For whether it's the latest and whether the owner can log a cook. Usually cached from the recipe.
-  const recipe = useGetRecipeQuery(params.id).currentData;
-  const isOwner = recipe?.is_owner ?? false;
+  // For whether it's the latest, and whether it's the user's own recipe: nothing shows until the recipe
+  // has loaded and says so. Usually cached from the recipe.
+  const { access, recipe, retry: retryRecipe } = useOwnRecipeAccess(params.id);
+  const isOwner = access === "own";
   // This version's timeline entry, usually cached from Version history: its owner-only cooks and best
   // rating, and, before the version itself loads, whether it's v1. A cook logged here refreshes it.
   const { summary } = useListVersionsQuery(params.id, {
@@ -34,12 +36,12 @@ export default function VersionScreen() {
   const { dismissError, isErrorDismissed, refreshControl } = useRefresh(refetch, error);
 
   const hasFailed = useErrorSinceOpening(error, isError);
-  const isGone = hasFailed && isNotFoundError(error);
-  const isLoadFailed = hasFailed && !isGone && !version;
+  const isGone = (hasFailed && isNotFoundError(error)) || access === "not_found";
+  const isLoadFailed = !isGone && ((hasFailed && !version) || access === "failed");
   useAnnouncement(isGone ? MESSAGES.notFoundHeading : isLoadFailed ? MESSAGES.loadFailedHeading : undefined);
 
   function renderBody() {
-    if (version) {
+    if (version && isOwner) {
       return (
         <VersionContent
           isLatest={version.id === recipe?.latest_version?.id}
@@ -53,7 +55,7 @@ export default function VersionScreen() {
     if (isLoadFailed) {
       return (
         <EmptyState
-          action={{ label: MESSAGES.tryAgain, onPress: () => refetch() }}
+          action={{ label: MESSAGES.tryAgain, onPress: () => { retryRecipe(); void refetch(); } }}
           body={MESSAGES.loadFailedBody}
           heading={MESSAGES.loadFailedHeading}
         />
@@ -76,7 +78,7 @@ export default function VersionScreen() {
         </View>
       ) : (
         <>
-          {hasFailed && version && !isErrorDismissed ? (
+          {hasFailed && version && isOwner && !isErrorDismissed ? (
             <Toast
               message={MESSAGES.updateFailed}
               onDismiss={dismissError}

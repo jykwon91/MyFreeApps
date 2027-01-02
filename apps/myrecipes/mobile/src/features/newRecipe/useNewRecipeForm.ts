@@ -1,5 +1,7 @@
+import { DEFAULT_RECIPE_VISIBILITY } from "@myrecipes/api-client/constants/recipeVisibility";
 import { useSubmitOnce } from "@myrecipes/api-client/hooks/useSubmitOnce";
 import { recipesApi, useCreateRecipeMutation } from "@myrecipes/api-client/store/recipesApi";
+import type { RecipeVisibility } from "@myrecipes/api-client/types/recipe/recipe-visibility";
 import type { RecipeFormValues } from "@myrecipes/api-client/types/recipe/recipe-form-values";
 import { buildRecipeCreateRequest } from "@myrecipes/api-client/utils/buildRecipeCreateRequest";
 import { emptyIngredientRow, emptyStepRow } from "@myrecipes/api-client/utils/emptyRecipeRows";
@@ -18,13 +20,14 @@ import type { NewRecipeSeed } from "../../types/NewRecipeSeed";
 import { nextRowKey } from "../../utils/nextRowKey";
 import { useRecipeRows } from "../recipeForm/useRecipeRows";
 
-type MetaField = Exclude<keyof RecipeFormValues, "ingredients" | "steps">;
+type MetaField = Exclude<keyof RecipeFormValues, "ingredients" | "steps" | "visibility">;
 
 function emptyForm(): RecipeFormValues {
   return {
     title: "",
     description: "",
     source: "",
+    visibility: DEFAULT_RECIPE_VISIBILITY,
     servings: "",
     prepMinutes: "",
     cookMinutes: "",
@@ -80,6 +83,10 @@ export function useNewRecipeForm(seed?: NewRecipeSeed) {
     setValues((current) => ({ ...current, [field]: text }));
   }
 
+  function share(visibility: RecipeVisibility): void {
+    setValues((current) => ({ ...current, visibility }));
+  }
+
   async function save(): Promise<void> {
     setHasTried(true);
     if (created) return;
@@ -112,6 +119,7 @@ export function useNewRecipeForm(seed?: NewRecipeSeed) {
     isLeaving: created !== null,
     isDirty: newRecipeFormIsDirty(values, initialValues, seed?.origin),
     edit,
+    share,
     save,
   };
 }

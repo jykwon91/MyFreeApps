@@ -47,12 +47,13 @@ const DIFF = {
   step_changes: [{ position: 2, change: "removed", before: "Stir often.", after: null }],
   order_changed: false,
 };
-const RECIPE = { id: "r1", title: "Tomato soup", is_owner: false, latest_version: null };
+const RECIPE = { id: "r1", title: "Tomato soup", is_owner: true, latest_version: null };
 
 type Reply = { status: number; data: unknown } | "offline";
 let diffReply: Reply;
 let recipeReply: Reply;
 let gate: Promise<void> = Promise.resolve();
+let recipeGate: Promise<void> = Promise.resolve();
 let diffRequests: InternalAxiosRequestConfig[];
 let store: ReturnType<typeof makeStore>;
 
@@ -62,6 +63,7 @@ const adapter: AxiosAdapter = async (config) => {
     diffRequests.push(config);
     await gate;
   }
+  else await recipeGate;
   const reply = isDiff ? diffReply : recipeReply;
   if (reply === "offline") throw Object.assign(new Error("Network Error"), { config });
   const { status, data } = reply;
@@ -92,6 +94,7 @@ beforeEach(() => {
   mockParams = { id: "r1", vid: "v3", against: "v1", from: "versions" };
   mockScreenOptions = undefined;
   gate = Promise.resolve();
+  recipeGate = Promise.resolve();
   diffRequests = [];
   diffReply = { status: 200, data: DIFF };
   recipeReply = { status: 200, data: RECIPE };
@@ -256,7 +259,6 @@ describe("VersionDiffScreen", () => {
 
     expect(screen.getByLabelText("Loading comparison")).toBeTruthy();
     expect(screen.getAllByTestId("diff-skeleton-section")).toHaveLength(2);
-    expect(screen.queryByTestId("diff-skeleton-tweak", { includeHiddenElements: true })).toBeNull();
     await act(async () => open());
     expect(await screen.findByRole("header", { name: "v1 to v3" })).toBeTruthy();
     expect(screen.queryByLabelText("Loading comparison")).toBeNull();
@@ -333,7 +335,6 @@ describe("VersionDiffScreen", () => {
   });
 
   it("offers its owner a tweak, which knows it was opened from the diff", async () => {
-    recipeReply = { status: 200, data: { ...RECIPE, is_owner: true } };
     await show();
 
     await fireEvent.press(await screen.findByRole("button", { name: "Tweak this recipe" }));
@@ -341,7 +342,6 @@ describe("VersionDiffScreen", () => {
   });
 
   it("holds the owner's Tweak button's place while loading", async () => {
-    recipeReply = { status: 200, data: { ...RECIPE, is_owner: true } };
     const open = holdResponses();
     await show();
 
@@ -350,9 +350,46 @@ describe("VersionDiffScreen", () => {
     expect(await screen.findByRole("button", { name: "Tweak this recipe" })).toBeTruthy();
   });
 
-  it("doesn't offer a tweak to anyone else", async () => {
+  it("says someone else's recipe wasn't found instead of showing its changes", async () => {
+    recipeReply = { status: 200, data: { ...RECIPE, is_owner: false } };
     await show();
-    await screen.findByRole("header", { name: "v1 to v3" });
+
+    expect(await screen.findByRole("header", { name: "Recipe not found" })).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "v1 to v3" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Tweak this recipe" })).toBeNull();
+  });
+
+  it("says the same of a recipe that doesn't say it is the user's own", async () => {
+    const { is_owner: _omitted, ...unsaid } = RECIPE;
+    recipeReply = { status: 200, data: unsaid };
+    await show();
+
+    expect(await screen.findByRole("header", { name: "Recipe not found" })).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "v1 to v3" })).toBeNull();
+  });
+
+  it("holds placeholders until the recipe says it is the user's own, even with the diff loaded", async () => {
+    let open = () => {};
+    recipeGate = new Promise((resolve) => {
+      open = resolve;
+    });
+    await show();
+    await waitFor(() => expect(diffRequests).toHaveLength(1));
+
+    expect(screen.getByLabelText("Loading comparison")).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "v1 to v3" })).toBeNull();
+    await act(async () => open());
+    expect(await screen.findByRole("header", { name: "v1 to v3" })).toBeTruthy();
+  });
+
+  it("says the comparison can't load when the recipe can't, and tries again", async () => {
+    recipeReply = "offline";
+    await show();
+
+    expect(await screen.findByText("Couldn't load this comparison")).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "v1 to v3" })).toBeNull();
+    recipeReply = { status: 200, data: RECIPE };
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("header", { name: "v1 to v3" })).toBeTruthy();
   });
 });

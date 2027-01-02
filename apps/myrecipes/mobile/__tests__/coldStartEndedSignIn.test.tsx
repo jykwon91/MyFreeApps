@@ -14,17 +14,17 @@ jest.mock("expo-file-system", () => jest.requireActual("@platform/mobile/test-su
 
 // One app launch per file, as the session reads what is stored once.
 describe("a cold start with a sign-in the server has since ended", () => {
-  it("drops the request that was waiting for it, and lists the recipes afresh as anyone sees them", async () => {
+  it("drops the request that was waiting for it, and offers sign-in in place of the recipes", async () => {
     storeSession();
     const server = recipeListServer();
     server.endSignIn();
 
     await renderApp("/");
 
-    expect(await screen.findByText("Tomato soup")).toBeTruthy();
+    expect(await screen.findByText("Sign in to see your recipes")).toBeTruthy();
     await waitFor(() => expect(session.getState()).toMatchObject({ status: "signedOut", endedByServer: true }));
-    expect(screen.queryByText(/Last cooked/)).toBeNull();
+    expect(screen.queryByText("Tomato soup")).toBeNull();
     expect(screen.queryByText("Can't load recipes")).toBeNull();
-    expect(server.listTokens()).toEqual([null]);
+    expect(server.listTokens()).not.toContain(null);
   });
 });

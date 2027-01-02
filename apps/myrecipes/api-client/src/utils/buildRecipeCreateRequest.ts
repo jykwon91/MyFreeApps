@@ -11,6 +11,7 @@ export function buildRecipeCreateRequest(values: RecipeFormValues, decimalSepara
     title: values.title.trim(),
     description: values.description.trim() || null,
     source: values.source.trim() || null,
+    visibility: values.visibility,
     servings: values.servings.trim() || null,
     prep_minutes: minutesInput(values.prepMinutes, decimalSeparator),
     cook_minutes: minutesInput(values.cookMinutes, decimalSeparator),

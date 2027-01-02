@@ -26,6 +26,7 @@ function summary(n: number): RecipeSummary {
     version_count: 1,
     latest_version_number: 1,
     is_owner: true,
+    visibility: "private",
     owner_display_name: "Sam",
     best_rating: null,
     last_cooked_at: null,

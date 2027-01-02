@@ -51,6 +51,7 @@ const SOUP: RecipeDetailResponse = {
   version_count: 2,
   latest_version_number: 2,
   is_owner: true,
+  visibility: "private",
   owner_display_name: "Sam",
   best_rating: null,
   last_cooked_at: null,

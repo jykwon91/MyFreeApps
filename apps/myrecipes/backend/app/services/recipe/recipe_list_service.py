@@ -1,6 +1,6 @@
 """Recipe list service: one page of the recipe library with its rollups, a true total and the next page's cursor.
 
-Public read (not tenant-scoped) unless ``owner_me``, which scopes to the viewer.
+Not tenant-scoped: public recipes plus the viewer's own private ones (signed out: public only), unless ``owner_me``, which scopes to the viewer's own.
 Split from ``recipe_service`` so the list's paging lives on its own.
 """
 from __future__ import annotations
@@ -29,12 +29,12 @@ async def list_public_recipes(
     cursor: str | None = None,
     owner_me: bool = False,
 ) -> RecipeListPage:
-    """One page of the public library (or the viewer's own with owner_me), and how many match in all.
+    """One page of the library the viewer may read (or only their own with owner_me), and how many match in all.
 
     ``viewer_id`` is the OPTIONAL current user. When ``owner_me`` is set the
     result is scoped to the viewer's recipes (the route rejects anonymous
     ``owner=me`` with 401 before we get here). Otherwise every non-deleted
-    recipe is paged. ``total`` is a COUNT with the same filters as the page,
+    public recipe plus the viewer's own private ones is paged (anonymous: public only). ``total`` is a COUNT with the same filters as the page,
     so a client can show how many there are.
 
     ``cursor`` is a ``next_cursor`` from an earlier page; the page starts after
@@ -55,10 +55,10 @@ async def list_public_recipes(
         )
         total = await recipe_repository.count_by_user(db, viewer_id, search=search)
     else:
-        rows = await recipe_repository.list_public(
-            db, search=search, limit=limit + 1, after=after,
+        rows = await recipe_repository.list_readable(
+            db, viewer_id, search=search, limit=limit + 1, after=after,
         )
-        total = await recipe_repository.count_public(db, search=search)
+        total = await recipe_repository.count_readable(db, viewer_id, search=search)
     has_more = len(rows) > limit
     recipes = rows[:limit]
     next_cursor = (
@@ -92,6 +92,7 @@ async def list_public_recipes(
                 version_count=version_count,
                 latest_version_number=latest_number,
                 is_owner=is_owner,
+                visibility=r.visibility,
                 owner_display_name=names.get(r.user_id, ""),
                 best_rating=best_rating,
                 last_cooked_at=last_cooked,

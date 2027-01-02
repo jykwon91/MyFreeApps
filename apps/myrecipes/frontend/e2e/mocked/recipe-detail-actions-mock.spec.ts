@@ -15,7 +15,7 @@ import { toast, toastAboveModal } from "@platform/ui/test-support/toast";
 const RECIPE_ID = recipeIdAt(5);
 
 test.describe("Edit", () => {
-  test("changes the title, description and source, sends only those, and shows them", async ({ page }) => {
+  test("changes the title, description and source, sends only the recipe's own fields, and shows them", async ({ page }) => {
     await stubSignedInShell(page);
     const { writes: sent } = await stubRecipeApi(page, RECIPE_ID);
 
@@ -36,7 +36,32 @@ test.describe("Edit", () => {
     await expect(page.getByText("Weeknight soup")).toHaveCount(0);
     await expect(page.getByText("A cookbook")).toBeVisible();
     expect(sent).toEqual([
-      { method: "PATCH", path: `/recipes/${RECIPE_ID}`, body: { title: "Roasted tomato soup", description: null, source: "A cookbook" } },
+      { method: "PATCH", path: `/recipes/${RECIPE_ID}`, body: { title: "Roasted tomato soup", description: null, source: "A cookbook", visibility: "private" } },
+    ]);
+  });
+
+  test("the Share publicly switch makes the recipe public, says so, and turns back off", async ({ page }) => {
+    await stubSignedInShell(page);
+    const { writes: sent } = await stubRecipeApi(page, RECIPE_ID);
+
+    await page.goto(`/recipes/${RECIPE_ID}`);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit recipe details" });
+    const share = dialog.getByRole("switch", { name: "Share publicly" });
+    await expect(share).toHaveAttribute("aria-checked", "false");
+    await share.click();
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(toastAboveModal(page, "Recipe is now shared publicly.")).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(dialog.getByRole("switch", { name: "Share publicly" })).toHaveAttribute("aria-checked", "true");
+    await dialog.getByRole("switch", { name: "Share publicly" }).click();
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(toastAboveModal(page, "Recipe is now private.")).toBeVisible();
+    expect(sent.map((write) => write.body)).toEqual([
+      expect.objectContaining({ visibility: "public" }),
+      expect.objectContaining({ visibility: "private" }),
     ]);
   });
 

@@ -56,6 +56,20 @@ recipe              one per user-owned recipe; soft-deleted (deleted_at)
   └─ cook_log       a cook of one version: cooked_at + rating(1-5) + notes
 ```
 
+- A recipe is **private by default** (`recipe.visibility`: `private` | `public`, a `String(16)` with a CHECK
+  constraint; the frontend and api-client union `RecipeVisibility` moves with those strings). The owner makes one
+  public with the "Share publicly" switch (create form, edit dialog/sheet; `visibility` on `POST`/`PATCH /recipes`).
+  A read returns a public recipe or the viewer's own (`recipe_repository.readable_by`): the list (so a signed-in
+  viewer also sees their own private ones; anonymous sees public only), detail, versions, one version and diff. The
+  version repository joins the recipe and applies the same condition itself, so a caller can't skip the check.
+  A private recipe answers a non-owner with the same 404 as a missing one, so its existence never leaks.
+  Cook logs are owner-only whatever the visibility. Migration 0013 set every recipe that existed to `public` so
+  nothing already shared changed, except the review account's, which it set private; new ones start private. It is
+  NOT safely reversible: code from before it has no visibility filter, so reverting or `alembic downgrade 0012`
+  would expose every private recipe. Before rolling back, set every recipe public on purpose or keep the new code.
+  The website lists and opens shared recipes; the phone lists only the signed-in user's own and shows a recipe
+  (or its versions, history, diff, cook screen) only once it has loaded with `is_owner === true`, else not found
+  (`recipeAccess`, `useOwnRecipeAccess`).
 - A **tweak** = `POST /recipes/{id}/versions`: copies a base version forward,
   applies edits, bumps `version_number`. Carry each ingredient's `lineage_key`
   from the base so the diff engine tracks changes vs. add/remove.
@@ -179,8 +193,8 @@ the "Seed VPS env files" workflow: `gh workflow run seed-env.yml -f app=myrecipe
 
 Apple's reviewers sign in with a throwaway non-superuser account made by the CLI on the server. It is
 verified, has no 2FA, gets two neutral sample recipes (`core/review_sample_data.py`, fixed ids, so running
-create again adds nothing) and the lower `REVIEW_USER_DAILY_CAP`. Recipes are public in this app, so the
-sample recipes (author name "App Review") are visible to everyone until the account is deleted. Every
+create again adds nothing) and the lower `REVIEW_USER_DAILY_CAP`. The sample recipes are private (the default
+for a new recipe), so only the review account can read them: no other user, signed in or not, ever sees them. Every
 command refuses `SEED_ADMIN_EMAIL` and any superuser, and acts only on accounts `create-review-user` made
 (they have a `review_account` row), never on an ordinary user. The commands, the `review_account` table and
 the daily-cap rule are the shared `platform_shared` ones (`review_user_service`, `cli.review_user_commands`,

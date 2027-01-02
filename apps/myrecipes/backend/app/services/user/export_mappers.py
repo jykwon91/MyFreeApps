@@ -96,6 +96,7 @@ def recipes_to_export_list(
             "title": recipe.title,
             "description": recipe.description,
             "source": recipe.source,
+            "visibility": recipe.visibility,
             "created_at": _iso(recipe.created_at),
             "updated_at": _iso(recipe.updated_at),
             "deleted_at": _iso(recipe.deleted_at),

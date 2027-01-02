@@ -11,16 +11,17 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import ColumnElement, func, select, tuple_
+from sqlalchemy import ColumnElement, func, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.recipe_list_constants import DEFAULT_RECIPE_PAGE_SIZE
 from app.core.recipe_list_cursor import RecipeListCursor
+from app.core.recipe_visibility import VISIBILITY_PUBLIC
 from app.models.recipe.recipe import Recipe
 
 # Columns a PATCH may touch. Tenant + server-managed columns are excluded
 # (defense in depth on top of the schema's extra='forbid').
-_UPDATABLE_COLUMNS: frozenset[str] = frozenset({"title", "description", "source"})
+_UPDATABLE_COLUMNS: frozenset[str] = frozenset({"title", "description", "source", "visibility"})
 
 
 async def list_all_by_user(db: AsyncSession, user_id: uuid.UUID) -> list[Recipe]:
@@ -66,6 +67,20 @@ def _library_conditions(search: str | None) -> list[ColumnElement[bool]]:
     if search is not None and search.strip():
         conditions.append(Recipe.title.icontains(search.strip(), autoescape=True))
     return conditions
+
+
+def readable_by(viewer_id: uuid.UUID | None) -> ColumnElement[bool]:
+    """What a viewer may read: a public recipe, or one they own. Anonymous: public only."""
+    readable: ColumnElement[bool] = Recipe.visibility == VISIBILITY_PUBLIC
+    if viewer_id is not None:
+        readable = or_(readable, Recipe.user_id == viewer_id)
+    return readable
+
+
+def _readable_conditions(
+    viewer_id: uuid.UUID | None, search: str | None,
+) -> list[ColumnElement[bool]]:
+    return [readable_by(viewer_id), *_library_conditions(search)]
 
 
 def _owned_conditions(user_id: uuid.UUID, search: str | None) -> list[ColumnElement[bool]]:
@@ -123,41 +138,48 @@ async def count_by_user(
     return await _count(db, _owned_conditions(user_id, search))
 
 
-async def list_public(
+async def list_readable(
     db: AsyncSession,
+    viewer_id: uuid.UUID | None,
     *,
     search: str | None = None,
     limit: int = DEFAULT_RECIPE_PAGE_SIZE,
     after: RecipeListCursor | None = None,
 ) -> list[Recipe]:
-    """One page of every non-deleted recipe, most-recently-updated first.
+    """One page of the non-deleted recipes the viewer may read, most-recently-updated first.
 
-    Public read: deliberately NOT tenant-scoped — anyone may browse the
-    recipe library. Dedicated function (never a ``user_id=None`` overload of
-    :func:`list_by_user`) so a tenant-scoped write path can never accidentally
-    fall through to an unscoped query.
+    Every public recipe plus the viewer's own private ones (anonymous: public only), so
+    the website list matches :func:`get_readable_by_id`. Deliberately NOT tenant-scoped.
+    Dedicated function (never a ``user_id=None`` overload of :func:`list_by_user`) so a
+    tenant-scoped write path can never fall through to an unscoped query.
 
     Optional ``search``: case-insensitive substring on ``title`` (bind param).
     ``after`` starts the page past that row's sort key; None starts at the top.
     """
-    return await _list_page(db, _library_conditions(search), limit=limit, after=after)
+    return await _list_page(db, _readable_conditions(viewer_id, search), limit=limit, after=after)
 
 
-async def count_public(db: AsyncSession, *, search: str | None = None) -> int:
-    """How many rows ``list_public`` matches across all pages."""
-    return await _count(db, _library_conditions(search))
+async def count_readable(
+    db: AsyncSession, viewer_id: uuid.UUID | None, *, search: str | None = None,
+) -> int:
+    """How many rows ``list_readable`` matches across all pages."""
+    return await _count(db, _readable_conditions(viewer_id, search))
 
 
-async def get_public_by_id(db: AsyncSession, recipe_id: uuid.UUID) -> Recipe | None:
-    """Return a non-deleted recipe by id, with NO tenant filter.
+async def get_readable_by_id(
+    db: AsyncSession, recipe_id: uuid.UUID, viewer_id: uuid.UUID | None,
+) -> Recipe | None:
+    """Return a non-deleted recipe the viewer may read: a public one, or one they own.
 
-    Public read companion to :func:`get_by_id`. A soft-deleted or missing
-    recipe returns ``None`` (the route maps both to an identical 404).
+    Read companion to :func:`get_by_id`. A soft-deleted, missing or someone
+    else's private recipe returns ``None`` (the route maps all three to an
+    identical 404, so a private recipe's existence never leaks).
     """
     result = await db.execute(
         select(Recipe).where(
             Recipe.id == recipe_id,
             Recipe.deleted_at.is_(None),
+            readable_by(viewer_id),
         )
     )
     return result.scalar_one_or_none()

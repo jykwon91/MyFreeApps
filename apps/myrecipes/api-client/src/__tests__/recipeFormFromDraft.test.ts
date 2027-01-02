@@ -23,6 +23,7 @@ describe("recipeFormValuesFromDraft", () => {
   it("fills the form in, amounts and minutes in the given decimal separator, rows unlinked", () => {
     expect(recipeFormValuesFromDraft(DRAFT, ",", keys())).toEqual({
       title: "Flan",
+      visibility: "private",
       description: "",
       source: "Serious Eats (https://example.com/flan)",
       servings: "8",

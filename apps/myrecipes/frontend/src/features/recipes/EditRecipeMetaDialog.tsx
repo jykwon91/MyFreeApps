@@ -4,7 +4,9 @@ import { UnsavedChangesDialog, showError, showSuccess, useUnsavedChangesGuard } 
 import { DISCARD_MESSAGES } from "@platform/core/constants/discard";
 import { sameFormValues } from "@platform/core/utils/sameFormValues";
 import { RECIPE_MANAGE_MESSAGES as MESSAGES } from "@myrecipes/api-client/constants/recipeManage";
+import { RECIPE_VISIBILITY_CHANGED } from "@myrecipes/api-client/constants/recipeVisibility";
 import { useUpdateRecipeMutation } from "@myrecipes/api-client/store/recipesApi";
+import type { RecipeMetaTextField } from "@myrecipes/api-client/types/recipe/recipe-meta-text-field";
 import type { RecipeMetaValues } from "@myrecipes/api-client/types/recipe/recipe-meta-values";
 import { buildRecipeUpdateRequest } from "@myrecipes/api-client/utils/buildRecipeUpdateRequest";
 import { recipeMetaProblems } from "@myrecipes/api-client/utils/recipeMetaProblems";
@@ -28,8 +30,12 @@ export default function EditRecipeMetaDialog({ recipe, onClose, onCloseAutoFocus
     if (!isLoading) guard.requestLeave(onClose);
   }
 
-  function edit(field: keyof RecipeMetaValues, text: string) {
+  function edit(field: RecipeMetaTextField, text: string) {
     setValues((current) => ({ ...current, [field]: text }));
+  }
+
+  function changeShare(visibility: RecipeMetaValues["visibility"]) {
+    setValues((current) => ({ ...current, visibility }));
   }
 
   async function handleSubmit() {
@@ -41,7 +47,7 @@ export default function EditRecipeMetaDialog({ recipe, onClose, onCloseAutoFocus
     }
     try {
       await updateRecipe({ recipeId: recipe.id, body: buildRecipeUpdateRequest(values) }).unwrap();
-      showSuccess(MESSAGES.updated);
+      showSuccess(recipe.visibility === values.visibility ? MESSAGES.updated : RECIPE_VISIBILITY_CHANGED[values.visibility]);
       guard.leaveWithoutAsking(onClose);
     } catch (error) {
       const message = recipeWriteErrorMessage(error, "update");
@@ -73,6 +79,7 @@ export default function EditRecipeMetaDialog({ recipe, onClose, onCloseAutoFocus
           values={values}
           isLoading={isLoading}
           onEdit={edit}
+          onShareChange={changeShare}
           onSubmit={handleSubmit}
           onCancel={requestClose}
         />
