@@ -22,6 +22,7 @@ Nothing here writes to the database.
 from __future__ import annotations
 
 import logging
+from functools import partial
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
@@ -66,8 +67,9 @@ async def search_recipes(
     503 when discovery isn't configured, 422 when nothing usable came back.
     """
     try:
-        await daily_cap_service.charge_or_raise(user.id)
-        return await discovery_service.search_recipes(payload.query)
+        return await discovery_service.search_recipes(
+            payload.query, before_call=partial(daily_cap_service.charge_or_raise, user.id),
+        )
     except DailyCapReachedError as exc:
         raise HTTPException(status_code=429, detail=DAILY_CAP_REACHED_DETAIL) from exc
     except discovery_service.DiscoveryUnavailableError as exc:
@@ -83,8 +85,9 @@ async def read_recipe(
 ) -> DiscoveredDetail:
     """Read one discovered page in full and return an editable draft."""
     try:
-        await daily_cap_service.charge_or_raise(user.id)
-        return await discovery_service.read_recipe(payload.url, payload.title)
+        return await discovery_service.read_recipe(
+            payload.url, payload.title, before_call=partial(daily_cap_service.charge_or_raise, user.id),
+        )
     except DailyCapReachedError as exc:
         raise HTTPException(status_code=429, detail=DAILY_CAP_REACHED_DETAIL) from exc
     except UnsafeURLError as exc:

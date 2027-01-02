@@ -18,6 +18,7 @@ from platform_shared.repositories.daily_quota_repo import get_daily_usage
 from sqlalchemy import delete, func, select, text
 
 from app import cli
+from app.models.user.review_account import ReviewAccount
 from app.core.config import settings
 from app.core.review_sample_data import REVIEW_SAMPLE_RECIPES
 from app.db.session import unit_of_work
@@ -86,7 +87,7 @@ async def test_create_makes_an_ordinary_verified_marked_account(email: str) -> N
     assert (user.is_superuser, user.is_active, user.is_verified, user.totp_enabled) == (False, True, True, False)
     assert user.hashed_password != password
     async with unit_of_work() as db:
-        assert await review_account_repo.is_review_account(db, user.id) is True
+        assert await review_account_repo.is_review_account(db, ReviewAccount, user.id) is True
 
 
 async def test_create_refuses_a_weak_password(email: str) -> None:
@@ -162,7 +163,7 @@ async def test_delete_removes_the_account_its_recipes_its_counter_and_writes_the
         assert await _count(model, user.id) == 0
     async with unit_of_work() as db:
         assert await get_daily_usage(db, bucket=daily_cap_service.user_bucket(user.id)) == 0
-        assert await review_account_repo.is_review_account(db, user.id) is False
+        assert await review_account_repo.is_review_account(db, ReviewAccount, user.id) is False
         events = await db.execute(
             text("SELECT count(*) FROM auth_events WHERE user_id = :uid AND event_type = :kind"),
             {"uid": user.id, "kind": AuthEventType.ACCOUNT_DELETED},
@@ -209,7 +210,7 @@ async def test_an_ordinary_non_superuser_is_refused_by_every_command(email: str)
 
 
 async def test_a_failed_marker_write_leaves_no_account_behind(email: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def fail(_db: object, _user_id: uuid.UUID) -> None:
+    async def fail(_db: object, _model: object, _user_id: uuid.UUID) -> None:
         raise RuntimeError("the marker could not be written")
 
     monkeypatch.setattr(review_account_repo, "mark", fail)

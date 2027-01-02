@@ -14,6 +14,7 @@ from platform_shared.core.review_user_setup import ReviewUserSetup
 from platform_shared.services.review_user_service import ReviewUserService
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.user.review_account import ReviewAccount
 from app.core.config import settings
 from app.core.dish_source import DishSource
 from app.core.place_provider import PlaceProvider
@@ -93,6 +94,7 @@ async def _seed_sample_data(db: AsyncSession, user_id: uuid.UUID) -> None:
 service = ReviewUserService(
     ReviewUserSetup(
         user_model=User,
+        review_account_model=ReviewAccount,
         unit_of_work=unit_of_work,
         new_session=AsyncSessionLocal,
         operator_email=lambda: settings.seed_user_email,

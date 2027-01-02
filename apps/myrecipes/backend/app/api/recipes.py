@@ -36,6 +36,7 @@ Security shape:
 from __future__ import annotations
 
 import uuid
+from functools import partial
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from platform_shared.core.capped_upload import read_upload_or_reject
@@ -240,9 +241,8 @@ async def extract_recipe_photo(
             status_code=415, detail="Unsupported image type. Use JPEG, PNG, or WebP."
         )
     try:
-        await daily_cap_service.charge_or_raise(user.id)
         return await photo_extraction_service.extract_recipe_from_photo(
-            content, file.content_type or ""
+            content, file.content_type or "", before_call=partial(daily_cap_service.charge_or_raise, user.id),
         )
     except DailyCapReachedError as exc:
         raise HTTPException(status_code=429, detail=DAILY_CAP_REACHED_DETAIL) from exc

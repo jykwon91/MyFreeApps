@@ -3,6 +3,7 @@
 
 from app.models.user.user import User  # noqa: F401
 from app.models.user.refresh_session import RefreshSession  # noqa: F401
+from app.models.user.review_account import ReviewAccount  # noqa: F401
 from app.models.system.client_error_report import ClientErrorReport  # noqa: F401
 
 # Shared models from platform_shared. Importing them here registers their
@@ -11,10 +12,6 @@ from app.models.system.client_error_report import ClientErrorReport  # noqa: F40
 from platform_shared.db.models.audit_log import AuditLog  # noqa: F401
 from platform_shared.db.models.auth_event import AuthEvent  # noqa: F401
 from platform_shared.db.models.daily_usage_counter import DailyUsageCounter  # noqa: F401
-from platform_shared.db.models.review_account import ReviewAccount, retarget_user_foreign_key  # noqa: F401
-
-# This app's user table is ``users``; the marker's foreign key follows it, as migration 0012 creates it.
-retarget_user_foreign_key("users")
 
 # App-specific domain models (MyRecipes). Order: parents before children for
 # readability — SQLAlchemy resolves FK targets by table name, not import order.

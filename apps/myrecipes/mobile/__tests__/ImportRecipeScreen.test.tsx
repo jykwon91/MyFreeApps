@@ -1,4 +1,5 @@
 import "@platform/mobile/test-support/reactNativeFormData";
+import { DAILY_LIMIT_ERROR_CODE } from "@myrecipes/api-client/constants/dailyLimit";
 import { PHOTO_IMPORT_COPY } from "@myrecipes/api-client/constants/photoImport";
 import type { RecipeExtractionDraft } from "@myrecipes/api-client/types/recipe/extraction";
 import { type MobileSession, type SessionState, SessionProvider, ToastProvider } from "@platform/mobile";
@@ -413,9 +414,10 @@ describe("reading the photo", () => {
     [422, /clearer or better-lit photo/],
     [429, /Give it a few minutes/],
     [503, /isn't available right now/],
-  ])("keeps the photo after a %i and says why, so it can be tried again", async (status, message) => {
+    [429, /Today's limit is used up; it resets at midnight UTC/, { code: DAILY_LIMIT_ERROR_CODE, message: "spent" }],
+  ])("keeps the photo after a %i and says why, so it can be tried again", async (status, message, detail: unknown = "no") => {
     let calls = 0;
-    sent = serve({ "POST /recipes/extract": () => ((calls += 1) === 1 ? reply(status, { detail: "no" }) : reply(200, DRAFT)) });
+    sent = serve({ "POST /recipes/extract": () => ((calls += 1) === 1 ? reply(status, { detail }) : reply(200, DRAFT)) });
     await show();
     await press(MESSAGES.takePhoto);
     await press(MESSAGES.extract);

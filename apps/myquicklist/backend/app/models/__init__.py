@@ -3,6 +3,7 @@
 
 from app.models.user.user import User  # noqa: F401
 from app.models.user.refresh_session import RefreshSession  # noqa: F401
+from app.models.user.review_account import ReviewAccount  # noqa: F401
 from app.models.system.client_error_report import ClientErrorReport  # noqa: F401
 from app.models.quick_list.quick_list import QuickList  # noqa: F401
 from app.models.quick_list.entry import Entry  # noqa: F401
@@ -15,6 +16,5 @@ from platform_shared.db.models.audit_log import AuditLog  # noqa: F401
 from platform_shared.db.models.auth_event import AuthEvent  # noqa: F401
 from platform_shared.db.models.daily_usage_counter import DailyUsageCounter  # noqa: F401
 from platform_shared.db.models.operator_seed import OperatorSeed  # noqa: F401
-from platform_shared.db.models.review_account import ReviewAccount  # noqa: F401
 
 # Add app-specific domain model imports below as you create them.

@@ -36,6 +36,7 @@ from platform_shared.extraction import (
     ExtractionService,
 )
 
+from app.core.paid_call_hook import PaidCallHook
 from app.core.config import settings
 from app.core.photo_import_constants import MAX_PHOTO_PIXELS
 from app.schemas.recipe.extraction_schemas import (
@@ -121,11 +122,12 @@ def _normalize_image(file_bytes: bytes) -> bytes:
 
 
 async def extract_recipe_from_photo(
-    file_bytes: bytes, content_type: str
+    file_bytes: bytes, content_type: str, before_call: PaidCallHook | None = None,
 ) -> RecipeDraftResponse:
     """Extract an editable recipe draft from a photo. Never persists anything.
 
-    Raises ``ImagePixelLimitError`` for a photo with too many pixels (HTTP 413).
+    Raises ``ImagePixelLimitError`` for a photo with too many pixels (HTTP 413). ``before_call`` is
+    awaited once the photo has decoded, right before the Claude call (the daily cap spends its unit there).
     """
     if not _extraction.is_configured():
         raise PhotoExtractionUnavailableError("Photo import is not configured.")
@@ -138,6 +140,8 @@ async def extract_recipe_from_photo(
         logger.warning("Photo could not be decoded (content_type=%s): %s", content_type, exc)
         raise PhotoNotReadableError("That image could not be read.") from exc
 
+    if before_call is not None:
+        await before_call()
     try:
         resp = await _extraction.extract_document(
             RECIPE_EXTRACTION_PROMPT, normalized, "image/jpeg"

@@ -13,6 +13,7 @@ from platform_shared.core.rate_limiter import RateLimiter
 from platform_shared.repositories import review_account_repo
 from platform_shared.repositories.daily_quota_repo import get_daily_usage
 
+from app.models.user.review_account import ReviewAccount
 from app.core import rate_limit
 from app.core.config import settings
 from app.core.food_log_constants import OSM_ATTRIBUTION, OSM_USER_AGENT
@@ -149,7 +150,7 @@ async def test_a_review_account_gets_the_lower_cap(
     monkeypatch.setattr(settings, "daily_places_cap", 50)
     monkeypatch.setattr(settings, "review_user_daily_places_cap", 2)
     async with unit_of_work() as db:
-        await review_account_repo.mark(db, owner.user.id)
+        await review_account_repo.mark(db, ReviewAccount, owner.user.id)
 
     statuses = [(await http.get(_NEARBY, params=_POINT, headers=owner.headers)).status_code for _ in range(3)]
 

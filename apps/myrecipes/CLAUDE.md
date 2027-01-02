@@ -185,9 +185,9 @@ command refuses `SEED_ADMIN_EMAIL` and any superuser, and acts only on accounts 
 (they have a `review_account` row), never on an ordinary user. The commands, the `review_account` table and
 the daily-cap rule are the shared `platform_shared` ones (`review_user_service`, `cli.review_user_commands`,
 `user_daily_cap_service`); this app supplies its user manager, sample recipes and account deletion
-(`services/user/review_user_service.py`). This app's user table is `users`, so `app/models/__init__.py`
-calls `retarget_user_foreign_key("users")` to point the marker's foreign key at it (migration 0012 creates
-the same constraint). Run the commands from the DigitalOcean console, in `/srv/myfreeapps/apps/myrecipes`:
+(`services/user/review_user_service.py`). The app declares its own `ReviewAccount` (`models/user/review_account.py`,
+the `ReviewAccountMixin` shape) with its foreign key to `users.id`, and hands it to `ReviewUserSetup` and to the
+cap. Run the commands from the DigitalOcean console, in `/srv/myfreeapps/apps/myrecipes`:
 
 ```bash
 docker compose exec api python -m app.cli create-review-user --email <an address you control>
@@ -204,8 +204,11 @@ longer needed (this removes its recipes, versions, cook logs, sessions, error re
 
 **Daily cap.** Photo import, discovery search and reading a discovery result each spend one unit of the
 user's `myrecipes:user:<id>` bucket in `daily_usage_counters` (`services/recipe/daily_cap_service.py`),
-charged in the route after the request is accepted (a rejected upload is not charged) and not given back
-when Claude fails. A spent day answers 429 with a message. Old counter days are pruned at startup, and
+charged by the service right before the Claude call, after every check (blank query, unsafe URL, feature not
+configured, undecodable photo), so a refused request spends nothing; it is not given back when Claude fails. A spent
+day answers 429 with `detail: {code: "daily_cap_reached", message}`; the website and phone (`api-client`
+`isDailyLimitError`) show "Today's limit is used up; it resets at midnight UTC." and keep the hourly wording for the
+hourly throttle. Old counter days are pruned at startup, and
 account deletion removes the user's counters (`account_deletion_service.prepare_deletion`).
 
 ## Tech Debt Policy

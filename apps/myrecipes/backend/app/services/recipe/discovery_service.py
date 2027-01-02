@@ -43,6 +43,7 @@ from platform_shared.extraction import (
 )
 from platform_shared.core.url_safety import UnsafeURLError, assert_url_safe
 
+from app.core.paid_call_hook import PaidCallHook
 from app.core.config import settings
 from app.core.discovery_failure_messages import (
     DISCOVERY_BUSY_MESSAGE,
@@ -126,8 +127,12 @@ def is_configured() -> bool:
 # ---------------------------------------------------------------------------
 
 
-async def search_recipes(query: str) -> DiscoveryResults:
-    """Search the web for the best versions of ``query``."""
+async def search_recipes(query: str, before_call: PaidCallHook | None = None) -> DiscoveryResults:
+    """Search the web for the best versions of ``query``.
+
+    ``before_call`` is awaited once the query is valid and discovery is configured, right before
+    the Claude call (the daily cap spends its unit there).
+    """
     cleaned = query.strip()
     if not cleaned:
         raise DiscoveryFailedError("Tell us what you'd like to cook.")
@@ -141,6 +146,7 @@ async def search_recipes(query: str) -> DiscoveryResults:
             effort=_SEARCH_EFFORT,
         ),
         what="recipe search",
+        before_call=before_call,
     )
 
     recipes, raw_images = _coerce_results(response.data)
@@ -165,12 +171,13 @@ async def search_recipes(query: str) -> DiscoveryResults:
 # ---------------------------------------------------------------------------
 
 
-async def read_recipe(url: str, title: str = "") -> DiscoveredDetail:
+async def read_recipe(url: str, title: str = "", before_call: PaidCallHook | None = None) -> DiscoveredDetail:
     """Read one discovered page in full and return an editable draft.
 
     ``url`` arrives from the client, so it is untrusted regardless of having
     been in a previous response: it is SSRF-validated here before it is put
-    in a prompt that will cause a fetch.
+    in a prompt that will cause a fetch. ``before_call`` is awaited after that check and the
+    configured check, right before the Claude call.
     """
     target = url.strip()
     try:
@@ -191,6 +198,7 @@ async def read_recipe(url: str, title: str = "") -> DiscoveredDetail:
             effort=_DETAIL_EFFORT,
         ),
         what="recipe read",
+        before_call=before_call,
     )
 
     detail, raw_image = _coerce_detail(response.data, url=target, title=title)
@@ -218,10 +226,12 @@ async def read_recipe(url: str, title: str = "") -> DiscoveredDetail:
 # ---------------------------------------------------------------------------
 
 
-async def _run(call, *, what: str):
+async def _run(call, *, what: str, before_call: PaidCallHook | None = None):
     """Run a research call, mapping provider failures onto typed app errors by kind."""
     if not _research.is_configured():
         raise DiscoveryUnavailableError(DISCOVERY_NOT_CONFIGURED_MESSAGE)
+    if before_call is not None:
+        await before_call()
     try:
         return await call()
     except ExtractionNotConfiguredError as exc:

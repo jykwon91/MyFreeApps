@@ -12,6 +12,7 @@ from platform_shared.repositories.daily_quota_repo import delete_daily_usage_for
 from platform_shared.services import user_daily_cap_service
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.user.review_account import ReviewAccount
 from app.core.config import settings
 from app.core.daily_cap_reached_error import DailyCapReachedError
 from app.db.session import unit_of_work
@@ -28,6 +29,7 @@ async def try_charge(db: AsyncSession, user_id: uuid.UUID) -> bool:
     """
     return await user_daily_cap_service.try_charge(
         db,
+        ReviewAccount,
         user_id,
         bucket=user_bucket(user_id),
         cap=settings.daily_ai_cap,

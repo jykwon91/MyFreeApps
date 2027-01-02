@@ -14,18 +14,27 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from platform_shared.db.models.review_account import ReviewAccountMixin
 from platform_shared.repositories import review_account_repo
 from platform_shared.repositories.daily_quota_repo import try_consume_daily_quota
 
 logger = logging.getLogger(__name__)
 
 
-async def try_charge(db: AsyncSession, user_id: uuid.UUID, *, bucket: str, cap: int, review_cap: int) -> bool:
+async def try_charge(
+    db: AsyncSession,
+    review_account_model: type[ReviewAccountMixin],
+    user_id: uuid.UUID,
+    *,
+    bucket: str,
+    cap: int,
+    review_cap: int,
+) -> bool:
     """Spend one of today's units of ``bucket`` for ``user_id``; False when the day's cap is reached.
 
     Does not commit: the caller's transaction owns the charge. Logs only the bucket (app and user id) and the cap.
     """
-    is_review = await review_account_repo.is_review_account(db, user_id)
+    is_review = await review_account_repo.is_review_account(db, review_account_model, user_id)
     effective_cap = review_cap if is_review else cap
     charged = await try_consume_daily_quota(db, bucket=bucket, cap=effective_cap)
     if not charged:

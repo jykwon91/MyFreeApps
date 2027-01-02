@@ -8,6 +8,7 @@ from food_log_support import SignedIn
 from platform_shared.repositories import review_account_repo
 from platform_shared.repositories.daily_quota_repo import get_daily_usage
 
+from app.models.user.review_account import ReviewAccount
 from app.core.config import settings
 from app.core.usage_bucket import UsageBucket
 from app.db.session import unit_of_work
@@ -55,7 +56,7 @@ async def test_a_review_account_has_the_lower_caps_for_both_buckets(owner: Signe
     monkeypatch.setattr(settings, "review_user_daily_places_cap", 1)
     monkeypatch.setattr(settings, "review_user_daily_extract_cap", 2)
     async with unit_of_work() as db:
-        await review_account_repo.mark(db, owner.user.id)
+        await review_account_repo.mark(db, ReviewAccount, owner.user.id)
 
     async with unit_of_work() as db:
         places = [await daily_cap_service.try_charge(db, owner.user.id, UsageBucket.PLACES) for _ in range(2)]

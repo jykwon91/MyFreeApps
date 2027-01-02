@@ -15,6 +15,7 @@ from platform_shared.repositories import review_account_repo
 from sqlalchemy import delete, func, select, text
 
 from app import cli
+from app.models.user.review_account import ReviewAccount
 from app.core.review_sample_data import REVIEW_DISH_NAME, REVIEW_PLACE_NAME
 from app.db.session import unit_of_work
 from app.models.food_log.dish import Dish
@@ -63,7 +64,7 @@ async def test_create_makes_an_ordinary_verified_marked_account_with_sample_data
     assert user is not None
     assert (user.is_superuser, user.is_active, user.is_verified) == (False, True, True)
     async with unit_of_work() as db:
-        assert await review_account_repo.is_review_account(db, user.id) is True
+        assert await review_account_repo.is_review_account(db, ReviewAccount, user.id) is True
         place = (await db.execute(select(Place).where(Place.user_id == user.id))).scalar_one()
         dish = (await db.execute(select(Dish).where(Dish.user_id == user.id))).scalar_one()
     assert (place.name, place.provider, place.provider_ref) == (REVIEW_PLACE_NAME, "manual", None)

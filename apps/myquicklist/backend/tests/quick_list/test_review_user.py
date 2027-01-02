@@ -22,6 +22,7 @@ from quick_list_support import SignedIn, capture
 from sqlalchemy import delete, func, select, text
 
 from app import cli
+from app.models.user.review_account import ReviewAccount
 from app.core.category_status import CategoryStatus
 from app.core.config import settings
 from app.core.review_sample_entries import REVIEW_SAMPLE_ENTRIES
@@ -214,10 +215,10 @@ async def test_the_repository_reaches_only_marked_non_superusers(email: str) -> 
     async with unit_of_work() as db:
         owner = await user_repo.get_by_email_ci(db, email)
         assert owner is not None
-        assert await review_account_repo.set_active(db, owner.id, active=False, user_model=User) is False
+        assert await review_account_repo.set_active(db, ReviewAccount, owner.id, active=False, user_model=User) is False
         # Even a marked superuser is out of reach.
-        await review_account_repo.mark(db, owner.id)
-        assert await review_account_repo.set_active(db, owner.id, active=False, user_model=User) is False
+        await review_account_repo.mark(db, ReviewAccount, owner.id)
+        assert await review_account_repo.set_active(db, ReviewAccount, owner.id, active=False, user_model=User) is False
     user = await _load(email)
     assert user is not None and user.is_active is True
 
@@ -227,13 +228,13 @@ async def test_the_repository_refuses_to_switch_an_unmarked_non_superuser(email:
     async with unit_of_work() as db:
         user = await user_repo.get_by_email_ci(db, email)
         assert user is not None
-        assert await review_account_repo.set_active(db, user.id, active=False, user_model=User) is False
+        assert await review_account_repo.set_active(db, ReviewAccount, user.id, active=False, user_model=User) is False
     after = await _load(email)
     assert after is not None and after.is_active is True
 
 
 async def test_a_failed_marker_write_leaves_no_account_behind(email: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def fail(_db: object, _user_id: uuid.UUID) -> None:
+    async def fail(_db: object, _model: object, _user_id: uuid.UUID) -> None:
         raise RuntimeError("the marker could not be written")
 
     monkeypatch.setattr(review_account_repo, "mark", fail)
@@ -262,10 +263,10 @@ async def test_the_review_marker_is_written_and_goes_with_the_user(email: str) -
     user = await _load(email)
     assert user is not None
     async with unit_of_work() as db:
-        assert await review_account_repo.is_review_account(db, user.id) is True
+        assert await review_account_repo.is_review_account(db, ReviewAccount, user.id) is True
     await review_user_service.delete_review_user(email)
     async with unit_of_work() as db:
-        assert await review_account_repo.is_review_account(db, user.id) is False
+        assert await review_account_repo.is_review_account(db, ReviewAccount, user.id) is False
 
 
 async def test_create_on_a_disabled_account_says_so_and_enable_turns_it_back_on(email: str) -> None:
