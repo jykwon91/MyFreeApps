@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the widgets say. Nothing here comes from the user's notes or lists. (The two App Intents' own
+/// What the widgets say. Nothing here comes from the user's notes or lists. (The App Intents' own
 /// `title` and `@Parameter` strings stay literals in their files: App Intents need compile-time constants.)
 enum WidgetCopy {
   static let prompt = "Jot it down…"
@@ -15,6 +15,14 @@ enum WidgetCopy {
   static let searchNotes = "Search notes"
   static let jotWidgetDescription = "Jot a note down from your Home Screen or Lock Screen."
   static let quickLinksDescription = "Jot a note, or jump to a list, Lists or search."
-  static let controlDescription = "Opens QuickList ready for a note."
+  static let controlDescription = "Type or dictate a note and save it without opening QuickList."
+  static let openLabel = "Open QuickList"
+  static let openControlDescription = "Opens QuickList ready for a note, a photo or a list."
+  static let jotAsk = "What do you want to jot down?"
+  static let jotSaved = "Saved to QuickList"
+  static let jotSignedOut = "Open QuickList and sign in once."
+  static let jotNothingToSave = "There was nothing to save."
+  static let jotTooLong = "That note is too long for QuickList (10,000 characters at most), so nothing was saved."
+  static let jotCannotSave = "Couldn't save that note. Try again."
   static func open(_ list: String) -> String { "Open \(list)" }
 }

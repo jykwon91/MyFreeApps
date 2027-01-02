@@ -8,6 +8,7 @@ struct QuickListWidgets: WidgetBundle {
     QuickLinksWidget()
     if #available(iOS 18.0, *) {
       JotControl()
+      OpenControl()
     }
   }
 }

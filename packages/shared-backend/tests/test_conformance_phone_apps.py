@@ -132,9 +132,12 @@ _LINK_BUILDER = "WidgetLink.swift"
 
 def _swift_targets(mobile: Path) -> list[Path]:
     """The widget target's Swift: the only target that opens links. The share extension has its own rules
-    (test_conformance_share_extension.py): it reads web links shared to it and never opens one."""
+    (test_conformance_share_extension.py): it reads web links shared to it and never opens one. The drop box files
+    the widget keeps a byte-identical copy of (they build file paths, not links) are held to that file's rules there."""
     widget = mobile / "targets" / "widget"
-    return sorted(widget.rglob("*.swift")) if widget.is_dir() else []
+    share = mobile / "targets" / "share"
+    copies = {path.name for path in share.glob("*.swift")} if share.is_dir() else set()
+    return sorted(path for path in widget.rglob("*.swift") if path.name not in copies) if widget.is_dir() else []
 
 
 def _link_vocabulary(mobile: Path, name: str) -> set[str]:

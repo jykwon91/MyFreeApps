@@ -2,7 +2,31 @@ import Foundation
 
 /// Puts one note in the drop box: written whole into inbox/tmp, then renamed into inbox/v1, so the app never sees half a file.
 struct InboxWriter {
+  /// How iOS encrypts a note at rest. `complete` (the default: the Share extension only runs while the phone is unlocked)
+  /// makes it unreadable, and a new file impossible to create, while the phone is locked. The widget's Jot control can run
+  /// from the Lock Screen, so it uses `completeUnlessOpen`: a new file can be written while locked, and once closed it
+  /// can't be read again until the phone is unlocked.
+  enum Protection {
+    case complete
+    case completeUnlessOpen
+
+    var fileType: FileProtectionType {
+      switch self {
+      case .complete: return FileProtectionType.complete
+      case .completeUnlessOpen: return FileProtectionType.completeUnlessOpen
+      }
+    }
+
+    var writingOption: Data.WritingOptions {
+      switch self {
+      case .complete: return .completeFileProtection
+      case .completeUnlessOpen: return .completeFileProtectionUnlessOpen
+      }
+    }
+  }
+
   let container: InboxContainer
+  var protection: Protection = .complete
 
   func write(_ capture: SharedCapture) throws {
     let data = try capture.jsonData()
@@ -11,7 +35,7 @@ struct InboxWriter {
       try manager.createDirectory(
         at: directory,
         withIntermediateDirectories: true,
-        attributes: [.protectionKey: FileProtectionType.complete]
+        attributes: [.protectionKey: protection.fileType]
       )
       try Self.excludeFromBackup(directory)
     }
@@ -19,7 +43,7 @@ struct InboxWriter {
     let destination = container.v1.appendingPathComponent(capture.fileName)
     Self.removeStaleStagedFiles(in: container.tmp, except: staged, manager: manager)
     do {
-      try data.write(to: staged, options: [.completeFileProtection])
+      try data.write(to: staged, options: [protection.writingOption])
       try Self.excludeFromBackup(staged)
       // The same note saved again (a retry after a failure) replaces its earlier file.
       if manager.fileExists(atPath: destination.path) { try manager.removeItem(at: destination) }
