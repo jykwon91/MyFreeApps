@@ -3,9 +3,10 @@
     "name": "MyRecipes",
     "slug": "myrecipes",
     "scheme": "myrecipes",
-    "version": "0.0.1",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "runtimeVersion": { "policy": "fingerprint" },
     "platforms": ["ios", "android"],
     "ios": {
       "config": { "usesNonExemptEncryption": false },

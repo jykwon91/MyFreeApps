@@ -217,3 +217,48 @@ mode: log-only
 
 New project. Fix only Critical severity items that directly block the current
 feature. Log everything else as a tech-debt ticket in the backlog tracker.
+
+## Phone releases (store builds and over-the-air updates)
+
+The phone app is prepared to ship the way MyQuickList's does (`apps/myquicklist/CLAUDE.md`, "Phone releases"):
+`mobile/app.json` has `runtimeVersion: {policy: fingerprint}`, `expo-updates` is a dependency, `version` is
+`1.0.0`, `ios.config.usesNonExemptEncryption` is `false` (`ITSAppUsesNonExemptEncryption`), and
+`mobile/eas.json` sets the channels (`production` for the `production` and `testflight` profiles,
+`development`, `preview` for `apk`). The workflows, the fingerprint gate and the rollback steps are
+MyQuickList's; read them there. Two things are not done yet because each needs the owner's Expo or Apple
+account, and until both are, `mobile_release` stays off: `test_conformance_mobile_release.py` reads the
+EAS project id from `app.json`, so turning it on earlier fails CI.
+
+The phone app has no `mobile/assets/icon.png`, so `app.json` sets no `icon`. App Store Connect refuses a
+build without a 1024x1024 PNG with no transparency or rounded corners; add it as `mobile/assets/icon.png`
+with `"icon": "./assets/icon.png"` in `app.json` before the first store build. The sign-in screen's
+Turnstile site key (`mobile/src/constants/api.ts`) is already the website's.
+
+**One-time operator setup** (no secret goes in the repo or in chat). The commands use the locked CLI: from
+the repo root run `npm ci --prefix infra/eas-cli --ignore-scripts`, then
+`EAS="$PWD/infra/eas-cli/node_modules/.bin/eas"`, and run `$EAS ...` from `apps/myrecipes/mobile`.
+
+1. Link the EAS project, once, interactively, signed in to Expo as `jykwon91`: `$EAS init`. It writes
+   `extra.eas.projectId` (and `owner`) into `app.json`. Then `$EAS update:configure` writes the `updates`
+   block (`url`, `checkAutomatically: ON_LOAD`, `fallbackToCacheTimeout: 0`). Commit both.
+2. Turn the workflows on in the same PR as step 1: in `apps/myrecipes/app.yaml` add `mobile_release: true`
+   and, until the first store build exists, `automated_mobile_update: false` (as MyFoodLog does: the OTA
+   workflow is then manual-only); add `"myrecipes"` to the list in `test_only_listed_apps_ship_over_the_air`
+   (`packages/shared-backend/tests/test_conformance_mobile_release.py`); run
+   `uv run --with pyyaml --with jinja2 python -I -m platform_shared.infra.render --all` from
+   `packages/shared-backend` (it adds `mobile-update-myrecipes.yml` and `mobile-release-myrecipes.yml` and
+   the push trigger in `ci-mobile-myrecipes.yml`). When the first build is on TestFlight, drop
+   `automated_mobile_update: false` and render again so every merged JS change publishes by itself.
+3. Create two GitHub environments (Settings > Environments), `mobile-update` and `mobile-release`, each
+   limited to the `main` branch, with the secret `EXPO_TOKEN` (an access token from expo.dev, Settings >
+   Access tokens, as `jykwon91`). A required reviewer goes on `mobile-release` only.
+4. `$EAS credentials --platform ios`, once, interactively: create or reuse the distribution certificate and
+   provisioning profile, and add an App Store Connect API key. Apple credentials live in EAS only.
+5. In App Store Connect create the app (bundle id `org.myfreeapps.myrecipes`, team `68C2M8JL6K`; see the
+   private listing draft for name candidates: "MyRecipes" alone is very likely taken), then put its Apple ID
+   (digits only) in `eas.json` as `submit.production.ios.ascAppId` (and under `submit.testflight` if used) in a
+   PR. The release workflow refuses to build without it.
+6. Run "Release MyRecipes app" (Actions > Run workflow) for the first store build; don't build it on the
+   Mac. It submits to App Store Connect and then starts the OTA workflow.
+7. Before submitting for review: the privacy policy URL and review notes, the review account
+   (`python -m app.cli create-review-user`, see "Review account"), the App Privacy answers and age rating.
