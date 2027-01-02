@@ -30,7 +30,7 @@ from platform_shared.api.unsafe_url_http import unsafe_url_http_exception
 from platform_shared.core.url_safety import UnsafeURLError
 
 from app.core.auth import current_active_user
-from app.core.daily_cap_messages import DAILY_CAP_REACHED_DETAIL
+from app.core.daily_cap_http import daily_cap_refused
 from app.core.daily_cap_reached_error import DailyCapReachedError
 from app.core.rate_limit import check_discovery_rate_limit
 from app.models.user.user import User
@@ -71,7 +71,7 @@ async def search_recipes(
             payload.query, before_call=partial(daily_cap_service.charge_or_raise, user.id),
         )
     except DailyCapReachedError as exc:
-        raise HTTPException(status_code=429, detail=DAILY_CAP_REACHED_DETAIL) from exc
+        raise daily_cap_refused() from exc
     except discovery_service.DiscoveryUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except discovery_service.DiscoveryFailedError as exc:
@@ -89,7 +89,7 @@ async def read_recipe(
             payload.url, payload.title, before_call=partial(daily_cap_service.charge_or_raise, user.id),
         )
     except DailyCapReachedError as exc:
-        raise HTTPException(status_code=429, detail=DAILY_CAP_REACHED_DETAIL) from exc
+        raise daily_cap_refused() from exc
     except UnsafeURLError as exc:
         raise unsafe_url_http_exception(exc) from exc
     except discovery_service.DiscoveryUnavailableError as exc:

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import AsyncIterator
+from datetime import datetime, timezone
 
 import pytest
 import pytest_asyncio
@@ -13,6 +14,8 @@ from pydantic import ValidationError
 from sqlalchemy import text
 
 from app.core.config import Settings, settings
+from app.core import daily_cap_http
+from app.core.daily_cap_http import seconds_until_utc_midnight
 from app.core.daily_cap_messages import DAILY_CAP_REACHED_DETAIL
 from app.db.session import unit_of_work
 from app.models.user.review_account import ReviewAccount
@@ -53,6 +56,44 @@ async def test_a_spent_day_refuses_the_next_call_and_counts_nothing_more(
         "message": "Today's limit is used up; it resets at midnight UTC.",
     }
     assert await _usage(uuid.UUID(user["id"])) == 2
+
+
+@pytest.mark.parametrize(
+    ("now", "seconds"),
+    [
+        (datetime(2027, 1, 1, 0, 0, 0, tzinfo=timezone.utc), 86400),
+        (datetime(2027, 1, 1, 12, 30, 15, tzinfo=timezone.utc), 41385),
+        (datetime(2027, 1, 1, 23, 59, 59, tzinfo=timezone.utc), 1),
+        (datetime(2027, 1, 1, 23, 59, 59, 900000, tzinfo=timezone.utc), 1),
+        (datetime(2027, 12, 31, 23, 59, 0, tzinfo=timezone.utc), 60),
+    ],
+)
+def test_retry_after_counts_the_seconds_to_the_next_utc_midnight(now: datetime, seconds: int) -> None:
+    assert seconds_until_utc_midnight(now) == seconds
+
+
+async def test_the_daily_cap_429_sends_retry_after_until_midnight_utc(
+    user_factory, as_user, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "daily_ai_cap", 1)
+    monkeypatch.setattr(daily_cap_http, "_utc_now", lambda: datetime(2027, 1, 1, 23, 59, 30, tzinfo=timezone.utc))
+    _mock_research(monkeypatch, data=_GOOD_RESULTS)
+    mock_extraction(monkeypatch, data=GOOD_RECIPE)
+
+    async def _safe(_url: str) -> None:
+        return None
+
+    monkeypatch.setattr(ds, "assert_url_safe", _safe)
+    user = await user_factory()
+    async with await as_user(user) as authed:
+        assert (await authed.post("/discovery/search", json={"query": "flan"})).status_code == 200
+        search = await authed.post("/discovery/search", json={"query": "flan"})
+        detail = await authed.post("/discovery/detail", json={"url": "https://www.seriouseats.com/flan", "title": "Flan"})
+        photo = await authed.post("/recipes/extract", files=photo_files())
+    for refused in (search, detail, photo):
+        assert refused.status_code == 429
+        assert refused.headers["retry-after"] == "30"
+        assert refused.json()["detail"]["code"] == "daily_cap_reached"
 
 
 async def test_search_detail_and_photo_import_share_one_daily_budget(

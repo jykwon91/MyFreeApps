@@ -4,8 +4,8 @@ Revision ID: 0005
 Revises: 0004
 Create Date: 2026-12-31
 
-``platform_shared.db.models.daily_usage_counter.DailyUsageCounter`` and
-``platform_shared.db.models.review_account.ReviewAccount``, written out here so this revision stays what
+``platform_shared.db.models.daily_usage_counter.DailyUsageCounter`` and the app's own
+``ReviewAccount`` (``app.models.user.review_account``, from the shared ``ReviewAccountMixin``), written out here so this revision stays what
 it was when it ran. One counter row per bucket (``myfoodlog:user:<id>:places`` or ``:extract``) per UTC day;
 the app prunes old days at startup. ``review_account`` marks the users the review commands may act on and the
 lower daily caps apply to; its row cascades with the user.

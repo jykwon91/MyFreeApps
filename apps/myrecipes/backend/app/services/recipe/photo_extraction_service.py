@@ -122,7 +122,7 @@ def _normalize_image(file_bytes: bytes) -> bytes:
 
 
 async def extract_recipe_from_photo(
-    file_bytes: bytes, content_type: str, before_call: PaidCallHook | None = None,
+    file_bytes: bytes, content_type: str, *, before_call: PaidCallHook,
 ) -> RecipeDraftResponse:
     """Extract an editable recipe draft from a photo. Never persists anything.
 
@@ -140,8 +140,7 @@ async def extract_recipe_from_photo(
         logger.warning("Photo could not be decoded (content_type=%s): %s", content_type, exc)
         raise PhotoNotReadableError("That image could not be read.") from exc
 
-    if before_call is not None:
-        await before_call()
+    await before_call()
     try:
         resp = await _extraction.extract_document(
             RECIPE_EXTRACTION_PROMPT, normalized, "image/jpeg"

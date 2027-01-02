@@ -127,7 +127,7 @@ def is_configured() -> bool:
 # ---------------------------------------------------------------------------
 
 
-async def search_recipes(query: str, before_call: PaidCallHook | None = None) -> DiscoveryResults:
+async def search_recipes(query: str, *, before_call: PaidCallHook) -> DiscoveryResults:
     """Search the web for the best versions of ``query``.
 
     ``before_call`` is awaited once the query is valid and discovery is configured, right before
@@ -171,7 +171,7 @@ async def search_recipes(query: str, before_call: PaidCallHook | None = None) ->
 # ---------------------------------------------------------------------------
 
 
-async def read_recipe(url: str, title: str = "", before_call: PaidCallHook | None = None) -> DiscoveredDetail:
+async def read_recipe(url: str, title: str = "", *, before_call: PaidCallHook) -> DiscoveredDetail:
     """Read one discovered page in full and return an editable draft.
 
     ``url`` arrives from the client, so it is untrusted regardless of having
@@ -226,12 +226,11 @@ async def read_recipe(url: str, title: str = "", before_call: PaidCallHook | Non
 # ---------------------------------------------------------------------------
 
 
-async def _run(call, *, what: str, before_call: PaidCallHook | None = None):
+async def _run(call, *, what: str, before_call: PaidCallHook):
     """Run a research call, mapping provider failures onto typed app errors by kind."""
     if not _research.is_configured():
         raise DiscoveryUnavailableError(DISCOVERY_NOT_CONFIGURED_MESSAGE)
-    if before_call is not None:
-        await before_call()
+    await before_call()
     try:
         return await call()
     except ExtractionNotConfiguredError as exc:
