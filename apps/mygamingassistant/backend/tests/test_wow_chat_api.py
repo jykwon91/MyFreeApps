@@ -174,6 +174,7 @@ async def test_first_message_returns_reply_and_ticket(client: AsyncClient) -> No
     kwargs = fake.messages.create.call_args.kwargs
     assert kwargs["model"] == settings.claude_wow_chat_model
     assert kwargs["max_tokens"] == settings.wow_chat_max_tokens
+    assert kwargs["thinking"] == {"type": "disabled"}
     assert kwargs["tool_choice"] == {"type": "auto"}
     assert kwargs["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert [t["name"] for t in kwargs["tools"]] == [

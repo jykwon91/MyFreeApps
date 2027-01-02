@@ -5,7 +5,7 @@ parsing and the classification + logging of Anthropic's documented ``error.type`
 Production refuses to boot without ``ANTHROPIC_API_KEY`` (``anthropic_required=True``
 in ``app.main``).
 """
-from platform_shared.extraction import ExtractionResponse, ExtractionService
+from platform_shared.extraction import THINKING_DISABLED, ExtractionResponse, ExtractionService
 
 from app.core.categorizer_constants import (
     CATEGORIZER_MAX_TOKENS,
@@ -35,4 +35,5 @@ async def request_categorization(system_prompt: str, note: str) -> ExtractionRes
         max_tokens=CATEGORIZER_MAX_TOKENS,
         max_wait_seconds=CATEGORIZER_MAX_WAIT_SECONDS,
         max_retries=0,
+        thinking=THINKING_DISABLED,
     )

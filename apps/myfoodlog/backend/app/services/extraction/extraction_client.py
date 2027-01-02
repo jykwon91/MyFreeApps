@@ -4,7 +4,7 @@ The shared service owns the Anthropic client, the process-wide 429 throttle, JSO
 classification + logging of Anthropic's documented ``error.type``. Production refuses to boot without
 ``ANTHROPIC_API_KEY`` (``anthropic_required=True`` in ``app.main``).
 """
-from platform_shared.extraction import ExtractionResponse, ExtractionService
+from platform_shared.extraction import THINKING_DISABLED, ExtractionResponse, ExtractionService
 
 from app.core.config import settings
 from app.core.extraction_constants import (
@@ -32,4 +32,5 @@ async def request_extraction(system_prompt: str, user_text: str) -> ExtractionRe
         max_tokens=EXTRACTION_MAX_TOKENS,
         max_wait_seconds=EXTRACTION_MAX_WAIT_SECONDS,
         max_retries=0,
+        thinking=THINKING_DISABLED,
     )

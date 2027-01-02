@@ -139,6 +139,8 @@ class Settings(BaseAppSettings):
     # ``chat_unavailable`` without ANTHROPIC_API_KEY, with a cap <= 0, or —
     # serve-only / production — without TURNSTILE_SECRET_KEY). No boot guard.
     # ------------------------------------------------------------------
+    # The chat sends thinking "disabled": an override must be a model that accepts it,
+    # such as Haiku (others can answer 400).
     claude_wow_chat_model: str = "claude-haiku-5-5"
     wow_chat_max_tokens: int = 800
     # Weighted Claude tokens per UTC day (input + 5 x output; cache reads

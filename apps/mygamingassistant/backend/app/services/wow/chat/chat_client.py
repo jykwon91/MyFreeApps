@@ -14,6 +14,7 @@ from typing import Any
 
 import anthropic
 
+from platform_shared.extraction import THINKING_DISABLED
 from platform_shared.extraction.anthropic_errors import (
     AnthropicFailureKind,
     map_anthropic_connection_error,
@@ -54,6 +55,7 @@ async def create_reply(messages: list[dict[str, Any]], *, allow_tools: bool) -> 
         return await _build_client().messages.create(
             model=settings.claude_wow_chat_model,
             max_tokens=settings.wow_chat_max_tokens,
+            thinking=THINKING_DISABLED,
             system=_SYSTEM_BLOCKS,
             tools=CHAT_TOOLS,
             tool_choice=_TOOL_CHOICE_AUTO if allow_tools else _TOOL_CHOICE_NONE,

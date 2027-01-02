@@ -28,6 +28,7 @@ from platform_shared.extraction import (
     ExtractionService,
     ExtractionTruncatedError,
     RateLimitPausedError,
+    THINKING_DISABLED,
 )
 from platform_shared.extraction.backoff import throttle
 
@@ -205,6 +206,15 @@ class TestExtractText:
         with ctx:
             await _service().extract_text("s", "t", max_tokens=2048)
         assert client.messages.create.await_args.kwargs["max_tokens"] == 2048
+
+    async def test_thinking_is_sent_only_when_the_caller_sets_it(self) -> None:
+        ctx, client = _patched_client(_message("{}"))
+        with ctx:
+            service = _service()
+            await service.extract_text("s", "t")
+            assert "thinking" not in client.messages.create.await_args.kwargs
+            await service.extract_text("s", "t", thinking=THINKING_DISABLED)
+            assert client.messages.create.await_args.kwargs["thinking"] == {"type": "disabled"}
 
 
 class TestLocatingTheJson:

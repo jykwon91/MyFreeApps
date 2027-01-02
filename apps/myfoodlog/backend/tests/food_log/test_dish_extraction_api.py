@@ -49,6 +49,7 @@ async def test_extracts_the_dishes_and_calls_haiku_with_the_transcript_as_data(
     assert response.json() == TACO_REPLY
     assert len(claude.requests) == 1
     assert claude.requests[0]["model"] == EXTRACTION_MODEL == "claude-haiku-5-5"
+    assert claude.requests[0]["thinking"] == {"type": "disabled"}
     user_text = claude.user_text()
     assert user_text.startswith("Document:\n")
     assert json.loads(user_text.removeprefix("Document:\n")) == {"place_name": "Taco Corner", "transcript": TRANSCRIPT}
