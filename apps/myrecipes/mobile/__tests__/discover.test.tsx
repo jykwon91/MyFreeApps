@@ -1,3 +1,4 @@
+import { DAILY_LIMIT_ERROR_CODE } from "@myrecipes/api-client/constants/dailyLimit";
 import { CONNECTION_MESSAGES } from "@myrecipes/api-client/constants/connectionCopy";
 import { DISCOVERY_EMPTY_COPY, DISCOVERY_NO_RESULTS_COPY, DISCOVERY_QUERY_MAX_LENGTH, DISCOVERY_READ_STAGES, DISCOVERY_SEARCH_STAGES, DISCOVERY_SUGGESTIONS } from "@myrecipes/api-client/constants/discovery";
 import { RECIPE_FORM_PROBLEMS } from "@myrecipes/api-client/constants/recipeForm";
@@ -334,12 +335,13 @@ describe("searching", () => {
     [429, /run a lot of searches/],
     [503, /isn't available right now/],
     [500, /Something went wrong searching/],
-  ])("says why a search failed (%i) and clears the last results", async (status, message) => {
+    [429, /Today's limit is used up; it resets at midnight UTC/, { code: DAILY_LIMIT_ERROR_CODE, message: "spent" }],
+  ])("says why a search failed (%i) and clears the last results", async (status, message, detail: unknown = "no") => {
     let calls = 0;
     discoveryRoutes({
       "POST /discovery/search": (body) => {
         calls += 1;
-        return calls === 1 ? reply(200, { query: body.query, recipes: [FLAN] }) : reply(status, { detail: "no" });
+        return calls === 1 ? reply(200, { query: body.query, recipes: [FLAN] }) : reply(status, { detail });
       },
     });
     await openDiscover();

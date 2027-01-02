@@ -36,6 +36,7 @@ Security shape:
 from __future__ import annotations
 
 import uuid
+from functools import partial
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from platform_shared.core.capped_upload import read_upload_or_reject
@@ -48,6 +49,8 @@ from app.core.invalid_lineage_key_error import InvalidLineageKeyError
 from app.core.invalid_recipe_cursor_error import InvalidRecipeCursorError
 from app.core.photo_import_constants import MAX_PHOTO_PIXELS
 from app.core.recipe_list_constants import DEFAULT_RECIPE_PAGE_SIZE, MAX_RECIPE_PAGE_SIZE
+from app.core.daily_cap_http import daily_cap_refused
+from app.core.daily_cap_reached_error import DailyCapReachedError
 from app.core.rate_limit import check_photo_import_rate_limit
 from app.db.session import get_db
 from app.models.user.user import User
@@ -65,7 +68,7 @@ from app.schemas.recipe.version_schemas import (
     VersionResponse,
     VersionSummary,
 )
-from app.services.recipe import photo_extraction_service, recipe_list_service, recipe_service
+from app.services.recipe import daily_cap_service, photo_extraction_service, recipe_list_service, recipe_service
 from app.services.recipe.recipe_service import InvalidBaseVersionError
 
 # Public read-only routes — no auth required.
@@ -239,8 +242,10 @@ async def extract_recipe_photo(
         )
     try:
         return await photo_extraction_service.extract_recipe_from_photo(
-            content, file.content_type or ""
+            content, file.content_type or "", before_call=partial(daily_cap_service.charge_or_raise, user.id),
         )
+    except DailyCapReachedError as exc:
+        raise daily_cap_refused() from exc
     except photo_extraction_service.PhotoExtractionUnavailableError as exc:
         raise HTTPException(
             status_code=503, detail="Photo import is not available right now."

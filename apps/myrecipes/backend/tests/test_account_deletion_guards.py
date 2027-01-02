@@ -19,6 +19,7 @@ USER_TABLE = User.__table__.name
 # Columns that look like stored-file references but are not, with the reason.
 NOT_STORED_FILE_COLUMNS: dict[str, str] = {
     "recipe_ingredient.lineage_key": "Ingredient line identity across versions, not a file",
+    "daily_usage_counters.bucket": "A per-user daily-cap key (myrecipes:user:<id>), not a file; prepare_deletion removes the user's rows",
 }
 
 

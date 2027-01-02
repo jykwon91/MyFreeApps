@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CONNECTION_MESSAGES } from "../constants/connectionCopy";
+import { DAILY_LIMIT_ERROR_CODE, DAILY_LIMIT_MESSAGE } from "../constants/dailyLimit";
 import { photoImportErrorMessage } from "../utils/photoImportErrorMessage";
 import { photoImportProblemIsThePhoto } from "../utils/photoImportProblemIsThePhoto";
 import { requestErrorStatus } from "../utils/requestErrorStatus";
+
+const DAILY_LIMIT_ERROR = { status: 429, data: { detail: { code: DAILY_LIMIT_ERROR_CODE, message: "spent" } } };
 
 describe("photoImportErrorMessage", () => {
   it("tells a photo it can't read from a service that's down, a limit, or a dropped connection", () => {
@@ -10,6 +13,7 @@ describe("photoImportErrorMessage", () => {
     expect(photoImportErrorMessage({ status: 415 })).toMatch(/JPG, PNG or WebP/);
     expect(photoImportErrorMessage({ status: 422 })).toMatch(/clearer or better-lit photo/);
     expect(photoImportErrorMessage({ status: 429 })).toMatch(/Give it a few minutes/);
+    expect(photoImportErrorMessage(DAILY_LIMIT_ERROR)).toBe(DAILY_LIMIT_MESSAGE);
     expect(photoImportErrorMessage({ status: 503 })).toBe("Photo import isn't available right now.");
     expect(photoImportErrorMessage({ status: 500 })).toBe("Something went wrong — please try again.");
     expect(photoImportErrorMessage(new Error("boom"))).toBe("Something went wrong — please try again.");

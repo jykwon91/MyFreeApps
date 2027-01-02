@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from platform_shared.core.review_user_model import ReviewUserModel
 from platform_shared.core.review_user_row import ReviewUserRow
+from platform_shared.db.models.review_account import ReviewAccountMixin
 from platform_shared.services.prepare_deletion import PrepareDeletion
 
 
@@ -20,6 +21,8 @@ class ReviewUserSetup:
     """
 
     user_model: ReviewUserModel
+    # The app's own ``ReviewAccount`` (``ReviewAccountMixin``), whose foreign key names its user table.
+    review_account_model: type[ReviewAccountMixin]
     unit_of_work: Callable[[], AbstractAsyncContextManager[AsyncSession]]
     new_session: Callable[[], AbstractAsyncContextManager[AsyncSession]]
     operator_email: Callable[[], str]

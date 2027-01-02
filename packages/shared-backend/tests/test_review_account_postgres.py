@@ -14,9 +14,11 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import Boolean, Column, String, Table, insert, select, text
+from sqlalchemy import Boolean, Column, ForeignKey, String, Table, insert, select, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+
+from sqlalchemy.orm import Mapped, mapped_column
 
 from platform_shared.core.review_user_not_found_error import ReviewUserNotFoundError
 from platform_shared.core.review_user_outcome import ReviewUserOutcome
@@ -25,7 +27,7 @@ from platform_shared.core.review_user_row import ReviewUserRow
 from platform_shared.core.review_user_setup import ReviewUserSetup
 from platform_shared.db.base import Base
 from platform_shared.db.models.daily_usage_counter import DailyUsageCounter
-from platform_shared.db.models.review_account import ReviewAccount
+from platform_shared.db.models.review_account import ReviewAccountMixin
 from platform_shared.repositories import review_account_repo
 from platform_shared.repositories.daily_quota_repo import get_daily_usage
 from platform_shared.services import review_user_service as service_module
@@ -45,6 +47,12 @@ _users = Table(
     Column("is_active", Boolean, nullable=False, default=True),
     Column("is_superuser", Boolean, nullable=False, default=False),
 )
+
+
+class ReviewAccount(ReviewAccountMixin, Base):
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("user.id", ondelete="CASCADE"), primary_key=True,
+    )
 
 
 class _UserModel(Base):
@@ -148,6 +156,7 @@ def review(engine: AsyncEngine, unit_of_work: UnitOfWork, recorder: _Recorder) -
     return ReviewUserService(
         ReviewUserSetup(
             user_model=_UserModel,
+            review_account_model=ReviewAccount,
             unit_of_work=unit_of_work,
             new_session=sessions,
             operator_email=lambda: _OPERATOR,
@@ -164,11 +173,11 @@ async def test_mark_is_idempotent_and_identifies_the_account(unit_of_work: UnitO
     other = await _add_user(unit_of_work, "someone@example.com")
 
     async with unit_of_work() as db:
-        await review_account_repo.mark(db, user_id)
-        await review_account_repo.mark(db, user_id)
+        await review_account_repo.mark(db, ReviewAccount, user_id)
+        await review_account_repo.mark(db, ReviewAccount, user_id)
     async with unit_of_work() as db:
-        assert await review_account_repo.is_review_account(db, user_id)
-        assert not await review_account_repo.is_review_account(db, other)
+        assert await review_account_repo.is_review_account(db, ReviewAccount, user_id)
+        assert not await review_account_repo.is_review_account(db, ReviewAccount, other)
 
 
 async def test_set_active_only_switches_a_marked_non_superuser(unit_of_work: UnitOfWork) -> None:
@@ -176,13 +185,13 @@ async def test_set_active_only_switches_a_marked_non_superuser(unit_of_work: Uni
     ordinary = await _add_user(unit_of_work, "someone@example.com")
     superuser = await _add_user(unit_of_work, "root@example.com", superuser=True)
     async with unit_of_work() as db:
-        await review_account_repo.mark(db, reviewer)
-        await review_account_repo.mark(db, superuser)
+        await review_account_repo.mark(db, ReviewAccount, reviewer)
+        await review_account_repo.mark(db, ReviewAccount, superuser)
 
     async with unit_of_work() as db:
-        assert await review_account_repo.set_active(db, reviewer, active=False, user_model=_UserModel)
-        assert not await review_account_repo.set_active(db, ordinary, active=False, user_model=_UserModel)
-        assert not await review_account_repo.set_active(db, superuser, active=False, user_model=_UserModel)
+        assert await review_account_repo.set_active(db, ReviewAccount, reviewer, active=False, user_model=_UserModel)
+        assert not await review_account_repo.set_active(db, ReviewAccount, ordinary, active=False, user_model=_UserModel)
+        assert not await review_account_repo.set_active(db, ReviewAccount, superuser, active=False, user_model=_UserModel)
     assert not await _is_active(unit_of_work, reviewer)
     assert await _is_active(unit_of_work, ordinary)
     assert await _is_active(unit_of_work, superuser)
@@ -195,7 +204,7 @@ async def test_create_makes_the_account_marks_it_and_seeds_it_again_on_rerun(
     assert recorder.created == [_REVIEWER.lower()]
     async with unit_of_work() as db:
         user_id = (await db.execute(select(_users.c.id))).scalar_one()
-        assert await review_account_repo.is_review_account(db, user_id)
+        assert await review_account_repo.is_review_account(db, ReviewAccount, user_id)
 
     assert await review.create_review_user(_REVIEWER, "other") is ReviewUserOutcome.EXISTS
     assert recorder.created == [_REVIEWER.lower()]
@@ -228,7 +237,7 @@ async def test_every_command_refuses_a_superuser_and_an_unmarked_account(
     superuser = await _add_user(unit_of_work, "root@example.com", superuser=True)
     await _add_user(unit_of_work, "someone@example.com")
     async with unit_of_work() as db:
-        await review_account_repo.mark(db, superuser)
+        await review_account_repo.mark(db, ReviewAccount, superuser)
 
     with pytest.raises(ReviewUserRefusedError, match="superuser"):
         await _run(review, command, "root@example.com")
@@ -290,12 +299,12 @@ async def test_a_review_account_gets_the_lower_cap_and_others_the_regular_one(
     reviewer = await _add_user(unit_of_work, _REVIEWER)
     ordinary = await _add_user(unit_of_work, "someone@example.com")
     async with unit_of_work() as db:
-        await review_account_repo.mark(db, reviewer)
+        await review_account_repo.mark(db, ReviewAccount, reviewer)
 
     async def spend(user_id: uuid.UUID) -> list[bool]:
         async with unit_of_work() as db:
             return [
-                await user_daily_cap_service.try_charge(db, user_id, bucket=f"app:user:{user_id}", cap=3, review_cap=1)
+                await user_daily_cap_service.try_charge(db, ReviewAccount, user_id, bucket=f"app:user:{user_id}", cap=3, review_cap=1)
                 for _ in range(4)
             ]
 

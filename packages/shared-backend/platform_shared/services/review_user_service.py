@@ -52,7 +52,7 @@ class ReviewUserService:
             return None
         if user.is_superuser:
             raise ReviewUserRefusedError("That account is a superuser; review commands never touch it.")
-        if not await review_account_repo.is_review_account(db, user.id):
+        if not await review_account_repo.is_review_account(db, self._setup.review_account_model, user.id):
             raise ReviewUserRefusedError("That account is not a review account; review commands never touch it.")
         return user
 
@@ -81,7 +81,7 @@ class ReviewUserService:
             # failure before the commit leaves neither behind.
             async with setup.new_session() as session:
                 created = await setup.create_user(session, email, password)
-                await review_account_repo.mark(session, created.id)
+                await review_account_repo.mark(session, setup.review_account_model, created.id)
                 await session.commit()
                 user_id, outcome = created.id, ReviewUserOutcome.CREATED
         async with setup.unit_of_work() as db:
@@ -100,7 +100,7 @@ class ReviewUserService:
         async with self._setup.unit_of_work() as db:
             user = await self._require_review_user(db, _normalized(email))
             switched = await review_account_repo.set_active(
-                db, user.id, active=active, user_model=self._setup.user_model,
+                db, self._setup.review_account_model, user.id, active=active, user_model=self._setup.user_model,
             )
             if not switched:
                 raise ReviewUserNotFoundError("No review account has that email.")

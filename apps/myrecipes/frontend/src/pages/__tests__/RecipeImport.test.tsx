@@ -9,6 +9,7 @@ import { Provider } from "react-redux";
 import { Link, RouterProvider, createMemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { baseApi } from "@platform/ui";
+import { DAILY_LIMIT_ERROR_CODE, DAILY_LIMIT_MESSAGE } from "@myrecipes/api-client/constants/dailyLimit";
 import { PHOTO_IMPORT_COPY, PHOTO_IMPORT_STOP_COPY } from "@myrecipes/api-client/constants/photoImport";
 import api from "@/lib/api";
 import { makeStore, type AppStore } from "@/lib/store";
@@ -23,6 +24,7 @@ let store: AppStore;
 let statuses: number[];
 let sentSignals: GenericAbortSignal[];
 let hangForever: boolean;
+let errorData: unknown;
 const originalAdapter = api.defaults.adapter;
 
 const adapter: AxiosAdapter = (config: InternalAxiosRequestConfig) => {
@@ -30,7 +32,7 @@ const adapter: AxiosAdapter = (config: InternalAxiosRequestConfig) => {
   if (hangForever) return new Promise(() => undefined);
   const status = statuses.shift() ?? 500;
   if (status >= 400) {
-    return Promise.reject(Object.assign(new Error("failed"), { response: { status, data: {} }, config, isAxiosError: true }));
+    return Promise.reject(Object.assign(new Error("failed"), { response: { status, data: errorData }, config, isAxiosError: true }));
   }
   return Promise.resolve({ status, data: {}, statusText: "", headers: {}, config });
 };
@@ -66,6 +68,7 @@ async function pickAndExtract() {
 beforeEach(() => {
   store = makeStore();
   statuses = [];
+  errorData = {};
   sentSignals = [];
   hangForever = false;
   api.defaults.adapter = adapter;
@@ -89,6 +92,16 @@ describe("RecipeImport", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.getByAltText(PREVIEW)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Extract recipe" })).toBeEnabled();
+  });
+
+  it("says the day's limit is used up, and resets at midnight UTC, when the server refuses for the daily cap", async () => {
+    statuses = [429];
+    errorData = { detail: { code: DAILY_LIMIT_ERROR_CODE, message: "spent" } };
+    renderImport();
+    await pickAndExtract();
+
+    expect(await screen.findByText(DAILY_LIMIT_MESSAGE)).toBeInTheDocument();
+    expect(screen.getByAltText(PREVIEW)).toBeInTheDocument();
   });
 
   it.each([413, 415, 422])("clears the photo after a %i, because the photo is the problem", async (status) => {

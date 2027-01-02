@@ -20,6 +20,7 @@ from platform_shared.testing.factories import hash_test_password
 from quick_list_support import PASSWORD, SignedIn
 from sqlalchemy import delete, text
 
+from app.models.user.review_account import ReviewAccount
 from app.core.categorizer_constants import CATEGORIZER_MODEL
 from app.db.session import unit_of_work
 from app.main import app
@@ -90,7 +91,7 @@ async def reviewer(http: AsyncClient) -> AsyncIterator[SignedIn]:
     """A signed-in review account (marked in ``review_account``), so it gets the lower daily cap."""
     user = await _make_user(superuser=False)
     async with unit_of_work() as db:
-        await review_account_repo.mark(db, user.id)
+        await review_account_repo.mark(db, ReviewAccount, user.id)
     try:
         yield await _sign_in(http, user)
     finally:

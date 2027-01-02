@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONNECTION_MESSAGES } from "../constants/connectionCopy";
+import { DAILY_LIMIT_ERROR_CODE, DAILY_LIMIT_MESSAGE } from "../constants/dailyLimit";
 import type { DiscoveredDetail } from "../types/recipe/discovery";
 import { discoveredRecipeDraft } from "../utils/discoveredRecipeDraft";
 import { discoveryReadErrorMessage } from "../utils/discoveryReadErrorMessage";
@@ -7,6 +8,8 @@ import { discoverySearchErrorMessage } from "../utils/discoverySearchErrorMessag
 import { formatMinutes } from "../utils/formatMinutes";
 import { formatTotalMinutes } from "../utils/formatTotalMinutes";
 import { hostLabel } from "../utils/hostLabel";
+
+const DAILY_LIMIT_ERROR = { status: 429, data: { detail: { code: DAILY_LIMIT_ERROR_CODE, message: "spent" } } };
 
 const DETAIL: DiscoveredDetail = {
   title: "Flan",
@@ -78,6 +81,7 @@ describe("discovery error messages", () => {
   it("says why a search failed, by status", () => {
     expect(discoverySearchErrorMessage({ status: 422 })).toMatch(/couldn't find recipes/);
     expect(discoverySearchErrorMessage({ status: 429 })).toMatch(/a lot of searches/);
+    expect(discoverySearchErrorMessage(DAILY_LIMIT_ERROR)).toBe(DAILY_LIMIT_MESSAGE);
     expect(discoverySearchErrorMessage({ status: 503 })).toMatch(/isn't available/);
     expect(discoverySearchErrorMessage({ status: 500 })).toMatch(/Something went wrong/);
     expect(discoverySearchErrorMessage(null)).toMatch(/Something went wrong/);
@@ -87,6 +91,7 @@ describe("discovery error messages", () => {
     expect(discoveryReadErrorMessage({ status: 422 })).toMatch(/Open the original/);
     expect(discoveryReadErrorMessage({ status: 400 })).toMatch(/can't be opened/);
     expect(discoveryReadErrorMessage({ status: 429 })).toMatch(/a lot of recipes/);
+    expect(discoveryReadErrorMessage(DAILY_LIMIT_ERROR)).toBe(DAILY_LIMIT_MESSAGE);
     expect(discoveryReadErrorMessage({ status: 500 })).toMatch(/try another result/);
   });
 

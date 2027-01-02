@@ -1,7 +1,8 @@
 """MyRecipes account-management services.
 
-Account deletion needs no service here: every user-owned table references
-``users.id`` with ``ON DELETE CASCADE``.
+Account deletion is ``account_deletion_service.prepare_deletion``: every user-owned table references
+``users.id`` with ``ON DELETE CASCADE``, and the daily Claude-call counters, which no foreign key reaches,
+are removed there.
 
 build_export: assembles a full per-user data export (profile, recipes with
 all versions/ingredients/steps, cook logs, and the error reports sent while

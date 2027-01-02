@@ -15,6 +15,7 @@ from platform_shared.repositories import review_account_repo
 from platform_shared.repositories.daily_quota_repo import get_daily_usage
 from sqlalchemy import text
 
+from app.models.user.review_account import ReviewAccount
 from app.core import rate_limit
 from app.core.config import settings
 from app.core.extraction_constants import EXTRACTED_MAX_DISHES, EXTRACTION_MODEL
@@ -295,7 +296,7 @@ async def test_a_review_account_has_the_lower_cap(
     monkeypatch.setattr(settings, "daily_extract_cap", 50)
     monkeypatch.setattr(settings, "review_user_daily_extract_cap", 2)
     async with unit_of_work() as db:
-        await review_account_repo.mark(db, owner.user.id)
+        await review_account_repo.mark(db, ReviewAccount, owner.user.id)
     claude.reply = reply_with(TACO_REPLY)
 
     codes = [(await _extract(http, owner)).status_code for _ in range(3)]

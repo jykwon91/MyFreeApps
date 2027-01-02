@@ -22,6 +22,7 @@ Nothing here writes to the database.
 from __future__ import annotations
 
 import logging
+from functools import partial
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
@@ -29,6 +30,8 @@ from platform_shared.api.unsafe_url_http import unsafe_url_http_exception
 from platform_shared.core.url_safety import UnsafeURLError
 
 from app.core.auth import current_active_user
+from app.core.daily_cap_http import daily_cap_refused
+from app.core.daily_cap_reached_error import DailyCapReachedError
 from app.core.rate_limit import check_discovery_rate_limit
 from app.models.user.user import User
 from app.schemas.recipe.discovery_schemas import (
@@ -37,7 +40,7 @@ from app.schemas.recipe.discovery_schemas import (
     DiscoveryQuery,
     DiscoveryResults,
 )
-from app.services.recipe import discovery_image_service, discovery_service
+from app.services.recipe import daily_cap_service, discovery_image_service, discovery_service
 from app.services.recipe.discovery_image_service import (
     ImageFetchError,
     SignatureError,
@@ -64,7 +67,11 @@ async def search_recipes(
     503 when discovery isn't configured, 422 when nothing usable came back.
     """
     try:
-        return await discovery_service.search_recipes(payload.query)
+        return await discovery_service.search_recipes(
+            payload.query, before_call=partial(daily_cap_service.charge_or_raise, user.id),
+        )
+    except DailyCapReachedError as exc:
+        raise daily_cap_refused() from exc
     except discovery_service.DiscoveryUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except discovery_service.DiscoveryFailedError as exc:
@@ -78,7 +85,11 @@ async def read_recipe(
 ) -> DiscoveredDetail:
     """Read one discovered page in full and return an editable draft."""
     try:
-        return await discovery_service.read_recipe(payload.url, payload.title)
+        return await discovery_service.read_recipe(
+            payload.url, payload.title, before_call=partial(daily_cap_service.charge_or_raise, user.id),
+        )
+    except DailyCapReachedError as exc:
+        raise daily_cap_refused() from exc
     except UnsafeURLError as exc:
         raise unsafe_url_http_exception(exc) from exc
     except discovery_service.DiscoveryUnavailableError as exc:
