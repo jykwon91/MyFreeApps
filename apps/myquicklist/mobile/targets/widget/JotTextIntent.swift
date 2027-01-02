@@ -50,6 +50,8 @@ struct JotTextIntent: AppIntent {
       clientId: UUID().uuidString.lowercased(), capturedAt: Date(), ownerId: owner.ownerId, text: text)
     do {
       try InboxWriter(container: container, protection: .completeUnlessOpen).write(capture)
+    } catch ShareError.inboxFull {
+      return .result(dialog: Self.say(WidgetCopy.jotInboxFull))
     } catch {
       return .result(dialog: Self.say(WidgetCopy.jotCannotSave))
     }

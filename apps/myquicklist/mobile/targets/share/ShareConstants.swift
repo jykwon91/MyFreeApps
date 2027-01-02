@@ -18,6 +18,10 @@ enum ShareConstants {
   /// The longest note the server takes, counted in UTF-16 units (never `String.count`).
   static let textMaxUTF16 = 10_000
 
+  /// Notes waiting in inbox/v1 before the writers refuse another one, so a runaway writer can't fill the phone. Equal to
+  /// SHARED_INBOX_MAX_FILES_PER_RUN: one import run can always take every waiting file.
+  static let pendingFilesMax = 200
+
   static let maxPhotos = 5
   /// The longest side a photo is shrunk to before it is read, to stay inside the extension's memory limit.
   static let maxPhotoPixels = 3_072

@@ -373,7 +373,19 @@ without the app opening:
   because the intent only writes a NEW note and never reads, lists or shows one. The one file is written with
   `completeUnlessOpen` protection, not the Share extension's `complete`: `complete` can't create a file while the
   phone is locked, and `completeUnlessOpen` can (the file is unreadable again once closed, until the phone is
-  unlocked). `InboxWriter.Protection` carries the choice; the Share extension keeps `complete`.
+  unlocked). `InboxWriter.Protection` carries the choice; the Share extension keeps `complete`. The `inbox`, `tmp`
+  and `v1` directories are created with `completeUntilFirstUserAuthentication` (they hold only random file names), so
+  a Jot while locked works even when it is the first write ever and neither the app nor the Share extension has made
+  them; the notes inside keep their own protection. Unverified on a locked device (the simulator doesn't enforce data
+  protection): it is on the real-phone checklist.
+- **A flood can't fill the phone or block the owner.** Both writers (same byte-identical `InboxWriter`) refuse a new note
+  when `inbox/v1` already holds `ShareConstants.pendingFilesMax` = 200 files (equal to the importer's
+  `SHARED_INBOX_MAX_FILES_PER_RUN`; a conformance test holds them equal), saying "QuickList has notes waiting; open it
+  to sync." (the Share editor keeps the text so it can be copied; the intent returns that dialog). A retry of a note
+  already waiting is never refused. The importer takes the oldest 200 files per run, so one run can drain a full box,
+  and a flooded box never stops the owner's own notes: they queue behind at most 200 files and import in order. At the
+  outbox's own limit (`OUTBOX_LIMIT` = 500 notes not yet synced) the importer stops and every file waits, and the
+  writers' 200-file cap then refuses more, with the same dialog, until a signal lets the outbox drain.
 - The widget target now has the App Group `group.org.myfreeapps.myquicklist` (`targets/widget/expo-target.config.js`)
   and a `PrivacyInfo.xcprivacy` (file timestamps, C617.1). Seven drop box files in `targets/widget/` are
   byte-identical copies of the Share extension's (`InboxContainer`, `InboxWriter`, `ShareConstants`, `ShareError`,
@@ -383,12 +395,18 @@ without the app opening:
 - The Home and Lock Screen widgets stay taps that open Capture (`widgetURL`/`Link`). A widget's `Button(intent:)` runs
   its intent in the background with no screen to host the text prompt; no documented way to show one was found and it was
   not tried, so none is used: only a control, Shortcuts, Siri and the Action button present the prompt.
-- Older than iOS 18: there is no control. Add the App Group to the widget's identifier in the portal, and regenerate the
-  widget's provisioning profile (operator steps below).
-- Verify on a real iPhone (a simulator has no Control Center or Lock Screen controls): add "Jot a note" to Control
-  Center and to the Lock Screen, tap it with the phone locked and unlocked, dictate and type, check VoiceOver and a
-  large Dynamic Type size, open QuickList and see the note under "Just captured". The Shortcuts app on the simulator
-  runs the same intent ("Jot a note").
+- Older than iOS 18: there is no control, so nothing falls back; the Home and Lock Screen widgets still open Capture.
+- The widget target needs the App Group in its provisioning profile: see "Operator steps (the widget's App Group)" below.
+- Two controls ship together, named so the gallery tells them apart: "Jot a note (type here)" (`JotControl`, the text
+  prompt) and "Open QuickList to write" (`OpenControl`). If a control tap turns out not to show the prompt on a real
+  phone, the second one is the working fallback.
+- **The result dialog may not show from a control.** Shortcuts shows "Saved to QuickList"; a control may run the intent
+  and show nothing (or only a brief confirmation). Don't rely on the dialog: the note is in the drop box either way.
+- Verify on a real iPhone (a simulator has no Control Center or Lock Screen controls), each of: a Control Center tap, a
+  Lock Screen slot, the Action button, each with the phone locked and unlocked. Dictate and type; the result dialog; a
+  first-ever Jot while locked on a fresh install (no inbox directories yet); VoiceOver and a large Dynamic Type size;
+  then open QuickList and see the note under "Just captured". The Shortcuts app on the simulator runs the same
+  intent ("Jot a note"), which is how it was checked on the simulator.
 
 **Native-release steps (the 1.1 store build).** Adding the widget changes the fingerprint, so the OTA workflow
 refuses JS updates for 1.0 builds from the moment this is on main, and publishes again once the 1.1 binary is the
@@ -443,13 +461,22 @@ appears under "Just captured" and the file goes. Signed out, nothing is written.
 
 1. In the Apple Developer portal, register the identifier `org.myfreeapps.myquicklist.share` and the App Group
    `group.org.myfreeapps.myquicklist`, and add the App Group to `org.myfreeapps.myquicklist`, the share
-   identifier and `org.myfreeapps.myquicklist.widget` (the Jot control writes into the drop box).
+   identifier.
 2. Interactively, `$EAS credentials --platform ios`: select the main bundle id `org.myfreeapps.myquicklist` and
    regenerate its provisioning profile (it now carries the App Group capability), then do the widget and share bundle
    ids in the same session. The release workflow passes `--freeze-credentials`, so without this the build fails at signing.
 3. Then run "Release MyQuickList app". The App Store Connect review notes should say: "To test sharing, sign in with
    the review account, open Safari or Photos, tap Share, choose QuickList, and tap Save; the note appears under
    'Just captured' the next time the app opens."
+
+**Operator steps (the widget's App Group, for the Jot control; after the share-extension steps above).**
+
+1. In the Apple Developer portal, open the identifier `org.myfreeapps.myquicklist.widget`, enable App Groups, tick
+   `group.org.myfreeapps.myquicklist`, and save.
+2. Run `eas credentials --platform ios` in Terminal.app (with `scripts/operator/eas-credentials.sh` once that script
+   exists; until then the command as written): production profile, the widget target
+   (`org.myfreeapps.myquicklist.widget`), generate a NEW provisioning profile. The release passes `--freeze-credentials`, so
+   without the new profile the build fails at signing.
 
 ## Review account (App Store review)
 

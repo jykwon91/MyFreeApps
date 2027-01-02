@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.conformance_support import _PHONE_APP_MOBILE_DIRS, _REPO_ROOT
+from tests.conformance_support import _PHONE_APP_MOBILE_DIRS, _REPO_ROOT, _WIDGET_SHARE_COPIES
 
 _MOBILES = [
     mobile
@@ -98,6 +98,10 @@ class TestSwiftConstantsEqualTheTypeScriptReader:
 
     def test_version(self, mobile: Path) -> None:
         assert _swift_literal(self._constants(mobile), "captureVersion") == _ts_block(self._inbox_ts(mobile), "SHARED_CAPTURE_VERSION")["V1"]
+
+    def test_pending_cap_is_the_importers_per_run_cap(self, mobile: Path) -> None:
+        # One import run can always take every waiting file, so a full drop box drains in a single run.
+        assert _swift_literal(self._constants(mobile), "pendingFilesMax") == _ts_numeric(self._inbox_ts(mobile), "SHARED_INBOX_MAX_FILES_PER_RUN")
 
     def test_text_limit_is_the_servers(self, mobile: Path) -> None:
         limits = (mobile.parent / "api-client" / "src" / "constants" / "entryLimits.ts").read_text(encoding="utf-8")
@@ -209,7 +213,7 @@ class TestTheExtensionKeepsItsPromises:
     def test_notes_are_written_to_tmp_then_renamed_with_complete_protection_and_no_backup(self, mobile: Path) -> None:
         writer = _swift(mobile)["InboxWriter.swift"]
         assert "completeFileProtection" in writer
-        assert "FileProtectionType.complete" in writer
+        assert "case .complete: return .completeFileProtection" in writer
         assert "isExcludedFromBackup = true" in writer
         assert "container.tmp" in writer and "moveItem" in writer
 
@@ -291,15 +295,7 @@ class TestTheExtensionEndsCleanly:
 
 # The drop box code the widget's Jot control compiles too. Each is a byte-identical copy of the Share extension's file, so
 # the two can't read or write notes differently; edit the share copy and copy it over.
-_WIDGET_COPIES = [
-    "InboxContainer.swift",
-    "InboxWriter.swift",
-    "ShareConstants.swift",
-    "ShareError.swift",
-    "SharedCapture.swift",
-    "SharedInboxOwner.swift",
-    "TextSanitizer.swift",
-]
+_WIDGET_COPIES = _WIDGET_SHARE_COPIES
 _WIDGET_NEVER = ("network", "keychain", "logging", "force unwrap or cast", "own-website link")
 
 
@@ -324,6 +320,26 @@ class TestTheWidgetsJotControlWritesTheSameNote:
         manifest = plistlib.loads((_widget(mobile) / "PrivacyInfo.xcprivacy").read_bytes())
         assert manifest == plistlib.loads((_share(mobile) / "PrivacyInfo.xcprivacy").read_bytes())
         assert manifest["NSPrivacyTracking"] is False and manifest["NSPrivacyCollectedDataTypes"] == []
+
+    def test_a_full_drop_box_refuses_a_new_note_in_both_writers(self, mobile: Path) -> None:
+        writer = _without_comments(_swift(mobile)["InboxWriter.swift"])
+        check = writer.index("ShareConstants.pendingFilesMax")
+        assert writer.index("fileExists(atPath: destination.path)") < check < writer.index("data.write("), "count pending files before writing, but never refuse a retry of a note already there."
+        assert "throw ShareError.inboxFull" in writer
+        assert "catch ShareError.inboxFull" in _without_comments(_widget_swift(mobile, "JotTextIntent.swift"))
+        assert "ShareCopy.inboxFull" in _without_comments(_swift(mobile)["ShareModel.swift"])
+        assert _swift_literal(_swift(mobile)["ShareCopy.swift"], "inboxFull") == _swift_literal(_widget_swift(mobile, "WidgetCopy.swift"), "jotInboxFull")
+
+    def test_directories_are_created_with_a_protection_that_works_on_a_locked_phone(self, mobile: Path) -> None:
+        writer = _without_comments(_swift(mobile)["InboxWriter.swift"])
+        assert "attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]" in writer
+
+    def test_the_two_controls_have_distinct_names_and_descriptions(self, mobile: Path) -> None:
+        copy = _widget_swift(mobile, "WidgetCopy.swift")
+        names = {key: _swift_literal(copy, key) for key in ("jotControlName", "openLabel", "controlDescription", "openControlDescription")}
+        assert len(set(names.values())) == 4, names
+        assert "ControlWidgetConfiguration" in _widget_swift(mobile, "JotControl.swift") and "WidgetCopy.jotControlName" in _widget_swift(mobile, "JotControl.swift")
+        assert "WidgetCopy.openLabel" in _widget_swift(mobile, "OpenControl.swift")
 
     def test_the_intent_never_opens_the_app_and_is_allowed_on_a_locked_phone(self, mobile: Path) -> None:
         intent = _without_comments(_widget_swift(mobile, "JotTextIntent.swift"))

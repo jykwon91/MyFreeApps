@@ -10,13 +10,6 @@ struct InboxWriter {
     case complete
     case completeUnlessOpen
 
-    var fileType: FileProtectionType {
-      switch self {
-      case .complete: return FileProtectionType.complete
-      case .completeUnlessOpen: return FileProtectionType.completeUnlessOpen
-      }
-    }
-
     var writingOption: Data.WritingOptions {
       switch self {
       case .complete: return .completeFileProtection
@@ -32,15 +25,22 @@ struct InboxWriter {
     let data = try capture.jsonData()
     let manager = FileManager.default
     for directory in [container.inbox, container.tmp, container.v1] {
+      // A directory holds only random file names, and is readable after the first unlock since boot, so the widget can
+      // create it on a locked phone. The notes inside keep their own, stricter protection.
       try manager.createDirectory(
         at: directory,
         withIntermediateDirectories: true,
-        attributes: [.protectionKey: protection.fileType]
+        attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
       )
       try Self.excludeFromBackup(directory)
     }
     let staged = container.tmp.appendingPathComponent(capture.fileName)
     let destination = container.v1.appendingPathComponent(capture.fileName)
+    // Refuse a new note when the app has yet to import this many. The same note saved again replaces its file, so it
+    // is never refused. (The app imports oldest first, up to the same number per run, so what waits is never lost.)
+    if !manager.fileExists(atPath: destination.path), try pendingFileCount(in: container.v1, manager: manager) >= ShareConstants.pendingFilesMax {
+      throw ShareError.inboxFull
+    }
     Self.removeStaleStagedFiles(in: container.tmp, except: staged, manager: manager)
     do {
       try data.write(to: staged, options: [protection.writingOption])
@@ -53,6 +53,12 @@ struct InboxWriter {
       try? manager.removeItem(at: staged)
       throw error
     }
+  }
+
+  private func pendingFileCount(in directory: URL, manager: FileManager) throws -> Int {
+    try manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+      .filter { $0.pathExtension == "json" }
+      .count
   }
 
   /// A write cut short (the extension was killed) leaves a file in tmp that nothing else clears until sign-out. The

@@ -4,4 +4,6 @@ import Foundation
 enum ShareError: Error {
   case containerUnavailable
   case encodingFailed
+  /// inbox/v1 already holds the most notes the app has yet to import.
+  case inboxFull
 }

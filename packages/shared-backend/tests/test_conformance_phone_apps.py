@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from tests.conformance_support import (
+    _WIDGET_SHARE_COPIES,
     _PHONE_APPS,
     _PHONE_APP_MOBILE_DIRS,
     _PHONE_SIGN_IN_APPS,
@@ -136,8 +137,13 @@ def _swift_targets(mobile: Path) -> list[Path]:
     the widget keeps a byte-identical copy of (they build file paths, not links) are held to that file's rules there."""
     widget = mobile / "targets" / "widget"
     share = mobile / "targets" / "share"
-    copies = {path.name for path in share.glob("*.swift")} if share.is_dir() else set()
-    return sorted(path for path in widget.rglob("*.swift") if path.name not in copies) if widget.is_dir() else []
+    if not widget.is_dir():
+        return []
+    shared = {path.name for path in share.glob("*.swift")} if share.is_dir() else set()
+    overlap = sorted(path.name for path in widget.rglob("*.swift") if path.name in shared)
+    # Only the named copies are skipped: a new file that happens to share a name with a Share file is still scanned.
+    assert overlap == sorted(_WIDGET_SHARE_COPIES), f"widget and share Swift files with the same name: {overlap}; expected {sorted(_WIDGET_SHARE_COPIES)}."
+    return sorted(path for path in widget.rglob("*.swift") if path.name not in _WIDGET_SHARE_COPIES)
 
 
 def _link_vocabulary(mobile: Path, name: str) -> set[str]:

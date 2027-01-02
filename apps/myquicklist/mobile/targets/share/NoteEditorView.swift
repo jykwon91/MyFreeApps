@@ -47,7 +47,7 @@ struct NoteEditorView: View {
 
   private var failureBanner: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text(ShareCopy.cannotSave)
+      Text(model.failureMessage)
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(.red)
       ViewThatFits(in: .horizontal) {

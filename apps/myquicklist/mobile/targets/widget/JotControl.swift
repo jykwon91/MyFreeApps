@@ -9,10 +9,10 @@ struct JotControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: "JotControl") {
       ControlWidgetButton(action: JotTextIntent()) {
-        Label(WidgetCopy.jotLabel, systemImage: "square.and.pencil")
+        Label(WidgetCopy.jotControlName, systemImage: "square.and.pencil")
       }
     }
-    .displayName(LocalizedStringResource(stringLiteral: WidgetCopy.jotLabel))
+    .displayName(LocalizedStringResource(stringLiteral: WidgetCopy.jotControlName))
     .description(LocalizedStringResource(stringLiteral: WidgetCopy.controlDescription))
   }
 }

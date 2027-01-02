@@ -16,6 +16,7 @@ enum ShareCopy {
   static let photoTextReady = "Text found. Review it, then save."
   static let signedOut = "Sign in to QuickList on this phone, then share again."
   static let cannotSave = "Couldn't save this note."
+  static let inboxFull = "QuickList has notes waiting; open it to sync."
   static let unsupported = "QuickList can't save this kind of item."
   static let tooLong = "Only the first 10,000 characters fit, so the rest was left out."
   static let editorLabel = "Note"
