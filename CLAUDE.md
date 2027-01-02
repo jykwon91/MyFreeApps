@@ -134,6 +134,28 @@ first build is submitted. Setup and operator steps: `apps/myquicklist/CLAUDE.md`
 
 An app with a mobile version keeps its API types and endpoints in `apps/<slug>/api-client`, shared by its web and mobile code and held to the same platform-neutral rules as `@platform/core`. The render step copies it into the web image when `package.json` is present.
 
+### Before the first App Store submission
+
+Before the first submit, prepare the review notes, a trimmed screen recording and a working reviewer account: Apple's
+review asks for them (Guideline 2.1) and a missing one costs a round trip. Run
+`scripts/agent/store-preflight.py <slug> --online [--listing PATH] [--last-store-version X]` first; it checks
+what the repo and the public URLs show (icon, version, `ascAppId`, permission texts, in-app delete and export, review
+account CLI and cap, privacy and support pages, landing card, the listing draft's existence) and exits 1 on a FAIL.
+It can't see these, so do each by hand:
+
+- Review notes and a trimmed screen recording are written and ready to attach, covering every feature a permission
+  string or a capability mentions.
+- The reviewer account exists (`create-review-user` on the server) and its password was generated into the clipboard
+  by a password tool and typed only into App Store Connect's review fields: never printed, pasted in chat, or kept in
+  an argument or env var. It is disabled after approval.
+- Screenshots come from a scratch backend with made-up data, never production.
+- Age rating and the App Privacy (data collection) answers match what the app and its privacy page actually do.
+- The store name is available: check it when you create the app in App Store Connect, before anything else depends on it.
+- The version is >= 1.0.0 and higher than any version Apple has approved: Apple closes a version train once approved, so a build reusing it is refused (ITMS-90186/90062). `--last-store-version` or `--online` checks it.
+- Export compliance: `ios.config.usesNonExemptEncryption` in `app.json` matches the answer in App Store Connect.
+- The store listing (name, subtitle, description, keywords, support and privacy URLs) is drafted outside the repo.
+- Credentials: `scripts/operator/eas-credentials.sh <slug>`, run by the owner in Terminal.app (see the app's CLAUDE.md).
+
 **Per-app commands**: See each app's own CLAUDE.md.
 
 ## Workflow

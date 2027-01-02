@@ -281,9 +281,12 @@ from the repo root run `npm ci --prefix infra/eas-cli --ignore-scripts`, then
    both workflows check out the repo and then fail at "Check that EXPO_TOKEN is set". To make every
    store release wait for approval, add yourself under "Required reviewers" on `mobile-release` only
    (a reviewer on `mobile-update` would hold every OTA update).
-2. `$EAS credentials --platform ios`, once, interactively: let EAS create or reuse the distribution
-   certificate and provisioning profile, and add an App Store Connect API key. EAS stores them; GitHub
-   never holds Apple credentials. The workflow passes `--freeze-credentials`, so it never creates them.
+2. Run `scripts/operator/eas-credentials.sh myquicklist`, once, in **Terminal.app** (not Claude Code's `!` prefix:
+   EAS asks menu questions and `!` has no keyboard, so the script refuses without a terminal). It checks your
+   checkout is on main and level with origin/main, installs the locked eas-cli, prints the answers for each bundle id
+   (the app, `.widget`, `.share`) and the App Group, then runs `eas credentials --platform ios`: reuse the
+   distribution certificate, create a new provisioning profile per bundle id, add an App Store Connect API key. EAS
+   stores them; GitHub never holds Apple credentials. The workflow passes `--freeze-credentials`, so it never creates them.
 3. Put the app's Apple ID (App Store Connect > the app > App Information > Apple ID, digits only) in
    `eas.json` as `submit.production.ios.ascAppId`, in a PR. The release workflow refuses to build
    without it, because a non-interactive submit needs it.
@@ -412,7 +415,7 @@ without the app opening:
 refuses JS updates for 1.0 builds from the moment this is on main, and publishes again once the 1.1 binary is the
 newest finished store build. Merge it only after 1.0 is approved. Then:
 
-1. One-time, interactive: `$EAS credentials --platform ios` for the new bundle id
+1. One-time, interactive, in Terminal.app: `scripts/operator/eas-credentials.sh myquicklist` for the new bundle id
    `org.myfreeapps.myquicklist.widget` (create or reuse its provisioning profile; it shares the team's
    distribution certificate). The release workflow passes `--freeze-credentials`, so without this the build fails
    at signing. (The App Group the Share extension adds changes the app's own profile too: see its steps below.)
@@ -462,7 +465,7 @@ appears under "Just captured" and the file goes. Signed out, nothing is written.
 1. In the Apple Developer portal, register the identifier `org.myfreeapps.myquicklist.share` and the App Group
    `group.org.myfreeapps.myquicklist`, and add the App Group to `org.myfreeapps.myquicklist`, the share
    identifier.
-2. Interactively, `$EAS credentials --platform ios`: select the main bundle id `org.myfreeapps.myquicklist` and
+2. Interactively, in Terminal.app (`scripts/operator/eas-credentials.sh myquicklist`, not `!`): select the main bundle id `org.myfreeapps.myquicklist` and
    regenerate its provisioning profile (it now carries the App Group capability), then do the widget and share bundle
    ids in the same session. The release workflow passes `--freeze-credentials`, so without this the build fails at signing.
 3. Then run "Release MyQuickList app". The App Store Connect review notes should say: "To test sharing, sign in with
